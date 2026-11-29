@@ -3,11 +3,15 @@
 import { renderToStaticMarkup } from 'react-dom/server'
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import type { ReviewSkillDetail } from '@/api/types'
+import type { GithubSyncReviewSource, ReviewSkillDetail } from '@/api/types'
 
 const navigateMock = vi.fn()
 const scrollToMock = vi.fn()
 const matchMediaMock = vi.fn()
+const approveMock = vi.fn()
+const useGithubSyncReviewSourceMock = vi.fn<() => { data: GithubSyncReviewSource | undefined; isLoading: boolean; isError: boolean }>(
+  () => ({ data: undefined, isLoading: false, isError: false }),
+)
 const route = vi.hoisted(() => ({ id: '13', search: {} as Record<string, unknown> }))
 
 vi.mock('@tanstack/react-router', () => ({
@@ -134,17 +138,17 @@ vi.mock('@/shared/hooks/use-suite-queries', () => ({
 }))
 
 vi.mock('@/shared/components/confirm-dialog', () => ({
-  ConfirmDialog: ({ open, title }: { open: boolean; title: string }) =>
-    open ? <div role="dialog">{title}</div> : null,
+  ConfirmDialog: ({ open, title, confirmText, onConfirm }: { open: boolean; title: string; confirmText: string; onConfirm: () => void }) =>
+    open ? <div role="dialog">{title}<button aria-label={confirmText} onClick={onConfirm} /></div> : null,
 }))
 
 vi.mock('@/features/review/use-review-detail', () => ({
   useReviewDetail: () => useReviewDetailMock(),
   useReviewSkillDetail: (...args: unknown[]) => useReviewSkillDetailMock(...args),
   useReviewAttempts: () => useReviewAttemptsMock(),
-  useGithubSyncReviewSource: () => ({ data: undefined, isLoading: false, isError: false }),
+  useGithubSyncReviewSource: () => useGithubSyncReviewSourceMock(),
   useApproveReview: () => ({
-    mutate: vi.fn(),
+    mutate: approveMock,
     isPending: false,
   }),
   useRejectReview: () => ({
@@ -180,6 +184,8 @@ describe('ReviewDetailPage', () => {
     route.id = '13'
     route.search = {}
     navigateMock.mockReset()
+    approveMock.mockReset()
+    useGithubSyncReviewSourceMock.mockReset().mockReturnValue({ data: undefined, isLoading: false, isError: false })
     reviewFileMock.mockReset().mockReturnValue({ data: null, isLoading: false, error: null })
     userMock.platformRoles = ['SKILL_ADMIN']
     useReviewDetailMock.mockReset()
@@ -263,6 +269,28 @@ describe('ReviewDetailPage', () => {
   })
 
   afterEach(() => { cleanup(); vi.unstubAllGlobals() })
+
+  it.each(['MISSING', 'PRESENT_UNCLASSIFIED', 'PRESENT_UNPREVIEWABLE', 'UNKNOWN', 'RECOGNIZED'])('allows GitHub approval without a comment for license status %s', (status) => {
+    const review = (useReviewDetailMock() as { data: Record<string, unknown> }).data
+    useReviewDetailMock.mockReturnValue({ data: { ...review, namespace: 'github', originType: 'GITHUB_SYNC' }, isLoading: false })
+    useGithubSyncReviewSourceMock.mockReturnValue({
+      data: {
+        ingestionId: 'ingestion', runId: 'run', repositoryId: 1, ownerLogin: 'owner', repositoryName: 'repo',
+        commitSha: 'a'.repeat(40), skillPath: 'skills/example', contentSha256: 'content', syncRevision: 1,
+        ingestionStatus: 'READY_FOR_REVIEW', receivedAt: '2026-11-29T00:00:00Z',
+        evidence: { status, documents: [] }, fileChanges: [],
+      },
+      isLoading: false, isError: false,
+    })
+    render(<ReviewDetailPage />)
+
+    expect((screen.getByLabelText('review.commentLabel') as HTMLTextAreaElement).value).toBe('')
+    expect(screen.queryByText('review.githubLicenseWarning') !== null).toBe(status !== 'RECOGNIZED')
+    fireEvent.click(screen.getByRole('button', { name: /^reviewWorkbench\.approve\./ }))
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'review.approveConfirm' }))
+
+    expect(approveMock).toHaveBeenCalledWith({ taskId: 13, comment: undefined })
+  })
 
   it('clears comment, reject form and confirmation when the route switches to another review', () => {
     const view = render(<ReviewDetailPage />)

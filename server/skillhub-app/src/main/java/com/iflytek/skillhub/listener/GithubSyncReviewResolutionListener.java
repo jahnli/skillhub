@@ -2,7 +2,6 @@ package com.iflytek.skillhub.listener;
 
 import com.iflytek.skillhub.domain.event.ReviewApprovedEvent;
 import com.iflytek.skillhub.domain.event.ReviewRejectedEvent;
-import com.iflytek.skillhub.domain.shared.exception.DomainBadRequestException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.event.TransactionPhase;
@@ -34,21 +33,6 @@ public class GithubSyncReviewResolutionListener {
                 """, result -> result.next() ? result.getObject(1, UUID.class) : null, reviewId);
         if (ingestionId == null) {
             return;
-        }
-        if ("APPROVED".equals(status)) {
-            Boolean needsResolution = jdbc.query("""
-                    SELECT namespace.type = 'CATALOG'
-                           AND COALESCE(ingestion.license_evidence_json ->> 'status', 'UNKNOWN') <> 'RECOGNIZED'
-                           AND NULLIF(BTRIM(review.review_comment), '') IS NULL AS required
-                    FROM review_task review
-                    JOIN github_sync_package_ingestion ingestion
-                      ON ingestion.id = review.github_sync_ingestion_id
-                    JOIN namespace ON namespace.id = ingestion.namespace_id
-                    WHERE review.id = ?
-                    """, result -> result.next() ? result.getBoolean("required") : false, reviewId);
-            if (Boolean.TRUE.equals(needsResolution)) {
-                throw new DomainBadRequestException("review.sync.licenseResolutionRequired");
-            }
         }
         // The review keeps its immutable source path even after a confirmed move.
         // Fence by the exact current content target and its Skill/source identities.

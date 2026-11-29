@@ -63,6 +63,24 @@ class ReviewPortalAppServiceTest {
     }
 
     @Test
+    void approveGithubSyncWithoutCommentStillRecordsAudit() {
+        ReviewTask task = ReviewTask.forGithubSyncSkillVersion(
+                31L, 21L, 7L, "1.0.0", "github-sync-publisher", java.util.UUID.randomUUID());
+        setField(task, "id", 91L);
+        when(reviewTaskRepository.findById(91L)).thenReturn(Optional.of(task));
+        when(rbacService.getUserRoleCodes("reviewer")).thenReturn(Set.of("SKILL_ADMIN"));
+        when(requestIdAccessor.current()).thenReturn("request-1");
+        when(reviewService.approveReview(91L, "reviewer", null, Map.of(), Set.of("SKILL_ADMIN")))
+                .thenReturn(task);
+
+        service.approveReview(91L, null, "reviewer", Map.of(), new AuditRequestContext("127.0.0.1", "test"));
+
+        verify(reviewService).approveReview(91L, "reviewer", null, Map.of(), Set.of("SKILL_ADMIN"));
+        verify(auditLogService).record("reviewer", "REVIEW_APPROVE", "REVIEW_TASK", 91L,
+                "request-1", "127.0.0.1", "test", null);
+    }
+
+    @Test
     void approveReviewDispatchesSuiteSubjectsToSuiteLifecycle() {
         ReviewTask task = suiteTask(91L);
         ReviewTaskResponse response = response(91L);

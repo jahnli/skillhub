@@ -84,7 +84,7 @@ function ReviewDetailScreen({
     isLoading: isLoadingReviewAttempts,
     isError: isReviewAttemptsError,
   } = useReviewAttempts(taskId, activeTab === 'history')
-  const needsLicenseBasis = isGithubSyncReview && review?.namespace === 'github'
+  const hasUnconfirmedLicense = isGithubSyncReview
     && Boolean(githubSource) && githubSource?.evidence.status !== 'RECOGNIZED'
   const {
     data: reviewSkillDetail,
@@ -166,10 +166,6 @@ function ReviewDetailScreen({
 
   const handleApprove = async () => {
     if (isApprovalBlocked || review?.canReview !== true || review.status !== 'PENDING') {
-      return
-    }
-    if (needsLicenseBasis && !comment.trim()) {
-      toast.error(t('review.githubLicenseBasisRequired'))
       return
     }
     approveMutation.mutate({ taskId, comment: comment || undefined })
@@ -374,7 +370,7 @@ function ReviewDetailScreen({
           <div className="flex flex-col gap-2 lg:flex-row lg:items-end">
             <div className="min-w-0 flex-1 space-y-1">
               <Label htmlFor="comment" className="text-xs font-medium">
-                {t(needsLicenseBasis ? 'review.githubLicenseBasisLabel' : 'review.commentLabel')}
+                {t('review.commentLabel')}
               </Label>
               <Textarea
                 id="comment"
@@ -439,13 +435,13 @@ function ReviewDetailScreen({
               {t(`reviewWorkbench.approve.${reviewRequestKey(review, hasBaseline)}`)}
             </Button>
             </div>
-            {(isDocumentationUnverified || isComparisonUnverified || isApprovalBlockedByScanning || isApprovalBlockedByAvatar || isAvatarOverrideReasonRequired || needsLicenseBasis || (showRejectForm && !comment.trim())) && (
+            {(isDocumentationUnverified || isComparisonUnverified || isApprovalBlockedByScanning || isApprovalBlockedByAvatar || isAvatarOverrideReasonRequired || hasUnconfirmedLicense || (showRejectForm && !comment.trim())) && (
               <div className="text-xs lg:max-w-52" role="status">
                 {(isDocumentationUnverified || isComparisonUnverified) && <p className="text-muted-foreground">{t('reviewWorkbench.approveContentUnavailable')}</p>}
                 {isApprovalBlockedByScanning && <p className="text-muted-foreground">{t('review.approveDisabledScanning')}</p>}
                 {isAvatarOverrideReasonRequired && <p className="text-muted-foreground">{t('review.avatarOverrideReason')}</p>}
                 {isApprovalBlockedByAvatar && <p className="text-muted-foreground">{t('review.approveDisabledAvatar')}</p>}
-                {needsLicenseBasis && <p className="text-amber-700 dark:text-amber-400">{t('review.githubLicenseBasisRequired')}</p>}
+                {hasUnconfirmedLicense && <p className="text-amber-700 dark:text-amber-400">{t('review.githubLicenseWarning')}</p>}
                 {showRejectForm && !comment.trim() && <p className="text-destructive">{t('review.rejectReasonRequired')}</p>}
               </div>
             )}

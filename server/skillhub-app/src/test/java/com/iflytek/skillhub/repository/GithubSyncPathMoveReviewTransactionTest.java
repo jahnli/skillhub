@@ -62,6 +62,33 @@ class GithubSyncPathMoveReviewTransactionTest {
     @Autowired PlatformTransactionManager transactions;
 
     @ParameterizedTest
+    @CsvSource({
+            "CATALOG, MISSING", "CATALOG, PRESENT_UNCLASSIFIED", "CATALOG, PRESENT_UNPREVIEWABLE", "CATALOG, UNKNOWN", "CATALOG, RECOGNIZED", "CATALOG,",
+            "TEAM, MISSING", "TEAM, PRESENT_UNCLASSIFIED", "TEAM, PRESENT_UNPREVIEWABLE", "TEAM, UNKNOWN", "TEAM, RECOGNIZED", "TEAM,"
+    })
+    void approvalWithoutCommentPreservesLicenseEvidence(String namespaceType, String licenseStatus) {
+        Fixture fixture = fixture();
+        String evidence = licenseStatus == null ? "{}" : "{\"status\":\"" + licenseStatus + "\"}";
+        new TransactionTemplate(transactions).executeWithoutResult(tx -> {
+            jdbc.update("UPDATE namespace SET type=? WHERE id=?", namespaceType, fixture.namespaceId());
+            jdbc.update("UPDATE github_sync_package_ingestion SET license_evidence_json=?::jsonb WHERE id=?",
+                    evidence, fixture.original());
+        });
+
+        decide(fixture, "APPROVED", null);
+
+        assertThat(status("review_task", fixture.reviewId())).isEqualTo("APPROVED");
+        assertThat(status("skill_version", fixture.versionId())).isEqualTo("PUBLISHED");
+        assertThat(status("github_sync_package_ingestion", fixture.original())).isEqualTo("APPROVED");
+        assertThat(jdbc.queryForObject("SELECT latest_version_id FROM skill WHERE id=?", Long.class, fixture.skillId()))
+                .isEqualTo(fixture.versionId());
+        assertThat(jdbc.queryForObject("SELECT review_comment FROM review_task WHERE id=?", String.class, fixture.reviewId()))
+                .isNull();
+        assertThat(jdbc.queryForObject("SELECT license_evidence_json ->> 'status' FROM github_sync_package_ingestion WHERE id=?",
+                String.class, fixture.original())).isEqualTo(licenseStatus);
+    }
+
+    @ParameterizedTest
     @CsvSource({"AUTO, APPROVED", "AUTO, REJECTED", "MANUAL, APPROVED", "MANUAL, REJECTED"})
     void pendingReviewRemainsDecidableAfterSameContentMove(Move move, String decision) {
         Fixture fixture = fixture();
@@ -124,8 +151,12 @@ class GithubSyncPathMoveReviewTransactionTest {
     }
 
     private void decide(Fixture fixture, String decision) {
+        decide(fixture, decision, "Reviewed fixture");
+    }
+
+    private void decide(Fixture fixture, String decision, String comment) {
         new TransactionTemplate(transactions).executeWithoutResult(tx -> {
-            jdbc.update("UPDATE review_task SET status=?,review_comment='Reviewed fixture' WHERE id=?", decision, fixture.reviewId());
+            jdbc.update("UPDATE review_task SET status=?,review_comment=? WHERE id=?", decision, comment, fixture.reviewId());
             jdbc.update("UPDATE skill_version SET status=? WHERE id=?", decision.equals("APPROVED") ? "PUBLISHED" : "REJECTED", fixture.versionId());
             if (decision.equals("APPROVED")) {
                 jdbc.update("UPDATE skill SET latest_version_id=? WHERE id=?", fixture.versionId(), fixture.skillId());

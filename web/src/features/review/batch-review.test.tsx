@@ -95,6 +95,25 @@ describe('batch review flow',()=>{
     expect(await screen.findByText('请填写驳回原因。')).toBeTruthy();expect(reviewApi.batchDecide).not.toHaveBeenCalled()
     expect(document.activeElement).toBe(screen.getByLabelText('驳回原因（必填）'))
   })
+  it('keeps scan warnings actionable in the batch dialog and submits without opening detail', async () => {
+    vi.mocked(reviewApi.batchPreview).mockResolvedValue({ items: [{
+      id: 1, outcome: 'READY', reason: 'review.batch.readyWithScanWarning', message: '扫描尚未完整确认安全，可在此直接人工审核。',
+    }] })
+    vi.mocked(reviewApi.batchDecide).mockResolvedValue({ items: [{ id: 1, outcome: 'APPROVED', reason: 'approved', message: '已通过。' }] })
+    mount()
+    fireEvent.click(screen.getByText('select page'))
+    fireEvent.click(screen.getByRole('button', { name: '批量通过' }))
+
+    const warning = await screen.findByText('扫描尚未完整确认安全，可在此直接人工审核。')
+    expect(warning.closest('li')?.querySelector('.text-warning')).not.toBeNull()
+    const submit = screen.getByRole('button', { name: '通过 1 项' })
+    expect(submit.hasAttribute('disabled')).toBe(false)
+    fireEvent.click(submit)
+
+    expect(await screen.findByText('已通过。')).toBeTruthy()
+    expect(reviewApi.batchDecide).toHaveBeenCalledWith({ ids: [1], action: 'APPROVE', comment: undefined })
+    expect(reviewApi.get).not.toHaveBeenCalled()
+  })
   it('never automatically retries a lost response and offers status reconciliation',async()=>{
     vi.mocked(reviewApi.batchPreview).mockResolvedValue({items:[{id:1,outcome:'READY',reason:'ready',message:'ready'}]})
     vi.mocked(reviewApi.batchDecide).mockRejectedValue(new Error('timeout'))
