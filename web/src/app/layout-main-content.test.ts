@@ -44,7 +44,6 @@ describe('getAppMainContentLayout', () => {
       sidebarRowClassName: CONSOLE_SIDEBAR_ROW_CLASS_NAME,
       sidebarContentClassName: CONSOLE_SIDEBAR_CONTENT_CLASS_NAME,
     })
-    expect(getAppMainContentLayout(pathname).contentClassName).toContain(APP_FRAME_CLASS_NAME)
   })
 
   it('uses one responsive gutter instead of adding a second set around console content', () => {

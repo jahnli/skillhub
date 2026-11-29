@@ -151,7 +151,7 @@ export function DashboardSidebar({
     .find(item => pathname === item.to || pathname.startsWith(item.to))
 
   return (
-    <aside className="w-full lg:w-56 flex-shrink-0">
+    <aside className="w-full max-h-[50%] overflow-y-auto overscroll-contain lg:max-h-none lg:w-56 flex-shrink-0">
       <div className="rounded-lg border bg-background lg:hidden">
         <button data-analytics-id="navigation.dashboard.toggle"
           type="button"
@@ -186,7 +186,7 @@ export function DashboardSidebar({
         ) : null}
       </div>
 
-      <div className="hidden lg:sticky lg:top-[68px] lg:block">
+      <div className="hidden lg:block">
       {/* User summary */}
       <div className="flex items-center gap-3 px-3 py-2 mb-4">
         {user?.avatarUrl ? (

@@ -109,7 +109,7 @@ export function Layout() {
   }
 
   return (
-    <div className="min-h-screen flex flex-col relative" style={{ background: 'var(--bg-page, hsl(var(--background)))' }}>
+    <div className={`${showSidebar ? 'h-screen supports-[height:100dvh]:h-dvh overflow-hidden' : 'min-h-screen'} flex flex-col relative`} style={{ background: 'var(--bg-page, hsl(var(--background)))' }}>
       {/* Clip only the decorative layer so in-tree Select/Dropdown are not cropped. */}
       <div className="pointer-events-none absolute inset-0 z-0 overflow-x-clip" aria-hidden>
         <div
@@ -123,7 +123,7 @@ export function Layout() {
 
       {/* Header */}
       <header
-        className={isSplitAuthRoute ? 'absolute right-5 top-4 z-50 flex items-center sm:right-10' : getAppHeaderClassName(isHeaderElevated)}
+        className={isSplitAuthRoute ? 'absolute right-5 top-4 z-50 flex items-center sm:right-10' : `${getAppHeaderClassName(isHeaderElevated)} shrink-0`}
         style={isSplitAuthRoute ? undefined : { borderColor: 'hsl(var(--border))' }}
       >
         <div className={isSplitAuthRoute ? 'flex items-center' : APP_HEADER_CONTENT_CLASS_NAME}>
@@ -191,7 +191,7 @@ export function Layout() {
 
       {/* Mobile nav dropdown */}
       {mobileMenuOpen && !isAuthEntryRoute ? (
-        <div className="xl:hidden sticky top-[57px] z-40 border-b border-border bg-background/95 backdrop-blur-xl">
+        <div className="xl:hidden sticky top-[57px] z-40 max-h-[50vh] shrink-0 overflow-y-auto overscroll-contain border-b border-border bg-background/95 backdrop-blur-xl">
           <nav className={`${APP_FRAME_CLASS_NAME} flex flex-col gap-1 py-3`}>
             {navItems.map((item) => {
               if (item.auth && !user) return null

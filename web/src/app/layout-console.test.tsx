@@ -33,6 +33,7 @@ vi.mock('@/shared/components/user-menu', () => ({ UserMenu: () => null }))
 vi.mock('@/features/notification/notification-bell', () => ({ NotificationBell: () => null }))
 
 import { APP_FRAME_CLASS_NAME } from '@/shared/lib/layout-frame'
+import { CONSOLE_CONTENT_CLASS_NAME } from './layout-main-content'
 import { Layout } from './layout'
 
 beforeEach(() => { presentationSettings = undefined; pathname = '/dashboard'; resolvedPathname = pathname; roles = []; canChangePassword = false; namespaceRole = undefined })
@@ -80,13 +81,15 @@ describe('shared console layout composition', () => {
     pathname = path
     resolvedPathname = path
     render(<Layout />)
-    for (const frame of [
-      screen.getByRole('banner').firstElementChild,
-      screen.getByRole('main').firstElementChild,
-    ]) {
-      for (const token of APP_FRAME_CLASS_NAME.split(' ')) {
-        expect(frame?.classList.contains(token)).toBe(true)
-      }
+    const headerFrame = screen.getByRole('banner').firstElementChild
+    for (const token of APP_FRAME_CLASS_NAME.split(' ')) {
+      expect(headerFrame?.classList.contains(token)).toBe(true)
+    }
+    const contentClassName = path.startsWith('/settings/') || path === '/dashboard/reviews/42'
+      ? CONSOLE_CONTENT_CLASS_NAME
+      : APP_FRAME_CLASS_NAME
+    for (const token of contentClassName.split(' ')) {
+      expect(screen.getByRole('main').firstElementChild?.classList.contains(token)).toBe(true)
     }
     expect(screen.getByRole('banner').classList.contains('max-w-[1440px]')).toBe(false)
   })
@@ -157,11 +160,11 @@ describe('shared console layout composition', () => {
     resolvedPathname = '/settings/profile'
     const view = render(<Layout />)
     const main = screen.getByRole('main')
-    expect(main.firstElementChild?.classList.contains('max-w-[1440px]')).toBe(true)
+    expect(main.firstElementChild?.className).toBe(CONSOLE_CONTENT_CLASS_NAME)
     expect(within(screen.getByRole('complementary')).getByRole('link', { name: 'sidebar.profile' }).classList.contains('bg-accent')).toBe(true)
     resolvedPathname = pathname
     view.rerender(<Layout />)
-    expect(main.firstElementChild?.classList.contains('max-w-[1440px]')).toBe(true)
+    expect(main.firstElementChild?.className).toBe(CONSOLE_CONTENT_CLASS_NAME)
     expect(screen.getAllByRole('complementary')).toHaveLength(1)
   })
 

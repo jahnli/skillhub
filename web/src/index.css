@@ -27,6 +27,8 @@
     --border: 219.824 96.875% 90.119%;
     --input: 219.851 96.375% 89.118%;
     --ring: var(--primary);
+    --scrollbar-thumb: hsl(var(--border));
+    --scrollbar-thumb-hover: hsl(var(--primary) / 0.3);
 
     /* Keep accessible status colors and their established business meanings. */
     --destructive: 4.231 76.471% 40%;
@@ -106,6 +108,8 @@
     --border: 218.973 35.631% 21.982%;
     --input: 219.076 38.935% 23.721%;
     --ring: var(--primary);
+    --scrollbar-thumb: hsl(var(--primary) / 0.35);
+    --scrollbar-thumb-hover: hsl(var(--primary) / 0.5);
     --destructive: 5.373 54.472% 75.882%;
     --destructive-foreground: 6.667 17.647% 10%;
     --success: 160 50% 48%;
@@ -353,22 +357,30 @@
 /* ─── Card hover lift（已移除，由下方浅蓝灰 hover 替代） ─── */
 
 /* ─── Scrollbar ─── */
+/* Use native thin scrollbars where the WebKit pseudo-elements are unavailable. */
+@supports not selector(::-webkit-scrollbar) {
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--scrollbar-thumb) transparent;
+  }
+}
+
 ::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
+  width: 6px;
+  height: 6px;
 }
 
 ::-webkit-scrollbar-track {
-  background: hsl(var(--background));
+  background: transparent;
 }
 
 ::-webkit-scrollbar-thumb {
-  background: hsl(var(--muted-foreground) / 0.3);
+  background: var(--scrollbar-thumb);
   border-radius: 4px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: hsl(var(--muted-foreground) / 0.5);
+  background: var(--scrollbar-thumb-hover);
 }
 
 /* ─── Selection ─── */
