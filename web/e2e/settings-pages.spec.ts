@@ -13,13 +13,9 @@ test.describe('Settings Pages (Real API)', () => {
   test('opens profile settings page', async ({ page }) => {
     await page.goto('/settings/profile')
     await expect(page.getByRole('heading', { name: 'Profile Settings' })).toBeVisible()
-  })
-
-  test('navigates to security settings from profile settings', async ({ page }) => {
-    await page.goto('/settings/profile')
-    await page.getByRole('button', { name: 'Reset Password' }).click()
-    await expect(page).toHaveURL('/settings/security')
-    await expect(page.getByRole('heading', { name: 'Security Settings' })).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Reset Password' })).toHaveCount(0)
+    await expect(page.getByRole('button', { name: 'Edit', exact: true })).toHaveCount(0)
+    await expect(page.getByRole('textbox')).toHaveCount(0)
   })
 
   test('shows validation when current password is missing', async ({ page }) => {

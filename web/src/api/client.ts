@@ -2058,19 +2058,6 @@ export const profileApi = {
   }> {
     return fetchJson('/api/v1/user/profile')
   },
-  async updateProfile(request: Record<string, string>): Promise<{
-    status: string
-    appliedFields?: Record<string, string>
-    pendingFields?: Record<string, string>
-  }> {
-    return fetchJson<{ status: string; appliedFields?: Record<string, string>; pendingFields?: Record<string, string> }>('/api/v1/user/profile', {
-      method: 'PATCH',
-      headers: await ensureCsrfHeaders({
-        'Content-Type': 'application/json',
-      }),
-      body: JSON.stringify(request),
-    })
-  },
 }
 
 export const adminApi = {

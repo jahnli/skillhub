@@ -1,5 +1,6 @@
 package com.iflytek.skillhub.controller;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.iflytek.skillhub.auth.rbac.PlatformPrincipal;
 import com.iflytek.skillhub.auth.repository.UserRoleBindingRepository;
 import com.iflytek.skillhub.auth.session.PlatformSessionService;
@@ -23,11 +24,18 @@ import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.BDDMockito.given;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.authentication;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -62,6 +70,9 @@ class UserProfileControllerTest {
 
     @Autowired
     private MockMvc mockMvc;
+
+    @Autowired
+    private ObjectMapper objectMapper;
 
     @MockBean
     private NamespaceMemberRepository namespaceMemberRepository;
@@ -99,11 +110,49 @@ class UserProfileControllerTest {
     // ===== AC-S-001: Unauthorized access to PATCH =====
 
     @Test
-    void updateProfile_unauthenticated_shouldReturn401() throws Exception {
+    void removedUpdateProfile_unauthenticated_shouldReturn401() throws Exception {
         mockMvc.perform(patch("/api/v1/user/profile")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"displayName\":\"NewName\"}"))
                 .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void removedUpdateProfile_authenticated_shouldReturn405WithoutChanges() throws Exception {
+        mockMvc.perform(patch("/api/v1/user/profile")
+                        .with(authentication(testAuth(testPrincipal())))
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"displayName\":\"NewName\"}"))
+                .andExpect(status().isMethodNotAllowed());
+
+        verify(userAccountRepository, never()).save(any(UserAccount.class));
+        verifyNoInteractions(changeRequestRepository, auditLogService, platformSessionService);
+    }
+
+    @Test
+    void openApi_exposesProfileQueryWithoutUpdateContract() throws Exception {
+        byte[] bytes = mockMvc.perform(get("/v3/api-docs"))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsByteArray();
+        var document = objectMapper.readTree(bytes);
+        var profile = document.path("paths").path("/api/v1/user/profile");
+        assertThat(profile.has("get")).isTrue();
+        assertThat(profile.has("patch")).isFalse();
+        var schemas = document.path("components").path("schemas");
+        for (String name : List.of("UpdateProfileRequest", "UpdateProfileResponse", "ProfileUpdateStatus")) {
+            assertThat(schemas.has(name)).as(name).isFalse();
+        }
+
+        // Same optional schema export used by NotificationEmailOpenApiIntegrationTest.
+        String output = System.getProperty("skillhub.test.openapi-output");
+        if (output != null && !output.isBlank()) {
+            Path target = Path.of(output);
+            if (target.getParent() != null) {
+                Files.createDirectories(target.getParent());
+            }
+            Files.write(target, bytes);
+        }
     }
 
     // ===== AC-S-002: Unauthorized access to GET =====
@@ -112,105 +161,6 @@ class UserProfileControllerTest {
     void getProfile_unauthenticated_shouldReturn401() throws Exception {
         mockMvc.perform(get("/api/v1/user/profile"))
                 .andExpect(status().isUnauthorized());
-    }
-
-    // ===== AC-P-001: Successful update =====
-
-    @Test
-    void updateProfile_validRequest_shouldReturn200() throws Exception {
-        var principal = testPrincipal();
-        var user = new UserAccount("user-1", "OldName", "user@example.com", "https://example.com/avatar.png");
-
-        given(userAccountRepository.findById("user-1")).willReturn(Optional.of(user));
-        given(namespaceMemberRepository.findByUserId("user-1")).willReturn(List.of());
-        given(userRoleBindingRepository.findByUserId("user-1")).willReturn(List.of());
-
-        mockMvc.perform(patch("/api/v1/user/profile")
-                        .with(authentication(testAuth(principal)))
-                        .with(csrf())
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"displayName\":\"NewName\"}"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.code").value(0))
-                .andExpect(jsonPath("$.data.status").value("APPLIED"));
-    }
-
-    @Test
-    void updateProfile_displayNameWithSpaces_shouldReturn200() throws Exception {
-        var principal = testPrincipal();
-        var user = new UserAccount("user-1", "OldName", "user@example.com", "https://example.com/avatar.png");
-
-        given(userAccountRepository.findById("user-1")).willReturn(Optional.of(user));
-        given(namespaceMemberRepository.findByUserId("user-1")).willReturn(List.of());
-        given(userRoleBindingRepository.findByUserId("user-1")).willReturn(List.of());
-
-        mockMvc.perform(patch("/api/v1/user/profile")
-                        .with(authentication(testAuth(principal)))
-                        .with(csrf())
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"displayName\":\"New Name\"}"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.code").value(0))
-                .andExpect(jsonPath("$.data.status").value("APPLIED"));
-    }
-    // ===== AC-E-001: Display name too short =====
-
-    @Test
-    void updateProfile_displayNameTooShort_shouldReturn400() throws Exception {
-        var principal = testPrincipal();
-
-        mockMvc.perform(patch("/api/v1/user/profile")
-                        .with(authentication(testAuth(principal)))
-                        .with(csrf())
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"displayName\":\"A\"}"))
-                .andExpect(status().isBadRequest());
-    }
-
-    // ===== AC-E-002: Display name too long =====
-
-    @Test
-    void updateProfile_displayNameTooLong_shouldReturn400() throws Exception {
-        var principal = testPrincipal();
-        String longName = "a".repeat(33);
-
-        mockMvc.perform(patch("/api/v1/user/profile")
-                        .with(authentication(testAuth(principal)))
-                        .with(csrf())
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"displayName\":\"" + longName + "\"}"))
-                .andExpect(status().isBadRequest());
-    }
-
-    // ===== AC-E-003: Invalid characters =====
-
-    @Test
-    void updateProfile_invalidCharacters_shouldReturn400() throws Exception {
-        var principal = testPrincipal();
-
-        mockMvc.perform(patch("/api/v1/user/profile")
-                        .with(authentication(testAuth(principal)))
-                        .with(csrf())
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"displayName\":\"test@user!\"}"))
-                .andExpect(status().isBadRequest());
-    }
-
-    // ===== AC-E-006: Empty request body =====
-
-    @Test
-    void updateProfile_emptyRequest_shouldReturn400() throws Exception {
-        var principal = testPrincipal();
-        var user = new UserAccount("user-1", "OldName", "user@example.com", "https://example.com/avatar.png");
-
-        given(userAccountRepository.findById("user-1")).willReturn(Optional.of(user));
-
-        mockMvc.perform(patch("/api/v1/user/profile")
-                        .with(authentication(testAuth(principal)))
-                        .with(csrf())
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("{}"))
-                .andExpect(status().isBadRequest());
     }
 
     // ===== AC-P-006: GET profile with no pending changes =====
@@ -238,6 +188,8 @@ class UserProfileControllerTest {
                 .andExpect(jsonPath("$.data.employeeNumber").value("00123"))
                 .andExpect(jsonPath("$.data.jobTitle").value("Engineer"))
                 .andExpect(jsonPath("$.data.phone").value("+86-123"))
+                .andExpect(jsonPath("$.data.fieldPolicies.displayName.editable").value(false))
+                .andExpect(jsonPath("$.data.fieldPolicies.displayName.requiresReview").value(false))
                 .andExpect(jsonPath("$.data.pendingChanges").isEmpty());
     }
 
@@ -268,17 +220,5 @@ class UserProfileControllerTest {
                 .andExpect(jsonPath("$.data.pendingChanges.status").value("PENDING"))
                 .andExpect(jsonPath("$.data.pendingChanges.changes.displayName").value("NewName"));
     }
-    // ===== AC-S-003: XSS attempt =====
 
-    @Test
-    void updateProfile_xssAttempt_shouldReturn400() throws Exception {
-        var principal = testPrincipal();
-
-        mockMvc.perform(patch("/api/v1/user/profile")
-                        .with(authentication(testAuth(principal)))
-                        .with(csrf())
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"displayName\":\"<script>alert('xss')</script>\"}"))
-                .andExpect(status().isBadRequest());
-    }
 }

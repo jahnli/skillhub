@@ -4255,22 +4255,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/user/profile": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["getProfile"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch: operations["updateProfile"];
-        trace?: never;
-    };
     "/api/web/suites/{namespace}/{slug}/versions": {
         parameters: {
             query?: never;
@@ -6887,6 +6871,22 @@ export interface paths {
             cookie?: never;
         };
         get: operations["whoami"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/user/profile": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getProfile"];
         put?: never;
         post?: never;
         delete?: never;
@@ -10286,31 +10286,6 @@ export interface components {
             warnings?: string[];
             resolvedSlug?: string;
             resolvedVersion?: string;
-        };
-        UpdateProfileRequest: {
-            displayName?: string;
-        };
-        ApiResponseUpdateProfileResponse: {
-            /** Format: int32 */
-            code?: number;
-            msg?: string;
-            data?: components["schemas"]["UpdateProfileResponse"];
-            /** Format: date-time */
-            timestamp?: string;
-            requestId?: string;
-            errorCode?: string;
-            errorArgs?: string[];
-        };
-        UpdateProfileResponse: {
-            /** @enum {string} */
-            status?: "APPLIED" | "PENDING_REVIEW" | "PARTIALLY_APPLIED";
-            message?: string;
-            appliedFields?: {
-                [key: string]: string;
-            };
-            pendingFields?: {
-                [key: string]: string;
-            };
         };
         ApiResponseListSkillSuiteVersionSummaryResponse: {
             /** Format: int32 */
@@ -21785,50 +21760,6 @@ export interface operations {
             };
         };
     };
-    getProfile: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["ApiResponseUserProfileResponse"];
-                };
-            };
-        };
-    };
-    updateProfile: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["UpdateProfileRequest"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["ApiResponseUpdateProfileResponse"];
-                };
-            };
-        };
-    };
     listSkillSuiteVersions: {
         parameters: {
             query?: never;
@@ -25804,6 +25735,26 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ClawHubWhoamiResponse"];
+                };
+            };
+        };
+    };
+    getProfile: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseUserProfileResponse"];
                 };
             };
         };

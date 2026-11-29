@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "description": "Source declarations, not runtime DOM counts, pageviews, successful outcomes or a closed runtime enum. Forwarding sites require explicit callers. See frontend-analytics.md for gaps and event policy.",
-  "counts": {"routes":59,"uniqueIds":799,"literalJsxSites":789,"literalJsxValues":956,"navigationDefinitions":28,"forwardingSites":36},
+  "counts": {"routes":59,"uniqueIds":796,"literalJsxSites":785,"literalJsxValues":952,"navigationDefinitions":28,"forwardingSites":36},
   "routes": [
     {"name":"landingRoute","path":"/","declaration":{"file":"web/src/app/router.tsx","line":266},"implementation":{"file":"web/src/pages/landing.tsx","line":267,"export":"LandingPage"},"guarded":false,"roleProtected":false},
     {"name":"skillsRoute","path":"skills","declaration":{"file":"web/src/app/router.tsx","line":272},"implementation":{"file":"web/src/pages/home.tsx","line":13,"export":"HomePage"},"guarded":false,"roleProtected":false},
@@ -52,7 +52,7 @@
     {"name":"cliAuthRoute","path":"cli/auth","declaration":{"file":"web/src/app/router.tsx","line":708},"implementation":{"file":"web/src/pages/cli-auth.tsx","line":48,"export":"CliAuthPage"},"guarded":false,"roleProtected":false},
     {"name":"deviceAuthRoute","path":"device","declaration":{"file":"web/src/app/router.tsx","line":723},"implementation":{"file":"web/src/pages/device.tsx","line":21,"export":"DeviceAuthPage"},"guarded":false,"roleProtected":false},
     {"name":"settingsSecurityRoute","path":"settings/security","declaration":{"file":"web/src/app/router.tsx","line":729},"implementation":{"file":"web/src/pages/settings/security.tsx","line":28,"export":"SecuritySettingsPage"},"guarded":true,"roleProtected":false},
-    {"name":"settingsProfileRoute","path":"settings/profile","declaration":{"file":"web/src/app/router.tsx","line":736},"implementation":{"file":"web/src/pages/settings/profile.tsx","line":40,"export":"ProfileSettingsPage"},"guarded":true,"roleProtected":false},
+    {"name":"settingsProfileRoute","path":"settings/profile","declaration":{"file":"web/src/app/router.tsx","line":736},"implementation":{"file":"web/src/pages/settings/profile.tsx","line":8,"export":"ProfileSettingsPage"},"guarded":true,"roleProtected":false},
     {"name":"settingsNotificationsRoute","path":"settings/notifications","declaration":{"file":"web/src/app/router.tsx","line":743},"implementation":{"file":"web/src/pages/settings/notification-settings.tsx","line":9,"export":"NotificationSettingsPage"},"guarded":true,"roleProtected":false},
     {"name":"settingsAccountsRoute","path":"settings/accounts","declaration":{"file":"web/src/app/router.tsx","line":750},"implementation":null,"guarded":true,"roleProtected":false},
     {"name":"adminUsersRoute","path":"admin/users","declaration":{"file":"web/src/app/router.tsx","line":759},"implementation":{"file":"web/src/pages/admin/users.tsx","line":47,"export":"AdminUsersPage"},"guarded":true,"roleProtected":true},
@@ -789,10 +789,6 @@
     {"file":"web/src/pages/search.tsx","line":184,"host":"SkillCard","prop":"analyticsId","event":"click+keydown-enter-space","ids":["skill.card.open"]},
     {"file":"web/src/pages/search.tsx","line":191,"host":"Button","prop":"data-analytics-id","event":"click","ids":["search.results.retry"]},
     {"file":"web/src/pages/search.tsx","line":192,"host":"Button","prop":"data-analytics-id","event":"click","ids":["search.results.more"]},
-    {"file":"web/src/pages/settings/profile.tsx","line":188,"host":"Button","prop":"data-analytics-id","event":"click","ids":["account.security.open"]},
-    {"file":"web/src/pages/settings/profile.tsx","line":193,"host":"Button","prop":"data-analytics-id","event":"click","ids":["account.profile.edit"]},
-    {"file":"web/src/pages/settings/profile.tsx","line":227,"host":"form","prop":"data-analytics-id","event":"submit","ids":["account.profile.save"]},
-    {"file":"web/src/pages/settings/profile.tsx","line":273,"host":"Button","prop":"data-analytics-id","event":"click","ids":["account.profile.cancel"]},
     {"file":"web/src/pages/settings/security.tsx","line":96,"host":"form","prop":"data-analytics-id","event":"submit","ids":["account.password.save"]},
     {"file":"web/src/pages/skill-detail.tsx","line":854,"host":"Button","prop":"data-analytics-id","event":"click","ids":["auth.login.open"]},
     {"file":"web/src/pages/skill-detail.tsx","line":889,"host":"Button","prop":"data-analytics-id","event":"click","ids":["skill.version.retry"]},

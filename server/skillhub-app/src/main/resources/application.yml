@@ -238,7 +238,7 @@ skillhub:
     # Whether a newly activated account gets a namespace of its own.
     # Slug and display-name templates use safe code defaults in PersonalNamespaceProvisioningProperties.
     personal-provisioning:
-      enabled: ${SKILLHUB_NAMESPACE_PERSONAL_PROVISIONING_ENABLED:true}
+      enabled: ${SKILLHUB_NAMESPACE_PERSONAL_PROVISIONING_ENABLED:false}
   public:
     base-url: ${SKILLHUB_PUBLIC_BASE_URL:}
   access-policy:

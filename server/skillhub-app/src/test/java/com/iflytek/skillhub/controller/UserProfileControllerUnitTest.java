@@ -1,14 +1,12 @@
 package com.iflytek.skillhub.controller;
 
 import com.iflytek.skillhub.auth.rbac.PlatformPrincipal;
-import com.iflytek.skillhub.auth.session.PlatformSessionService;
 import com.iflytek.skillhub.domain.user.ProfileFieldPolicyConfig;
 import com.iflytek.skillhub.domain.user.ProfileChangeRequest;
 import com.iflytek.skillhub.domain.user.ProfileChangeRequestRepository;
 import com.iflytek.skillhub.domain.user.ProfileChangeStatus;
 import com.iflytek.skillhub.domain.user.UserAccount;
 import com.iflytek.skillhub.domain.user.UserAccountRepository;
-import com.iflytek.skillhub.domain.user.UserProfileService;
 import com.iflytek.skillhub.dto.ApiResponseFactory;
 import com.iflytek.skillhub.observability.RequestIdAccessor;
 import org.junit.jupiter.api.BeforeEach;
@@ -35,16 +33,10 @@ import static org.springframework.context.i18n.LocaleContextHolder.setLocale;
 class UserProfileControllerUnitTest {
 
     @Mock
-    private UserProfileService userProfileService;
-
-    @Mock
     private UserAccountRepository userAccountRepository;
 
     @Mock
     private ProfileChangeRequestRepository changeRequestRepository;
-
-    @Mock
-    private PlatformSessionService platformSessionService;
 
     @Mock
     private ProfileFieldPolicyConfig fieldPolicyConfig;
@@ -63,12 +55,9 @@ class UserProfileControllerUnitTest {
         );
         controller = new UserProfileController(
                 responseFactory,
-                userProfileService,
                 userAccountRepository,
                 changeRequestRepository,
-                platformSessionService,
-                fieldPolicyConfig,
-                requestIdAccessor
+                fieldPolicyConfig
         );
         given(fieldPolicyConfig.fieldPolicies()).willReturn(Map.of(
                 "displayName", new ProfileFieldPolicyConfig.FieldPolicy(true, false),
@@ -109,6 +98,8 @@ class UserProfileControllerUnitTest {
         assertThat(response.data().pendingChanges()).isNotNull();
         assertThat(response.data().pendingChanges().status()).isEqualTo("PENDING");
         assertThat(response.data().pendingChanges().changes()).containsEntry("displayName", "LatestPendingName");
+        assertThat(response.data().fieldPolicies().values())
+                .allMatch(policy -> !policy.editable() && !policy.requiresReview());
     }
 
     @Test

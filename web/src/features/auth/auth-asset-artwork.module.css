@@ -105,7 +105,6 @@
 .asset[data-asset='rules'] { color: #814c35; }
 .asset[data-asset='mcp'] { color: #62458d; }
 .asset[data-asset='workflow'] { color: #11665f; }
-.asset[data-asset='agent'] { color: #8a385c; }
 
 .asset svg {
   filter: drop-shadow(0 1px 0 #ffffffdb);

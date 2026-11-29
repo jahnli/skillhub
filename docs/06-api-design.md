@@ -256,6 +256,10 @@ Public API 的可见性规则：
 
 ## 7.3 Authenticated API（需登录）
 
+`GET /api/v1/user/profile` 返回当前用户的个人信息以及既有待审或被拒绝的资料变更记录。为兼容既有响应结构，保留 `fieldPolicies`，各字段的 `editable` 和 `requiresReview` 均为 `false`。个人设置页仅展示资料，不提供编辑；`PATCH /api/v1/user/profile` 已移除，已认证请求携带有效 CSRF 时返回 `405 Method Not Allowed`，不会修改资料、刷新会话或创建审核记录。匿名请求仍受认证保护。历史审核记录及审计日志保留。
+
+安全设置的密码修改和管理员发起的密码重置属于独立流程，沿用各自现有接口。
+
 | 方法 | 路径 | 说明 |
 |------|------|------|
 | PUT | `/api/v1/skills/{skillId}/star` | 收藏 |

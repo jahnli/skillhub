@@ -13,7 +13,7 @@ import java.util.Map;
  * @param avatarUrl      current self-view avatar URL
  * @param email          user email (read-only, not editable via profile)
  * @param pendingChanges pending change request details, or null if none
- * @param fieldPolicies  per-field edit policies (editable, requiresReview)
+ * @param fieldPolicies  compatibility field policies, always read-only
  */
 public record UserProfileResponse(
         String displayName,

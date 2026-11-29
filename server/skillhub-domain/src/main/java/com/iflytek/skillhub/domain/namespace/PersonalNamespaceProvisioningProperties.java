@@ -13,9 +13,10 @@ import org.springframework.stereotype.Component;
 public class PersonalNamespaceProvisioningProperties {
 
     /**
-     * Off by default: existing deployments must not start creating namespaces after an upgrade.
+     * Off by default: group assets belong in organization-managed namespaces.
+     * Deployments may explicitly opt in to personal namespaces.
      */
-    private boolean enabled = true;
+    private boolean enabled = false;
 
     /**
      * Templates remain code defaults because Spring treats {@code ${...}} in YAML as property
