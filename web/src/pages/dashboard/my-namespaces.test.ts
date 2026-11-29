@@ -1,8 +1,11 @@
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { createInstance } from 'i18next'
 import type { ReactNode } from 'react'
 import type { ManagedNamespace } from '@/api/types'
+import en from '@/i18n/locales/en.json'
+import zh from '@/i18n/locales/zh.json'
 
 const navigateMock = vi.fn()
 const freezeMutateAsync = vi.fn()
@@ -12,6 +15,7 @@ const restoreMutateAsync = vi.fn()
 const deleteMutateAsync = vi.fn()
 
 let mockNamespaces: ManagedNamespace[] = []
+let translate = (key: string): string => key
 
 vi.mock('@tanstack/react-router', () => ({
   useNavigate: () => navigateMock,
@@ -22,7 +26,7 @@ vi.mock('react-i18next', async () => {
   return {
     ...actual,
     useTranslation: () => ({
-      t: (key: string) => key,
+      t: (key: string) => translate(key),
     }),
   }
 })
@@ -119,10 +123,39 @@ describe('MyNamespacesPage', () => {
     restoreMutateAsync.mockReset()
     deleteMutateAsync.mockReset()
     mockNamespaces = []
+    translate = (key: string) => key
   })
 
   it('exports a named component function', () => {
     expect(typeof MyNamespacesPage).toBe('function')
+  })
+
+  it.each([
+    { language: 'zh', name: '全局空间', description: '平台级公共命名空间', roles: ['成员', '所有者', '管理员'] },
+    { language: 'en', name: 'Global', description: 'Platform-level public namespace', roles: ['MEMBER', 'OWNER', 'ADMIN'] },
+  ])('localizes built-in content and roles in $language while preserving team content and slugs', async ({ language, name, description, roles }) => {
+    const instance = createInstance()
+    await instance.init({ lng: language, fallbackLng: 'en', resources: { en: { translation: en }, zh: { translation: zh } } })
+    translate = (key) => instance.t(key)
+    mockNamespaces = [
+      buildNamespace({ id: 1, type: 'GLOBAL', slug: 'global', displayName: 'Global', description: 'Platform-level public namespace', currentUserRole: 'MEMBER' }),
+      buildNamespace({ id: 2, slug: 'custom-team', displayName: 'Custom Team', description: 'User-provided description', currentUserRole: 'OWNER' }),
+      buildNamespace({ id: 3, slug: 'another-team', currentUserRole: 'ADMIN' }),
+    ]
+
+    const html = renderToStaticMarkup(createElement(MyNamespacesPage))
+
+    expect(html).toContain(`>${name}</h3>`)
+    expect(html).toContain(description)
+    expect(html).toContain('@global')
+    expect(html).toContain('Custom Team')
+    expect(html).toContain('User-provided description')
+    expect(html).toContain('@custom-team')
+    for (const role of roles) expect(html).toContain(role)
+    if (language === 'zh') {
+      expect(html).not.toContain('Platform-level public namespace')
+      expect(html).not.toMatch(/\b(MEMBER|OWNER|ADMIN)\b/)
+    }
   })
 
   it('keeps lifecycle actions out of cards even when permitted', () => {

@@ -1476,6 +1476,8 @@
     "createSuccessDescription": "«{{name}}» готово. Можно управлять участниками или публиковать скиллы.",
     "createErrorTitle": "Не удалось создать пространство имён",
     "typeGlobal": "Глобальное",
+    "globalDisplayName": "Глобальное пространство",
+    "globalDescription": "Общедоступное пространство имён платформы",
     "typeTeam": "Команда",
     "roleLabel": "Текущая роль",
     "roleUnknown": "Неизвестно",

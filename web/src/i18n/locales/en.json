@@ -1482,6 +1482,8 @@
     "createSuccessDescription": "\"{{name}}\" is ready. You can now manage members or publish skills.",
     "createErrorTitle": "Failed to create namespace",
     "typeGlobal": "Global",
+    "globalDisplayName": "Global",
+    "globalDescription": "Platform-level public namespace",
     "typeTeam": "Team",
     "roleLabel": "Current role",
     "roleUnknown": "Unknown",

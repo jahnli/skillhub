@@ -16,6 +16,8 @@ interface NamespaceHeaderProps {
  */
 export function NamespaceHeader({ namespace, canEdit = false }: NamespaceHeaderProps) {
   const { t } = useTranslation()
+  const displayName = namespace.type === 'GLOBAL' ? t('myNamespaces.globalDisplayName') : namespace.displayName
+  const description = namespace.type === 'GLOBAL' ? t('myNamespaces.globalDescription') : namespace.description
   const statusLabel = namespace.status === 'FROZEN'
     ? t('namespaceStatus.frozen')
     : namespace.status === 'ARCHIVED'
@@ -39,20 +41,20 @@ export function NamespaceHeader({ namespace, canEdit = false }: NamespaceHeaderP
       {namespace.avatarUrl && (
         <img
           src={namespace.avatarUrl}
-          alt={namespace.displayName}
+          alt={displayName}
           className="w-16 h-16 rounded-lg"
         />
       )}
       <div className="flex-1 space-y-2">
         <div className="flex flex-wrap items-center gap-2">
-          <h1 className="text-2xl font-bold">{namespace.displayName}</h1>
+          <h1 className="text-2xl font-bold">{displayName}</h1>
           <NamespaceBadge type={namespace.type} name={namespace.type === 'GLOBAL' ? t('myNamespaces.typeGlobal') : t('myNamespaces.typeTeam')} />
           <span className={cn('inline-flex items-center rounded-full border px-3 py-1 text-xs font-medium', statusClassName)}>
             {statusLabel}
           </span>
         </div>
-        {namespace.description && (
-          <p className="text-muted-foreground">{namespace.description}</p>
+        {description && (
+          <p className="text-muted-foreground">{description}</p>
         )}
         <div className="text-sm text-muted-foreground">
           @{namespace.slug}
