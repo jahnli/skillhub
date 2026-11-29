@@ -41,6 +41,19 @@ To avoid a frontend port conflict, set `SKILLHUB_DEV_WEB_PORT=3002` in `web/.env
 
 The scanner's Compose host port defaults to `8000`. To reserve that port for Casdoor, set `SKILLHUB_SCANNER_PORT=8002` in the root `.env`, recreate only `skill-scanner` with the same Compose files, and set `skillhub.security.scanner.base-url=http://127.0.0.1:8002` in `.env.local.properties`. The scanner still listens on `8000` inside its container. For Make-based development, also pass `DEV_SCANNER_URL=http://localhost:8002`.
 
+For Docker running inside WSL, use the dedicated Windows launcher when bridge port publishing cannot be reached from Windows:
+
+```powershell
+# First start: build the Scanner image in WSL (Debian by default).
+.\start-scanner.ps1 -Build
+# Later starts reuse the local image and an existing WSL keepalive process.
+.\start-scanner.ps1
+```
+
+This starts only Scanner using `docker-compose.yml` and `compose.scanner.windows.yml`. The override uses WSL host networking and binds Scanner to `127.0.0.1:8002` directly; the command and healthcheck both use `SKILLHUB_SCANNER_PORT` from the process environment, then root `.env`, then `8002`. Other Compose modes keep their existing ports. Set the backend's `skillhub.security.scanner.base-url` to that same address and `skillhub.security.scanner.mode=upload` in `.env.local.properties`; restart an already running backend to load changes. The launcher prints these settings but does not overwrite your local configuration.
+
+Use `-Distribution <name>` and `-ProjectName <name>` for another WSL distribution or Compose project. Ordinary starts reuse the image of that project's existing Scanner container; `-Image <local-image>` selects another image and `-Build` rebuilds from the current checkout. No image is pulled on ordinary starts. Docker must already be installed and running in that WSL distribution; Compose must support `!reset` (2.24.4 or later). The launcher runs Docker as WSL root, keeps a hidden `wsl.exe ... sleep infinity` client alive, records its PID and start time in ignored `.dev/wsl-keeper.json`, and checks the actual JSON health response from Windows. Startup does not touch Postgres, Redis, other applications or global network settings. It adds no Windows login auto-start; run it again after reboot. To stop Scanner explicitly, use `wsl -d Debian -u root -- docker compose -p skillhub -f docker-compose.yml -f compose.scanner.windows.yml stop skill-scanner` from the repository root; stop the recorded keeper only after verifying its PID and start time if it is no longer needed.
+
 SkillHub tabs are placed after all other registered projects, including AI Gateway and Casdoor, with `SkillHub Backend` followed by `SkillHub Frontend`. Other projects keep their relative order. Repeated launches also apply this ordering to existing registered tabs.
 
 Manage dependency services separately. Application build/runtime errors remain visible in their tabs; the launcher does not wait for application health. Before building the backend, it checks the configured port and reuses a Java process running this checkout's packaged jar; a different process on that port causes an error. A reused backend keeps running independently when the launcher's tab closes. Stop it in its original terminal before rebuilding. The launcher tracks terminal sessions separately from `make dev-all`, so stop any existing frontend before switching launchers. For applications started in the launcher's tabs, press Ctrl+C in the application's tab, close that tab, then rerun `.\start-dev.ps1` to stop or rebuild. Close a failed application's tab before retrying as well; open idle tabs remain registered so tab ordering stays consistent.

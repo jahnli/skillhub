@@ -1,0 +1,14 @@
+# WSL Docker bridge publishing may not reach Windows localhost. Bind the
+# scanner directly to WSL loopback; this file is only for local Windows use.
+services:
+  skill-scanner:
+    image: ${SKILLHUB_SCANNER_IMAGE:-skillhub-skill-scanner}
+    network_mode: host
+    ports: !reset []
+    command: ["uvicorn", "skillhub_scanner_app:app", "--host", "127.0.0.1", "--port", "${SKILLHUB_SCANNER_PORT:-8002}"]
+    working_dir: /app
+    volumes:
+      - ./scanner/skillhub_scanner_app.py:/app/skillhub_scanner_app.py:ro
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:${SKILLHUB_SCANNER_PORT:-8002}/health', timeout=2).read()"]
+    restart: unless-stopped
