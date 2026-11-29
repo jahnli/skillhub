@@ -20,6 +20,7 @@ import { Pagination } from '@/shared/components/pagination'
 import { useArchiveSkill, useUnarchiveSkill, useWithdrawSkillReview } from '@/shared/hooks/use-skill-queries'
 import { useMyNamespaces } from '@/shared/hooks/use-namespace-queries'
 import { useMySkills, useSubmitPromotion } from '@/shared/hooks/use-user-queries'
+import { useMySkillCounts } from '@/features/skill/use-my-skill-counts'
 import { useRestoreHiddenSkill } from '@/features/admin/use-admin-skills'
 import { getHeadlineVersion, getPublishedVersion, getOwnerPreviewVersion, hasPendingOwnerPreview } from '@/shared/lib/skill-lifecycle'
 import { formatCompactCount } from '@/shared/lib/number-format'
@@ -111,6 +112,11 @@ export function MySkillsPage() {
   const skills = skillPage?.items ?? []
   const totalPages = skillPage ? Math.max(Math.ceil(skillPage.total / skillPage.size), 1) : 1
   const availableFilters = getMySkillFilters(hasRole('SUPER_ADMIN'))
+  const filterCounts = useMySkillCounts(availableFilters, {
+    userId: user?.userId,
+    q: keyword || undefined,
+    namespace: namespaceFilter || undefined,
+  })
   const canRestoreHidden = filter === 'HIDDEN' && hasRole('SUPER_ADMIN')
   const hasActiveSearch = keyword.trim() !== '' || namespaceFilter !== ''
   const hasActiveFilters = hasActiveSearch || filter !== 'ALL'
@@ -405,7 +411,7 @@ export function MySkillsPage() {
         </div>
 
         <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
-          <div role="group" aria-label={t('mySkills.statusFilterLabel')} className="flex flex-wrap gap-2">
+          <div role="group" aria-label={t('mySkills.statusFilterLabel')} className="flex flex-wrap gap-3 pt-1">
             {availableFilters.map((option) => (
               <Button data-analytics-id="skill.owned.filter"
                 key={option}
@@ -414,22 +420,27 @@ export function MySkillsPage() {
                 className={styles.filterButton}
                 variant={filter === option ? 'default' : 'outline'}
                 aria-pressed={filter === option}
+                aria-label={filterCounts[option] !== undefined && filterCounts[option] > 0
+                  ? `${t(`mySkills.filters.${option}`)} ${t('mySkills.resultCount', { count: filterCounts[option] })}`
+                  : undefined}
                 onClick={() => {
                   updateSearch({ filter: option === 'ALL' ? undefined : option, page: 0 })
                 }}
               >
                 {t(`mySkills.filters.${option}`)}
+                {filterCounts[option] !== undefined && filterCounts[option] > 0 ? (
+                  <span className={styles.filterCount} aria-hidden="true">
+                    {filterCounts[option]}
+                  </span>
+                ) : null}
               </Button>
             ))}
           </div>
-          <div className={`${styles.resultCount} flex items-center text-muted-foreground`}>
-            {skillPage ? <span aria-live="polite" aria-atomic="true">{t('mySkills.resultCount', { count: skillPage.total })}</span> : null}
-            {hasActiveFilters ? (
-              <Button data-analytics-id="skill.owned.clear" type="button" size="sm" variant="ghost" className={styles.clearButton} onClick={handleClearFilters}>
-                {t('mySkills.clearSearch')}
-              </Button>
-            ) : null}
-          </div>
+          {hasActiveFilters ? (
+            <Button data-analytics-id="skill.owned.clear" type="button" size="sm" variant="ghost" className={styles.clearButton} onClick={handleClearFilters}>
+              {t('mySkills.clearSearch')}
+            </Button>
+          ) : null}
         </div>
       </section>
 

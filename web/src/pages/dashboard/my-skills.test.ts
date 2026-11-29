@@ -14,6 +14,7 @@ function textContent(node: ReactNode): string {
 const navigateMock = vi.fn()
 const buttonRecords: Array<{ label: string; onClick?: ((event?: { stopPropagation: () => void }) => void) | undefined }> = []
 const useMySkillsMock = vi.fn()
+const useMySkillCountsMock = vi.fn()
 const searchMock: { filter?: string; q?: string; namespace?: string; page?: number } = {}
 let isSuperAdmin = false
 let renderI18n: i18n | undefined
@@ -100,6 +101,10 @@ vi.mock('@/shared/hooks/use-namespace-queries', () => ({
   useMyNamespaces: () => ({ data: [] }),
 }))
 
+vi.mock('@/features/skill/use-my-skill-counts', () => ({
+  useMySkillCounts: (...args: unknown[]) => useMySkillCountsMock(...args),
+}))
+
 vi.mock('@/shared/hooks/use-debounce', () => ({
   useDebounce: (value: string) => value,
 }))
@@ -152,6 +157,7 @@ describe('MySkillsPage', () => {
     buttonRecords.length = 0
     for (const key of Object.keys(searchMock)) delete searchMock[key as keyof typeof searchMock]
     isSuperAdmin = false
+    useMySkillCountsMock.mockReturnValue({})
     useMySkillsMock.mockReturnValue({
       data: {
         items: [
@@ -175,16 +181,34 @@ describe('MySkillsPage', () => {
     })
   })
 
-  it('shows the server result total instead of the number on the current page', async () => {
+  it('shows each nonzero server total as a filter badge, independently of the current page', async () => {
     renderI18n = createInstance()
     await renderI18n.init({ lng: 'en', resources: { en: { translation: en } } })
     const result = useMySkillsMock()
     useMySkillsMock.mockReturnValue({ ...result, data: { ...result.data, total: 37 } })
+    useMySkillCountsMock.mockReturnValue({ ALL: 37, PUBLISHED: 36, ARCHIVED: 1, REJECTED: 0 })
 
     const markup = renderToStaticMarkup(createElement(MySkillsPage))
 
-    expect(markup).toContain('37 skills')
-    expect(markup).not.toContain('1 skill<')
+    expect(markup).toContain('aria-hidden="true">37</span>')
+    expect(markup).toContain('aria-hidden="true">36</span>')
+    expect(markup).toContain('aria-hidden="true">1</span>')
+    expect(markup).not.toContain('aria-label="0 skills"')
+  })
+
+  it('scopes counts to search and namespace while keeping the role-based filter set', () => {
+    Object.assign(searchMock, { filter: 'PUBLISHED', q: 'agent', namespace: 'team-ai', page: 3 })
+    renderToStaticMarkup(createElement(MySkillsPage))
+    expect(useMySkillCountsMock).toHaveBeenLastCalledWith(
+      ['ALL', 'PENDING_REVIEW', 'PUBLISHED', 'REJECTED', 'ARCHIVED'],
+      { userId: undefined, q: 'agent', namespace: 'team-ai' },
+    )
+    isSuperAdmin = true
+    renderToStaticMarkup(createElement(MySkillsPage))
+    expect(useMySkillCountsMock).toHaveBeenLastCalledWith(
+      ['ALL', 'PUBLISHED', 'HIDDEN', 'ARCHIVED'],
+      { userId: undefined, q: 'agent', namespace: 'team-ai' },
+    )
   })
 
   it('clears keyword, namespace, status and page together from the filter panel', () => {

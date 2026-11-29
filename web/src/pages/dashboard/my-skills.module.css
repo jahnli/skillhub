@@ -19,6 +19,7 @@
 .page .filterControl[aria-invalid="true"] { border-color: hsl(var(--destructive)); }
 
 .page .filterButton {
+  position: relative;
   height: 32px;
   min-width: 85px;
   padding: 0 14px;
@@ -27,10 +28,29 @@
   box-shadow: none;
 }
 
-.page .resultCount {
-  gap: 12px;
-  font-size: 11px;
-  line-height: 20px;
+.page .filterCount {
+  position: absolute;
+  top: -8px;
+  right: -6px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 5px;
+  border: 2px solid hsl(var(--muted));
+  border-radius: var(--radius-full);
+  background: hsl(var(--primary));
+  color: hsl(var(--primary-foreground));
+  font-size: 12px;
+  line-height: 16px;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+
+.page .filterButton[aria-pressed="true"] .filterCount {
+  background: hsl(var(--primary-foreground));
+  color: hsl(var(--primary));
 }
 
 .page .clearButton {

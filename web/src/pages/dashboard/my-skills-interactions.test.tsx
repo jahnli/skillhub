@@ -9,6 +9,7 @@ const retryVersions = vi.fn()
 const retryCompare = vi.fn()
 const useVersions = vi.fn()
 const useCompare = vi.fn()
+const useMySkillCounts = vi.fn()
 vi.hoisted(() => { vi.stubEnv('BASE_URL', '/skillhub/') })
 let skill: ReturnType<typeof makeSkill> & { ownerPreviewVersion?: { id: number; version: string; status: string } } = makeSkill()
 let showEmpty = false
@@ -39,6 +40,7 @@ vi.mock('@/shared/hooks/use-user-queries', () => ({
   useSubmitPromotion: () => ({ mutateAsync: vi.fn() }),
 }))
 vi.mock('@/shared/hooks/use-namespace-queries', () => ({ useMyNamespaces: () => ({ data: [] }) }))
+vi.mock('@/features/skill/use-my-skill-counts', () => ({ useMySkillCounts: (...args: unknown[]) => useMySkillCounts(...args) }))
 vi.mock('@/shared/hooks/use-skill-queries', () => ({
   useArchiveSkill: () => ({ mutateAsync: vi.fn() }),
   useUnarchiveSkill: () => ({ mutateAsync: vi.fn() }),
@@ -67,6 +69,7 @@ beforeEach(() => {
   showEmpty = false
   search = {}
   superAdmin = false
+  useMySkillCounts.mockReturnValue({})
   navigate.mockReset()
   copy.mockReset()
   retryVersions.mockReset()
@@ -86,6 +89,24 @@ afterEach(() => { cleanup(); vi.restoreAllMocks(); vi.unstubAllGlobals() })
 afterAll(() => vi.unstubAllEnvs())
 
 describe('My Skills interactions with real menu and dialog', () => {
+  it('keeps count badges inside their status buttons and hides zero or unavailable totals', () => {
+    useMySkillCounts.mockReturnValue({ ALL: 1234, PUBLISHED: 1233, ARCHIVED: 1, REJECTED: 0 })
+    render(<MySkillsPage />)
+    const group = screen.getByRole('group', { name: 'mySkills.statusFilterLabel' })
+    const all = within(group).getByRole('button', { name: /mySkills.filters.ALL/ })
+    expect(all.getAttribute('aria-label')).toBe('mySkills.filters.ALL mySkills.resultCount')
+    expect(within(all).getByText('1234')).toBeTruthy()
+    expect(within(within(group).getByRole('button', { name: /mySkills.filters.PUBLISHED/ })).getByText('1233')).toBeTruthy()
+    expect(within(group).getByRole('button', { name: 'mySkills.filters.REJECTED' }).querySelector('span')).toBeNull()
+    expect(within(group).getByRole('button', { name: 'mySkills.filters.PENDING_REVIEW' }).querySelector('span')).toBeNull()
+    fireEvent.click(within(all).getByText('1234'))
+    expect(navigate.mock.calls.at(-1)?.[0].search({ page: 3, filter: 'ARCHIVED' })).toEqual({ page: 0, filter: undefined })
+    expect(useMySkillCounts).toHaveBeenLastCalledWith(
+      ['ALL', 'PENDING_REVIEW', 'PUBLISHED', 'REJECTED', 'ARCHIVED'],
+      { userId: 'reader', q: undefined, namespace: undefined },
+    )
+  })
+
   it('preserves long descriptions in the card and full-text title without slicing the source text', () => {
     const summary = '用于汇总跨服务任务的输入、执行条件和人工复核结果。'.repeat(20) + 'UnbrokenIdentifier'.repeat(15)
     skill.summary = summary
