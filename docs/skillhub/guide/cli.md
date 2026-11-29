@@ -779,7 +779,7 @@ Copyright 2026 iFlytek Co., Ltd.
 
 ## 按 GitHub 仓库批量安装
 
-在「开源技能 → 仓库」打开仓库详情，展开「安装仓库技能」查看清单并复制命令：
+在「技能市场 → GitHub 同步 → 仓库」打开仓库详情，展开「安装仓库技能」查看清单并复制命令：
 
 ```bash
 skillhub repository install 123456 --scope project --agent codex --registry https://skillhub.example.com

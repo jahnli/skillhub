@@ -12,3 +12,4 @@
 | 006 | 2026-11-29 | 移除本地账号自助找回密码入口和公开发码接口。忘记密码时须由管理员发起重置，旧自助验证码失效。 | [详情](details/006-admin-assisted-password-reset.md) |
 | 007 | 2026-11-29 | 移除全站共享页脚中的品牌介绍、导航分组和版权信息，保留首页源码与文档入口。旧页脚配置仍保留，但不再控制页脚显示；埋点清单同步移除对应链接。 | `web/src/app/layout.tsx`、`web/src/app/layout-console.test.tsx`、`docs/frontend-analytics-manifest.json` |
 | 008 | 2026-11-29 | GitHub 同步项许可证未确认仅提示警告，批准意见可选；待审版本的扫描结果未完整确认安全时，可在批量审核窗口确认批准，无需进入详情，扫描进行中仍禁止批准。 | [详情](details/008-review-warning-approval.md) |
+| 009 | 2026-11-29 | 开源技能入口并入技能市场的 GitHub 同步标签，统一技能与仓库浏览，保留快照、下载和安装能力；旧链接保留原技能范围、页码及仓库上下文。 | [详情](details/009-github-market-entry.md) |

@@ -3,7 +3,7 @@ import { fetchJson } from '@/api/client'
 import type { PagedResponse, SearchParams, SkillSummary } from '@/api/types'
 import { buildSkillSearchUrl } from '@/shared/hooks/skill-query-helpers'
 
-export type MarketSearchParams = Omit<SearchParams, 'page' | 'starredOnly'>
+export type MarketSearchParams = Omit<SearchParams, 'starredOnly'>
 
 export function getMarketSkillsKey(params: MarketSearchParams, viewer: string | null, language: string) {
   return ['skills', 'search', 'infinite', viewer, language, params] as const
@@ -15,7 +15,8 @@ export function useMarketSkills(params: MarketSearchParams, viewer: string | nul
     queryFn: ({ pageParam, signal }) => fetchJson<PagedResponse<SkillSummary>>(
       buildSkillSearchUrl({ ...params, page: pageParam }), { signal },
     ),
-    initialPageParam: 0,
+    initialPageParam: params.page ?? 0,
+    getPreviousPageParam: (_first, _pages, page) => page > 0 ? page - 1 : undefined,
     getNextPageParam: (last, _pages, page) => {
       const size = last.size || params.size || 12
       return last.items.length > 0 && page * size + last.items.length < last.total ? page + 1 : undefined

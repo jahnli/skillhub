@@ -2,10 +2,11 @@ import { startTransition, useCallback, useEffect, useRef, useState } from 'react
 import { useQueryClient, type InfiniteData } from '@tanstack/react-query'
 import { useNavigate, useSearch } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
-import { Check, Loader2 } from 'lucide-react'
+import { Check, FolderGit2, Layers, Loader2 } from 'lucide-react'
 import type { PagedResponse, SkillSource, SkillSummary } from '@/api/types'
 import { useAuth } from '@/features/auth/use-auth'
 import { MarketSearchControls } from '@/features/search/market-search-controls'
+import { GithubRepositoryResults } from '@/features/github-sync/github-repository-results'
 import { flattenMarketSkills, getMarketSkillsKey, useMarketSkills, type MarketSearchParams } from '@/features/search/use-market-skills'
 import { clearMarketScroll, getMarketScroll, saveMarketScroll, useMarketScroll } from '@/features/search/market-scroll'
 import { SkillCard } from '@/features/skill/skill-card'
@@ -16,6 +17,8 @@ import { useMyStars } from '@/shared/hooks/use-user-queries'
 import { toRouterPath } from '@/shared/lib/base-path'
 import { formatNamespaceSearchInput, normalizeSearchQuery, parseNamespaceSearchInput } from '@/shared/lib/search-query'
 import { Button } from '@/shared/ui/button'
+import { cn } from '@/shared/lib/utils'
+import '@/features/github-sync/github-catalog.css'
 
 const PAGE_SIZE = 12
 interface MarketFilters { q: string; namespace: string; source: SkillSource; label: string; sort: string; starredOnly: boolean }
@@ -61,17 +64,19 @@ export function SearchPage() {
   const selectedLabel = searchParams.label || ''
   const sort = searchParams.sort || 'newest'
   const starredOnly = searchParams.starredOnly ?? false
+  const repositoryView = source === 'github' && !starredOnly && searchParams.view === 'repositories'
   const language = i18n.resolvedLanguage || i18n.language || 'en'
   const viewer = user?.userId ?? null
-  const params: MarketSearchParams = { q, namespace: namespace || undefined, source, label: selectedLabel || undefined, sort, size: PAGE_SIZE }
+  const params: MarketSearchParams = { q, namespace: namespace || undefined, source, label: selectedLabel || undefined, sort, size: PAGE_SIZE,
+    ...(!repositoryView && !starredOnly && searchParams.page > 0 ? { page: searchParams.page } : {}) }
   const queryKey = getMarketSkillsKey(params, viewer, language)
-  const scrollKey = JSON.stringify([queryKey, starredOnly])
-  const [queryInput, setQueryInput] = useState(formatNamespaceSearchInput(namespace, q))
+  const scrollKey = JSON.stringify([queryKey, starredOnly, repositoryView])
+  const [queryInput, setQueryInput] = useState(repositoryView ? q : formatNamespaceSearchInput(namespace, q))
   const [favoriteWindow, setFavoriteWindow] = useState(() => ({ key: scrollKey, count: getMarketScroll(scrollKey)?.favoritesVisible ?? PAGE_SIZE }))
   const sentinel = useRef<HTMLDivElement>(null)
-  useEffect(() => { setQueryInput(formatNamespaceSearchInput(namespace, q)) }, [namespace, q])
+  useEffect(() => { setQueryInput(repositoryView ? q : formatNamespaceSearchInput(namespace, q)) }, [namespace, q, repositoryView])
 
-  const query = useMarketSkills(params, viewer, language, !starredOnly && !isAuthLoading)
+  const query = useMarketSkills(params, viewer, language, !starredOnly && !isAuthLoading && !repositoryView)
   const { data: labels } = useVisibleLabels()
   const favorites = useMyStars(starredOnly && isAuthenticated)
   const filteredFavorites = starredOnly ? sortStarredSkills(filterStarredSkills(favorites.data ?? [], q, namespace), sort) : []
@@ -80,15 +85,17 @@ export function SearchPage() {
   const resultCount = starredOnly ? filteredFavorites.length : query.data?.pages[0]?.total ?? 0
   const isPageLoading = !!isAuthLoading || (starredOnly ? favorites.isLoading : query.isLoading)
   const isFetchingMore = !starredOnly && query.isFetchingNextPage
+  const hasPrevious = !starredOnly && !!query.hasPreviousPage
+  const isFetchingPrevious = !starredOnly && query.isFetchingPreviousPage
   const isUpdatingResults = starredOnly ? favorites.isFetching && !favorites.isLoading : query.isFetching && !query.isLoading && !query.isFetchingNextPage
   const hasMore = starredOnly ? favoritesVisible < filteredFavorites.length : !!query.hasNextPage
   const loadFailed = starredOnly ? favorites.isError : query.isError
-  const restoring = useMarketScroll(scrollKey, !isPageLoading && displayItems.length > 0)
+  const restoring = useMarketScroll(scrollKey, !repositoryView && !isPageLoading && displayItems.length > 0)
 
   const applyFilters = (next: MarketFilters, replace = false) => {
     const nextParams: MarketSearchParams = { q: next.q, namespace: next.namespace || undefined, source: next.source, label: next.label || undefined, sort: next.sort, size: PAGE_SIZE }
     const nextKey = getMarketSkillsKey(nextParams, viewer, language)
-    const nextScrollKey = JSON.stringify([nextKey, next.starredOnly])
+    const nextScrollKey = JSON.stringify([nextKey, next.starredOnly, false])
     clearMarketScroll(nextScrollKey)
     setFavoriteWindow({ key: nextScrollKey, count: PAGE_SIZE })
     queryClient.setQueryData<InfiniteData<PagedResponse<SkillSummary>, number>>(nextKey, old => old ? { pages: old.pages.slice(0, 1), pageParams: old.pageParams.slice(0, 1) } : undefined)
@@ -98,6 +105,11 @@ export function SearchPage() {
   }
   const current: MarketFilters = { q, namespace, source, label: selectedLabel, sort, starredOnly }
   const handleSearch = (text: string) => {
+    if (repositoryView) {
+      setQueryInput(text)
+      void navigate({ to: '/search', search: { ...searchParams, q: normalizeSearchQuery(text), page: 0, repositoryId: undefined, repositoryPage: undefined, memberQuery: undefined, snapshotId: undefined, repositoryTab: undefined } })
+      return
+    }
     const parsed = parseNamespaceSearchInput(text)
     setQueryInput(text)
     startTransition(() => applyFilters({ ...current, q: parsed.query, namespace: parsed.namespace, source: searchParams.source ?? (parsed.namespace ? 'all' : 'platform') }, true))
@@ -112,22 +124,38 @@ export function SearchPage() {
   }
   const fetchNextPage = query.fetchNextPage
   const loadMore = useCallback(() => {
-    if (!hasMore || isFetchingMore || isUpdatingResults || restoring) return
+    if (!hasMore || isFetchingMore || isFetchingPrevious || isUpdatingResults || restoring) return
     if (starredOnly) setFavoriteWindow({ key: scrollKey, count: favoritesVisible + PAGE_SIZE })
     else void fetchNextPage({ cancelRefetch: false })
-  }, [hasMore, isFetchingMore, isUpdatingResults, restoring, starredOnly, scrollKey, favoritesVisible, fetchNextPage])
+  }, [hasMore, isFetchingMore, isFetchingPrevious, isUpdatingResults, restoring, starredOnly, scrollKey, favoritesVisible, fetchNextPage])
   useEffect(() => {
-    if (!hasMore || isFetchingMore || isUpdatingResults || loadFailed || restoring || !sentinel.current || typeof IntersectionObserver === 'undefined') return
+    if (repositoryView || !hasMore || isFetchingMore || isFetchingPrevious || isUpdatingResults || loadFailed || restoring || !sentinel.current || typeof IntersectionObserver === 'undefined') return
     const observer = new IntersectionObserver(entries => { if (entries.some(entry => entry.isIntersecting)) loadMore() }, { rootMargin: '320px' })
     observer.observe(sentinel.current)
     return () => observer.disconnect()
-  }, [scrollKey, hasMore, isFetchingMore, isUpdatingResults, loadFailed, restoring, displayItems.length, loadMore])
+  }, [repositoryView, scrollKey, hasMore, isFetchingMore, isFetchingPrevious, isUpdatingResults, loadFailed, restoring, displayItems.length, loadMore])
 
   const retry = () => {
     if (starredOnly) void favorites.refetch()
     else if (query.isFetchNextPageError) void query.fetchNextPage({ cancelRefetch: false })
     else void query.refetch()
   }
+
+  const browseNavigation = source === 'github' && !starredOnly ? (
+    <div role="group" aria-label={t('githubCatalog.browseBy')} className="inline-flex shrink-0 gap-1 rounded-lg bg-secondary/60 p-1">
+      {(['skills', 'repositories'] as const).map(view => (
+        <Button key={view} variant="ghost" size="sm" aria-pressed={repositoryView === (view === 'repositories')}
+          className={cn('gap-1.5 font-normal', repositoryView === (view === 'repositories') && 'border border-border bg-card shadow-sm hover:bg-card')}
+          onClick={() => {
+            if (view === 'skills') applyFilters(current)
+            else void navigate({ to: '/search', search: { ...current, view: 'repositories', page: 0 } })
+          }}>
+          {view === 'skills' ? <Layers className="size-4" aria-hidden="true" /> : <FolderGit2 className="size-4" aria-hidden="true" />}
+          {t(view === 'skills' ? 'githubCatalog.bySkill' : 'githubCatalog.byRepository')}
+        </Button>
+      ))}
+    </div>
+  ) : undefined
 
   return (
     <div className="space-y-4 sm:space-y-6">
@@ -136,12 +164,23 @@ export function SearchPage() {
         onLabelChange={label => applyFilters({ ...current, label: label === selectedLabel ? '' : label })}
         starredOnly={starredOnly} onStarredToggle={handleStarredToggle} sort={sort} onSortChange={value => applyFilters({ ...current, sort: value })}
         namespace={namespace} onNamespaceClear={() => applyFilters({ ...current, namespace: '', source: searchParams.source ?? 'platform' })}
-        resultCount={resultCount} isUpdating={isUpdatingResults} />
-      {isPageLoading ? <div role="status" aria-label={t('common.loading')}><SkeletonList count={PAGE_SIZE} /></div> : loadFailed && displayItems.length === 0 ? (
+        resultCount={resultCount} isUpdating={!repositoryView && isUpdatingResults} repositoryView={repositoryView} browseNavigation={browseNavigation} />
+      {!repositoryView && !starredOnly && searchParams.page > 0 && <Button variant="ghost" size="sm" onClick={() => applyFilters(current)}>{t('pagination.firstPage')}</Button>}
+      {repositoryView ? <GithubRepositoryResults q={q} sort={sort} page={searchParams.page} size={PAGE_SIZE}
+        repositoryId={searchParams.repositoryId} repositoryPage={searchParams.repositoryPage} memberQuery={searchParams.memberQuery}
+        snapshotId={searchParams.snapshotId} repositoryTab={searchParams.repositoryTab}
+        namespace={namespace || undefined} label={selectedLabel || undefined} /> : isPageLoading ? <div role="status" aria-label={t('common.loading')}><SkeletonList count={PAGE_SIZE} /></div> : loadFailed && displayItems.length === 0 ? (
         <div className="text-center" role="alert"><EmptyState title={t('search.source.loadFailed')} /><Button data-analytics-id="search.source.retry" variant="outline" onClick={retry}>{t('search.source.retry')}</Button></div>
       ) : displayItems.length > 0 ? (
         <>
-          <div className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3" aria-busy={isFetchingMore}>
+          {hasPrevious && <div className="flex flex-wrap items-center justify-center gap-3 text-sm">
+            {query.isFetchPreviousPageError && <span role="alert" className="text-destructive">{t('search.market.appendFailed')}</span>}
+            <Button variant="outline" size="sm" disabled={isFetchingPrevious || isFetchingMore || isUpdatingResults || restoring}
+              onClick={() => void query.fetchPreviousPage({ cancelRefetch: false })}>
+              {t(isFetchingPrevious ? 'common.loading' : query.isFetchPreviousPageError ? 'search.source.retry' : 'search.market.loadPrevious')}
+            </Button>
+          </div>}
+          <div className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3" aria-busy={isFetchingMore || isFetchingPrevious}>
             {displayItems.map(skill => <SkillCard key={skill.id} variant="market" analyticsId="skill.card.open" skill={skill} highlightStarred onClick={() => {
               saveMarketScroll(scrollKey, favoritesVisible)
               navigate({ to: `/space/${skill.namespace}/${encodeURIComponent(skill.slug)}`, search: { returnTo: toRouterPath(window.location.pathname, window.location.search) } })
@@ -149,8 +188,9 @@ export function SearchPage() {
           </div>
           <div ref={sentinel} className="flex min-h-16 flex-wrap items-center justify-center gap-3 py-4 text-sm text-muted-foreground">
             {isFetchingMore ? <span role="status" className="inline-flex items-center gap-2"><Loader2 aria-hidden="true" className="h-4 w-4 animate-spin motion-reduce:animate-none" />{t('search.market.loadingMore')}</span>
-              : loadFailed ? <div role="alert" className="flex flex-wrap items-center justify-center gap-3"><span>{t('search.market.appendFailed')}</span><Button data-analytics-id="search.results.retry" variant="outline" size="sm" disabled={isUpdatingResults} onClick={retry}>{t('search.source.retry')}</Button></div>
-              : hasMore ? <Button data-analytics-id="search.results.more" variant="ghost" size="sm" disabled={isUpdatingResults || restoring} onClick={loadMore}>{t('search.market.loadMore')}</Button>
+              : loadFailed && !query.isFetchPreviousPageError ? <div role="alert" className="flex flex-wrap items-center justify-center gap-3"><span>{t('search.market.appendFailed')}</span><Button data-analytics-id="search.results.retry" variant="outline" size="sm" disabled={isUpdatingResults} onClick={retry}>{t('search.source.retry')}</Button></div>
+              : hasMore ? <Button data-analytics-id="search.results.more" variant="ghost" size="sm" disabled={isFetchingPrevious || isUpdatingResults || restoring} onClick={loadMore}>{t('search.market.loadMore')}</Button>
+              : hasPrevious ? null
               : <span role="status" className="inline-flex items-center gap-2"><Check aria-hidden="true" className="h-4 w-4" />{t('search.market.allLoaded', { count: displayItems.length })}</span>}
           </div>
         </>

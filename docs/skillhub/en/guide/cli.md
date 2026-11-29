@@ -838,7 +838,7 @@ Copyright 2026 iFlytek Co., Ltd.
 
 ## Install skills from a GitHub repository
 
-Open **Open-source skills → Repositories**, expand **Install repository skills**, and copy its stable repository ID:
+Open **Skill Marketplace → GitHub Sync → Repositories**, expand **Install repository skills**, and copy its stable repository ID:
 
 ```bash
 skillhub repository install 123456 --scope project --agent codex --registry https://skillhub.example.com

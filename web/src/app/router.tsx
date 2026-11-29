@@ -7,9 +7,9 @@ import { RoleGuard } from '@/shared/components/role-guard'
 import { RouteError } from '@/shared/components/route-error'
 import { createRedirectAuthenticated, createRequireAuth, isSafeAuthReturnTo } from '@/shared/lib/auth-route'
 import { clearDynamicImportReloadGuard, recoverFromDynamicImportError } from '@/shared/lib/dynamic-import-recovery'
-import { normalizeSearchQuery } from '@/shared/lib/search-query'
 import { captureInvitationFragment } from '@/shared/lib/namespace-invitation'
 import { validateReviewSearch } from '@/features/review/review-route-search'
+import { legacyGithubMarketSearch, validateMarketSearch } from '@/features/search/market-route-search'
 
 /**
  * Central route registry for the SkillHub web app.
@@ -101,7 +101,6 @@ const DeviceAuthPage = createLazyRouteComponent(() => import('@/pages/device'), 
 const ResetPasswordPage = createLazyRouteComponent(() => import('@/pages/reset-password'), 'ResetPasswordPage')
 const PrivacyPolicyPage = createLazyRouteComponent(() => import('@/pages/privacy'), 'PrivacyPolicyPage')
 const SearchPage = createLazyRouteComponent(() => import('@/pages/search'), 'SearchPage')
-const GithubSkillsPage = createLazyRouteComponent(() => import('@/pages/github-skills'), 'GithubSkillsPage')
 const SuitesPage = createLazyRouteComponent(() => import('@/pages/suites'), 'SuitesPage')
 const SuiteDetailPage = createLazyRouteComponent(() => import('@/pages/suite-detail'), 'SuiteDetailPage')
 const TermsOfServicePage = createLazyRouteComponent(() => import('@/pages/terms'), 'TermsOfServicePage')
@@ -303,42 +302,15 @@ const searchRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: 'search',
   component: SearchPage,
-  validateSearch: (search: Record<string, unknown>): { q: string; namespace?: string; label?: string; source?: 'all' | 'platform' | 'github'; sort: string; page: number; starredOnly: boolean } => {
-    return {
-      q: normalizeSearchQuery(typeof search.q === 'string' ? search.q : ''),
-      namespace: typeof search.namespace === 'string' && search.namespace ? search.namespace.replace(/^@/, '') : undefined,
-      label: typeof search.label === 'string' && search.label ? search.label : undefined,
-      source: search.source === 'platform' || search.source === 'github' || search.source === 'all' ? search.source : undefined,
-      sort: (search.sort as string) || 'newest',
-      page: Number(search.page) || 0,
-      starredOnly: search.starredOnly === true || search.starredOnly === 'true',
-    }
-  },
+  validateSearch: validateMarketSearch,
 })
 
 const githubSkillsRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: 'github',
-  component: GithubSkillsPage,
-  validateSearch: (search: Record<string, unknown>): {
-    q: string; sort: string; page: number; view?: 'repositories'; repositoryId?: string; repositoryPage?: number; memberQuery?: string; snapshotId?: string; repositoryTab?: 'history'
-  } => {
-    const page = Number(search.page)
-    const repositoryPage = Number(search.repositoryPage)
-    const repositoryId = String(search.repositoryId ?? '')
-    const snapshotId = String(search.snapshotId ?? '')
-    const repositories = search.view === 'repositories'
-    return {
-      q: normalizeSearchQuery(typeof search.q === 'string' ? search.q : ''),
-      sort: search.sort === 'downloads' ? 'downloads' : 'newest',
-      page: Number.isInteger(page) && page >= 0 && page <= 2147483647 ? page : 0,
-      view: repositories ? 'repositories' : undefined,
-      repositoryId: repositories && /^[1-9][0-9]{0,18}$/.test(repositoryId) ? repositoryId : undefined,
-      repositoryPage: repositories && Number.isInteger(repositoryPage) && repositoryPage > 0 && repositoryPage <= 2147483647 ? repositoryPage : undefined,
-      snapshotId: repositories && /^[1-9][0-9]{0,18}$/.test(snapshotId) ? snapshotId : undefined,
-      repositoryTab: repositories && search.repositoryTab === 'history' ? 'history' : undefined,
-      memberQuery: repositories && typeof search.memberQuery === 'string' ? normalizeSearchQuery(search.memberQuery) || undefined : undefined,
-    }
+  validateSearch: legacyGithubMarketSearch,
+  beforeLoad: ({ search }) => {
+    throw redirect({ to: '/search', search, replace: true })
   },
 })
 

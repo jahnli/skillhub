@@ -8,6 +8,15 @@ const buttonRecords: Array<{ label: string; variant?: string | null; onClick?: (
 const paginationProps: Array<{ onPageChange: (page: number) => void }> = []
 const searchBarProps: Array<{ value?: string; onSearch?: (query: string) => void }> = []
 const searchSkillParams: Array<Record<string, unknown>> = []
+const repositoryProps: Array<Record<string, unknown>> = []
+const searchEnabled: boolean[] = []
+
+vi.mock('@/features/github-sync/github-repository-results', () => ({
+  GithubRepositoryResults: (props: Record<string, unknown>) => {
+    repositoryProps.push(props)
+    return <div>repository-results</div>
+  },
+}))
 
 vi.mock('@tanstack/react-router', () => ({
   useNavigate: () => navigateMock,
@@ -40,7 +49,7 @@ vi.mock('@/features/search/market-search-controls', () => ({
   MarketSearchControls: (props: {
     query: string; onSearch: (value: string) => void; source: string; onSourceChange: (value: string) => void;
     labels: Array<{ slug: string; displayName: string }>; selectedLabel: string; onLabelChange: (value: string) => void;
-    onSortChange: (value: string) => void; onStarredToggle: () => void; starredOnly: boolean;
+    onSortChange: (value: string) => void; onStarredToggle: () => void; starredOnly: boolean; browseNavigation?: ReactNode;
   }) => {
     searchBarProps.push({ value: props.query, onSearch: props.onSearch })
     if (!props.starredOnly) {
@@ -49,7 +58,7 @@ vi.mock('@/features/search/market-search-controls', () => ({
     }
     for (const sort of ['relevance', 'downloads', 'newest']) buttonRecords.push({ label: `search.sort.${sort}`, onClick: () => props.onSortChange(sort) })
     buttonRecords.push({ label: 'search.filterStarred', onClick: props.onStarredToggle })
-    return <div>market-search-controls {props.labels.map(label => label.displayName).join(' ')}</div>
+    return <div>market-search-controls {props.labels.map(label => label.displayName).join(' ')}{props.browseNavigation}</div>
   },
 }))
 
@@ -89,7 +98,7 @@ vi.mock('@/shared/ui/button', () => ({
     onClick?: () => void
     variant?: string
   }) => {
-    const label = Array.isArray(children) ? children.join('') : String(children ?? '')
+    const label = Array.isArray(children) ? children.filter(child => typeof child === 'string').join('') : String(children ?? '')
     buttonRecords.push({ label, variant, onClick })
     return <button data-variant={variant}>{children}</button>
   },
@@ -104,8 +113,9 @@ const useSearchSkillsMock = vi.fn()
 vi.mock('@tanstack/react-query', async original => ({ ...await original<typeof import('@tanstack/react-query')>(), useQueryClient: () => ({ setQueryData: vi.fn() }) }))
 vi.mock('@/features/search/use-market-skills', async original => ({
   ...await original<typeof import('@/features/search/use-market-skills')>(),
-  useMarketSkills: (params: Record<string, unknown>) => {
+  useMarketSkills: (params: Record<string, unknown>, _viewer: unknown, _language: unknown, enabled: boolean) => {
     searchSkillParams.push(params)
+    searchEnabled.push(enabled)
     const result = useSearchSkillsMock()
     return { ...result, data: result.data ? { pages: [result.data], pageParams: [0] } : undefined,
       isFetchingNextPage: false, hasNextPage: result.data?.total > result.data?.size, fetchNextPage: vi.fn(), refetch: vi.fn() }
@@ -146,6 +156,8 @@ describe('SearchPage', () => {
     paginationProps.length = 0
     searchBarProps.length = 0
     searchSkillParams.length = 0
+    repositoryProps.length = 0
+    searchEnabled.length = 0
     useSearchMock.mockReturnValue({
       q: 'agent',
       namespace: 'team-ai',
@@ -171,6 +183,57 @@ describe('SearchPage', () => {
     renderToStaticMarkup(<SearchPage />)
     expect(searchSkillParams[0]).toMatchObject({ source: 'platform' })
     expect(findButton('search.source.platform').variant).toBe('default')
+  })
+
+  it('opens repository browsing inside the GitHub market source', () => {
+    useSearchMock.mockReturnValue({ q: 'agent', source: 'github', namespace: 'team-ai', label: 'official', sort: 'downloads', page: 0 })
+    renderToStaticMarkup(<SearchPage />)
+    expect(searchSkillParams[0]).toMatchObject({ source: 'github', namespace: 'team-ai' })
+    findButton('githubCatalog.byRepository').onClick?.()
+    expect(navigateMock).toHaveBeenCalledWith({ to: '/search', search: {
+      q: 'agent', source: 'github', namespace: 'team-ai', label: 'official', sort: 'downloads', starredOnly: false, view: 'repositories', page: 0,
+    } })
+  })
+
+  it('passes a legacy page into the skill query and returns to page zero with the same filters', () => {
+    useSearchMock.mockReturnValue({ q: 'agent', source: 'github', namespace: 'github', sort: 'downloads', page: 4 })
+    renderToStaticMarkup(<SearchPage />)
+    expect(searchSkillParams[0]).toMatchObject({ source: 'github', namespace: 'github', page: 4 })
+    findButton('pagination.firstPage').onClick?.()
+    expect(navigateMock).toHaveBeenCalledWith({ to: '/search', search: {
+      q: 'agent', source: 'github', namespace: 'github', label: '', sort: 'downloads', page: 0, starredOnly: false,
+    } })
+  })
+
+  it('restores repository context and disables the skill query and list', () => {
+    useSearchMock.mockReturnValue({ q: 'agent', source: 'github', view: 'repositories', sort: 'newest', page: 2,
+      repositoryId: '42', repositoryPage: 3, memberQuery: 'writer', snapshotId: '7', repositoryTab: 'history' })
+    const html = renderToStaticMarkup(<SearchPage />)
+    expect(searchEnabled).toEqual([false])
+    expect(html).toContain('repository-results')
+    expect(html).not.toContain('skill-card')
+    expect(repositoryProps[0]).toMatchObject({ q: 'agent', page: 2, repositoryId: '42', repositoryPage: 3, memberQuery: 'writer', snapshotId: '7', repositoryTab: 'history' })
+    findButton('githubCatalog.bySkill').onClick?.()
+    expect(navigateMock).toHaveBeenCalledWith({ to: '/search', search: { q: 'agent', namespace: '', label: '', source: 'github', sort: 'newest', page: 0, starredOnly: false } })
+  })
+
+  it('searches repositories without interpreting @ as a skill namespace or keeping an open detail', () => {
+    useSearchMock.mockReturnValue({ q: '', source: 'github', view: 'repositories', sort: 'newest', page: 2, repositoryId: '42', snapshotId: '7' })
+    renderToStaticMarkup(<SearchPage />)
+    searchBarProps[0].onSearch?.('@owner repo')
+    expect(navigateMock).toHaveBeenCalledWith({ to: '/search', search: {
+      q: '@owner repo', source: 'github', view: 'repositories', sort: 'newest', page: 0,
+      repositoryId: undefined, repositoryPage: undefined, memberQuery: undefined, snapshotId: undefined, repositoryTab: undefined,
+    } })
+  })
+
+  it('clears repository state when changing the source', () => {
+    useSearchMock.mockReturnValue({ q: 'agent', source: 'github', view: 'repositories', sort: 'newest', page: 2, repositoryId: '42', snapshotId: '7' })
+    renderToStaticMarkup(<SearchPage />)
+    findButton('search.source.platform').onClick?.()
+    expect(navigateMock).toHaveBeenCalledWith({ to: '/search', search: {
+      q: 'agent', namespace: '', label: '', source: 'platform', sort: 'newest', page: 0, starredOnly: false,
+    } })
   })
 
   it('keeps an explicit namespace link across all sources', () => {
@@ -240,6 +303,7 @@ describe('SearchPage', () => {
   })
 
   it('removes pagination and preserves the active label when toggling favorites', () => {
+    useSearchMock.mockReturnValue({ ...useSearchMock(), page: 0 })
     const html = renderToStaticMarkup(<SearchPage />)
     expect(paginationProps).toHaveLength(0)
     expect(html).not.toContain('pagination')

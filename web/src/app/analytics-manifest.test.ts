@@ -31,7 +31,8 @@ describe('frontend semantic marker source contract', () => {
       }
     }
     expect(ids.has('navigation.primary.open')).toBe(false)
-    expect(['navigation.skills.open', 'navigation.suites.open', 'navigation.github.open'].every(id => ids.has(id))).toBe(true)
+    expect(['navigation.skills.open', 'navigation.suites.open'].every(id => ids.has(id))).toBe(true)
+    expect(ids.has('navigation.github.open')).toBe(false)
   })
 
   it('retains the original eight meanings and explicit meaningful cancellation categories', () => {

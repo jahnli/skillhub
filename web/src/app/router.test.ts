@@ -30,6 +30,23 @@ describe('ORIGINAL_URL_SEARCH', () => {
 })
 
 describe('router', () => {
+  it('redirects legacy GitHub deep links into the market with their validated context', () => {
+    const legacy = router.routesByPath['/github']
+    const validate = legacy.options.validateSearch
+    if (typeof validate !== 'function') throw new Error('Expected the legacy URL validator')
+    const search = validate({ q: 'writer', view: 'repositories', repositoryId: '42', snapshotId: '7', repositoryTab: 'history', repositoryPage: 2 })
+    expect(() => legacy.options.beforeLoad!({ search } as never)).toThrowError()
+    try {
+      legacy.options.beforeLoad!({ search } as never)
+    } catch (error) {
+      expect(isRedirect(error)).toBe(true)
+      if (!isRedirect(error)) throw error
+      expect(error.options.to).toBe('/search')
+      expect(error.options.replace).toBe(true)
+      expect(error.options.search).toMatchObject({ source: 'github', view: 'repositories', repositoryId: '42', snapshotId: '7', repositoryTab: 'history', repositoryPage: 2 })
+    }
+  })
+
   it('exports a TanStack Router instance with a route tree', () => {
     expect(router).toBeDefined()
     expect(router.routeTree).toBeDefined()

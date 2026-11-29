@@ -26,6 +26,20 @@ function setup(labelCount = 8) {
 afterEach(() => { cleanup(); vi.unstubAllGlobals() })
 
 describe('market search controls', () => {
+  it('shows repository search and omits skill-only controls in the repository view', () => {
+    const props = setup()
+    cleanup()
+    render(<MarketSearchControls {...props} source="github" repositoryView browseNavigation={<button>repository switch</button>} />)
+    expect(screen.getByRole('textbox', { name: 'githubCatalog.searchRepositories' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'search.source.github' }).getAttribute('aria-pressed')).toBe('true')
+    expect(screen.getByRole('button', { name: 'repository switch' })).toBeTruthy()
+    expect(screen.getByText('githubCatalog.repositoryScopeHint')).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'search.market.onlyFavorites' })).toBeNull()
+    expect(screen.queryByText('search.market.labels')).toBeNull()
+    expect(screen.queryByRole('combobox')).toBeNull()
+    expect(screen.queryByText('search.results')).toBeNull()
+  })
+
   it('keeps search explicit and routes source and favorite selection to the page', () => {
     const props = setup()
     const input = screen.getByRole('textbox', { name: 'search.market.placeholder' })

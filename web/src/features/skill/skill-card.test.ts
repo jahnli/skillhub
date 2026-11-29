@@ -45,6 +45,18 @@ vi.mock('@/shared/components/namespace-badge', () => ({
  * if the export contract changes.
  */
 describe('skill-card module exports', () => {
+  it('shows the sync revision in the merged market without exposing the technical version', () => {
+    const version = '0.0.0-g' + 'a'.repeat(40)
+    const html = renderToStaticMarkup(createElement(SkillCard, {
+      variant: 'market',
+      skill: { id: 1, slug: 'writer', displayName: 'Writer', namespace: 'github', downloadCount: 0, starCount: 0,
+        ratingCount: 0, updatedAt: '2026-11-29T00:00:00Z', canSubmitPromotion: false,
+        headlineVersion: { id: 2, version, status: 'PUBLISHED', syncRevision: 2 } },
+    }))
+    expect(html).toContain('review.githubRevisionValue')
+    expect(html).not.toContain(version)
+  })
+
   it('exports the SkillCard component', () => {
     expect(mod.SkillCard).toBeDefined()
     expect(typeof mod.SkillCard).toBe('function')

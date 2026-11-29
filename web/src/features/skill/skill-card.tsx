@@ -141,8 +141,8 @@ export function SkillCard({ skill, onClick, highlightStarred = true, analyticsId
 
         <div className="mt-auto flex flex-wrap items-center gap-x-3 gap-y-2 text-xs text-muted-foreground">
           {headlineVersion && (
-            <span title={`v${headlineVersion.version}`} className="max-w-full truncate px-2.5 py-1 rounded-full bg-secondary/60 font-mono text-[11px] font-semibold text-secondary-foreground">
-              v{headlineVersion.version}
+            <span title={headlineVersion.syncRevision ? t('review.githubRevisionValue', { count: headlineVersion.syncRevision }) : `v${headlineVersion.version}`} className="max-w-full truncate px-2.5 py-1 rounded-full bg-secondary/60 font-mono text-[11px] font-semibold text-secondary-foreground">
+              {headlineVersion.syncRevision ? t('review.githubRevisionValue', { count: headlineVersion.syncRevision }) : `v${headlineVersion.version}`}
             </span>
           )}
           <span className="flex items-center gap-1 text-muted-foreground" title={downloadLabel} aria-label={downloadLabel}>

@@ -39,6 +39,17 @@ beforeEach(() => { presentationSettings = undefined; pathname = '/dashboard'; re
 afterEach(cleanup)
 
 describe('shared console layout composition', () => {
+  it('keeps a single market entry in desktop and expanded mobile navigation', () => {
+    pathname = '/search'
+    resolvedPathname = pathname
+    render(<Layout />)
+    expect(screen.getByRole('link', { name: 'nav.marketplace' }).getAttribute('href')).toBe('/search')
+    expect(screen.queryByRole('link', { name: 'nav.githubSkills' })).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'layout.openNavigation' }))
+    expect(screen.getAllByRole('link', { name: 'nav.marketplace' })).toHaveLength(2)
+    expect(screen.queryByRole('link', { name: 'nav.githubSkills' })).toBeNull()
+  })
+
   it.each(['/', '/search', '/dashboard'])('omits the global footer on %s even when legacy settings enable it', (path) => {
     pathname = path
     resolvedPathname = path
