@@ -1,14 +1,14 @@
 # 控制台内部滚动与页面边距
 
-日期：2026-11-29
+日期：2026-11-30
 
 ## 适用范围与布局
 
-`/dashboard`、其子页面及 `/settings/` 下的账号设置页使用控制台布局；独立发布页 `/dashboard/publish` 保留原有页面布局。
+`/dashboard`、其子页面、`/settings/` 下的账号设置页及 `/admin/` 下的管理页使用控制台布局；独立发布页 `/dashboard/publish` 保留原有页面布局。
 
 控制台外层高度限制在视口内；支持动态视口高度的浏览器使用 `100dvh`，其余使用 `100vh`。顶部导航保持在内容滚动区之外，主内容在自身区域内纵向滚动。侧栏超出可用高度时独立滚动，滚动到边界时不继续带动外层页面。
 
-控制台主体占满可用宽度，移除原有居中最大宽度限制，左右各保留 `12px` 内边距。顶部导航及公共页面继续使用原有共享宽度和边距。
+控制台主体占满可用宽度，移除原有居中最大宽度限制，左右各保留 `12px` 内边距。全站顶部导航同样占满宽度，不再受共享最大宽度限制；左右内边距随默认、`sm`、`lg` 断点分别为 `16px`、`24px`、`32px`。公共页面正文继续使用原有共享宽度和边距。
 
 ## 小屏与导航
 
@@ -23,5 +23,6 @@
 
 - `web/src/app/layout.tsx`：视口高度、顶部导航和移动导航容器。
 - `web/src/app/layout-main-content.ts`：控制台适用路由、左右边距和内部滚动容器。
+- `web/src/app/layout-header-style.ts`：全站顶部导航的完整宽度和响应式边距。
 - `web/src/pages/dashboard.tsx`：桌面及小屏侧栏的独立滚动。
-- `web/src/app/layout-console.test.tsx`、`web/src/app/layout-main-content.test.ts`：布局组合、路由选择及公共页面布局断言；组件测试不替代浏览器滚动和视觉验收。
+- `web/src/app/layout-console.test.tsx`、`web/src/app/layout-main-content.test.ts`、`web/src/app/layout-header-style.test.ts`：布局组合、路由选择、顶部导航及公共页面布局断言；组件测试不替代浏览器滚动和视觉验收。
