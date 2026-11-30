@@ -43,23 +43,23 @@ describe('landing quick start locales', () => {
     expect(skillGuideTemplate).toContain('version: 2.0.2')
     expect(skillGuideTemplate).toContain('npm install --global @astron-team/skillhub')
     expect(skillGuideTemplate).not.toContain('@astron-team/skillhub@0.1.12')
-    expect(skillGuideTemplate).toContain('the `registry` field in `~/.skillhub/config.json`')
+    expect(skillGuideTemplate).toContain('`~/.skillhub/config.json` 中的 `registry` 字段')
     expect(skillGuideTemplate).toContain('`https://skill.xfyun.cn`')
     expect(skillGuideTemplate).not.toContain('${SKILLHUB_PUBLIC_BASE_URL}')
-    expect(skillGuideTemplate).toContain('separately confirms removal of that exact identified launcher')
-    expect(skillGuideTemplate).toContain('Never unlink an executable directly')
-    expect(skillGuideTemplate).toContain('do not run the global installation or update yet')
-    expect(skillGuideTemplate).toContain('resolved package metadata proves')
-    expect(skillGuideTemplate).toContain('even when it prints `SkillHub CLI <version>`')
-    expect(skillGuideTemplate).toContain('does not authorize removing another `skillhub` launcher')
-    expect(skillGuideTemplate).toContain('Treat `<registry>` below as a value to replace')
+    expect(skillGuideTemplate).toContain('另行确认移除这个已准确识别的启动器')
+    expect(skillGuideTemplate).toContain('绝不直接删除可执行文件链接')
+    expect(skillGuideTemplate).toContain('先不要执行全局安装或更新')
+    expect(skillGuideTemplate).toContain('解析后的包元数据证明')
+    expect(skillGuideTemplate).toContain('即使输出 `SkillHub CLI <version>`')
+    expect(skillGuideTemplate).toContain('不授权移除其他 `skillhub` 启动器')
+    expect(skillGuideTemplate).toContain('下文 `<registry>` 是待替换的值')
     expect(skillGuideTemplate).toContain([
       'skillhub install @semi/skillhub-cli \\',
       '  --scope user',
     ].join('\n'))
     expect(skillGuideTemplate).toContain('PowerShell 7')
-    expect(skillGuideTemplate).toContain('do not search for or substitute a similarly named package')
-    expect(skillGuideTemplate).toContain('ask before querying another registry')
+    expect(skillGuideTemplate).toContain('不搜索或替换同名近似包')
+    expect(skillGuideTemplate).toContain('查询其他注册中心前先询问')
   })
 
   it('exposes CLI install command in both locales', () => {

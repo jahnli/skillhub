@@ -873,7 +873,7 @@ V130 将唯一内置 `GLOBAL` 空间从 `global` 原地改为 `semi`，保留空
 
 V131 仅更新历史通知 `body_json` 顶层的命名空间字段，使旧通知打开 `semi`。其他字段、通知 ID、已读状态与时间保留；无效 JSON、非对象和其他空间不变。V130 已执行时不要改写旧迁移或使用 Flyway repair；正常执行新增 V131。
 
-本次完整清理额外批准了一个限定的内置包维护例外：修正 `skillhub-hello@1.0.0` 和 `skillhub-cli@2.0.2` 中四个文件的旧坐标。它会改变这两个版本的内容指纹；普通发布仍不得覆盖已发布版本。`builtin-skills/semi-package-corrections.json` 固定原始 CDN ZIP、修改前文件与修改后文件的 SHA-256。新初始化在验证原始 ZIP 后执行这些精确修正，然后通过标准发布链路生成元数据、文件与下载包；不会重新引入旧坐标。
+命名空间清理最初批准了一个限定的内置包维护例外，修正 `skillhub-hello@1.0.0` 和 `skillhub-cli@2.0.2` 中四个文件的旧坐标。`skillhub-hello` 现已退出内置清单，其修正规则也已移除；当前仅保留 `skillhub-cli@2.0.2` 两个文件的修正。它会改变该版本的内容指纹；普通发布仍不得覆盖已发布版本。`builtin-skills/semi-package-corrections.json` 固定原始 CDN ZIP、修改前文件与修改后文件的 SHA-256。新初始化在验证原始 ZIP 后执行这些精确修正，然后通过标准发布链路生成元数据、文件与下载包；不会重新引入旧坐标。
 
 存量数据使用 `scripts/repair-semi-builtin-content.py`（Python 3、psycopg 3、S3 配置）。先执行只读预检，再明确执行维护；备份目录应位于受保护、未纳入 Git 的位置：
 

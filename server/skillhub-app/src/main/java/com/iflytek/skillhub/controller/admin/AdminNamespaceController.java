@@ -64,6 +64,14 @@ public class AdminNamespaceController extends BaseApiController {
         return ok("response.success.read", adminNamespaceAppService.detail(slug, principal.userId()));
     }
 
+    @DeleteMapping("/{slug}")
+    public ApiResponse<MessageResponse> deleteNamespace(@PathVariable String slug,
+                                                        @AuthenticationPrincipal PlatformPrincipal principal,
+                                                        HttpServletRequest httpRequest) {
+        return ok("response.success.deleted",
+                adminNamespaceAppService.delete(slug, principal.userId(), AuditRequestContext.from(httpRequest)));
+    }
+
     @GetMapping("/{slug}/members")
     public ApiResponse<PageResponse<MemberResponse>> listMembers(@PathVariable String slug,
                                                                  @RequestParam(defaultValue = "0") int page,

@@ -120,3 +120,26 @@ export function useAdminNamespaceLifecycleAction() {
     onSuccess: (_namespace, variables) => invalidateAdminNamespaceQueries(queryClient, variables.slug),
   })
 }
+
+export function useDeleteAdminNamespace() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: ({ slug }: { slug: string }) => adminApi.deleteNamespace(slug),
+    onSuccess: async (_result, { slug }) => {
+      // Stop in-flight detail/member reads before removing the deleted resource.
+      await Promise.all([
+        queryClient.cancelQueries({ queryKey: ['admin', 'namespaces', slug] }),
+        queryClient.cancelQueries({ queryKey: ['namespaces', slug] }),
+      ])
+      queryClient.removeQueries({ queryKey: ['admin', 'namespaces', slug] })
+      queryClient.removeQueries({ queryKey: ['namespaces', slug] })
+      await Promise.all([
+        queryClient.invalidateQueries({
+          queryKey: ['admin', 'namespaces'],
+          predicate: (query) => query.queryKey[2] !== slug,
+        }),
+        queryClient.invalidateQueries({ queryKey: ['namespaces'], predicate: (query) => query.queryKey[1] !== slug }),
+      ])
+    },
+  })
+}

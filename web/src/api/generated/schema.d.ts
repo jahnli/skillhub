@@ -7326,7 +7326,7 @@ export interface paths {
         get: operations["getNamespace_2"];
         put?: never;
         post?: never;
-        delete?: never;
+        delete: operations["deleteNamespace_2"];
         options?: never;
         head?: never;
         patch?: never;
@@ -10184,6 +10184,7 @@ export interface components {
             canUnfreeze?: boolean;
             canArchive?: boolean;
             canRestore?: boolean;
+            canDelete?: boolean;
         };
         AdminNamespaceStatsResponse: {
             /** Format: int64 */
@@ -26384,6 +26385,28 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ApiResponseAdminNamespaceDetailResponse"];
+                };
+            };
+        };
+    };
+    deleteNamespace_2: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseMessageResponse"];
                 };
             };
         };

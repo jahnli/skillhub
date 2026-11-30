@@ -7,6 +7,7 @@ import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.authentication;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -21,6 +22,7 @@ import com.iflytek.skillhub.dto.AdminNamespacePermissionsResponse;
 import com.iflytek.skillhub.dto.AdminNamespaceStatsResponse;
 import com.iflytek.skillhub.dto.AdminNamespaceSummaryResponse;
 import com.iflytek.skillhub.dto.MemberResponse;
+import com.iflytek.skillhub.dto.MessageResponse;
 import com.iflytek.skillhub.service.AdminNamespaceAppService;
 import java.time.Instant;
 import java.util.List;
@@ -138,6 +140,54 @@ class AdminNamespaceControllerTest {
         verify(adminNamespaceAppService).freeze(eq("team-a"), any(), eq("admin"), any());
     }
 
+    @Test
+    void deleteNamespaceAllowsSuperAdminWithoutMembershipAndPassesAuditContext() throws Exception {
+        when(adminNamespaceAppService.delete(eq("team-a"), eq("admin"), any()))
+                .thenReturn(new MessageResponse("Namespace deleted successfully"));
+        mockMvc.perform(delete("/api/v1/admin/namespaces/team-a")
+                        .with(authentication(superAdminAuth())).with(csrf())
+                        .header("User-Agent", "namespace-admin-test"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.code").value(0));
+        verify(adminNamespaceAppService).delete(eq("team-a"), eq("admin"),
+                org.mockito.ArgumentMatchers.argThat(context -> "namespace-admin-test".equals(context.userAgent())
+                        && context.clientIp() != null));
+    }
+
+    @org.junit.jupiter.params.ParameterizedTest
+    @org.junit.jupiter.params.provider.ValueSource(strings = {"USER_ADMIN", "SKILL_ADMIN", "AUDITOR", "USER"})
+    void deleteNamespaceRejectsOtherPlatformRoles(String role) throws Exception {
+        PlatformPrincipal principal = new PlatformPrincipal("other", "other", "other@example.com", "", "github", Set.of(role));
+        var auth = new UsernamePasswordAuthenticationToken(principal, null,
+                List.of(new SimpleGrantedAuthority("ROLE_" + role)));
+        mockMvc.perform(delete("/api/v1/admin/namespaces/team-a").with(authentication(auth)).with(csrf()))
+                .andExpect(status().isForbidden());
+        org.mockito.Mockito.verifyNoInteractions(adminNamespaceAppService);
+    }
+
+    @Test
+    void deleteNamespaceRequiresAuthenticationAndCsrf() throws Exception {
+        mockMvc.perform(delete("/api/v1/admin/namespaces/team-a").with(csrf()))
+                .andExpect(status().isUnauthorized());
+        mockMvc.perform(delete("/api/v1/admin/namespaces/team-a").with(authentication(superAdminAuth())))
+                .andExpect(status().isUnauthorized());
+        org.mockito.Mockito.verifyNoInteractions(adminNamespaceAppService);
+    }
+
+    @Test
+    void openApiExposesAdminDeleteAndCapability() throws Exception {
+        byte[] bytes = mockMvc.perform(get("/v3/api-docs"))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsByteArray();
+        var schema = new com.fasterxml.jackson.databind.ObjectMapper().readTree(bytes);
+        org.assertj.core.api.Assertions.assertThat(schema.path("paths").path("/api/v1/admin/namespaces/{slug}").has("delete")).isTrue();
+        org.assertj.core.api.Assertions.assertThat(schema.path("components").path("schemas")
+                .path("AdminNamespacePermissionsResponse").path("properties").has("canDelete")).isTrue();
+        String output = System.getProperty("skillhub.test.openapi-output");
+        if (output != null && !output.isBlank()) {
+            java.nio.file.Files.write(java.nio.file.Path.of(output), bytes);
+        }
+    }
+
     private AdminNamespaceSummary namespaceSummary(String slug) {
         return new AdminNamespaceSummary(
                 1L,
@@ -162,7 +212,8 @@ class AdminNamespaceControllerTest {
                         true,
                         false,
                         true,
-                        false));
+                        false,
+                        true));
     }
 
     private UsernamePasswordAuthenticationToken superAdminAuth() {

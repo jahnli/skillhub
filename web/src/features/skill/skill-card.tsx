@@ -4,12 +4,15 @@ import { useTranslation } from 'react-i18next'
 import { useAuth } from '@/features/auth/use-auth'
 import { useStarredIdSet } from '@/features/social/use-star'
 import { Card } from '@/shared/ui/card'
+import { Button } from '@/shared/ui/button'
+import { useCopyToClipboard } from '@/shared/lib/clipboard'
+import { toast } from 'sonner'
 import { NamespaceBadge } from '@/shared/components/namespace-badge'
 import { SkillAvatar } from './skill-avatar'
 import { getHeadlineVersion } from '@/shared/lib/skill-lifecycle'
 import { formatCompactCount } from '@/shared/lib/number-format'
 import { formatRelativeTime } from '@/shared/lib/format-relative-time'
-import { GitBranch, LayoutGrid, Bookmark, Boxes, ShieldCheck, User, Clock } from 'lucide-react'
+import { GitBranch, LayoutGrid, Bookmark, Boxes, ShieldCheck, User, Clock, Copy, Check } from 'lucide-react'
 
 interface SkillCardProps {
   variant?: 'default' | 'market'
@@ -26,6 +29,7 @@ interface SkillCardProps {
 export function SkillCard({ skill, onClick, highlightStarred = true, analyticsId, labels, variant = 'default' }: SkillCardProps) {
   const { t, i18n } = useTranslation()
   const isMarket = variant === 'market'
+  const [copied, copy] = useCopyToClipboard()
   const { isAuthenticated } = useAuth()
   // Batch highlight via shared ['skills','stars'] — never N× useStar per grid row.
   const { starredIds } = useStarredIdSet(highlightStarred && isAuthenticated)
@@ -40,6 +44,29 @@ export function SkillCard({ skill, onClick, highlightStarred = true, analyticsId
   const ownerDisplayName = skill.ownerId === 'builtin-skill-publisher'
     ? t('skillCard.builtinPublisher')
     : skill.ownerDisplayName
+  const coordinate = `@${skill.namespace}/${skill.slug}`
+  const copyCoordinateLabel = `${t('skillDetail.copyCoordinate')}: ${coordinate}`
+  const copyCoordinateButton = (
+    <Button
+      type="button"
+      variant="ghost"
+      size="icon"
+      className="shrink-0 text-muted-foreground"
+      aria-label={copyCoordinateLabel}
+      title={copied ? t('copyButton.copied') : copyCoordinateLabel}
+      onClick={async (event) => {
+        event.stopPropagation()
+        try {
+          await copy(coordinate)
+        } catch {
+          toast.error(t('skillCard.copyFailed'))
+        }
+      }}
+    >
+      {copied ? <Check aria-hidden="true" className="h-3.5 w-3.5 text-success" /> : <Copy aria-hidden="true" className="h-3.5 w-3.5" />}
+      <span className="sr-only" role="status">{copied ? t('copyButton.copied') : ''}</span>
+    </Button>
+  )
 
   return (
     <Card
@@ -48,7 +75,7 @@ export function SkillCard({ skill, onClick, highlightStarred = true, analyticsId
       style={{ borderColor: 'hsl(var(--border-card))', boxShadow: 'var(--shadow-card)' }}
       onClick={onClick}
       onKeyDown={(event) => {
-        if (!isInteractive) {
+        if (!isInteractive || event.target !== event.currentTarget) {
           return
         }
 
@@ -63,22 +90,28 @@ export function SkillCard({ skill, onClick, highlightStarred = true, analyticsId
       <div className="flex h-full flex-col">
         {isMarket ? (
           <div className="mb-4 flex min-w-0 items-start gap-3">
-            <h3 className="min-w-0 flex-1 line-clamp-2 text-base font-semibold [overflow-wrap:anywhere]" title={skill.displayName}>
-              {skill.displayName}
-            </h3>
+            <div className="flex min-w-0 flex-1 items-start gap-1">
+              <h3 className="min-w-0 line-clamp-2 text-base font-semibold [overflow-wrap:anywhere]" title={skill.displayName}>
+                {skill.displayName}
+              </h3>
+              {copyCoordinateButton}
+            </div>
             <NamespaceBadge className="block max-w-[35%] shrink-0 truncate" type="TEAM" name={namespaceLabel} title={`@${skill.namespace}`} />
           </div>
         ) : (
           <div className="mb-3 flex min-w-0 items-start gap-3">
             <SkillAvatar name={skill.displayName} url={skill.avatarUrl} seed={`${skill.namespace}/${skill.slug}`} />
             <div className="min-w-0 flex-1">
-              <h3
-                className="line-clamp-2 text-base font-semibold [overflow-wrap:anywhere] group-hover:text-primary transition-colors duration-150"
-                style={{ color: 'hsl(var(--foreground))' }}
-                title={skill.displayName}
-              >
-                {skill.displayName}
-              </h3>
+              <div className="flex min-w-0 items-start gap-1">
+                <h3
+                  className="min-w-0 line-clamp-2 text-base font-semibold [overflow-wrap:anywhere] group-hover:text-primary transition-colors duration-150"
+                  style={{ color: 'hsl(var(--foreground))' }}
+                  title={skill.displayName}
+                >
+                  {skill.displayName}
+                </h3>
+                {copyCoordinateButton}
+              </div>
               <div className="mt-2 flex min-w-0 flex-wrap items-center gap-1.5">
                 <NamespaceBadge
                   className="block max-w-full truncate"

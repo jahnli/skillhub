@@ -30,8 +30,12 @@ packages alongside the existing built-in Skills in the public `@semi` namespace.
 source packages remain outside the runtime manifest until their immutable CDN artifact and matching
 SHA-256 are available.
 
-The semi namespace migration has a bounded content-maintenance exception for four files in
-`skillhub-hello@1.0.0` and `skillhub-cli@2.0.2`. The runtime manifest continues to pin the original
+Removing a package from the reviewed collection and runtime manifest stops future built-in
+initialization of that package. It does not delete already published skills, existing installations,
+or CDN archives.
+
+The semi namespace migration has a bounded content-maintenance exception for two files in
+`skillhub-cli@2.0.2`. The runtime manifest continues to pin the original
 CDN archives. After archive verification and extraction, `semi-package-corrections.json` pins
 each original and corrected file digest; initialization publishes the corrected bytes through
 the normal publication service. Other packages and ordinary version immutability are unchanged.

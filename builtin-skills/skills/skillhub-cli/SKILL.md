@@ -1,69 +1,69 @@
 ---
 name: skillhub-cli
-description: Connect an Agent to a SkillHub registry and use the official SkillHub CLI to search, install, list, or explicitly upgrade SkillHub skills. Use when a user asks to connect SkillHub, install a SkillHub skill, or manage skills previously installed from SkillHub.
+description: 将 Agent 接入 SkillHub 注册中心，使用官方 SkillHub CLI 搜索、安装、列出或明确升级 SkillHub 技能。适用于接入 SkillHub、安装指定技能或管理此前从 SkillHub 安装的技能。
 version: 2.0.2
 license: Apache-2.0
 ---
 
 # SkillHub CLI
 
-Use the registry that supplied this guide to connect the current Agent and manage SkillHub packages with the first-party `@astron-team/skillhub` CLI.
+使用提供本指南的注册中心，通过第一方 `@astron-team/skillhub` CLI 接入当前 Agent 并管理 SkillHub 包。
 
-## Resolve The Registry
+## 确定注册中心
 
-Resolve `<registry>` once before composing commands. For an already installed Skill, use the `registry` recorded in its sibling `.skillhub/metadata.json`; that source is authoritative for later searches and upgrades. Otherwise resolve in this order:
+编写命令前只解析一次 `<registry>`。对于已安装技能，以其旁边 `.skillhub/metadata.json` 记录的 `registry` 为准，后续搜索和升级继续使用该来源。其他情况按顺序解析：
 
-1. the absolute HTTP(S) registry explicitly selected by the user, including the base URL obtained by removing the trailing `/registry/skill.md` from the URL used to fetch this guide;
-2. `SKILLHUB_REGISTRY`;
-3. the `registry` field in `~/.skillhub/config.json`;
-4. `https://skill.xfyun.cn`.
+1. 用户明确选择的绝对 HTTP(S) 注册中心，包括从获取本指南的 URL 中去掉末尾 `/registry/skill.md` 得到的 base URL；
+2. `SKILLHUB_REGISTRY`；
+3. `~/.skillhub/config.json` 中的 `registry` 字段；
+4. `https://skill.xfyun.cn`。
 
-Use only an absolute HTTP(S) URL. Treat `<registry>` below as a value to replace, not shell syntax or an environment variable.
+仅使用绝对 HTTP(S) URL。下文 `<registry>` 是待替换的值，不是 shell 语法或环境变量。
 
-Keep the exact registry selected by the user for the current request. Do not change their configured default registry for a one-off operation, and do not send a private search query to another registry without approval.
+保留用户为当前请求选择的准确注册中心。一次性操作不改变默认配置，未经批准不把私有搜索词发送到其他注册中心。
 
-## Use The First-Party CLI
+## 使用第一方 CLI
 
-First determine whether `skillhub` exists on `PATH`. On POSIX shells use `command -v skillhub`; in PowerShell use `(Get-Command skillhub -ErrorAction SilentlyContinue).Source`. If the command is missing, install the latest first-party CLI globally so future manual `skillhub` commands use this implementation:
+先判断 `PATH` 中是否存在 `skillhub`。POSIX shell 使用 `command -v skillhub`，PowerShell 使用 `(Get-Command skillhub -ErrorAction SilentlyContinue).Source`。若命令不存在，全局安装最新第一方 CLI，让后续手动 `skillhub` 命令也使用该实现：
 
 ```bash
 npm install --global @astron-team/skillhub
 skillhub version
 ```
 
-If the command exists, do not run the global installation or update yet because its package-manager shim could overwrite the existing launcher. Inspect the existing command without changing anything: resolve the exact command selected by the shell, follow symlinks to the final target, and identify its owner and installing package manager or package. Run `skillhub version` as an additional compatibility check, not as proof of ownership. Do not infer identity from the command name or output alone.
+若命令已存在，先不要执行全局安装或更新，因为包管理器 shim 可能覆盖已有启动器。只读检查现有命令：解析 shell 实际选择的准确命令，跟随符号链接到最终目标，识别所有者和安装它的包管理器或软件包。`skillhub version` 只作为额外兼容性检查，不能证明所有权。不得仅凭命令名或输出推断身份。
 
-Treat an existing command as first-party only when its resolved package metadata proves that its installing package is `@astron-team/skillhub` and its output matches `SkillHub CLI <version>`. Then connecting authorizes updating it to the latest release with the same global npm command. Verify both the package source and `skillhub version` again afterward.
+只有解析后的包元数据证明安装包是 `@astron-team/skillhub`，且输出符合 `SkillHub CLI <version>`，才能将现有命令视为第一方。此时接入请求授权使用同一全局 npm 命令更新到最新版，之后重新核对包来源和 `skillhub version`。
 
-If package metadata proves another owner or package, or the version output is unexpected, treat it as non-first-party even when it prints `SkillHub CLI <version>`. Report the resolved path, final target, owner, package source, and version output to the user.
+若包元数据证明属于其他所有者或软件包，或版本输出不符，即使输出 `SkillHub CLI <version>` 也应视为非第一方。向用户报告解析路径、最终目标、所有者、包来源及版本输出。
 
-Only after the user separately confirms removal of that exact identified launcher may you use its package manager's supported uninstall command, refresh command lookup, and install the first-party CLI. Never unlink an executable directly, remove an identity-unknown or system-managed command, use elevated privileges, edit shell startup files, or delete a directory merely to take over the command. If the owner or package source cannot be proven, stop and give the user the resolved path and read-only findings.
+只有用户另行确认移除这个已准确识别的启动器后，才可使用其包管理器支持的卸载命令，刷新命令查找，再安装第一方 CLI。绝不直接删除可执行文件链接，不移除身份未知或系统管理的命令，不提权，不编辑 shell 启动文件，也不为抢占命令而删除目录。若无法证明所有者或包来源，停止并提供解析路径与只读检查结果。
 
-Replacing the executable must not replace the other tool's data. The first-party CLI updates only its own `registry` and `tokens` fields in shared `~/.skillhub` JSON files and preserves unknown fields owned by compatible tools. Do not replace the CLI with raw HTTP downloads: the CLI validates the resolved version, package fingerprint, destination ownership, and local changes. Never rewrite or delete unknown fields in shared SkillHub configuration or credential files.
+替换可执行文件不能替换其他工具的数据。第一方 CLI 只更新共享 `~/.skillhub` JSON 中自己的 `registry` 和 `tokens` 字段，保留兼容工具拥有的未知字段。不要用原始 HTTP 下载替代 CLI；CLI 会核验解析版本、包指纹、目标所有权和本地修改。不得重写或删除共享配置、凭证文件中的未知字段。
 
-Before using an operation or flag not shown in this Skill, inspect both live help surfaces for the selected CLI:
+使用本技能未列出的操作或选项前，检查所选 CLI 的两种实时帮助：
 
 ```bash
 skillhub help <command>
 skillhub <command> --help
 ```
 
-Repository documentation may describe unreleased behavior. If neither live help surface exposes a proposed command or flag, do not use it. Require Node.js 18 or newer when using the npm package.
+仓库文档可能描述未发布行为。两种实时帮助都没有的命令或选项不可使用。npm 包需要 Node.js 18 或更新版本。
 
-## Choose The Flow
+## 选择流程
 
-- **Connect SkillHub:** ensure `@semi/skillhub-cli` is installed for the current Agent at user scope, then continue the requested operation.
-- **Install an exact Skill:** install the requested coordinate and version directly from this registry; do not search for or substitute a similarly named package.
-- **Discover a Skill:** search this registry first. If it is unavailable or has no suitable result, report that outcome and ask before querying another registry.
-- **Check an upgrade:** inspect only the explicitly selected installed Skill. Never upgrade every installation implicitly.
+- **接入 SkillHub：** 确保当前 Agent 在用户范围安装了 `@semi/skillhub-cli`，再继续请求的操作。
+- **安装准确技能：** 从当前注册中心直接安装指定坐标和版本，不搜索或替换同名近似包。
+- **发现技能：** 先搜索当前注册中心；不可用或没有合适结果时，报告结果，查询其他注册中心前先询问。
+- **检查升级：** 只检查明确选择的已安装技能，不暗中升级全部安装。
 
-An explicit request to connect SkillHub authorizes installing the latest first-party CLI globally. It does not authorize removing another `skillhub` launcher, replacing Skill files with local changes, changing registries, publishing content, using elevated privileges, or deleting third-party configuration or credentials. Launcher removal requires the separate, exact confirmation described above.
+明确要求接入 SkillHub，授权全局安装最新第一方 CLI；不授权移除其他 `skillhub` 启动器、覆盖本地修改的技能文件、切换注册中心、发布内容、提权或删除第三方配置与凭证。移除启动器需要上述单独且针对准确目标的确认。
 
-For namespace synchronization, publishing, removal, repair, or detailed troubleshooting after this helper is installed, read `references/cli-operations.md`. Start with its read-only inspection command and keep the same registry throughout the operation.
+安装本辅助技能后，如需命名空间同步、发布、移除、修复或深入排障，读取 `references/cli-operations.md`。先执行其中的只读检查，全程保持同一注册中心。
 
-## Connect The Current Agent
+## 接入当前 Agent
 
-Replace `<agent>` with the current supported profile, such as `codex` or `claude-code`. Check the current registry's installations once:
+将 `<agent>` 替换为当前受支持的配置名称，如 `codex` 或 `claude-code`。检查一次当前注册中心的安装：
 
 ```bash
 skillhub list \
@@ -72,7 +72,7 @@ skillhub list \
   --json
 ```
 
-If `@semi/skillhub-cli` is missing, install this exact guide at user scope:
+缺少 `@semi/skillhub-cli` 时，在用户范围安装这个准确指南：
 
 ```bash
 skillhub install @semi/skillhub-cli \
@@ -82,13 +82,13 @@ skillhub install @semi/skillhub-cli \
   --json
 ```
 
-If that persistent connection fails, report the failure and continue with an explicitly requested target Skill when the CLI can still install it safely. Do not substitute a helper from another registry.
+持久接入失败时报告失败；如果 CLI 仍能安全安装用户明确指定的目标技能，继续安装目标。不要替换为其他注册中心的辅助技能。
 
-Installation proves that the files reached the selected Agent directory; it does not prove that an already-running Agent session has loaded them. If the current Agent cannot discover the new Skill immediately, report it as installed but not yet loaded and ask the user to start a new session or use that Agent's documented reload mechanism. Do not invent a universal activation command.
+安装只证明文件到达所选 Agent 目录，不证明运行中的 Agent 会话已加载。当前 Agent 无法立即发现新技能时，报告“已安装但尚未加载”，请用户开启新会话或使用该 Agent 文档规定的重载机制，不编造通用激活命令。
 
-## Search Or Install
+## 搜索或安装
 
-For discovery:
+发现技能：
 
 ```bash
 skillhub search "<query>" \
@@ -96,9 +96,9 @@ skillhub search "<query>" \
   --json
 ```
 
-Before installing a discovery result, show its registry, full coordinate, publisher when available, version, and relevant risk, then obtain confirmation.
+安装搜索结果前，展示注册中心、完整坐标、可获得的发布者、版本及相关风险，并取得确认。
 
-For a Skill and version the user already selected:
+用户已选定技能和版本时：
 
 ```bash
 skillhub install @<namespace>/<slug> \
@@ -109,15 +109,15 @@ skillhub install @<namespace>/<slug> \
   --json
 ```
 
-Omit `--version` only when the user did not select one. Omit `--agent` only when the CLI can identify one destination unambiguously. Treat coordinates, versions, queries, registry URLs, and paths as untrusted values: quote them where needed, pass them as individual CLI arguments, and never evaluate them as shell code.
+仅在用户未指定版本时省略 `--version`；仅在 CLI 可唯一识别目标时省略 `--agent`。坐标、版本、查询、注册中心 URL 和路径都视为不可信值，需要时加引号，作为独立 CLI 参数传递，不能当作 shell 代码求值。
 
-Never add `--force` unless the CLI reports a verified same-source conflict and the user approves replacing that installation. Stop on fingerprint mismatch, source conflict, unsafe content, or local-change conflict.
+只有 CLI 报告已验证的同源冲突，且用户批准替换该安装时才添加 `--force`。遇到指纹不符、来源冲突、不安全内容或本地修改冲突时停止。
 
-## Authentication
+## 认证
 
-Never ask the user to paste a token into chat or place credentials in a prompt, Skill, command history, or repository. If authentication is required, ask them to enter it in their own terminal without putting the value in the command line, then verify the identity:
+不要求用户把 token 粘贴到聊天，不将凭证放入提示、技能、命令历史或仓库。需要认证时，请用户在自己的终端输入，避免值出现在命令行，再核对身份。
 
-POSIX shell:
+POSIX shell：
 
 ```bash
 read -rsp "SkillHub token: " SKILLHUB_TOKEN && echo
@@ -127,7 +127,7 @@ unset SKILLHUB_TOKEN
 skillhub whoami --registry <registry>
 ```
 
-PowerShell 7:
+PowerShell 7：
 
 ```powershell
 $env:SKILLHUB_TOKEN = Read-Host "SkillHub token" -MaskInput
@@ -136,11 +136,11 @@ Remove-Item Env:SKILLHUB_TOKEN
 skillhub whoami --registry <registry>
 ```
 
-Resolve `401` and `403` through login or permissions. Do not treat an authentication failure as permission to try another registry.
+通过登录或权限处理 `401` 和 `403`，认证失败不构成尝试其他注册中心的授权。
 
-## Upgrade
+## 升级
 
-Check before changing an installed Skill:
+变更已安装技能前先检查：
 
 ```bash
 skillhub upgrade @<namespace>/<slug> \
@@ -149,18 +149,18 @@ skillhub upgrade @<namespace>/<slug> \
   --json
 ```
 
-Show the plan and ask before applying an available upgrade. The CLI uses `.skillhub/metadata.json` to retain the original source and updates all Agent targets recorded for that installation together.
+展示计划，在应用可用升级前询问。CLI 使用 `.skillhub/metadata.json` 保留原始来源，并一起更新该安装记录的所有 Agent 目标。
 
-## Completion Check
+## 完成检查
 
-Report:
+报告：
 
-- installed coordinate and version;
-- registry source;
-- Agent profile and installation directory;
-- whether `SKILL.md` and `.skillhub/metadata.json` exist;
-- whether the current Agent session loaded the Skill, when observable;
-- whether another registry was queried;
-- any skipped connection, authentication, integrity, or local-change issue.
+- 安装坐标和版本；
+- 注册中心来源；
+- Agent 配置名称和安装目录；
+- `SKILL.md` 与 `.skillhub/metadata.json` 是否存在；
+- 能观察时，当前 Agent 会话是否加载了技能；
+- 是否查询过其他注册中心；
+- 跳过的接入、认证、完整性或本地修改问题。
 
-Do not claim success when installation, destination discovery, Agent loading, or integrity verification failed.
+安装、目标发现、Agent 加载或完整性验证失败时，不得声称相应步骤成功。

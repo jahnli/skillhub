@@ -46,10 +46,10 @@ manifest 文件格式如下：
 {
   "skills": [
     {
-      "slug": "skillhub-hello",
+      "slug": "documentation-writer",
       "version": "1.0.0",
-      "url": "https://bjcdn.openstorage.cn/aicontest/2026-06-11/f8a59af3-30d4-4031-80f6-ebff74b05195.zip",
-      "sha256": "acb591ed0891e735c364b955f5b94b2b9ce567c1d9e347312cebfbfde2d93f57"
+      "url": "https://bjcdn.openstorage.cn/open_res/xfyundoc/2026-07-31/e7e7b3ce-4923-4528-b7b4-e89de10802fa/skillhub-builtin-skills/documentation-writer/1.0.0/6a2cff6c0248c9a01c2475f2467606f06312ffc093c4ac0637ad50ba13b421aa.zip",
+      "sha256": "6a2cff6c0248c9a01c2475f2467606f06312ffc093c4ac0637ad50ba13b421aa"
     }
   ]
 }
@@ -61,16 +61,16 @@ manifest 文件格式如下：
 {
   "skills": [
     {
-      "slug": "skillhub-hello",
+      "slug": "documentation-writer",
       "version": "1.0.0",
-      "url": "https://bjcdn.openstorage.cn/<path-to-builtin-skill-zip>/skillhub-hello-1.0.0.zip",
-      "sha256": "<sha256-of-skillhub-hello-1.0.0.zip>"
+      "url": "https://bjcdn.openstorage.cn/<path-to-builtin-skill-zip>/documentation-writer-1.0.0.zip",
+      "sha256": "<sha256-of-documentation-writer-1.0.0.zip>"
     },
     {
-      "slug": "skillhub-hello",
+      "slug": "documentation-writer",
       "version": "1.1.0",
-      "url": "https://bjcdn.openstorage.cn/<path-to-builtin-skill-zip>/skillhub-hello-1.1.0.zip",
-      "sha256": "<sha256-of-skillhub-hello-1.1.0.zip>"
+      "url": "https://bjcdn.openstorage.cn/<path-to-builtin-skill-zip>/documentation-writer-1.1.0.zip",
+      "sha256": "<sha256-of-documentation-writer-1.1.0.zip>"
     },
     {
       "slug": "skillhub-guide",
@@ -106,7 +106,7 @@ manifest 中的 `url` 必须指向 zip 包。zip 包需要满足 SkillHub Skill 
 示例：
 
 ```text
-skillhub-hello-1.0.0.zip
+documentation-writer-1.0.0.zip
 ├── SKILL.md
 ├── LICENSE.txt
 ├── NOTICE.md
@@ -117,8 +117,8 @@ skillhub-hello-1.0.0.zip
 同样支持标准单目录 Skill 包：
 
 ```text
-skillhub-hello-1.0.0.zip
-└── skillhub-hello/
+documentation-writer-1.0.0.zip
+└── documentation-writer/
     ├── SKILL.md
     ├── LICENSE.txt
     └── NOTICE.md

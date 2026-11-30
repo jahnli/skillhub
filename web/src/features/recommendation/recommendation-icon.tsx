@@ -1,12 +1,8 @@
-import { BookOpen, CalendarDays, ClipboardList, FileText, GraduationCap, Layout, ListChecks, Megaphone, Network, Package, Scale, ShieldCheck, Timer } from 'lucide-react'
+import { BookOpen, ClipboardList, GraduationCap, Layout, Megaphone, Network, Package, ShieldCheck } from 'lucide-react'
 
 const icons = {
-  'meeting-note-summarizer': FileText, 'frontend-design': Layout, 'documentation-writer': BookOpen,
-  'diagram-maker': Network, 'decision-matrix': Scale, 'ai-claim-checker': ShieldCheck,
-  'daily-standup-journal': CalendarDays, 'time-blocking-scheduler': Timer, 'storytelling-advisor': Megaphone,
-  'exam-ready': GraduationCap, 'study-strategy-selector': BookOpen, 'retrieval-practice-generator': ListChecks,
-  'cue-omni-reader': BookOpen, 'agentguard': ShieldCheck, 'plugin-scanner': Package,
-  'linkedin-post-formatter': FileText, 'zero-slop': FileText,
+  'frontend-design': Layout, 'documentation-writer': BookOpen, 'diagram-maker': Network,
+  'storytelling-advisor': Megaphone, 'plugin-scanner': Package,
 }
 export function RecommendationSkillIcon({ slug, className = 'h-5 w-5' }: { slug: string; className?: string }) {
   const Icon = Object.hasOwn(icons, slug) ? icons[slug as keyof typeof icons] : Package

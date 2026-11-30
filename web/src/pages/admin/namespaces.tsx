@@ -41,6 +41,7 @@ import {
   useAdminNamespaceMemberCandidates,
   useAdminNamespaceMembers,
   useAdminNamespaces,
+  useDeleteAdminNamespace,
   useRemoveAdminNamespaceMember,
   useTransferAdminNamespaceOwnership,
   useUpdateAdminNamespaceMemberRole,
@@ -113,6 +114,7 @@ export function AdminNamespacesPage() {
   const [draftRoles, setDraftRoles] = useState<Record<string, string>>({})
   const [pendingLifecycleAction, setPendingLifecycleAction] = useState<PendingLifecycleAction | null>(null)
   const [pendingRemoval, setPendingRemoval] = useState<PendingRemoval | null>(null)
+  const [pendingDeletion, setPendingDeletion] = useState<{ slug: string; name: string } | null>(null)
   const [lifecycleReason, setLifecycleReason] = useState('')
   const [addMemberDialog, setAddMemberDialog] = useState<AddMemberDialogState>({
     open: false,
@@ -144,6 +146,7 @@ export function AdminNamespacesPage() {
   )
 
   const lifecycleMutation = useAdminNamespaceLifecycleAction()
+  const deleteMutation = useDeleteAdminNamespace()
   const addMemberMutation = useAddAdminNamespaceMember()
   const updateRoleMutation = useUpdateAdminNamespaceMemberRole()
   const removeMemberMutation = useRemoveAdminNamespaceMember()
@@ -292,6 +295,20 @@ export function AdminNamespacesPage() {
       closeTransferDialog()
     } catch (error) {
       toast.error(t('members.transferErrorTitle'), error instanceof Error ? error.message : '')
+    }
+  }
+
+  const deleteNamespace = async () => {
+    if (!pendingDeletion) return false
+    try {
+      await deleteMutation.mutateAsync({ slug: pendingDeletion.slug })
+      toast.success(t('myNamespaces.deleteSuccessTitle'), t('myNamespaces.deleteSuccessDescription', { name: pendingDeletion.name }))
+      setSelectedSlug((current) => current === pendingDeletion.slug ? null : current)
+      if (namespaces.length === 1 && page > 0) setPage((current) => current - 1)
+      setPendingDeletion(null)
+    } catch (error) {
+      toast.error(t('myNamespaces.deleteErrorTitle'), error instanceof Error ? error.message : '')
+      return false
     }
   }
 
@@ -473,7 +490,7 @@ export function AdminNamespacesPage() {
 
                 <MembersTable
                   members={members}
-                  canManageMembers={selectedNamespace.permissions.canManageMembers}
+                  canManageMembers={!!selectedNamespace.permissions.canManageMembers}
                   draftRoles={draftRoles}
                   onDraftRoleChange={updateDraftRole}
                   onSaveRole={saveMemberRole}
@@ -522,12 +539,33 @@ export function AdminNamespacesPage() {
                   >
                     {t('myNamespaces.restore')}
                   </Button>
+                  <Button data-analytics-id="admin.namespace.delete"
+                    variant="destructive"
+                    size="sm"
+                    disabled={!selectedNamespace.permissions.canDelete || deleteMutation.isPending}
+                    onClick={() => setPendingDeletion({ slug: selectedNamespace.slug, name: selectedNamespace.displayName })}
+                  >
+                    {t('myNamespaces.delete')}
+                  </Button>
                 </div>
+                <p className="text-sm text-muted-foreground">{t('adminNamespaces.deleteHint')}</p>
               </div>
             </div>
           )}
         </Card>
       </div>
+
+      <ConfirmDialog
+        open={!!pendingDeletion}
+        onOpenChange={(open) => { if (!open) setPendingDeletion(null) }}
+        title={t('myNamespaces.deleteConfirmTitle')}
+        description={t('adminNamespaces.deleteConfirmDescription', { name: pendingDeletion?.name, slug: pendingDeletion?.slug })}
+        confirmText={t('myNamespaces.delete')}
+        variant="destructive"
+        confirmAnalyticsId="admin.namespace.delete.confirm"
+        cancelAnalyticsId="admin.namespace.delete.cancel"
+        onConfirm={deleteNamespace}
+      />
 
       <Dialog open={addMemberDialog.open} onOpenChange={(open) => (open ? setAddMemberDialog((current) => ({ ...current, open })) : closeAddMemberDialog())}>
         <DialogContent closeAnalyticsId="admin.namespace.member.cancel">

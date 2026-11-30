@@ -63,6 +63,11 @@ class BuiltinSkillManifestLoaderTest {
             assertThat(item.slug()).isEqualTo("plugin-scanner");
             assertThat(item.version()).isEqualTo("1.0.0");
         });
+        assertThat(items).extracting(BuiltinSkillManifestLoader.ManifestItem::slug)
+                .doesNotContain("linkedin-post-formatter", "zero-slop", "triage-nda", "ledger-tasks-yylo",
+                        "retrieval-practice-generator", "exam-ready", "cue-omni-reader", "decision-matrix",
+                        "ai-claim-checker", "study-strategy-selector", "time-blocking-scheduler", "video-frames",
+                        "skillhub-hello", "weather", "agentguard", "meeting-note-summarizer", "daily-standup-journal");
     }
 
     @Test

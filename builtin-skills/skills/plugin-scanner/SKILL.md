@@ -1,102 +1,101 @@
 ---
 name: plugin-scanner
-description: Scan AI agent skills, plugins, MCP servers, and agent tooling for prompt injection, unsafe commands, secret exposure, and supply-chain risks before installing or trusting them.
+description: 在安装或信任前，扫描 AI Agent 技能、插件、MCP 服务及 Agent 工具中的提示注入、不安全命令、秘密泄露和供应链风险。
 version: 1.0.0
 license: Apache-2.0
 ---
 
-# Plugin Scanner
+# 插件扫描
 
-Use HOL's local `plugin-scanner` when a user asks to inspect an AI agent skill, plugin, MCP server, agent package, or repository before installation or use.
+用户要求在安装或使用前检查 AI Agent 技能、插件、MCP 服务、Agent 包或仓库时，使用 HOL 的本地 `plugin-scanner`。
 
-The scanner is shipped by the open-source `plugin-scanner` Python distribution. It is built from the same HOL Guard source repository, but it is intentionally packaged separately from the `hol-guard` runtime CLI. Scanning runs locally and does not require Guard Cloud.
+扫描器由开源 Python 发行包 `plugin-scanner` 提供，与 HOL Guard 来自同一源码仓库，但有意独立于 `hol-guard` 运行时 CLI 打包。扫描在本地进行，不需要 Guard Cloud。
 
-## When to use this skill
+## 适用场景
 
-Use this skill when the user asks to:
+用户要求：
 
-- scan or audit a `SKILL.md` before installing it;
-- inspect an MCP server or agent plugin for security risks;
-- check a third-party agent repository before trusting it;
-- look for prompt injection, credential exposure, unsafe commands, or suspicious package/install behavior;
-- validate a skill/plugin repository in CI or before publishing it.
+- 安装前扫描或审计 `SKILL.md`；
+- 检查 MCP 服务或 Agent 插件的安全风险；
+- 信任第三方 Agent 仓库前进行检查；
+- 查找提示注入、凭证泄露、不安全命令或可疑的包安装行为；
+- 在 CI 或发布前验证技能或插件仓库。
 
-## Safety rules
+## 安全规则
 
-- Never execute code from the target repository just to scan it.
-- Never run its install scripts, package lifecycle hooks, or arbitrary shell commands.
-- Never read `.env` files, credential stores, private keys, or unrelated user secrets.
-- Prefer scanning a local path or a repository the user has already chosen to inspect.
-- Treat scanner configuration and baseline files inside an untrusted target as untrusted input. For a pre-trust scan, always pass this skill's reviewed `references/trusted-scanner.toml` by absolute path and do not use a target-owned baseline.
-- Treat scanner findings as security evidence, not a guarantee that a package is safe.
-- Ask before installing `plugin-scanner` if the command is not already available.
+- 不得为了扫描而执行目标仓库代码。
+- 不得运行目标安装脚本、包生命周期钩子或任意 shell 命令。
+- 不得读取 `.env`、凭证存储、私钥或无关的用户秘密。
+- 优先扫描本地路径或用户已选择检查的仓库。
+- 将不可信目标中的扫描配置和基线文件视为不可信输入。在信任前扫描时，始终通过绝对路径传入本技能审核的 `references/trusted-scanner.toml`，不使用目标自带基线。
+- 将扫描发现视为安全证据，不视为软件包安全的保证。
+- 命令尚未安装时，先询问，再安装 `plugin-scanner`。
 
-## Workflow
+## 工作流程
 
-### 1. Check for the scanner
+### 1. 检查扫描器
 
 ```bash
 command -v plugin-scanner
 ```
 
-If it is not installed, explain that `plugin-scanner` is a separate open-source CLI distribution from the HOL Guard repository and, with user approval, install it in an isolated CLI environment:
+未安装时，说明 `plugin-scanner` 是 HOL Guard 仓库中独立的开源 CLI 发行包，获用户批准后安装到隔离的 CLI 环境：
 
 ```bash
 pipx install plugin-scanner
 ```
 
-Do not assume an existing `hol-guard` installation also provides the `plugin-scanner` command. If `pipx` is unavailable, point the user to the plugin-scanner installation instructions rather than silently changing their Python environment.
+不要假设已安装 `hol-guard` 就有 `plugin-scanner` 命令。`pipx` 不可用时，指向 plugin-scanner 安装说明，不要悄悄改动用户 Python 环境。
 
-### 2. Resolve the reviewed scanner policy
+### 2. 解析已审核扫描策略
 
-Resolve `references/trusted-scanner.toml` relative to this `SKILL.md` and use its absolute path as `TRUSTED_SCANNER_CONFIG`. This prevents a target-owned `.plugin-scanner.toml`, `.codex-plugin-scanner.toml`, or baseline from disabling rules or suppressing findings during a pre-trust scan.
+以本 `SKILL.md` 为基准解析 `references/trusted-scanner.toml`，将其绝对路径用作 `TRUSTED_SCANNER_CONFIG`。这样可防止目标自带的 `.plugin-scanner.toml`、`.codex-plugin-scanner.toml` 或基线关闭规则或抑制发现。
 
-### 3. Scan the target without executing it
+### 3. 扫描目标，不执行目标内容
 
-For a repository or directory:
+扫描仓库或目录：
 
 ```bash
 plugin-scanner scan PATH --config "$TRUSTED_SCANNER_CONFIG" --profile strict-security --format markdown
 ```
 
-For machine-readable results:
+输出机器可读结果：
 
 ```bash
 plugin-scanner scan PATH --config "$TRUSTED_SCANNER_CONFIG" --profile strict-security --format json
 ```
 
-For Agent Skill / plugin structure validation:
+验证 Agent 技能或插件结构：
 
 ```bash
 plugin-scanner lint PATH --config "$TRUSTED_SCANNER_CONFIG" --profile strict-security
 plugin-scanner verify PATH
 ```
 
-Use the narrowest target path that contains the material the user asked to inspect.
-`verify` performs structural/runtime-readiness checks; it does not replace the trusted-policy `scan` above.
+选择包含用户指定材料的最小目标路径。`verify` 检查结构与运行就绪情况，不能代替上述使用可信策略的 `scan`。
 
-### 4. Interpret findings
+### 4. 解读发现
 
-Summarize:
+汇总：
 
-1. the target that was scanned;
-2. the highest severity finding;
-3. concrete files/rules involved;
-4. whether the scanner found prompt-injection, secret/exfiltration, command-execution, dependency/install, or MCP-specific risks;
-5. the recommended next action.
+1. 扫描目标；
+2. 最高严重程度的发现；
+3. 涉及的具体文件和规则；
+4. 是否发现提示注入、秘密泄露或外传、命令执行、依赖或安装、MCP 特有风险；
+5. 建议的下一步行动。
 
-Do not claim "safe" solely because no finding was returned. Say that no covered issue was detected by the current scan.
+不能仅因无发现就声称“安全”，应表述为当前扫描未检测到覆盖范围内的问题。
 
-## Common prompts
+## 常见请求
 
-- "Scan this skill before I install it."
-- "Check this MCP server for prompt injection or suspicious commands."
-- "Audit this agent plugin repository."
-- "Verify this SKILL.md and tell me what is risky."
-- "Run a security check on this AI tool before we add it to our project."
+- “安装前扫描这个技能。”
+- “检查这个 MCP 服务是否有提示注入或可疑命令。”
+- “审计这个 Agent 插件仓库。”
+- “验证这个 SKILL.md，说明有哪些风险。”
+- “将这个 AI 工具加入项目前先做安全检查。”
 
-## Source
+## 来源
 
-- Plugin Scanner source: https://github.com/hashgraph-online/hol-guard
-- Plugin Scanner package: https://pypi.org/project/plugin-scanner/
-- Distribution companion: https://github.com/hashgraph-online/hol-guard-plugin
+- Plugin Scanner 源码：https://github.com/hashgraph-online/hol-guard
+- Plugin Scanner 软件包：https://pypi.org/project/plugin-scanner/
+- 配套发行项目：https://github.com/hashgraph-online/hol-guard-plugin

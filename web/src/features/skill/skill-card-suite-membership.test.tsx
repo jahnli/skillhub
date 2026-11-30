@@ -58,7 +58,9 @@ describe('SkillCard Suite membership hint', () => {
     expect(onClick).toHaveBeenCalledTimes(3)
     fireEvent.keyDown(card, { key: 'ArrowDown' })
     expect(onClick).toHaveBeenCalledTimes(3)
-    expect(card.querySelectorAll('a, button')).toHaveLength(0)
+    expect(card.querySelectorAll('a')).toHaveLength(0)
+    expect(card.querySelectorAll('button')).toHaveLength(1)
+    expect(screen.getByRole('button', { name: 'skillDetail.copyCoordinate: @team-a/workflow-helper' })).toBeDefined()
   })
 
   it('retains long names and namespaces with a secondary wrapping hint', () => {
@@ -102,7 +104,9 @@ describe('market skill cards', () => {
     fireEvent.keyDown(screen.getByRole('link'), { key: 'Enter' })
     fireEvent.keyDown(screen.getByRole('link'), { key: ' ' })
     expect(onClick).toHaveBeenCalledTimes(3)
-    expect(screen.getByRole('link').querySelectorAll('button, a')).toHaveLength(0)
+    expect(screen.getByRole('link').querySelectorAll('a')).toHaveLength(0)
+    expect(screen.getByRole('link').querySelectorAll('button')).toHaveLength(1)
+    expect(screen.getByRole('button', { name: `skillDetail.copyCoordinate: @${skill.namespace}/${skill.slug}` })).toBeDefined()
   })
 
   it.each(['platform', 'github'])('shows the %s source alongside the update metadata', (source) => {

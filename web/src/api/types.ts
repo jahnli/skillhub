@@ -170,19 +170,7 @@ export interface ManagedNamespace extends Namespace {
   canDelete: boolean
 }
 
-export interface AdminNamespacePermissions {
-  currentUserRole?: NamespaceRole
-  platformOverride: boolean
-  immutable: boolean
-  canManageMembers: boolean
-  canGovernNamespace: boolean
-  canPublish: boolean
-  canTransferOwnership: boolean
-  canFreeze: boolean
-  canUnfreeze: boolean
-  canArchive: boolean
-  canRestore: boolean
-}
+export type AdminNamespacePermissions = components['schemas']['AdminNamespacePermissionsResponse']
 
 export interface AdminNamespaceStats {
   memberCount: number

@@ -2147,6 +2147,13 @@ export const adminApi = {
     })
   },
 
+  async deleteNamespace(slug: string): Promise<void> {
+    await fetchJson<void>(`/api/v1/admin/namespaces/${normalizeNamespaceSlug(slug)}`, {
+      method: 'DELETE',
+      headers: await ensureCsrfHeaders(),
+    })
+  },
+
   async freezeNamespace(slug: string, reason?: string): Promise<AdminNamespace> {
     return fetchJson<AdminNamespace>(`/api/v1/admin/namespaces/${normalizeNamespaceSlug(slug)}/freeze`, {
       method: 'POST',

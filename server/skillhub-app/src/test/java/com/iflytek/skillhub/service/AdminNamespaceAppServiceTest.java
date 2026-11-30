@@ -10,6 +10,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import com.iflytek.skillhub.domain.namespace.Namespace;
+import com.iflytek.skillhub.domain.audit.AuditLogService;
 import com.iflytek.skillhub.domain.namespace.NamespaceAccessPolicy;
 import com.iflytek.skillhub.domain.namespace.NamespaceGovernanceService;
 import com.iflytek.skillhub.domain.namespace.NamespaceMember;
@@ -45,6 +46,7 @@ class AdminNamespaceAppServiceTest {
     private final NamespaceMemberCandidateService namespaceMemberCandidateService = mock(NamespaceMemberCandidateService.class);
     private final NamespaceAccessPolicy namespaceAccessPolicy = mock(NamespaceAccessPolicy.class);
     private final UserAccountRepository userAccountRepository = mock(UserAccountRepository.class);
+    private final AuditLogService auditLogService = mock(AuditLogService.class);
     private final AdminNamespaceAppService service = new AdminNamespaceAppService(
             adminNamespaceQueryRepository,
             namespaceService,
@@ -54,7 +56,8 @@ class AdminNamespaceAppServiceTest {
             namespaceRepository,
             namespaceMemberCandidateService,
             namespaceAccessPolicy,
-            userAccountRepository
+            userAccountRepository,
+            auditLogService
     );
 
     @Test
@@ -80,6 +83,31 @@ class AdminNamespaceAppServiceTest {
         assertThat(item.permissions().canManageMembers()).isTrue();
         assertThat(item.permissions().canFreeze()).isTrue();
         assertThat(item.permissions().canArchive()).isTrue();
+        assertThat(item.permissions().canDelete()).isTrue();
+    }
+
+    @Test
+    void deleteRecordsTrustedActorAndDeletedNamespaceAudit() {
+        Namespace namespace = namespace(1L, "team-a", NamespaceStatus.ACTIVE, NamespaceType.TEAM);
+        when(namespaceRepository.findIdBySlug("team-a")).thenReturn(Optional.of(1L));
+        when(namespaceService.deleteNamespaceByPlatformAdmin(1L)).thenReturn(namespace);
+
+        service.delete("team-a", "super-1", new AuditRequestContext("127.0.0.2", "admin-client"));
+
+        verify(userAccountRepository).findLockedById("super-1");
+        verify(auditLogService).record("super-1", "DELETE_NAMESPACE", "NAMESPACE", 1L,
+                null, "127.0.0.2", "admin-client", "{\"slug\":\"team-a\"}");
+    }
+
+    @Test
+    void refusedDeletionDoesNotRecordSuccessfulAudit() {
+        when(namespaceRepository.findIdBySlug("team-a")).thenReturn(Optional.of(1L));
+        when(namespaceService.deleteNamespaceByPlatformAdmin(1L))
+                .thenThrow(new DomainBadRequestException("error.namespace.delete.hasDependencies"));
+
+        assertThatThrownBy(() -> service.delete("team-a", "super-1", new AuditRequestContext(null, null)))
+                .isInstanceOf(DomainBadRequestException.class);
+        org.mockito.Mockito.verifyNoInteractions(auditLogService);
     }
 
     @Test

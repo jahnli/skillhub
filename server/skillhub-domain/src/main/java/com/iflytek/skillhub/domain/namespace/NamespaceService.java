@@ -139,8 +139,21 @@ public class NamespaceService {
         if (!namespaceAccessPolicy.canDelete(namespace, role)) {
             throw new DomainForbiddenException("error.namespace.owner.required");
         }
-        assertNoDependentData(namespaceId);
+        deleteEmptyNamespace(namespaceId, namespace);
+    }
 
+    /** Called only through the platform administration boundary after SUPER_ADMIN authorization. */
+    @Transactional
+    public Namespace deleteNamespaceByPlatformAdmin(Long namespaceId) {
+        Namespace namespace = namespaceRepository.findLockedById(namespaceId)
+                .orElseThrow(() -> new DomainBadRequestException("error.namespace.id.notFound", namespaceId));
+        assertNotImmutable(namespace);
+        deleteEmptyNamespace(namespaceId, namespace);
+        return namespace;
+    }
+
+    private void deleteEmptyNamespace(Long namespaceId, Namespace namespace) {
+        assertNoDependentData(namespaceId);
         namespaceMemberRepository.deleteByNamespaceId(namespaceId);
         namespaceRepository.delete(namespace);
     }

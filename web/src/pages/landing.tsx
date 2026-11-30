@@ -39,10 +39,10 @@ interface HeroSkillItem {
 
 const HERO_SKILLS: HeroSkillItem[] = [
   {
-    name: 'weather',
+    name: 'documentation-writer',
     namespace: 'semi',
-    summaryKey: 'landing.experience.demoSkills.weather',
-    version: '1.3.0',
+    summaryKey: 'landing.experience.demoSkills.documentation',
+    version: '1.0.0',
     badgeClassName: 'bg-indigo-50 text-indigo-600 dark:bg-indigo-500/10 dark:text-indigo-300',
     statusClassName: 'bg-emerald-500',
   },

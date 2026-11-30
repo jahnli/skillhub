@@ -261,7 +261,7 @@
       "marketplace": "Marketplace",
       "latest": "Latest",
       "demoSkills": {
-        "weather": "Query real-time weather for cities worldwide",
+        "documentation": "Write clear technical documentation",
         "gitHelper": "Assisted Git workflows",
         "diagramMaker": "Generate flowcharts and architecture diagrams",
         "codeReviewer": "Automated code review",
@@ -352,23 +352,22 @@
             "configure": "Configure Registry",
             "discover": "Discover skills on demand"
           },
-          "prompt": "What is the weather in Hefei today?",
+          "prompt": "Write technical documentation from these project materials.",
           "discovery": {
             "intentTitle": "Identify the task",
-            "intentDescription": "Real-time weather and travel advice are needed",
+            "intentDescription": "Organize project materials into technical documentation",
             "searchTitle": "Search SkillHub Registry",
-            "searchDescription": "Match @semi/weather · v1.3.0",
+            "searchDescription": "Match @semi/documentation-writer · v1.0.0",
             "readTitle": "Read skill instructions",
             "readDescription": "Confirm the input and invocation contract"
           },
-          "answerLead": "Hefei is cloudy today, 26°C",
-          "answerTail": ", with possible brief showers this afternoon. Carrying rain gear is recommended."
+          "answerLead": "Technical documentation drafted",
+          "answerTail": ", including a project overview, instructions, and reference information, with open questions marked."
         },
         "cli": {
           "copyErrorDescription": "Select and copy the CLI command manually.",
           "skillsFound": "Sample results:",
-          "forecastSummary": "Seven-day weather forecast",
-          "installed": "@semi/weather installed to ./skills/semi/weather",
+          "installed": "@semi/documentation-writer installed to ./skills/semi/documentation-writer",
           "connected": "connected",
           "docs": "CLI docs"
         },
@@ -377,7 +376,7 @@
           "publicSkills": "Public skills",
           "search": "Search skills",
           "status": "Public · Available",
-          "summary": "Real-time weather, forecasts, and travel information",
+          "summary": "Write clear technical documentation",
           "download": "Download ZIP",
           "readTitle": "Read before using",
           "readDescription": "Review the purpose, inputs, and execution instructions in SKILL.md before downloading the complete package.",
@@ -2671,6 +2670,7 @@
     "subscribe": "Subscribe"
   },
   "skillCard": {
+    "copyFailed": "Copy failed. Please try again.",
     "builtinPublisher": "Built-in Skill Publisher",
     "source": {
       "platform": "Platform skills",
@@ -3337,6 +3337,8 @@
     }
   },
   "adminNamespaces": {
+    "deleteHint": "Only team namespaces without dependent business data can be permanently deleted. This cannot be undone. System namespaces cannot be deleted.",
+    "deleteConfirmDescription": "Permanently delete “{{name}}” (@{{slug}})? Memberships and invitation records will also be removed. This cannot be undone. Namespaces with dependent business data cannot be deleted.",
     "title": "Namespace management",
     "subtitle": "View every namespace from the admin surface and manage members, lifecycle, and governance actions.",
     "statTotal": "Total namespaces",

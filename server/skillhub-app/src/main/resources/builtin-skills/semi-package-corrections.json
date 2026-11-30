@@ -1,33 +1,5 @@
 [
   {
-    "slug": "skillhub-hello",
-    "version": "1.0.0",
-    "path": "SKILL.md",
-    "beforeSha256": "c1ca7cf7a05e244a495875f6d5afd8064d750bb7cf94e19581b8e1a7bece42ae",
-    "afterSha256": "403af7d507c2329b7422c077165d1cb53ada9440c059c07ccd3a30ebb01ac593",
-    "replacements": [
-      [
-        "@global",
-        "@semi"
-      ]
-    ],
-    "archiveSha256": "acb591ed0891e735c364b955f5b94b2b9ce567c1d9e347312cebfbfde2d93f57"
-  },
-  {
-    "slug": "skillhub-hello",
-    "version": "1.0.0",
-    "path": "references/links.md",
-    "beforeSha256": "dfb8611daad55c29a58ebb336d239d9765281ac6abe55635950736731c8fc3cf",
-    "afterSha256": "fdb77d89ac22d87594733de37c7d849ce0023184f3e6323e1f89a5b8b7aa1137",
-    "replacements": [
-      [
-        "@global",
-        "@semi"
-      ]
-    ],
-    "archiveSha256": "acb591ed0891e735c364b955f5b94b2b9ce567c1d9e347312cebfbfde2d93f57"
-  },
-  {
     "slug": "skillhub-cli",
     "version": "2.0.2",
     "path": "SKILL.md",
