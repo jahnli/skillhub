@@ -68,7 +68,7 @@ vi.mock('@/shared/hooks/use-namespace-queries', () => ({
 
 /**
  * UserMenu is a React component that renders a hover/click dropdown menu with
- * role-based navigation links (dashboard, reviews, admin, etc.) and logout.
+ * personal navigation links and logout.
  */
 describe('user-menu module exports', () => {
   it('exports the UserMenu component', () => {
@@ -87,6 +87,9 @@ describe('UserMenu navigation', () => {
       />,
     )
 
+    expect(html).toContain('href="/settings/profile"')
+    expect(html).toContain('user.menu.profile')
+    expect(html.indexOf('user.menu.profile')).toBeLessThan(html.indexOf('user.menu.mySkills'))
     expect(html).toContain('user.menu.mySkills')
     expect(html).toContain('user.menu.mySuites')
     expect(html).toContain('user.menu.dashboard')
@@ -109,7 +112,7 @@ describe('UserMenu navigation', () => {
     expect(html).not.toContain('user.menu.security')
   })
 
-  it('keeps administrator links available to administrators', () => {
+  it('leaves administrator destinations to the sidebar', () => {
     const html = renderToStaticMarkup(
       <UserMenu
         user={{
@@ -119,21 +122,22 @@ describe('UserMenu navigation', () => {
       />,
     )
 
-    expect(html).toContain('user.menu.users')
-    expect(html).toContain('user.menu.labels')
-    expect(html).toContain('user.menu.namespacesAdmin')
-    expect(html).toContain('user.menu.auditLog')
+    expect(html).not.toContain('user.menu.users')
+    expect(html).not.toContain('user.menu.labels')
+    expect(html).not.toContain('user.menu.systemConfig')
+    expect(html).not.toContain('user.menu.namespacesAdmin')
+    expect(html).not.toContain('user.menu.auditLog')
   })
 
   it.each(['SKILL_ADMIN', 'USER_ADMIN', 'SUPER_ADMIN'])(
-    'keeps the review center available to %s users',
+    'leaves the review center in the sidebar for %s users',
     (role) => {
       const html = renderToStaticMarkup(
         <UserMenu user={{ displayName: 'Reviewer', platformRoles: [role] }} />,
       )
 
-      expect(html).toContain('href="/dashboard/reviews"')
-      expect(html).toContain('reviewCenter.title')
+      expect(html).not.toContain('href="/dashboard/reviews"')
+      expect(html).not.toContain('reviewCenter.title')
     },
   )
 
@@ -145,7 +149,7 @@ describe('UserMenu navigation', () => {
     expect(html).not.toContain('href="/dashboard/reviews"')
   })
 
-  it('shows security settings only for accounts that can change a password', () => {
+  it('leaves security settings in the sidebar regardless of password capability', () => {
     const enabledHtml = renderToStaticMarkup(
       <UserMenu user={{ displayName: 'Local User', platformRoles: ['USER'], canChangePassword: true }} />,
     )
@@ -153,7 +157,7 @@ describe('UserMenu navigation', () => {
       <UserMenu user={{ displayName: 'OAuth User', platformRoles: ['USER'], canChangePassword: false }} />,
     )
 
-    expect(enabledHtml).toContain('user.menu.security')
+    expect(enabledHtml).not.toContain('user.menu.security')
     expect(disabledHtml).not.toContain('user.menu.security')
   })
 

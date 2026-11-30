@@ -2,9 +2,9 @@ import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from '@tanstack/react-router'
 import { useQueryClient } from '@tanstack/react-query'
+import { Boxes, LayoutDashboard, LogOut, Package, UserRound } from 'lucide-react'
 import { authApi } from '@/api/client'
 import { clearSessionScopedQueries } from '@/features/notification/notification-session'
-import { canAccessGlobalReviewCenter } from '@/features/review/review-paths'
 import { withBasePath } from '@/shared/lib/base-path'
 import { handleApiError } from '@/shared/lib/api-error'
 import { cn } from '@/shared/lib/utils'
@@ -31,11 +31,6 @@ export function UserMenu({ user, triggerClassName }: UserMenuProps) {
   const [isHovered, setIsHovered] = useState(false)
   const [isClickOpen, setIsClickOpen] = useState(false)
 
-  const hasRole = (role: string) => user.platformRoles?.includes(role) ?? false
-  const isUserAdmin = hasRole('USER_ADMIN') || hasRole('SUPER_ADMIN')
-  const isAuditor = hasRole('AUDITOR') || hasRole('SUPER_ADMIN')
-  const isSuperAdmin = hasRole('SUPER_ADMIN')
-  const canReview = canAccessGlobalReviewCenter(user.platformRoles)
   const open = isHovered || isClickOpen
 
   const clearCloseTimer = () => {
@@ -114,7 +109,7 @@ export function UserMenu({ user, triggerClassName }: UserMenuProps) {
   }
 
   const menuItemClassName =
-    'block w-full rounded-sm px-2 py-1.5 text-sm transition-colors hover:bg-accent hover:text-accent-foreground'
+    'flex w-full items-center gap-2 rounded-sm px-2 py-1.5 text-left text-sm transition-colors hover:bg-accent hover:text-accent-foreground'
 
   return (
     <div
@@ -157,51 +152,22 @@ export function UserMenu({ user, triggerClassName }: UserMenuProps) {
             role="menu"
             className="overflow-hidden rounded-md border bg-popover p-1 text-popover-foreground shadow-md"
           >
+            <Link data-analytics-id="account.profile.open" to="/settings/profile" className={menuItemClassName} onClick={closeMenu}>
+              <UserRound className="h-4 w-4 shrink-0" aria-hidden="true" />
+              {t('user.menu.profile')}
+            </Link>
             <Link data-analytics-id="navigation.owned.skills" to="/dashboard/skills" className={menuItemClassName} onClick={closeMenu}>
+              <Package className="h-4 w-4 shrink-0" aria-hidden="true" />
               {t('user.menu.mySkills')}
             </Link>
             <Link data-analytics-id="navigation.owned.suites" to="/dashboard/suites" className={menuItemClassName} onClick={closeMenu}>
+              <Boxes className="h-4 w-4 shrink-0" aria-hidden="true" />
               {t('user.menu.mySuites')}
             </Link>
             <Link data-analytics-id="navigation.dashboard.open" to="/dashboard" className={menuItemClassName} onClick={closeMenu}>
+              <LayoutDashboard className="h-4 w-4 shrink-0" aria-hidden="true" />
               {t('user.menu.dashboard')}
             </Link>
-            {user.canChangePassword === true ? (
-              <Link data-analytics-id="account.security.open" to="/settings/security" className={menuItemClassName} onClick={closeMenu}>
-                {t('user.menu.security')}
-              </Link>
-            ) : null}
-            {canReview ? (
-              <Link data-analytics-id="review.queue.open" to="/dashboard/reviews" className={menuItemClassName} onClick={closeMenu}>
-                {t('reviewCenter.title')}
-              </Link>
-            ) : null}
-            {canReview || isUserAdmin || isAuditor || isSuperAdmin ? <div className="-mx-1 my-1 h-px bg-muted" /> : null}
-            {isUserAdmin ? (
-              <Link data-analytics-id="admin.users.open" to="/admin/users" className={menuItemClassName} onClick={closeMenu}>
-                {t('user.menu.users')}
-              </Link>
-            ) : null}
-            {isSuperAdmin ? (
-              <Link data-analytics-id="admin.labels.open" to="/admin/labels" className={menuItemClassName} onClick={closeMenu}>
-                {t('user.menu.labels')}
-              </Link>
-            ) : null}
-            {isSuperAdmin ? (
-              <Link data-analytics-id="admin.settings.open" to="/admin/system-config" className={menuItemClassName} onClick={closeMenu}>
-                {t('user.menu.systemConfig')}
-              </Link>
-            ) : null}
-            {isSuperAdmin ? (
-              <Link data-analytics-id="admin.namespaces.open" to="/admin/namespaces" className={menuItemClassName} onClick={closeMenu}>
-                {t('user.menu.namespacesAdmin')}
-              </Link>
-            ) : null}
-            {isAuditor ? (
-              <Link data-analytics-id="admin.audit.open" to="/admin/audit-log" className={menuItemClassName} onClick={closeMenu}>
-                {t('user.menu.auditLog')}
-              </Link>
-            ) : null}
             <div className="-mx-1 my-1 h-px bg-muted" />
             <button data-analytics-id="auth.logout.request"
               type="button"
@@ -209,6 +175,7 @@ export function UserMenu({ user, triggerClassName }: UserMenuProps) {
               onClick={handleLogout}
               className={cn(menuItemClassName, 'text-destructive')}
             >
+              <LogOut className="h-4 w-4 shrink-0" aria-hidden="true" />
               {t('user.menu.logout')}
             </button>
           </div>

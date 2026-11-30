@@ -37,6 +37,7 @@ describe('getAppMainContentLayout', () => {
     '/dashboard/namespaces', '/dashboard/suites', '/dashboard/reviews', '/dashboard/governance',
     '/settings/profile', '/settings/security', '/settings/notifications', '/settings/accounts',
     '/dashboard/reviews/42', '/dashboard/namespaces/team/reviews/42',
+    '/admin/users', '/admin/labels', '/admin/system-config', '/admin/namespaces', '/admin/audit-log',
   ])('shares the same console frame and sidebar gutters on %s', (pathname) => {
     expect(getAppMainContentLayout(pathname)).toEqual({
       mainClassName: CONSOLE_MAIN_CLASS_NAME,

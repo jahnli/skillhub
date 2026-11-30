@@ -61,7 +61,7 @@ describe('shared console layout composition', () => {
     expect(screen.getByRole('main').contains(screen.getByTestId('outlet'))).toBe(true)
   })
 
-  it.each(['/dashboard', '/dashboard/skills', '/dashboard/tokens', '/settings/profile'])('renders exactly one sidebar beside the content on %s', (path) => {
+  it.each(['/dashboard', '/dashboard/skills', '/dashboard/tokens', '/settings/profile', '/admin/users', '/admin/labels', '/admin/system-config', '/admin/namespaces', '/admin/audit-log'])('renders exactly one sidebar beside the content on %s', (path) => {
     pathname = path
     resolvedPathname = path
     render(<Layout />)
@@ -132,6 +132,7 @@ describe('shared console layout composition', () => {
     expect(within(sidebar).queryByText('sidebar.governance')).toBeNull()
     expect(within(sidebar).queryByText('sidebar.githubSync')).toBeNull()
     expect(within(sidebar).queryByText('sidebar.security')).toBeNull()
+    expect(within(sidebar).getByRole('link', { name: 'sidebar.profile' }).getAttribute('href')).toBe('/settings/profile')
     roles = ['SKILL_ADMIN']
     canChangePassword = true
     view.rerender(<Layout />)
@@ -153,6 +154,54 @@ describe('shared console layout composition', () => {
     namespaceRole = 'MEMBER'
     view.rerender(<Layout />)
     expect(within(sidebar).queryByRole('link', { name: 'reviewCenter.title' })).toBeNull()
+  })
+
+  it.each([
+    { platformRoles: [], visible: [] },
+    { platformRoles: ['USER'], visible: [] },
+    { platformRoles: ['SKILL_ADMIN'], visible: [] },
+    { platformRoles: ['NAMESPACE_ADMIN'], visible: [] },
+    { platformRoles: ['USER_ADMIN'], visible: ['/admin/users'] },
+    { platformRoles: ['AUDITOR'], visible: ['/admin/audit-log'] },
+    { platformRoles: ['USER_ADMIN', 'AUDITOR'], visible: ['/admin/users', '/admin/audit-log'] },
+    { platformRoles: ['SUPER_ADMIN'], visible: ['/admin/users', '/admin/labels', '/admin/system-config', '/admin/namespaces', '/admin/audit-log'] },
+  ])('preserves the moved admin links for $platformRoles on desktop and mobile', ({ platformRoles, visible }) => {
+    roles = platformRoles
+    namespaceRole = 'OWNER'
+    render(<Layout />)
+    const sidebar = screen.getByRole('complementary')
+    const destinations = [
+      { label: 'user.menu.users', path: '/admin/users', analyticsId: 'admin.users.open' },
+      { label: 'user.menu.labels', path: '/admin/labels', analyticsId: 'admin.labels.open' },
+      { label: 'user.menu.systemConfig', path: '/admin/system-config', analyticsId: 'admin.settings.open' },
+      { label: 'user.menu.namespacesAdmin', path: '/admin/namespaces', analyticsId: 'admin.namespaces.open' },
+      { label: 'user.menu.auditLog', path: '/admin/audit-log', analyticsId: 'admin.audit.open' },
+    ]
+
+    const checkLinks = (expectedCount: number) => {
+      for (const { label, path, analyticsId } of destinations) {
+        const links = within(sidebar).queryAllByRole('link', { name: label })
+        expect(links).toHaveLength(visible.includes(path) ? expectedCount : 0)
+        for (const link of links) {
+          expect(link.getAttribute('href')).toBe(path)
+          expect(link.getAttribute('data-analytics-id')).toBe(analyticsId)
+        }
+      }
+    }
+
+    checkLinks(1)
+    fireEvent.click(within(sidebar).getByRole('button', { name: 'dashboard.navigation' }))
+    checkLinks(2)
+  })
+
+  it('highlights the current admin page in the sidebar', () => {
+    roles = ['SUPER_ADMIN']
+    pathname = '/admin/namespaces'
+    resolvedPathname = pathname
+    render(<Layout />)
+    const sidebar = screen.getByRole('complementary')
+    expect(within(sidebar).getByRole('link', { name: 'user.menu.namespacesAdmin' }).classList.contains('bg-accent')).toBe(true)
+    expect(within(sidebar).getByRole('link', { name: 'sidebar.namespaces' }).classList.contains('bg-accent')).toBe(false)
   })
 
   it('keeps a single frame while settings-to-dashboard navigation resolves', () => {

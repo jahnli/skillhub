@@ -44,6 +44,9 @@ export function Layout() {
   const isSplitAuthRoute = SPLIT_AUTH_PATHS.includes(contentLayoutPathname as typeof SPLIT_AUTH_PATHS[number])
   const showSidebar = mainContentLayout.sidebarRowClassName !== undefined
   const governanceVisible = canViewGovernanceCenter(user?.platformRoles)
+  const isSuperAdmin = user?.platformRoles?.includes('SUPER_ADMIN') ?? false
+  const isUserAdmin = isSuperAdmin || (user?.platformRoles?.includes('USER_ADMIN') ?? false)
+  const isAuditor = isSuperAdmin || (user?.platformRoles?.includes('AUDITOR') ?? false)
   const { data: managedNamespaces } = useMyNamespaces(Boolean(user) && showSidebar)
   const reviewVisible = canAccessReviewCenter(user?.platformRoles, managedNamespaces)
   const filteredDashboardGroups = SIDEBAR_GROUPS
@@ -52,7 +55,9 @@ export function Layout() {
       items: group.items.filter((item) => (
         (!item.admin || governanceVisible)
         && (!item.review || reviewVisible)
-        && (!item.superAdmin || user?.platformRoles?.includes('SUPER_ADMIN'))
+        && (!item.superAdmin || isSuperAdmin)
+        && (!item.userAdmin || isUserAdmin)
+        && (!item.auditor || isAuditor)
         && (!item.passwordCapability || user?.canChangePassword === true)
       )),
     }))
