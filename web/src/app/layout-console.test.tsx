@@ -33,6 +33,7 @@ vi.mock('@/shared/components/user-menu', () => ({ UserMenu: () => null }))
 vi.mock('@/features/notification/notification-bell', () => ({ NotificationBell: () => null }))
 
 import { APP_FRAME_CLASS_NAME } from '@/shared/lib/layout-frame'
+import { APP_HEADER_CONTENT_CLASS_NAME } from './layout-header-style'
 import { CONSOLE_CONTENT_CLASS_NAME } from './layout-main-content'
 import { Layout } from './layout'
 
@@ -77,12 +78,12 @@ describe('shared console layout composition', () => {
     expect(screen.queryByRole('complementary')).toBeNull()
   })
 
-  it.each(['/search', '/github', '/suites', '/settings/profile', '/dashboard/reviews/42', '/dashboard/publish'])('aligns the header and main frame on %s', (path) => {
+  it.each(['/search', '/github', '/suites', '/settings/profile', '/dashboard/reviews/42', '/dashboard/publish'])('keeps the header full width and preserves the main frame on %s', (path) => {
     pathname = path
     resolvedPathname = path
     render(<Layout />)
     const headerFrame = screen.getByRole('banner').firstElementChild
-    for (const token of APP_FRAME_CLASS_NAME.split(' ')) {
+    for (const token of APP_HEADER_CONTENT_CLASS_NAME.split(' ')) {
       expect(headerFrame?.classList.contains(token)).toBe(true)
     }
     const contentClassName = path.startsWith('/settings/') || path === '/dashboard/reviews/42'
