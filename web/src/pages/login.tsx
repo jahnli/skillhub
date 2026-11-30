@@ -2,10 +2,11 @@ import { useNavigate, useSearch } from '@tanstack/react-router'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Building2, MoreHorizontal, LogIn, Eye, EyeOff } from 'lucide-react'
-import { getSessionBootstrapRuntimeConfig } from '@/api/client'
+import { getEnterpriseOidcRuntimeConfig, getSessionBootstrapRuntimeConfig } from '@/api/client'
 import { AuthShell } from '@/features/auth/auth-shell'
 import { AuthMethodButtonList } from '@/features/auth/login-button'
 import { SessionBootstrapEntry } from '@/features/auth/session-bootstrap-entry'
+import { EnterpriseLoginEntry } from '@/features/auth/enterprise-login-entry'
 import { useAuthMethods } from '@/features/auth/use-auth-methods'
 import { useLocalAuthCapabilities } from '@/features/auth/use-local-auth-capabilities'
 import { usePasswordLogin } from '@/features/auth/use-password-login'
@@ -27,6 +28,8 @@ export function LoginPage() {
   const search = useSearch({ from: '/login' })
   const loginMutation = usePasswordLogin()
   const bootstrapConfig = getSessionBootstrapRuntimeConfig()
+  const enterpriseOidcConfig = getEnterpriseOidcRuntimeConfig()
+  const enterpriseUnavailable = search.enterpriseError === 'unavailable'
   const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
   const [showPassword, setShowPassword] = useState(false)
@@ -50,7 +53,7 @@ export function LoginPage() {
     ['oidc', 'casdoor', 'enterprise-sso'].includes(method.provider.toLowerCase()),
   )
   const otherProviders = externalMethods.filter((method) => method !== primaryOAuth)
-  const hasOrganizationMethod = bootstrapConfig.enabled || !!primaryOAuth
+  const hasOrganizationMethod = bootstrapConfig.enabled || enterpriseOidcConfig.enabled || !!primaryOAuth
   const hasExternalMethods = externalMethods.length > 0
   const canSwitch = hasOrganizationMethod && (!!passwordEnabled || otherProviders.length > 0)
   const showGroup = hasOrganizationMethod && !(canSwitch && showAlternatives)
@@ -103,6 +106,11 @@ export function LoginPage() {
             {disabledMessage}
           </div>
         ) : null}
+        {enterpriseUnavailable ? (
+          <p role="alert" className="rounded-lg border border-border bg-muted/40 p-3 text-sm text-foreground">
+            {t('login.enterpriseSignInUnavailable')}
+          </p>
+        ) : null}
 
         {bootstrapConfig.enabled && (
           <div hidden={!showGroup}>
@@ -111,6 +119,11 @@ export function LoginPage() {
               onAuthenticated={() => navigate({ to: returnTo })}
               compact
             />
+          </div>
+        )}
+        {enterpriseOidcConfig.enabled && (
+          <div hidden={!showGroup}>
+            <EnterpriseLoginEntry returnTo={returnTo} />
           </div>
         )}
         {primaryOAuth && showGroup && (

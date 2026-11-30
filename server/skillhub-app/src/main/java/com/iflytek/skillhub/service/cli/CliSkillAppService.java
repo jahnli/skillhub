@@ -1,8 +1,11 @@
 package com.iflytek.skillhub.service.cli;
 
+import com.iflytek.skillhub.auth.rbac.PlatformPrincipal;
 import com.iflytek.skillhub.domain.namespace.NamespaceRole;
 import com.iflytek.skillhub.domain.skill.Skill;
+import com.iflytek.skillhub.domain.skill.SkillVersionRepository;
 import com.iflytek.skillhub.domain.skill.SkillVisibility;
+import org.springframework.transaction.annotation.Transactional;
 import com.iflytek.skillhub.domain.skill.service.SkillDownloadService;
 import com.iflytek.skillhub.domain.skill.service.SkillPublishService;
 import com.iflytek.skillhub.domain.skill.service.SkillQueryService;
@@ -40,6 +43,10 @@ public class CliSkillAppService {
     private final SkillDeleteAppService skillDeleteAppService;
     private final SkillPublishService skillPublishService;
     private final GithubSkillSourceQueryRepository githubSkillSourceQueryRepository;
+    private SkillVersionRepository versions;
+
+    @Autowired
+    public void setVersions(SkillVersionRepository versions) { this.versions = versions; }
 
     public CliSkillAppService(
             SkillSearchAppService skillSearchAppService,
@@ -127,8 +134,11 @@ public class CliSkillAppService {
             String namespace,
             String userId,
             Map<Long, NamespaceRole> userNsRoles) {
-        SkillQueryService.ResolvedVersionDTO resolved = skillQueryService.resolveVersion(
-                namespace, skill.getSlug(), null, null, null, userId, userNsRoles);
+        SkillQueryService.ResolvedVersionDTO resolved = skillQueryService.resolveVersionById(
+                skill.getLatestVersionId(), userId, userNsRoles, Set.of());
+        if (!skill.getId().equals(resolved.skillId())) {
+            throw new IllegalStateException("Published version does not belong to the listed skill");
+        }
         return new CliNamespaceSyncItemResponse(
                 namespace,
                 skill.getSlug(),
@@ -165,9 +175,9 @@ public class CliSkillAppService {
         return buildDownloadResponse(result);
     }
 
-    public CliDeleteResponse deleteRemote(String namespace, String slug, String actorUserId, AuditRequestContext auditContext) {
-        SkillDeleteAppService.DeleteResult result = skillDeleteAppService.deleteSkill(
-                namespace, slug, null, actorUserId, auditContext
+    public CliDeleteResponse deleteRemote(String namespace, String slug, PlatformPrincipal principal, AuditRequestContext auditContext) {
+        SkillDeleteAppService.DeleteResult result = skillDeleteAppService.deleteSkillFromPortal(
+                namespace, slug, null, principal, auditContext
         );
 
         return new CliDeleteResponse(
@@ -198,16 +208,28 @@ public class CliSkillAppService {
     public CliPublishResponse publish(String namespace, List<PackageEntry> entries, String publisherId,
                                       SkillVisibility visibility, Set<String> platformRoles,
                                       Set<String> tokenCapabilities) {
+        return publish(namespace, entries, publisherId, visibility, platformRoles, tokenCapabilities, null);
+    }
+
+    @Transactional
+    public CliPublishResponse publish(String namespace, List<PackageEntry> entries, String publisherId,
+                                      SkillVisibility visibility, Set<String> platformRoles,
+                                      Set<String> tokenCapabilities, String changelog) {
         SkillPublishService.PublishResult result = tokenCapabilities == null
                 ? skillPublishService.publishFromEntries(namespace, entries, publisherId, visibility, platformRoles, false)
                 : skillPublishService.publishCandidateFromEntries(namespace, entries, publisherId, visibility,
                         platformRoles, false, null, null, null, false, tokenCapabilities);
+        if (changelog != null && !changelog.isBlank()) {
+            result.version().setChangelog(changelog.strip());
+            versions.save(result.version());
+        }
 
         return new CliPublishResponse(
                 namespace,
                 result.slug(),
                 result.version().getVersion(),
-                visibility.name()
+                visibility.name(),
+                result.version().getStatus().name()
         );
     }
 

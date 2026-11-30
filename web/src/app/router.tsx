@@ -97,6 +97,7 @@ const RecommendationTopicPage = createLazyRouteComponent(() => import('@/pages/r
 const LandingPage = createLazyRouteComponent(() => import('@/pages/landing'), 'LandingPage')
 const HomePage = createLazyRouteComponent(() => import('@/pages/home'), 'HomePage')
 const LoginPage = createLazyRouteComponent(() => import('@/pages/login'), 'LoginPage')
+const OrganizationLoginConfirmationPage = createLazyRouteComponent(() => import('@/pages/organization-login-confirmation'), 'OrganizationLoginConfirmationPage')
 const DeviceAuthPage = createLazyRouteComponent(() => import('@/pages/device'), 'DeviceAuthPage')
 const ResetPasswordPage = createLazyRouteComponent(() => import('@/pages/reset-password'), 'ResetPasswordPage')
 const PrivacyPolicyPage = createLazyRouteComponent(() => import('@/pages/privacy'), 'PrivacyPolicyPage')
@@ -279,11 +280,23 @@ const loginRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: 'login',
   beforeLoad: redirectAuthenticated,
-  validateSearch: (search: Record<string, unknown>): { returnTo?: string; reason?: string } => ({
+  validateSearch: (search: Record<string, unknown>): { returnTo?: string; reason?: string; enterpriseError?: 'unavailable' } => ({
     returnTo: isSafeAuthReturnTo(search.returnTo) ? search.returnTo : undefined,
     reason: typeof search.reason === 'string' ? search.reason : undefined,
+    enterpriseError: search.enterpriseError === 'unavailable' ? 'unavailable' : undefined,
   }),
   component: LoginPage,
+})
+
+const organizationLoginConfirmationRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: 'login/organization-confirmation',
+  validateSearch: (search: Record<string, unknown>) => ({
+    attempt: typeof search.attempt === 'string' && /^a[A-Za-z0-9_-]{43}$/.test(search.attempt)
+      ? search.attempt
+      : undefined,
+  }),
+  component: OrganizationLoginConfirmationPage,
 })
 
 const resetPasswordRoute = createRoute({
@@ -800,6 +813,7 @@ const routeTree = rootRoute.addChildren([
   landingRoute,
   skillsRoute,
   loginRoute,
+  organizationLoginConfirmationRoute,
   resetPasswordRoute,
   privacyRoute,
   searchRoute,

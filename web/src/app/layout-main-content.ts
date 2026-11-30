@@ -10,8 +10,8 @@ export const CONSOLE_SIDEBAR_ROW_CLASS_NAME = 'flex min-h-0 min-w-0 flex-1 flex-
 export const CONSOLE_SIDEBAR_CONTENT_CLASS_NAME = 'flex-1 min-h-0 min-w-0 overflow-y-auto overscroll-contain pb-7 pt-[18px] lg:pl-10 lg:pt-9'
 
 export const DASHBOARD_PATH_PREFIXES = ['/dashboard', '/settings/'] as const
-export const AUTH_ENTRY_PATHS = ['/login', '/reset-password'] as const
-export const SPLIT_AUTH_PATHS = ['/login'] as const
+export const SPLIT_AUTH_PATHS = ['/login', '/login/organization-confirmation'] as const
+export const AUTH_ENTRY_PATHS = [...SPLIT_AUTH_PATHS, '/reset-password'] as const
 
 interface AppMainContentLayout {
   mainClassName: string

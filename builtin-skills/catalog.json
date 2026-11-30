@@ -32,6 +32,12 @@
       }
     },
     {
+      "slug": "event-planner",
+      "version": "1.0.0",
+      "license": "Apache-2.0",
+      "upstream": null
+    },
+    {
       "slug": "frontend-design",
       "version": "1.0.0",
       "license": "Apache-2.0",
@@ -42,6 +48,12 @@
       }
     },
     {
+      "slug": "meal-and-grocery-planner",
+      "version": "1.0.0",
+      "license": "Apache-2.0",
+      "upstream": null
+    },
+    {
       "slug": "orca-replay",
       "version": "1.0.0",
       "license": "Apache-2.0",
@@ -50,6 +62,12 @@
         "commit": "0d78203d6fc03465b84f844c3e0bfd019ae10dc5",
         "path": "skills/orca-replay"
       }
+    },
+    {
+      "slug": "packing-checklist",
+      "version": "1.0.0",
+      "license": "Apache-2.0",
+      "upstream": null
     },
     {
       "slug": "plugin-scanner",
@@ -90,6 +108,12 @@
         "commit": "4c57cf2eaeb3fb9c0e418615c7a36fe977c88b79",
         "path": "categories/creative-personal-development/storytelling-advisor"
       }
+    },
+    {
+      "slug": "trip-planning-brief",
+      "version": "1.0.0",
+      "license": "Apache-2.0",
+      "upstream": null
     }
   ]
 }

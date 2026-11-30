@@ -503,9 +503,28 @@
     "tabEnterprise": "Organization login",
     "tabPersonal": "Personal login",
     "loginMode": "Login method",
+    "enterpriseSignInUnavailable": "Organization sign-in could not be completed. Start organization sign-in again. If the problem persists, contact your organization administrator.",
     "enterpriseTitle": "Enterprise SSO",
     "enterpriseHint": "When administrators configure a work login entry, you can continue with your enterprise identity.",
     "enterpriseConfigHint": "Work login entries are enabled by administrators.",
+    "enterpriseIdentifier": "Organization identifier",
+    "enterpriseIdentifierPlaceholder": "Enter an identifier, for example acme",
+    "enterpriseFind": "Find organization login",
+    "enterpriseSearching": "Searching…",
+    "enterpriseDiscoveryUnavailable": "Organization login is temporarily unavailable. Try again later.",
+    "organizationConfirmation": {
+      "title": "Confirm your organization account",
+      "description": "Check the organization and account you are about to sign in with.",
+      "organization": "Organization",
+      "account": "Account",
+      "unknownAccount": "Account name unavailable",
+      "continue": "Continue sign-in",
+      "switchAccount": "Use another account",
+      "cancel": "Cancel",
+      "processing": "Processing your choice…",
+      "unavailable": "We could not finish confirming your account. Return to sign-in and try again.",
+      "backToLogin": "Back to sign-in"
+    },
     "noEnterpriseMethods": "No work account login is available yet. Use a personal account for now, or contact your administrator.",
     "personalTitle": "Password login",
     "personalHint": "Use your SkillHub username and password.",
@@ -1338,6 +1357,30 @@
       "disable": "Disable this connection?"
     }
   },
+  "organizationDirectoryConnections": {
+    "title": "Directory provisioning",
+    "description": "Sync organization members with SCIM 2.0. Provisioning stays separate from login connections and skill permissions.",
+    "create": "Add SCIM connection",
+    "empty": "No directory connections.",
+    "created": "Directory connection created",
+    "saved": "Directory connection updated",
+    "scim": "SCIM 2.0 user directory",
+    "endpoint": "SCIM endpoint",
+    "tokenHint": "The token is shown only after creation or rotation. Save it immediately.",
+    "tokenTitle": "Save the new SCIM token",
+    "copy": "Copy",
+    "secretVersion": "Secret version {{version}}",
+    "activate": "Activate",
+    "suspend": "Suspend",
+    "disable": "Disable",
+    "rotate": "Rotate token",
+    "status": {
+      "DRAFT": "Draft",
+      "ACTIVE": "Active",
+      "SUSPENDED": "Suspended",
+      "DISABLED": "Disabled"
+    }
+  },
   "overview": {
     "mySkills": "My Skills",
     "mySkillsDesc": "View and manage all your published skills",
@@ -1358,7 +1401,7 @@
     "noSummary": "No summary",
     "metadataDetails": "Skill info",
     "metadataDetailsFor": "View full information for {{skill}}",
-    "ownerReadOnly": "You are no longer a member of this space. You can view and download your skills, but cannot modify them.",
+    "ownerReadOnly": "You are no longer a member of this space. You can see only its public skills, and you cannot change them.",
     "updateGlobalVersion": "Update global version",
     "viewGlobalCopy": "View global copy",
     "viewTeamSource": "View team source",
@@ -1424,6 +1467,17 @@
     "restoreHiddenSuccessTitle": "Skill visibility restored",
     "restoreHiddenSuccessDescription": "\"{{skill}}\" was removed from the hidden skill list.",
     "restoreHiddenErrorTitle": "Failed to restore hidden skill",
+    "deleteSkill": "Delete permanently",
+    "deleteConfirmTitle": "Permanently delete skill",
+    "deleteConfirmDescription": "This removes every version, file and download bundle for \"{{skill}}\" and cannot be undone.",
+    "deleteSuccessTitle": "Skill deleted",
+    "deleteSuccessDescription": "\"{{skill}}\" has been permanently deleted.",
+    "deleteSkillContinue": "Continue",
+    "deleteSkillInputTitle": "Type the skill slug to confirm",
+    "deleteSkillInputDescription": "Enter the skill slug \"{{slug}}\" to continue.",
+    "deleteSkillInputPlaceholder": "Enter skill slug",
+    "deleteSkillWarning": "This is a physical hard delete. Historical versions and bundles will be removed permanently.",
+    "deleteSkillFinal": "Delete Permanently",
     "withdrawReview": "Withdraw Review",
     "withdrawConfirmTitle": "Withdraw upload",
     "withdrawConfirmDescription": "After withdrawal, \"{{skill}}\" will no longer be reviewed and the pending version will be deleted.",
@@ -2204,7 +2258,10 @@
       "button": "Install for Agent",
       "copied": "Agent prompt copied",
       "prompt": "Follow {{guideUrl}} to connect SkillHub and install {{skill}} version {{version}} from this SkillHub."
-    }
+    },
+    "crossSourceTwinGithub": "A skill with the same name also exists in @{{namespace}} (open-source sync).",
+    "crossSourceTwinPlatform": "A skill with the same name also exists in @{{namespace}}.",
+    "crossSourceTwinOpen": "View that version"
   },
   "skillCompare": {
     "pageTitle": "Version Compare",
@@ -2653,6 +2710,8 @@
       "custom": "Select each required capability"
     },
     "capabilityDescriptions": {
+      "namespaceRead": "View the roster of a team you belong to.",
+      "namespaceManage": "Search for users, add or remove team members and change their roles. Includes roster access.",
       "read": "Read skills accessible to your account",
       "submit": "Upload skills and submit candidate versions",
       "publishPrivate": "Confirm publication of private skills only",
@@ -3008,7 +3067,9 @@
       "checkMySkills": "Check My skills",
       "returnToForm": "Return to editing",
       "receiptHint": "This is the submission receipt. Open this version to check its latest progress."
-    }
+    },
+    "changelog": "Release notes (optional)",
+    "changelogHelp": "Say what changed in this version. It is shown in the skill's version list so others can decide whether to upgrade."
   },
   "toast": {
     "success": "Success",
@@ -3166,6 +3227,8 @@
     "capabilitiesUnavailable": "Not reported by this server",
     "legacyCompat": "Legacy compatibility (skill:publish expanded)",
     "capabilityLabels": {
+      "namespaceRead": "View team members",
+      "namespaceManage": "Manage team members",
       "read": "Read and download",
       "submit": "Upload and submit for review",
       "publishPrivate": "Confirm private publication",
@@ -3503,6 +3566,18 @@
     "overviewTitle": "Suite overview",
     "noOverview": "The author has not provided a detailed overview.",
     "viewMember": "View skill: {{name}}",
+    "workflowTab": "Workflow",
+    "tabInstructions": "Instructions",
+    "workflowTitle": "How this suite runs",
+    "workflowNote": "Order and versions come from this suite version. Open a member to read its full instructions.",
+    "startHere": "Start here",
+    "viewEntryInstructions": "View entry skill instructions",
+    "copyCoordinate": "Copy coordinate",
+    "coordinateCopied": "Entry skill coordinate copied",
+    "entrySummaryFallback": "The entry skill decides the member order and the summary format.",
+    "entryRoleHint": "Its role is described in the entry skill card above.",
+    "memberSummaryFallback": "See this skill's SKILL.md for its role.",
+    "installNextStep": "After installing, tell your agent: use {{entry}} to start this suite.",
     "pinnedVersion": "Pinned version v{{version}}",
     "entrySkill": "Entry skill",
     "startWithEntry": "Start with the entry skill",

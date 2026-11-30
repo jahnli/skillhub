@@ -299,7 +299,7 @@ describe('SuiteEditor', () => {
     fireEvent.click(screen.getByRole('tab', { name: 'suite.localImport' }))
     const updateImport = screen.getByText('bundle-import:UPDATE:@semi/starter')
     expect(updateImport).not.toBeNull()
-    expect(updateImport.getAttribute('data-return-to')).toBe('global/starter@1.0.0')
+    expect(updateImport.getAttribute('data-return-to')).toBe('semi/starter@1.0.0')
   })
 
   it('uses a deterministic Suite return target instead of browser history', async () => {

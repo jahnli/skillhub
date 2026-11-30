@@ -70,6 +70,28 @@ describe('router', () => {
     expect(childPaths).toContain('/device')
   })
 
+  it('only accepts the generic unavailable error on the login route', () => {
+    const children = (router.routeTree.children ?? []) as Array<{
+      fullPath?: string
+      options?: { validateSearch?: (search: Record<string, unknown>) => { enterpriseError?: string } }
+    }>
+    const validate = children.find((route) => route.fullPath === '/login')?.options?.validateSearch
+    expect(validate).toBeDefined()
+    expect(validate?.({ enterpriseError: 'unavailable' }).enterpriseError).toBe('unavailable')
+    expect(validate?.({ enterpriseError: 'private details' }).enterpriseError).toBeUndefined()
+  })
+
+  it('only accepts a valid opaque attempt selector on the organization confirmation route', () => {
+    const route = router.routesById['/login/organization-confirmation']
+    const validate = route.options.validateSearch
+    if (typeof validate !== 'function') throw new Error('Expected a search validator')
+    const attempt = `a${'0'.repeat(43)}`
+
+    expect(validate({ attempt, accountName: 'forged' })).toEqual({ attempt })
+    expect(validate({ attempt: '../other' })).toEqual({ attempt: undefined })
+    expect(validate({ attempt: ['a', 'b'] })).toEqual({ attempt: undefined })
+  })
+
   it('returns unauthenticated invitation visitors to /join even with a query and deployment base path', async () => {
     const children = (router.routeTree.children ?? []) as Array<{
       fullPath?: string

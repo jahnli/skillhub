@@ -9,8 +9,10 @@ import { describe, expect, it, vi } from 'vitest'
 const authMethodsFixture = vi.hoisted(() => ({
   localize: false,
   reason: undefined as string | undefined,
+  enterpriseError: undefined as string | undefined,
   methods: [] as Array<{ id: string, methodType: string, provider?: string, actionUrl?: string }>,
   bootstrapEnabled: false,
+  enterpriseEnabled: false,
   directEnabled: false,
   isError: false,
   localCapabilitiesMissing: false,
@@ -28,7 +30,11 @@ const koreanI18n = createInstance()
 vi.mock('@tanstack/react-router', () => ({
   Link: ({ children, to }: { children: React.ReactNode; to: string }) => <a href={to}>{children}</a>,
   useNavigate: () => authMethodsFixture.navigate,
-  useSearch: () => ({ returnTo: authMethodsFixture.returnTo, reason: authMethodsFixture.reason }),
+  useSearch: () => ({
+    returnTo: authMethodsFixture.returnTo,
+    reason: authMethodsFixture.reason,
+    enterpriseError: authMethodsFixture.enterpriseError,
+  }),
 }))
 
 vi.mock('react-i18next', async () => {
@@ -53,6 +59,7 @@ vi.mock('lucide-react', () => ({
 vi.mock('@/api/client', () => ({
   getDirectAuthRuntimeConfig: () => ({ enabled: authMethodsFixture.directEnabled, provider: 'local' }),
   getSessionBootstrapRuntimeConfig: () => ({ enabled: authMethodsFixture.bootstrapEnabled, provider: 'proxy' }),
+  getEnterpriseOidcRuntimeConfig: () => ({ enabled: authMethodsFixture.enterpriseEnabled }),
 }))
 
 vi.mock('@/features/auth/auth-shell', () => ({
@@ -66,6 +73,10 @@ vi.mock('@/features/auth/login-button', () => ({
 
 vi.mock('@/features/auth/session-bootstrap-entry', () => ({
   SessionBootstrapEntry: () => <p>session bootstrap</p>,
+}))
+
+vi.mock('@/features/auth/enterprise-login-entry', () => ({
+  EnterpriseLoginEntry: () => <p>organization discovery</p>,
 }))
 
 vi.mock('@/features/auth/use-auth-methods', () => ({
@@ -111,8 +122,10 @@ describe('LoginPage', () => {
     cleanup()
     authMethodsFixture.localize = false
     authMethodsFixture.reason = undefined
+    authMethodsFixture.enterpriseError = undefined
     authMethodsFixture.methods = []
     authMethodsFixture.bootstrapEnabled = false
+    authMethodsFixture.enterpriseEnabled = false
     authMethodsFixture.directEnabled = false
     authMethodsFixture.isError = false
     authMethodsFixture.localCapabilitiesMissing = false
@@ -157,7 +170,17 @@ describe('LoginPage', () => {
     expect(screen.getByText('비활성화된 계정입니다')).toBeTruthy()
   })
 
-  it('hides password entry when local authentication is disabled', () => {
+  it('prompts the user to retry organization login after an unavailable callback', () => {
+    authMethodsFixture.enterpriseEnabled = true
+    authMethodsFixture.enterpriseError = 'unavailable'
+    render(<LoginPage />)
+
+    expect(screen.getByRole('alert').textContent).toBe('login.enterpriseSignInUnavailable')
+    expect(screen.queryByLabelText('login.password')).toBeNull()
+    expect(screen.getByText('organization discovery').closest('[hidden]')).toBeNull()
+  })
+
+  it('hides password and registration entry when local authentication is disabled', () => {
     authMethodsFixture.passwordEnabled = false
     const html = renderToStaticMarkup(<LoginPage />)
     expect(html).not.toContain('login.submit')

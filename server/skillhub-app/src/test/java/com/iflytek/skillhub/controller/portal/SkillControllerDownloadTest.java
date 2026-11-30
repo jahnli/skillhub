@@ -195,7 +195,7 @@ class SkillControllerDownloadTest {
             .andExpect(status().isOk());
 
         verify(rateLimiter).tryAcquire(
-                "ratelimit:download:user:test-user:ns:global:slug:demo-skill:version:1.0.0",
+                "ratelimit:download:user:test-user:ns:semi:slug:demo-skill:version:1.0.0",
                 120,
                 60);
     }

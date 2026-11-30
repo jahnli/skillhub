@@ -69,7 +69,7 @@ class CliSkillControllerTest {
     @Test
     void publishConsumesMultipartFormData() throws Exception {
         Method publish = CliSkillController.class.getMethod(
-                "publish", String.class, MultipartFile.class, String.class, PlatformPrincipal.class);
+                "publish", String.class, MultipartFile.class, String.class, String.class, PlatformPrincipal.class);
 
         PostMapping mapping = publish.getAnnotation(PostMapping.class);
         assertNotNull(mapping);
@@ -241,7 +241,8 @@ class CliSkillControllerTest {
         given(cliSkillAppService.deleteRemote(
                 org.mockito.ArgumentMatchers.eq("semi"),
                 org.mockito.ArgumentMatchers.eq("demo"),
-                org.mockito.ArgumentMatchers.eq("user-1"),
+                org.mockito.ArgumentMatchers.argThat(principal -> principal.userId().equals("user-1")
+                        && "api_token".equals(principal.oauthProvider())),
                 org.mockito.ArgumentMatchers.any()
         )).willReturn(new com.iflytek.skillhub.dto.cli.CliDeleteResponse(
                 true, "remote", "delete", "semi", "demo"
