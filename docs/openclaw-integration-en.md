@@ -31,7 +31,7 @@ export CLAWHUB_REGISTRY=https://skillhub.your-company.com
 
 ### 2. Authentication (Optional)
 
-For **global namespace (@global) PUBLIC skills**, no login is required to download. Authentication is required for:
+For **global namespace (@semi) PUBLIC skills**, no login is required to download. Authentication is required for:
 
 - Team namespace skills (regardless of visibility)
 - NAMESPACE_ONLY or PRIVATE skills
@@ -120,7 +120,7 @@ The ClawHub CLI `0.23.3` publishing protocol is not compatible with SkillHub. Us
 ```bash
 export SKILLHUB_REGISTRY=https://skillhub.your-company.com
 export SKILLHUB_TOKEN=YOUR_API_TOKEN
-npx @astron-team/skillhub@latest publish ./my-skill --namespace global
+npx @astron-team/skillhub@latest publish ./my-skill --namespace semi
 npx @astron-team/skillhub@latest publish ./my-skill --namespace my-space
 ```
 
@@ -168,7 +168,7 @@ Notes:
 - Internally, compat responses should map from the unified lifecycle projection's `publishedVersion` rather than inferring an ad hoc "current version"
 
 \* Download endpoint authentication requirements:
-- **Global namespace (@global) PUBLIC skills**: No authentication required
+- **Global namespace (@semi) PUBLIC skills**: No authentication required
 - **All team namespace skills**: Authentication required
 - **NAMESPACE_ONLY and PRIVATE skills**: Authentication required
 
@@ -178,7 +178,7 @@ SkillHub supports three visibility levels with the following download permission
 
 ### PUBLIC
 - ✅ Anyone can search and view
-- ✅ **Global namespace (@global)**: No login required to download
+- ✅ **Global namespace (@semi)**: No login required to download
 - 🔒 **Team namespaces**: Authentication required to download
 - 📍 Suitable for organization-wide, publicly shareable skills
 
@@ -193,7 +193,7 @@ SkillHub supports three visibility levels with the following download permission
 - 📍 Suitable for skills under personal development
 
 **Important Notes**:
-- Global namespace (`@global`) PUBLIC skills support anonymous downloads for wide distribution within the organization
+- Global namespace (`@semi`) PUBLIC skills support anonymous downloads for wide distribution within the organization
 - All team namespace skills (including PUBLIC) require authentication to ensure team boundary security
 
 ## Canonical Slug Mapping
@@ -202,7 +202,7 @@ SkillHub internally uses `@{namespace}/{skill}` format, but the compatibility la
 
 | SkillHub Internal | Canonical Slug | Description |
 |-------------------|----------------|-------------|
-| `@global/my-skill` | `my-skill` | Global namespace skill |
+| `@semi/my-skill` | `my-skill` | Global namespace skill |
 | `@my-team/my-skill` | `my-team--my-skill` | Team namespace skill |
 
 OpenClaw CLI uses canonical slug format, and SkillHub handles the conversion automatically.
@@ -262,7 +262,7 @@ curl https://skillhub.your-company.com/api/v1/whoami \
   -H "Authorization: Bearer YOUR_NEW_TOKEN"
 ```
 
-**Tip**: Global namespace (@global) PUBLIC skills can be downloaded anonymously without authentication.
+**Tip**: Global namespace (@semi) PUBLIC skills can be downloaded anonymously without authentication.
 
 ### Q: How do I see all skills I have access to?
 
@@ -329,7 +329,7 @@ If you encounter compatibility issues, please file an issue.
 {
   "slug": "my-skill",
   "version": "1.2.0",
-  "downloadUrl": "/api/v1/skills/global/my-skill/versions/1.2.0/download"
+  "downloadUrl": "/api/v1/skills/semi/my-skill/versions/1.2.0/download"
 }
 ```
 

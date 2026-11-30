@@ -131,14 +131,14 @@ describe('MyNamespacesPage', () => {
   })
 
   it.each([
-    { language: 'zh', name: '全局空间', description: '平台级公共命名空间', roles: ['成员', '所有者', '管理员'] },
-    { language: 'en', name: 'Global', description: 'Platform-level public namespace', roles: ['MEMBER', 'OWNER', 'ADMIN'] },
+    { language: 'zh', name: 'semi', description: '平台级公共命名空间', roles: ['成员', '所有者', '管理员'] },
+    { language: 'en', name: 'semi', description: 'Platform-level public namespace', roles: ['MEMBER', 'OWNER', 'ADMIN'] },
   ])('localizes built-in content and roles in $language while preserving team content and slugs', async ({ language, name, description, roles }) => {
     const instance = createInstance()
     await instance.init({ lng: language, fallbackLng: 'en', resources: { en: { translation: en }, zh: { translation: zh } } })
     translate = (key) => instance.t(key)
     mockNamespaces = [
-      buildNamespace({ id: 1, type: 'GLOBAL', slug: 'global', displayName: 'Global', description: 'Platform-level public namespace', currentUserRole: 'MEMBER' }),
+      buildNamespace({ id: 1, type: 'GLOBAL', slug: 'semi', displayName: 'Global', description: 'Platform-level public namespace', currentUserRole: 'MEMBER' }),
       buildNamespace({ id: 2, slug: 'custom-team', displayName: 'Custom Team', description: 'User-provided description', currentUserRole: 'OWNER' }),
       buildNamespace({ id: 3, slug: 'another-team', currentUserRole: 'ADMIN' }),
     ]
@@ -147,7 +147,7 @@ describe('MyNamespacesPage', () => {
 
     expect(html).toContain(`>${name}</h3>`)
     expect(html).toContain(description)
-    expect(html).toContain('@global')
+    expect(html).toContain('@semi')
     expect(html).toContain('Custom Team')
     expect(html).toContain('User-provided description')
     expect(html).toContain('@custom-team')

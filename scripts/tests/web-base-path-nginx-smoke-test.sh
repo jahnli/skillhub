@@ -119,7 +119,7 @@ printf '%s' "$guide" | grep -F 'removing the trailing `/registry/skill.md` from 
 printf '%s' "$guide" | grep -F '4. `https://skill.xfyun.cn`.' >/dev/null
 printf '%s' "$guide" | grep -F 'sibling `.skillhub/metadata.json`' >/dev/null
 printf '%s' "$guide" | grep -F '  --registry <registry> \' >/dev/null
-printf '%s' "$guide" | grep -F 'skillhub install @global/skillhub-cli' >/dev/null
+printf '%s' "$guide" | grep -F 'skillhub install @semi/skillhub-cli' >/dev/null
 printf '%s' "$guide" | grep -F 'npm install --global @astron-team/skillhub' >/dev/null
 printf '%s' "$guide" | grep -F 'ask before querying another registry' >/dev/null
 printf '%s' "$guide" | grep -F 'skillhub login --registry <registry>' >/dev/null

@@ -178,11 +178,11 @@ class ReviewPortalAppServiceTest {
     void platformReviewScopesIncludeNamespacesWithoutMembershipAndAreSorted() {
         when(rbacService.getUserRoleCodes("platform")).thenReturn(Set.of("SKILL_ADMIN"));
         var team = new com.iflytek.skillhub.domain.namespace.Namespace("z-team", "Team", "owner");
-        var global = new com.iflytek.skillhub.domain.namespace.Namespace("global", "Global", "owner");
+        var global = new com.iflytek.skillhub.domain.namespace.Namespace("semi", "Global", "owner");
         global.setType(com.iflytek.skillhub.domain.namespace.NamespaceType.GLOBAL);
         when(namespaceRepository.findAll()).thenReturn(java.util.List.of(team, global));
         assertThat(service.listReviewScopes("platform", Map.of())).extracting("slug")
-                .containsExactly("global", "z-team");
+                .containsExactly("semi", "z-team");
     }
 
     @Test

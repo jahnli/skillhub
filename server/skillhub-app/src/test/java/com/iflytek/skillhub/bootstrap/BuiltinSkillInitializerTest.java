@@ -56,7 +56,7 @@ import java.util.Set;
 @ExtendWith({MockitoExtension.class, OutputCaptureExtension.class})
 class BuiltinSkillInitializerTest {
 
-    private static final String GLOBAL = "global";
+    private static final String GLOBAL = "semi";
     private static final String PUBLISHER = "builtin-skill-publisher";
     private static final byte[] PACKAGE_BYTES = "zip".getBytes(StandardCharsets.UTF_8);
     private static final String PACKAGE_SHA256 =

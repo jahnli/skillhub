@@ -78,7 +78,7 @@ class SkillLabelAppServiceTest {
 
     @Test
     void listSkillLabels_shouldPreferCurrentUsersOwnSkillWhenSlugIsDuplicated() throws Exception {
-        Namespace namespace = new Namespace("global", "Global", "ns-owner");
+        Namespace namespace = new Namespace("semi", "Global", "ns-owner");
         setId(namespace, 1L);
 
         Skill otherUsersSkill = new Skill(1L, "brainstorming", "user-2", SkillVisibility.PRIVATE);
@@ -86,14 +86,14 @@ class SkillLabelAppServiceTest {
         Skill ownersSkill = new Skill(1L, "brainstorming", "user-1", SkillVisibility.PRIVATE);
         setId(ownersSkill, 11L);
 
-        when(namespaceRepository.findBySlug("global")).thenReturn(Optional.of(namespace));
+        when(namespaceRepository.findBySlug("semi")).thenReturn(Optional.of(namespace));
         when(skillRepository.findByNamespaceIdAndSlug(1L, "brainstorming")).thenReturn(List.of(otherUsersSkill, ownersSkill));
         when(rbacService.getUserRoleCodes("user-1")).thenReturn(Set.of());
         when(visibilityChecker.canAccess(ownersSkill, "user-1", Map.of())).thenReturn(true);
         when(skillLabelService.listSkillLabels(11L)).thenReturn(List.of());
 
         List<com.iflytek.skillhub.dto.SkillLabelDto> result = service.listSkillLabels(
-                "global",
+                "semi",
                 "brainstorming",
                 "user-1",
                 Map.of()
@@ -106,20 +106,20 @@ class SkillLabelAppServiceTest {
 
     @Test
     void listSkillLabels_shouldStillRejectWhenResolvedSkillIsActuallyNotAccessible() throws Exception {
-        Namespace namespace = new Namespace("global", "Global", "ns-owner");
+        Namespace namespace = new Namespace("semi", "Global", "ns-owner");
         setId(namespace, 1L);
 
         Skill inaccessibleSkill = new Skill(1L, "brainstorming", "user-2", SkillVisibility.PRIVATE);
         setId(inaccessibleSkill, 10L);
         inaccessibleSkill.setLatestVersionId(10L);
 
-        when(namespaceRepository.findBySlug("global")).thenReturn(Optional.of(namespace));
+        when(namespaceRepository.findBySlug("semi")).thenReturn(Optional.of(namespace));
         when(skillRepository.findByNamespaceIdAndSlug(1L, "brainstorming")).thenReturn(List.of(inaccessibleSkill));
         when(rbacService.getUserRoleCodes("user-1")).thenReturn(Set.of());
         when(visibilityChecker.canAccess(inaccessibleSkill, "user-1", Map.of())).thenReturn(false);
 
         assertThrows(DomainForbiddenException.class, () -> service.listSkillLabels(
-                "global",
+                "semi",
                 "brainstorming",
                 "user-1",
                 Map.of()

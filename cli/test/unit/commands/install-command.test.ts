@@ -156,9 +156,9 @@ describe('installCommand dependency injection', () => {
       })
     }
 
-    const human = await installCommand('@global/foo', { registry: 'http://localhost' }, deps)
+    const human = await installCommand('@semi/foo', { registry: 'http://localhost' }, deps)
     expect(human).toContain('Warning: target lock cleanup failed')
-    const json = JSON.parse(await installCommand('@global/foo', {
+    const json = JSON.parse(await installCommand('@semi/foo', {
       registry: 'http://localhost',
       json: true
     }, deps))

@@ -1,5 +1,6 @@
 package com.iflytek.skillhub.service;
 
+import com.iflytek.skillhub.domain.namespace.BuiltinNamespaces;
 import com.iflytek.skillhub.bootstrap.BuiltinSkillManifestLoader;
 import com.iflytek.skillhub.domain.namespace.NamespaceRepository;
 import com.iflytek.skillhub.domain.skill.SkillRepository;
@@ -27,7 +28,7 @@ public class RecommendationDefaults {
         this.namespaces = namespaces; this.skills = skills; this.manifest = manifest; this.query = query;
     }
     public RecommendationContent content() {
-        var global = namespaces.findBySlug("global");
+        var global = namespaces.findBySlug(BuiltinNamespaces.GLOBAL);
         if (global.isEmpty()) return RecommendationContent.empty();
         var trusted = manifest.load().stream().map(BuiltinSkillManifestLoader.ManifestItem::slug).toList();
         Map<String, Long> ids = new HashMap<>();

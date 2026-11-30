@@ -18,6 +18,11 @@ vi.mock('react-i18next', () => ({
 }))
 
 describe('install-command', () => {
+  it('uses semi as the sole built-in name without remapping old coordinates', () => {
+    expect(buildSkillhubCoordinate('global', 'git-commit-push')).toBe('@global/git-commit-push')
+    expect(buildInstallTarget('global', 'git-commit-push')).toBe('global--git-commit-push')
+    expect(buildInstallTarget('semi', 'git-commit-push')).toBe('git-commit-push')
+  })
   const originalWindow = globalThis.window
 
   function setMockWindow(appBaseUrl?: string) {
@@ -57,8 +62,8 @@ describe('install-command', () => {
   })
 
   it('uses the plain slug for the global namespace', () => {
-    expect(buildInstallTarget('global', 'my-skill')).toBe('my-skill')
-    expect(buildInstallCommand('global', 'my-skill', 'https://skill.xfyun.cn')).toBe(
+    expect(buildInstallTarget('semi', 'my-skill')).toBe('my-skill')
+    expect(buildInstallCommand('semi', 'my-skill', 'https://skill.xfyun.cn')).toBe(
       'npx clawhub install my-skill --registry https://skill.xfyun.cn',
     )
   })
@@ -71,9 +76,9 @@ describe('install-command', () => {
   })
 
   it('builds a one-line SkillHub npx command for the global namespace', () => {
-    expect(buildSkillhubCoordinate('global', 'my-skill')).toBe('@global/my-skill')
-    expect(buildSkillhubInstallCommand('global', 'my-skill', 'https://skill.xfyun.cn', '1.2.3')).toBe(
-      'npx @astron-team/skillhub@latest install @global/my-skill --version 1.2.3 --registry https://skill.xfyun.cn',
+    expect(buildSkillhubCoordinate('semi', 'my-skill')).toBe('@semi/my-skill')
+    expect(buildSkillhubInstallCommand('semi', 'my-skill', 'https://skill.xfyun.cn', '1.2.3')).toBe(
+      'npx @astron-team/skillhub@latest install @semi/my-skill --version 1.2.3 --registry https://skill.xfyun.cn',
     )
   })
 
@@ -89,7 +94,7 @@ describe('install-command', () => {
     expect(isPortableSkillVersion('1.0.0-beta+build.1')).toBe(true)
     expect(isPortableSkillVersion('1.0.0&echo INJECTED')).toBe(false)
     expect(buildSkillhubInstallCommand(
-      'global',
+      'semi',
       'my-skill',
       'https://skill.xfyun.cn',
       '1.0.0&echo INJECTED',
@@ -120,7 +125,7 @@ describe('install-command', () => {
   it('renders the install command in a more compact code block', () => {
     setMockWindow('http://localhost:3000')
 
-    const html = renderToStaticMarkup(createElement(InstallCommand, { namespace: 'global', slug: 'meeting-minutes-generator' }))
+    const html = renderToStaticMarkup(createElement(InstallCommand, { namespace: 'semi', slug: 'meeting-minutes-generator' }))
 
     expect(html).toContain('px-4 py-3')
     expect(html).toContain('leading-relaxed')
@@ -131,7 +136,7 @@ describe('install-command', () => {
     setMockWindow('https://app.example.com')
 
     const html = renderToStaticMarkup(createElement(InstallCommand, {
-      namespace: 'global',
+      namespace: 'semi',
       slug: 'meeting-minutes-generator',
     }))
 

@@ -103,7 +103,7 @@ class SkillSuiteAppServiceTest {
                 requestIdAccessor,
                 candidateQueryRepository, mySkillSuiteQueryRepository, referenceQueryRepository,
                 userAccountRepository);
-        namespace = new Namespace("global", "Global", "admin");
+        namespace = new Namespace("semi", "Global", "admin");
         setField(namespace, "id", 1L);
         suite = new SkillSuite(1L, "starter", "Starter", "user-1");
         setField(suite, "id", 7L);
@@ -116,9 +116,45 @@ class SkillSuiteAppServiceTest {
     }
 
     @Test
+    void migratedMemberSnapshotsUseSemiForInstallationAndPresentation() {
+        given(queryService.getDetail("semi", "starter", null, "user-1", Map.of(), Set.of()))
+                .willReturn(detail(true));
+        given(skillQueryService.resolveVersionById(101L, "user-1", Map.of(), Set.of()))
+                .willReturn(resolved(11L, 101L, "first", "1.0.0", "sha256:first"));
+        given(skillQueryService.resolveVersionById(102L, "user-1", Map.of(), Set.of()))
+                .willReturn(resolved(12L, 102L, "second", "2.0.0", "sha256:second"));
+        given(installOperationRepository.insertIfAbsent(any(), any(), any(), any(), any())).willReturn(1);
+
+        var plan = service.createInstallPlan(
+                "semi", "starter", null, "user-1", Map.of(), Set.of(), "semi-snapshot", request);
+
+        assertThat(plan.members().getFirst().namespace()).isEqualTo("semi");
+        assertThat(firstMember.getNamespaceSlugSnapshot()).isEqualTo("semi");
+        assertThat(plan.fingerprint()).isNotEqualTo("sha256:cbb67600aab52c02bc40766d388cca1bf97eaf266694fbe3c809a7facd9da2c1");
+        assertThat(plan.members().getFirst().fingerprint()).isEqualTo("sha256:first");
+        var display = service.getDetail("semi", "starter", null, "user-1", Map.of(), Set.of());
+        assertThat(display.members().getFirst().namespace()).isEqualTo("semi");
+    }
+
+    @Test
+    void installPlanRejectsAnUnmigratedOldNamespaceSnapshot() {
+        setField(firstMember, "namespaceSlugSnapshot", "global");
+        given(queryService.getDetail("semi", "starter", null, "user-1", Map.of(), Set.of()))
+                .willReturn(detail(true));
+        given(skillQueryService.resolveVersionById(101L, "user-1", Map.of(), Set.of()))
+                .willReturn(resolved(11L, 101L, "first", "1.0.0", "sha256:first"));
+
+        assertThatThrownBy(() -> service.createInstallPlan(
+                "semi", "starter", null, "user-1", Map.of(), Set.of(), "old-snapshot", request))
+                .isInstanceOf(DomainBadRequestException.class);
+        verify(installOperationRepository, never()).insertIfAbsent(any(), any(), any(), any(), any());
+        org.mockito.Mockito.verifyNoInteractions(installMetricsService);
+    }
+
+    @Test
     void createInstallPlan_resolvesEveryExactMemberBeforeRecordingMetrics() {
         SkillSuiteQueryService.Detail detail = detail(true);
-        given(queryService.getDetail("global", "starter", null, "user-1", Map.of(), Set.of()))
+        given(queryService.getDetail("semi", "starter", null, "user-1", Map.of(), Set.of()))
                 .willReturn(detail);
         given(skillQueryService.resolveVersionById(101L, "user-1", Map.of(), Set.of()))
                 .willReturn(resolved(11L, 101L, "first", "1.0.0", "sha256:first"));
@@ -130,7 +166,7 @@ class SkillSuiteAppServiceTest {
                 org.mockito.ArgumentMatchers.eq(7L), org.mockito.ArgumentMatchers.eq(70L))).willReturn(1);
 
         var result = service.createInstallPlan(
-                "global", "starter", null, "user-1", Map.of(), Set.of(), "retry-1", request);
+                "semi", "starter", null, "user-1", Map.of(), Set.of(), "retry-1", request);
 
         assertThat(result.operationId()).isNotBlank().isNotEqualTo("retry-1");
         assertThat(result.fingerprint()).startsWith("sha256:");
@@ -147,7 +183,7 @@ class SkillSuiteAppServiceTest {
     void createInstallPlan_keepsHistoricalEmptyDisplayMetadataInstallable() {
         version.setOverview(null);
         SkillSuiteQueryService.Detail detail = detail(true);
-        given(queryService.getDetail("global", "starter", null, "user-1", Map.of(), Set.of()))
+        given(queryService.getDetail("semi", "starter", null, "user-1", Map.of(), Set.of()))
                 .willReturn(detail);
         given(skillQueryService.resolveVersionById(101L, "user-1", Map.of(), Set.of()))
                 .willReturn(resolved(11L, 101L, "first", "1.0.0", "sha256:first"));
@@ -159,7 +195,7 @@ class SkillSuiteAppServiceTest {
                 org.mockito.ArgumentMatchers.eq(7L), org.mockito.ArgumentMatchers.eq(70L))).willReturn(1);
 
         var result = service.createInstallPlan(
-                "global", "starter", null, "user-1", Map.of(), Set.of(), "historical-1", request);
+                "semi", "starter", null, "user-1", Map.of(), Set.of(), "historical-1", request);
 
         assertThat(version.getSummary()).isNull();
         assertThat(version.getOverview()).isNull();
@@ -172,7 +208,7 @@ class SkillSuiteAppServiceTest {
         Set<String> platformRoles = Set.of("SUPER_ADMIN");
         SkillSuiteQueryService.Detail detail = detail(true);
         given(queryService.getDetail(
-                "global", "starter", null, "super-admin", Map.of(), platformRoles))
+                "semi", "starter", null, "super-admin", Map.of(), platformRoles))
                 .willReturn(detail);
         given(skillQueryService.resolveVersionById(
                 101L, "super-admin", Map.of(), platformRoles))
@@ -186,7 +222,7 @@ class SkillSuiteAppServiceTest {
                 org.mockito.ArgumentMatchers.eq(7L), org.mockito.ArgumentMatchers.eq(70L))).willReturn(1);
 
         var result = service.createInstallPlan(
-                "global", "starter", null, "super-admin", Map.of(), platformRoles,
+                "semi", "starter", null, "super-admin", Map.of(), platformRoles,
                 "retry-super-admin", request);
 
         assertThat(result.members()).hasSize(2);
@@ -200,7 +236,7 @@ class SkillSuiteAppServiceTest {
         given(secondRequest.getRemoteAddr()).willReturn("192.0.2.11");
         given(secondRequest.getHeader("User-Agent")).willReturn("skillhub-cli/test");
         SkillSuiteQueryService.Detail detail = detail(true);
-        given(queryService.getDetail("global", "starter", null, null, Map.of(), Set.of()))
+        given(queryService.getDetail("semi", "starter", null, null, Map.of(), Set.of()))
                 .willReturn(detail);
         given(skillQueryService.resolveVersionById(101L, null, Map.of(), Set.of()))
                 .willReturn(resolved(11L, 101L, "first", "1.0.0", "sha256:first"));
@@ -211,9 +247,9 @@ class SkillSuiteAppServiceTest {
                 org.mockito.ArgumentMatchers.eq(7L), org.mockito.ArgumentMatchers.eq(70L))).willReturn(1);
 
         service.createInstallPlan(
-                "global", "starter", null, null, Map.of(), Set.of(), "retry-anonymous", request);
+                "semi", "starter", null, null, Map.of(), Set.of(), "retry-anonymous", request);
         service.createInstallPlan(
-                "global", "starter", null, null, Map.of(), Set.of(), "retry-anonymous", secondRequest);
+                "semi", "starter", null, null, Map.of(), Set.of(), "retry-anonymous", secondRequest);
 
         ArgumentCaptor<String> actorKeys = ArgumentCaptor.forClass(String.class);
         verify(installOperationRepository, times(2)).insertIfAbsent(
@@ -229,7 +265,7 @@ class SkillSuiteAppServiceTest {
     void createInstallPlan_replaysTheCapturedVersionWithoutDuplicateMetrics() {
         SkillSuiteQueryService.Detail detail = detail(true);
         given(queryService.getDetailByVersionId(
-                "global", "starter", 70L, "user-1", Map.of(), Set.of())).willReturn(detail);
+                "semi", "starter", 70L, "user-1", Map.of(), Set.of())).willReturn(detail);
         given(skillQueryService.resolveVersionById(101L, "user-1", Map.of(), Set.of()))
                 .willReturn(resolved(11L, 101L, "first", "1.0.0", "sha256:first"));
         given(skillQueryService.resolveVersionById(102L, "user-1", Map.of(), Set.of()))
@@ -242,7 +278,7 @@ class SkillSuiteAppServiceTest {
                 .willReturn(java.util.Optional.of(operation));
 
         var result = service.createInstallPlan(
-                "global", "starter", null, "user-1", Map.of(), Set.of(), "retry-1", request);
+                "semi", "starter", null, "user-1", Map.of(), Set.of(), "retry-1", request);
 
         assertThat(result.operationId()).isEqualTo("server-operation-1");
         assertThat(result.version()).isEqualTo("1.0.0");
@@ -254,10 +290,10 @@ class SkillSuiteAppServiceTest {
     @Test
     void createInstallPlan_replaysTheConcurrentWinnerWithoutDuplicateMetrics() {
         SkillSuiteQueryService.Detail detail = detail(true);
-        given(queryService.getDetail("global", "starter", null, "user-1", Map.of(), Set.of()))
+        given(queryService.getDetail("semi", "starter", null, "user-1", Map.of(), Set.of()))
                 .willReturn(detail);
         given(queryService.getDetailByVersionId(
-                "global", "starter", 70L, "user-1", Map.of(), Set.of())).willReturn(detail);
+                "semi", "starter", 70L, "user-1", Map.of(), Set.of())).willReturn(detail);
         given(skillQueryService.resolveVersionById(101L, "user-1", Map.of(), Set.of()))
                 .willReturn(resolved(11L, 101L, "first", "1.0.0", "sha256:first"));
         given(skillQueryService.resolveVersionById(102L, "user-1", Map.of(), Set.of()))
@@ -274,7 +310,7 @@ class SkillSuiteAppServiceTest {
                 .willReturn(java.util.Optional.empty(), java.util.Optional.of(operation));
 
         var result = service.createInstallPlan(
-                "global", "starter", null, "user-1", Map.of(), Set.of(), "retry-race", request);
+                "semi", "starter", null, "user-1", Map.of(), Set.of(), "retry-race", request);
 
         assertThat(result.operationId()).isEqualTo("concurrent-operation");
         verify(installMetricsService, never()).recordIssuedPlan(any());
@@ -284,7 +320,7 @@ class SkillSuiteAppServiceTest {
     @Test
     void createInstallPlan_whenAnyMemberCannotBeResolved_recordsNothingAndHidesMemberDetails() {
         SkillSuiteQueryService.Detail detail = detail(true);
-        given(queryService.getDetail("global", "starter", null, "user-1", Map.of(), Set.of()))
+        given(queryService.getDetail("semi", "starter", null, "user-1", Map.of(), Set.of()))
                 .willReturn(detail);
         given(skillQueryService.resolveVersionById(101L, "user-1", Map.of(), Set.of()))
                 .willReturn(resolved(11L, 101L, "first", "1.0.0", "sha256:first"));
@@ -292,7 +328,7 @@ class SkillSuiteAppServiceTest {
                 .willThrow(new DomainForbiddenException("error.skill.access.denied", "private-skill"));
 
         assertThatThrownBy(() -> service.createInstallPlan(
-                "global", "starter", null, "user-1", Map.of(), Set.of(), "retry-2", request))
+                "semi", "starter", null, "user-1", Map.of(), Set.of(), "retry-2", request))
                 .isInstanceOf(DomainBadRequestException.class)
                 .hasMessageNotContaining("private-skill");
 
@@ -303,11 +339,11 @@ class SkillSuiteAppServiceTest {
     @Test
     void createInstallPlan_rejectsDegradedSuiteBeforeResolvingMembers() {
         SkillSuiteQueryService.Detail detail = detail(false);
-        given(queryService.getDetail("global", "starter", null, null, Map.of(), Set.of()))
+        given(queryService.getDetail("semi", "starter", null, null, Map.of(), Set.of()))
                 .willReturn(detail);
 
         assertThatThrownBy(() -> service.createInstallPlan(
-                "global", "starter", null, null, Map.of(), Set.of(), "retry-3", request))
+                "semi", "starter", null, null, Map.of(), Set.of(), "retry-3", request))
                 .isInstanceOf(DomainBadRequestException.class);
 
         verify(skillQueryService, never()).resolveVersionById(any(), any(), any(), any());
@@ -317,7 +353,7 @@ class SkillSuiteAppServiceTest {
     @Test
     void createInstallPlan_rejectsAnInvalidIdempotencyKey() {
         assertThatThrownBy(() -> service.createInstallPlan(
-                "global", "starter", null, "user-1", Map.of(), Set.of(), "not allowed!", request))
+                "semi", "starter", null, "user-1", Map.of(), Set.of(), "not allowed!", request))
                 .isInstanceOf(DomainBadRequestException.class);
 
         verify(installOperationRepository, never()).insertIfAbsent(any(), any(), any(), any(), any());
@@ -328,7 +364,7 @@ class SkillSuiteAppServiceTest {
     void getDetail_exposesServerDerivedAllowedActions() {
         SkillSuiteQueryService.Detail detail = detail(true);
         given(queryService.getDetail(
-                "global", "starter", null, "user-1", Map.of(1L, NamespaceRole.MEMBER), Set.of()))
+                "semi", "starter", null, "user-1", Map.of(1L, NamespaceRole.MEMBER), Set.of()))
                 .willReturn(detail);
         given(lifecycleService.allowedActions(
                 org.mockito.ArgumentMatchers.eq(suite), org.mockito.ArgumentMatchers.eq(version),
@@ -338,7 +374,7 @@ class SkillSuiteAppServiceTest {
                 .willReturn(Optional.of(new UserAccount("user-1", "Suite Owner", null, null)));
 
         var result = service.getDetail(
-                "global", "starter", null, "user-1", Map.of(1L, NamespaceRole.MEMBER), Set.of());
+                "semi", "starter", null, "user-1", Map.of(1L, NamespaceRole.MEMBER), Set.of());
 
         assertThat(result.allowedActions())
                 .containsExactlyInAnyOrder(SkillSuiteAllowedAction.EDIT, SkillSuiteAllowedAction.CREATE_VERSION);
@@ -355,7 +391,7 @@ class SkillSuiteAppServiceTest {
     @Test
     void listVersions_resolvesCreatorNamesInOneBatch() {
         var createdAt = Instant.parse("2026-09-15T10:00:00Z");
-        given(queryService.listVersions("global", "starter", "user-1", Map.of(), Set.of()))
+        given(queryService.listVersions("semi", "starter", "user-1", Map.of(), Set.of()))
                 .willReturn(List.of(
                         new SkillSuiteQueryService.VersionSummary(
                                 70L, "1.0.0", SkillSuiteVersionStatus.PUBLISHED,
@@ -368,7 +404,7 @@ class SkillSuiteAppServiceTest {
                         new UserAccount("user-1", "Suite Owner", null, null),
                         new UserAccount("user-2", "Second Owner", null, null)));
 
-        var result = service.listVersions("global", "starter", "user-1", Map.of(), Set.of());
+        var result = service.listVersions("semi", "starter", "user-1", Map.of(), Set.of());
 
         assertThat(result).extracting(item -> item.createdByName())
                 .containsExactly("Suite Owner", "Second Owner");
@@ -387,11 +423,11 @@ class SkillSuiteAppServiceTest {
                 List.of(new SkillSuiteQueryService.MemberDetail(
                         firstMember, restricted, SkillSuiteMemberAvailability.availableMember())));
         given(queryService.getDetail(
-                "global", "starter", null, "suite-author", Map.of(1L, NamespaceRole.MEMBER), Set.of()))
+                "semi", "starter", null, "suite-author", Map.of(1L, NamespaceRole.MEMBER), Set.of()))
                 .willReturn(detail);
 
         var result = service.getDetail(
-                "global", "starter", null, "suite-author", Map.of(1L, NamespaceRole.MEMBER), Set.of());
+                "semi", "starter", null, "suite-author", Map.of(1L, NamespaceRole.MEMBER), Set.of());
 
         assertThat(result.members()).singleElement().satisfies(member -> {
             assertThat(member.displayName()).isNull();
@@ -403,11 +439,11 @@ class SkillSuiteAppServiceTest {
     @Test
     void create_rejectsCoordinateMismatchAfterResolvingWithPlatformRoles() {
         SkillSuiteMemberRequest member = new SkillSuiteMemberRequest(
-                101L, "global", "selected", "1.0.0");
+                101L, "semi", "selected", "1.0.0");
         SkillSuiteCreateRequest createRequest = new SkillSuiteCreateRequest(
-                "global", "starter", "Starter", null, null, "1.0.0",
+                "semi", "starter", "Starter", null, null, "1.0.0",
                 SkillVisibility.PRIVATE, null, member, List.of(member));
-        given(namespaceRepository.findBySlug("global")).willReturn(java.util.Optional.of(namespace));
+        given(namespaceRepository.findBySlug("semi")).willReturn(java.util.Optional.of(namespace));
         given(skillQueryService.resolveVersionById(
                 101L, "user-1", Map.of(), Set.of("SUPER_ADMIN")))
                 .willReturn(resolved(99L, 101L, "different", "1.0.0", "sha256:different"));
@@ -416,7 +452,7 @@ class SkillSuiteAppServiceTest {
                 createRequest, "user-1", Map.of(), Set.of("SUPER_ADMIN"), request))
                 .isInstanceOfSatisfying(DomainBadRequestException.class, exception ->
                         assertThat(exception.messageArgs()[0].toString())
-                                .contains("@global/selected@1.0.0")
+                                .contains("@semi/selected@1.0.0")
                                 .doesNotContain("error.suite.members.selectionMismatch"));
 
         verify(draftService, never()).create(any(), any());
@@ -425,13 +461,13 @@ class SkillSuiteAppServiceTest {
     @Test
     void create_reportsEveryInvalidMemberCoordinateWithoutInternalReasonCodes() {
         SkillSuiteMemberRequest first = new SkillSuiteMemberRequest(
-                101L, "global", "missing", "1.0.0");
+                101L, "semi", "missing", "1.0.0");
         SkillSuiteMemberRequest second = new SkillSuiteMemberRequest(
                 102L, "private-team", "restricted", "2.0.0");
         SkillSuiteCreateRequest createRequest = new SkillSuiteCreateRequest(
-                "global", "starter", "Starter", null, null, "1.0.0",
+                "semi", "starter", "Starter", null, null, "1.0.0",
                 SkillVisibility.PRIVATE, null, first, List.of(first, second));
-        given(namespaceRepository.findBySlug("global")).willReturn(java.util.Optional.of(namespace));
+        given(namespaceRepository.findBySlug("semi")).willReturn(java.util.Optional.of(namespace));
         given(skillQueryService.resolveVersionById(101L, "user-1", Map.of(), Set.of()))
                 .willThrow(new DomainBadRequestException("error.skill.version.notFound", 101L));
         given(skillQueryService.resolveVersionById(102L, "user-1", Map.of(), Set.of()))
@@ -443,7 +479,7 @@ class SkillSuiteAppServiceTest {
 
         assertThat(exception.messageCode()).isEqualTo("error.suite.members.invalid");
         assertThat((String) exception.messageArgs()[0])
-                .contains("@global/missing@1.0.0")
+                .contains("@semi/missing@1.0.0")
                 .contains("@private-team/restricted@2.0.0")
                 .doesNotContain("error.skill.version.notFound")
                 .doesNotContain("error.skill.access.denied");
@@ -453,11 +489,11 @@ class SkillSuiteAppServiceTest {
     @Test
     void create_reportsADuplicateInvalidMemberOnlyOnce() {
         SkillSuiteMemberRequest member = new SkillSuiteMemberRequest(
-                101L, "global", "unavailable", "1.0.0");
+                101L, "semi", "unavailable", "1.0.0");
         SkillSuiteCreateRequest createRequest = new SkillSuiteCreateRequest(
-                "global", "starter", "Starter", null, null, "1.0.0",
+                "semi", "starter", "Starter", null, null, "1.0.0",
                 SkillVisibility.PRIVATE, null, member, List.of(member, member));
-        given(namespaceRepository.findBySlug("global")).willReturn(java.util.Optional.of(namespace));
+        given(namespaceRepository.findBySlug("semi")).willReturn(java.util.Optional.of(namespace));
         given(skillQueryService.resolveVersionById(101L, "user-1", Map.of(), Set.of()))
                 .willThrow(new DomainBadRequestException("error.skill.version.notDownloadable", "1.0.0"));
 
@@ -466,7 +502,7 @@ class SkillSuiteAppServiceTest {
                 DomainBadRequestException.class);
 
         assertThat(exception.messageCode()).isEqualTo("error.suite.members.invalid");
-        assertThat(exception.messageArgs()[0]).isEqualTo("@global/unavailable@1.0.0");
+        assertThat(exception.messageArgs()[0]).isEqualTo("@semi/unavailable@1.0.0");
         verify(draftService, never()).create(any(), any());
     }
 
@@ -506,7 +542,7 @@ class SkillSuiteAppServiceTest {
         return new SkillSuiteVersionMember(
                 70L,
                 new com.iflytek.skillhub.domain.suite.SkillSuiteMemberSelection(
-                        skillId, versionId, "global", slug, memberVersion, fingerprint),
+                        skillId, versionId, "semi", slug, memberVersion, fingerprint),
                 position,
                 position == 0);
     }
@@ -519,8 +555,8 @@ class SkillSuiteAppServiceTest {
             String fingerprint
     ) {
         return new SkillQueryService.ResolvedVersionDTO(
-                skillId, "global", slug, version, versionId, fingerprint, true,
-                "/api/v1/skills/global/" + slug + "/versions/" + version + "/download");
+                skillId, "semi", slug, version, versionId, fingerprint, true,
+                "/api/v1/skills/semi/" + slug + "/versions/" + version + "/download");
     }
 
     private void setField(Object target, String name, Object value) {

@@ -5,7 +5,7 @@ const buttonRecords: Array<{ label: string }> = []
 
 vi.mock('@tanstack/react-router', () => ({
   useNavigate: () => vi.fn(),
-  useParams: () => ({ namespace: 'global' }),
+  useParams: () => ({ namespace: 'semi' }),
 }))
 
 vi.mock('react-i18next', async () => {
@@ -55,7 +55,7 @@ vi.mock('@/shared/hooks/use-skill-queries', () => ({
           id: 1,
           displayName: 'Demo Skill',
           summary: 'summary',
-          namespace: 'global',
+          namespace: 'semi',
           slug: 'demo',
           downloadCount: 1,
           starCount: 1,
@@ -80,7 +80,7 @@ describe('NamespacePage', () => {
   beforeEach(() => {
     buttonRecords.length = 0
     useNamespaceDetailMock.mockReturnValue({
-      data: { id: 1, slug: 'global', displayName: 'Global', type: 'GLOBAL', status: 'ACTIVE' },
+      data: { id: 1, slug: 'semi', displayName: 'Global', type: 'GLOBAL', status: 'ACTIVE' },
       isLoading: false,
     })
   })

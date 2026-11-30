@@ -87,7 +87,7 @@ class SkillSuiteBundlePreviewPlannerTest {
 
     @Test
     void plansNewPackageAndCrossOwnerPublicReferenceWithoutPublishingEither() throws Exception {
-        Namespace global = namespace(1L, "global");
+        Namespace global = namespace(1L, "semi");
         Namespace shared = namespace(2L, "shared");
         Skill referenced = skill(20L, 2L, "reference", "other-owner", SkillVisibility.PUBLIC, 200L);
         SkillVersion referencedVersion = version(200L, 20L, "2.0.0", SkillVersionStatus.PUBLISHED, true);
@@ -103,14 +103,14 @@ class SkillSuiteBundlePreviewPlannerTest {
 
         SkillSuiteBundlePreviewPlanner.PreviewPlan result = planner.plan(
                 analyze(manifest("mixed-suite", "CREATE", null, """
-                            - skill: "@global/new-skill"
+                            - skill: "@semi/new-skill"
                               package:
                                 path: skills/new-skill
                                 visibility: PUBLIC
                             - skill: "@shared/reference"
                               reference:
                                 version: 2.0.0
-                        """, "@global/new-skill", true),
+                        """, "@semi/new-skill", true),
                         Map.of("skills/new-skill/SKILL.md", skillMd("new-skill", "1.0.0"))),
                 "actor", Map.of(1L, NamespaceRole.MEMBER), Set.of());
 
@@ -126,7 +126,7 @@ class SkillSuiteBundlePreviewPlannerTest {
 
     @Test
     void blocksPendingReviewAndAnExistingNonPublishedTargetVersion() throws Exception {
-        Namespace global = namespace(1L, "global");
+        Namespace global = namespace(1L, "semi");
         Skill existing = skill(10L, 1L, "owned", "actor", SkillVisibility.PUBLIC, 100L);
         SkillVersion current = version(100L, 10L, "1.0.0", SkillVersionStatus.PUBLISHED, true);
         SkillVersion target = version(101L, 10L, "2.0.0", SkillVersionStatus.UPLOADED, false);
@@ -143,7 +143,7 @@ class SkillSuiteBundlePreviewPlannerTest {
 
         SkillSuiteBundlePreviewPlanner.PreviewPlan result = planner.plan(
                 analyze(manifest("blocked-suite", "CREATE", null, packageMember("owned", false),
-                                "@global/owned", true),
+                                "@semi/owned", true),
                         Map.of("skills/owned/SKILL.md", skillMd("owned", "2.0.0"))),
                 "actor", Map.of(1L, NamespaceRole.MEMBER), Set.of());
 
@@ -156,12 +156,12 @@ class SkillSuiteBundlePreviewPlannerTest {
 
     @Test
     void keepsWarningsExplicitAndBoundToADeterministicDigest() throws Exception {
-        Namespace global = namespace(1L, "global");
+        Namespace global = namespace(1L, "semi");
         when(namespaceRepository.findBySlugIn(anyList())).thenReturn(List.of(global));
         when(suiteRepository.findByNamespaceIdAndSlug(1L, "warning-suite")).thenReturn(Optional.empty());
         when(skillRepository.findByNamespaceIdInAndSlugIn(anyList(), anyList())).thenReturn(List.of());
         String yaml = manifest("warning-suite", "CREATE", null,
-                packageMember("warning-skill", true), "@global/warning-skill", true)
+                packageMember("warning-skill", true), "@semi/warning-skill", true)
                 .replace("visibility: PUBLIC", "visibility: PRIVATE");
 
         SkillSuiteBundlePreviewPlanner.PreviewPlan result = planner.plan(
@@ -178,7 +178,7 @@ class SkillSuiteBundlePreviewPlannerTest {
 
     @Test
     void suitePermissionDoesNotGrantPublishingPermissionForAnotherOwnersSkill() throws Exception {
-        Namespace global = namespace(1L, "global");
+        Namespace global = namespace(1L, "semi");
         Skill otherOwnersSkill = skill(
                 10L, 1L, "foreign", "other-owner", SkillVisibility.PUBLIC, 100L);
         SkillVersion current = version(100L, 10L, "1.0.0", SkillVersionStatus.PUBLISHED, true);
@@ -194,7 +194,7 @@ class SkillSuiteBundlePreviewPlannerTest {
 
         SkillSuiteBundlePreviewPlanner.PreviewPlan result = planner.plan(
                 analyze(manifest("permission-suite", "CREATE", null,
-                                packageMember("foreign", false), "@global/foreign", true),
+                                packageMember("foreign", false), "@semi/foreign", true),
                         Map.of("skills/foreign/SKILL.md", skillMd("foreign", "2.0.0"))),
                 "actor", Map.of(1L, NamespaceRole.MEMBER), Set.of());
 
@@ -205,12 +205,12 @@ class SkillSuiteBundlePreviewPlannerTest {
 
     @Test
     void blocksMemberVisibilityThatCannotServeTheSuiteAudience() throws Exception {
-        Namespace global = namespace(1L, "global");
+        Namespace global = namespace(1L, "semi");
         when(namespaceRepository.findBySlugIn(anyList())).thenReturn(List.of(global));
         when(suiteRepository.findByNamespaceIdAndSlug(1L, "visibility-suite")).thenReturn(Optional.empty());
         when(skillRepository.findByNamespaceIdInAndSlugIn(anyList(), anyList())).thenReturn(List.of());
         String yaml = manifest("visibility-suite", "CREATE", null,
-                packageMember("private-member", true), "@global/private-member", true)
+                packageMember("private-member", true), "@semi/private-member", true)
                 .replace("      visibility: PUBLIC", "      visibility: PRIVATE");
 
         SkillSuiteBundlePreviewPlanner.PreviewPlan result = planner.plan(
@@ -225,7 +225,7 @@ class SkillSuiteBundlePreviewPlannerTest {
 
     @Test
     void blocksExistingSuiteCoordinateBeforeAnyMemberWrite() throws Exception {
-        Namespace global = namespace(1L, "global");
+        Namespace global = namespace(1L, "semi");
         SkillSuite existingSuite = mock(SkillSuite.class);
         when(existingSuite.getId()).thenReturn(50L);
         when(namespaceRepository.findBySlugIn(anyList())).thenReturn(List.of(global));
@@ -235,7 +235,7 @@ class SkillSuiteBundlePreviewPlannerTest {
 
         SkillSuiteBundlePreviewPlanner.PreviewPlan result = planner.plan(
                 analyze(manifest("existing-suite", "CREATE", null,
-                                packageMember("member", true), "@global/member", true),
+                                packageMember("member", true), "@semi/member", true),
                         Map.of("skills/member/SKILL.md", skillMd("member", "1.0.0"))),
                 "actor", Map.of(1L, NamespaceRole.MEMBER), Set.of());
 
@@ -246,7 +246,7 @@ class SkillSuiteBundlePreviewPlannerTest {
 
     @Test
     void blocksExistingTargetSuiteVersion() throws Exception {
-        Namespace global = namespace(1L, "global");
+        Namespace global = namespace(1L, "semi");
         SkillSuite suite = mock(SkillSuite.class);
         when(suite.getId()).thenReturn(50L);
         when(suite.getNamespaceId()).thenReturn(1L);
@@ -270,7 +270,7 @@ class SkillSuiteBundlePreviewPlannerTest {
 
         SkillSuiteBundlePreviewPlanner.PreviewPlan result = planner.plan(
                 analyze(manifest("version-conflict", "UPDATE", "1.0.0",
-                                packageMember("member", true), "@global/member", false),
+                                packageMember("member", true), "@semi/member", false),
                         Map.of("skills/member/SKILL.md", skillMd("member", "1.0.0"))),
                 "actor", Map.of(1L, NamespaceRole.MEMBER), Set.of());
 
@@ -280,7 +280,7 @@ class SkillSuiteBundlePreviewPlannerTest {
 
     @Test
     void updateInheritsPresentationAndReportsRemovedBaselineMembers() throws Exception {
-        Namespace global = namespace(1L, "global");
+        Namespace global = namespace(1L, "semi");
         SkillSuite suite = mock(SkillSuite.class);
         when(suite.getId()).thenReturn(50L);
         when(suite.getNamespaceId()).thenReturn(1L);
@@ -293,8 +293,8 @@ class SkillSuiteBundlePreviewPlannerTest {
         when(base.getOverview()).thenReturn("Inherited overview");
         Skill keptSkill = skill(10L, 1L, "kept", "other", SkillVisibility.PUBLIC, 100L);
         SkillVersion keptVersion = version(100L, 10L, "1.0.0", SkillVersionStatus.PUBLISHED, true);
-        SkillSuiteVersionMember kept = baselineMember(60L, 10L, 100L, "global", "kept", "1.0.0", 0, true);
-        SkillSuiteVersionMember removed = baselineMember(60L, 11L, 110L, "global", "removed", "1.0.0", 1, false);
+        SkillSuiteVersionMember kept = baselineMember(60L, 10L, 100L, "semi", "kept", "1.0.0", 0, true);
+        SkillSuiteVersionMember removed = baselineMember(60L, 11L, 110L, "semi", "removed", "1.0.0", 1, false);
 
         when(namespaceRepository.findBySlugIn(anyList())).thenReturn(List.of(global));
         when(suiteRepository.findByNamespaceIdAndSlug(1L, "update-suite")).thenReturn(Optional.of(suite));
@@ -311,10 +311,10 @@ class SkillSuiteBundlePreviewPlannerTest {
 
         SkillSuiteBundlePreviewPlanner.PreviewPlan result = planner.plan(
                 analyze(manifest("update-suite", "UPDATE", "1.0.0", """
-                            - skill: "@global/kept"
+                            - skill: "@semi/kept"
                               reference:
                                 version: 1.0.0
-                        """, "@global/kept", false), Map.of()),
+                        """, "@semi/kept", false), Map.of()),
                 "actor", Map.of(1L, NamespaceRole.MEMBER), Set.of());
 
         assertThat(result.confirmable()).isTrue();
@@ -323,7 +323,7 @@ class SkillSuiteBundlePreviewPlannerTest {
         assertThat(result.members()).singleElement().satisfies(member ->
                 assertThat(member.relationship()).isEqualTo(SkillSuiteBundleRelationshipChange.UNCHANGED));
         assertThat(result.removedMembers()).singleElement().satisfies(member ->
-                assertThat(member.coordinate().canonical()).isEqualTo("@global/removed"));
+                assertThat(member.coordinate().canonical()).isEqualTo("@semi/removed"));
         assertThat(result.removedMembers().getFirst().relationship())
                 .isEqualTo(SkillSuiteBundleRelationshipChange.REMOVED);
         assertThat(result.removedMembers().getFirst().publishAction())
@@ -332,7 +332,7 @@ class SkillSuiteBundlePreviewPlannerTest {
 
     @Test
     void updateIsNotConfirmableWhenPresentationCannotBeInherited() throws Exception {
-        Namespace global = namespace(1L, "global");
+        Namespace global = namespace(1L, "semi");
         SkillSuite suite = mock(SkillSuite.class);
         when(suite.getId()).thenReturn(50L);
         when(suite.getNamespaceId()).thenReturn(1L);
@@ -346,7 +346,7 @@ class SkillSuiteBundlePreviewPlannerTest {
         Skill keptSkill = skill(10L, 1L, "kept", "other", SkillVisibility.PUBLIC, 100L);
         SkillVersion keptVersion = version(100L, 10L, "1.0.0", SkillVersionStatus.PUBLISHED, true);
         SkillSuiteVersionMember kept = baselineMember(
-                60L, 10L, 100L, "global", "kept", "1.0.0", 0, true);
+                60L, 10L, 100L, "semi", "kept", "1.0.0", 0, true);
 
         when(namespaceRepository.findBySlugIn(anyList())).thenReturn(List.of(global));
         when(suiteRepository.findByNamespaceIdAndSlug(1L, "update-suite")).thenReturn(Optional.of(suite));
@@ -363,10 +363,10 @@ class SkillSuiteBundlePreviewPlannerTest {
 
         SkillSuiteBundlePreviewPlanner.PreviewPlan result = planner.plan(
                 analyze(manifest("update-suite", "UPDATE", "1.0.0", """
-                            - skill: "@global/kept"
+                            - skill: "@semi/kept"
                               reference:
                                 version: 1.0.0
-                        """, "@global/kept", false), Map.of()),
+                        """, "@semi/kept", false), Map.of()),
                 "actor", Map.of(1L, NamespaceRole.MEMBER), Set.of());
 
         assertThat(result.confirmable()).isFalse();
@@ -379,22 +379,22 @@ class SkillSuiteBundlePreviewPlannerTest {
 
     @Test
     void rejectsAnUpdateThatDoesNotChangePresentationOrMembers() throws Exception {
-        Namespace global = namespace(1L, "global");
+        Namespace global = namespace(1L, "semi");
         SkillSuite suite = updateSuite();
         SkillSuiteVersion base = updateBaseVersion();
         Skill keptSkill = skill(10L, 1L, "kept", "other", SkillVisibility.PUBLIC, 100L);
         SkillVersion keptVersion = version(100L, 10L, "1.0.0", SkillVersionStatus.PUBLISHED, true);
         SkillSuiteVersionMember kept = baselineMember(
-                60L, 10L, 100L, "global", "kept", "1.0.0", 0, true);
+                60L, 10L, 100L, "semi", "kept", "1.0.0", 0, true);
 
         stubUpdate("no-op-suite", global, suite, base, List.of(kept), List.of(keptSkill), List.of(keptVersion));
 
         SkillSuiteBundlePreviewPlanner.PreviewPlan result = planner.plan(
                 analyze(manifest("no-op-suite", "UPDATE", "1.0.0", """
-                            - skill: "@global/kept"
+                            - skill: "@semi/kept"
                               reference:
                                 version: 1.0.0
-                        """, "@global/kept", false), Map.of()),
+                        """, "@semi/kept", false), Map.of()),
                 "actor", Map.of(1L, NamespaceRole.MEMBER), Set.of());
 
         assertThat(result.confirmable()).isFalse();
@@ -406,7 +406,7 @@ class SkillSuiteBundlePreviewPlannerTest {
 
     @Test
     void treatsMemberReorderingAsAnEffectiveUpdate() throws Exception {
-        Namespace global = namespace(1L, "global");
+        Namespace global = namespace(1L, "semi");
         SkillSuite suite = updateSuite();
         SkillSuiteVersion base = updateBaseVersion();
         Skill firstSkill = skill(10L, 1L, "first", "other", SkillVisibility.PUBLIC, 100L);
@@ -414,20 +414,20 @@ class SkillSuiteBundlePreviewPlannerTest {
         SkillVersion firstVersion = version(100L, 10L, "1.0.0", SkillVersionStatus.PUBLISHED, true);
         SkillVersion secondVersion = version(110L, 11L, "1.0.0", SkillVersionStatus.PUBLISHED, true);
         List<SkillSuiteVersionMember> baseline = List.of(
-                baselineMember(60L, 10L, 100L, "global", "first", "1.0.0", 0, true),
-                baselineMember(60L, 11L, 110L, "global", "second", "1.0.0", 1, false));
+                baselineMember(60L, 10L, 100L, "semi", "first", "1.0.0", 0, true),
+                baselineMember(60L, 11L, 110L, "semi", "second", "1.0.0", 1, false));
         stubUpdate("reordered-suite", global, suite, base, baseline,
                 List.of(firstSkill, secondSkill), List.of(firstVersion, secondVersion));
 
         SkillSuiteBundlePreviewPlanner.PreviewPlan result = planner.plan(
                 analyze(manifest("reordered-suite", "UPDATE", "1.0.0", """
-                            - skill: "@global/second"
+                            - skill: "@semi/second"
                               reference:
                                 version: 1.0.0
-                            - skill: "@global/first"
+                            - skill: "@semi/first"
                               reference:
                                 version: 1.0.0
-                        """, "@global/first", false), Map.of()),
+                        """, "@semi/first", false), Map.of()),
                 "actor", Map.of(1L, NamespaceRole.MEMBER), Set.of());
 
         assertThat(result.confirmable()).isTrue();
@@ -439,7 +439,7 @@ class SkillSuiteBundlePreviewPlannerTest {
 
     @Test
     void treatsEntryChangeAsAnEffectiveUpdateEvenWhenPinnedVersionsStayTheSame() throws Exception {
-        Namespace global = namespace(1L, "global");
+        Namespace global = namespace(1L, "semi");
         SkillSuite suite = updateSuite();
         SkillSuiteVersion base = updateBaseVersion();
         Skill firstSkill = skill(10L, 1L, "first", "other", SkillVisibility.PUBLIC, 100L);
@@ -447,20 +447,20 @@ class SkillSuiteBundlePreviewPlannerTest {
         SkillVersion firstVersion = version(100L, 10L, "1.0.0", SkillVersionStatus.PUBLISHED, true);
         SkillVersion secondVersion = version(110L, 11L, "1.0.0", SkillVersionStatus.PUBLISHED, true);
         List<SkillSuiteVersionMember> baseline = List.of(
-                baselineMember(60L, 10L, 100L, "global", "first", "1.0.0", 0, true),
-                baselineMember(60L, 11L, 110L, "global", "second", "1.0.0", 1, false));
+                baselineMember(60L, 10L, 100L, "semi", "first", "1.0.0", 0, true),
+                baselineMember(60L, 11L, 110L, "semi", "second", "1.0.0", 1, false));
         stubUpdate("entry-suite", global, suite, base, baseline,
                 List.of(firstSkill, secondSkill), List.of(firstVersion, secondVersion));
 
         SkillSuiteBundlePreviewPlanner.PreviewPlan result = planner.plan(
                 analyze(manifest("entry-suite", "UPDATE", "1.0.0", """
-                            - skill: "@global/first"
+                            - skill: "@semi/first"
                               reference:
                                 version: 1.0.0
-                            - skill: "@global/second"
+                            - skill: "@semi/second"
                               reference:
                                 version: 1.0.0
-                        """, "@global/second", false), Map.of()),
+                        """, "@semi/second", false), Map.of()),
                 "actor", Map.of(1L, NamespaceRole.MEMBER), Set.of());
 
         assertThat(result.confirmable()).isTrue();
@@ -472,7 +472,7 @@ class SkillSuiteBundlePreviewPlannerTest {
 
     @Test
     void oneHundredExistingMembersUseOnlyBoundedBatchReads() throws Exception {
-        Namespace global = namespace(1L, "global");
+        Namespace global = namespace(1L, "semi");
         StringBuilder memberYaml = new StringBuilder();
         Map<String, String> files = new LinkedHashMap<>();
         List<Skill> skills = new ArrayList<>();
@@ -501,7 +501,7 @@ class SkillSuiteBundlePreviewPlannerTest {
 
         SkillSuiteBundlePreviewPlanner.PreviewPlan result = planner.plan(
                 analyze(manifest("large-suite", "CREATE", null, memberYaml.toString(),
-                        "@global/member-0", true), files),
+                        "@semi/member-0", true), files),
                 "actor", Map.of(1L, NamespaceRole.MEMBER), Set.of());
 
         assertThat(result.confirmable()).isTrue();
@@ -650,7 +650,7 @@ class SkillSuiteBundlePreviewPlannerTest {
                 apiVersion: skillhub.iflytek.com/v1alpha1
                 kind: SkillSuiteBundle
                 metadata:
-                  namespace: global
+                  namespace: semi
                   slug: %s
                 spec:
                   mode: %s
@@ -665,7 +665,7 @@ class SkillSuiteBundlePreviewPlannerTest {
     }
 
     private String packageMember(String slug, boolean visibility) {
-        return "  - skill: \"@global/" + slug + "\"\n"
+        return "  - skill: \"@semi/" + slug + "\"\n"
                 + "    package:\n"
                 + "      path: skills/" + slug + "\n"
                 + (visibility ? "      visibility: PUBLIC\n" : "");

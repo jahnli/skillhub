@@ -1,20 +1,21 @@
 package com.iflytek.skillhub.compat;
 
+import com.iflytek.skillhub.domain.namespace.BuiltinNamespaces;
 import org.springframework.stereotype.Component;
 
 @Component
 public class CanonicalSlugMapper {
 
-    private static final String GLOBAL_NAMESPACE = "global";
+    private static final String GLOBAL_NAMESPACE = BuiltinNamespaces.GLOBAL;
     private static final String SEPARATOR = "--";
 
     /**
      * Convert namespace and slug to canonical slug format.
-     * If namespace is "global", return slug as-is.
+     * For the built-in namespace (including its legacy alias), return slug as-is.
      * Otherwise, return "namespace--slug".
      */
     public String toCanonical(String namespace, String slug) {
-        if (GLOBAL_NAMESPACE.equals(namespace)) {
+        if (BuiltinNamespaces.isGlobal(namespace)) {
             return slug;
         }
         return namespace + SEPARATOR + slug;

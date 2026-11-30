@@ -40,10 +40,10 @@ async function exists(path: string): Promise<boolean> {
 }
 
 describe('upgrade command', () => {
-  test('check is side-effect free and execute upgrades an installed skill', async () => {
+  test.each(['semi'])('check and upgrade preserve the %s install identity', async (namespace) => {
     const env = await createTempHome()
     const skill = {
-      namespace: 'global',
+      namespace,
       slug: 'skillhub-registry',
       version: '1.0.0',
       versionId: 1,
@@ -55,7 +55,7 @@ describe('upgrade command', () => {
     await mkdir(rootDir, { recursive: true })
 
     const installed = await runCli([
-      'install', '@global/skillhub-registry', '--dir', rootDir, '--registry', registry.url
+      'install', `@${namespace}/skillhub-registry`, '--dir', rootDir, '--registry', registry.url
     ], { HOME: env.home, USERPROFILE: env.home })
     expect(installed.exitCode).toBe(0)
 
@@ -68,28 +68,28 @@ describe('upgrade command', () => {
     const inventoryBeforeCheck = await readFile(inventoryPath, 'utf-8')
     const metadataBeforeCheck = await readFile(metadataPath, 'utf-8')
     const checked = await runCli([
-      'upgrade', '@global/skillhub-registry', '--registry', registry.url, '--dir', rootDir, '--check', '--json'
+      'upgrade', `@${namespace}/skillhub-registry`, '--registry', registry.url, '--dir', rootDir, '--check', '--json'
     ], { HOME: env.home, USERPROFILE: env.home })
     expect(checked.exitCode).toBe(0)
     expect(JSON.parse(checked.stdout).items[0]).toMatchObject({
-      coordinate: '@global/skillhub-registry',
+      coordinate: `@${namespace}/skillhub-registry`,
       currentVersion: '1.0.0',
       remoteVersion: '1.1.0',
       change: 'minor',
       action: 'upgrade'
     })
     const checkedText = await runCli([
-      'upgrade', '@global/skillhub-registry', '--registry', registry.url, '--dir', rootDir, '--check'
+      'upgrade', `@${namespace}/skillhub-registry`, '--registry', registry.url, '--dir', rootDir, '--check'
     ], { HOME: env.home, USERPROFILE: env.home })
     expect(checkedText.exitCode).toBe(0)
-    expect(checkedText.stdout).toContain('upgrade    @global/skillhub-registry 1.0.0 -> 1.1.0 [minor]')
+    expect(checkedText.stdout).toContain(`upgrade    @${namespace}/skillhub-registry 1.0.0 -> 1.1.0 [minor]`)
     expect(await readFile(join(rootDir, 'skillhub-registry', 'SKILL.md'), 'utf-8')).toBe('# v1')
     expect(registry.received.downloads).toBe(1)
     expect(await readFile(inventoryPath, 'utf-8')).toBe(inventoryBeforeCheck)
     expect(await readFile(metadataPath, 'utf-8')).toBe(metadataBeforeCheck)
 
     const checkedAgain = await runCli([
-      'upgrade', '@global/skillhub-registry', '--registry', registry.url, '--dir', rootDir, '--check', '--json'
+      'upgrade', `@${namespace}/skillhub-registry`, '--registry', registry.url, '--dir', rootDir, '--check', '--json'
     ], { HOME: env.home, USERPROFILE: env.home })
     expect(checkedAgain.exitCode).toBe(0)
     expect(checkedAgain.stdout).toBe(checked.stdout)
@@ -98,7 +98,7 @@ describe('upgrade command', () => {
     expect(registry.received.downloads).toBe(1)
 
     const upgraded = await runCli([
-      'upgrade', '@global/skillhub-registry', '--registry', registry.url, '--json'
+      'upgrade', `@${namespace}/skillhub-registry`, '--registry', registry.url, '--json'
     ], { HOME: env.home, USERPROFILE: env.home })
     expect(upgraded.exitCode).toBe(0)
     expect(JSON.parse(upgraded.stdout).items[0].action).toBe('upgraded')
@@ -108,6 +108,7 @@ describe('upgrade command', () => {
     const metadata = JSON.parse(await readFile(metadataPath, 'utf-8'))
     expect(metadata).toMatchObject({
       schemaVersion: 1,
+      namespace,
       version: '1.1.0',
       versionId: 2,
       fingerprint: makeSkill('# v2').fingerprint
@@ -156,7 +157,7 @@ describe('upgrade command', () => {
   test('a local edit made after planning is rechecked before replacement', async () => {
     const env = await createTempHome()
     const skill = {
-      namespace: 'global',
+      namespace: 'semi',
       slug: 'late-edit',
       version: '1.0.0',
       versionId: 1,
@@ -166,7 +167,7 @@ describe('upgrade command', () => {
     registries.push(registry)
     const rootDir = join(env.cwd, 'skills')
     await mkdir(rootDir, { recursive: true })
-    await runCli(['install', '@global/late-edit', '--dir', rootDir, '--registry', registry.url], {
+    await runCli(['install', '@semi/late-edit', '--dir', rootDir, '--registry', registry.url], {
       HOME: env.home,
       USERPROFILE: env.home
     }, { cwd: env.cwd })
@@ -176,7 +177,7 @@ describe('upgrade command', () => {
     Object.assign(skill, makeSkill('# v2'))
     const tokenForRegistry = async () => undefined
     const plan = await planSkillUpgrades({
-      coordinates: ['@global/late-edit'],
+      coordinates: ['@semi/late-edit'],
       registry: registry.url,
       force: false,
       home: env.home,
@@ -196,7 +197,7 @@ describe('upgrade command', () => {
   test('a target removed after planning is not recreated by upgrade', async () => {
     const env = await createTempHome()
     const skill = {
-      namespace: 'global',
+      namespace: 'semi',
       slug: 'removed-late',
       version: '1.0.0',
       versionId: 1,
@@ -206,7 +207,7 @@ describe('upgrade command', () => {
     registries.push(registry)
     const rootDir = join(env.cwd, 'skills')
     await mkdir(rootDir, { recursive: true })
-    await runCli(['install', '@global/removed-late', '--dir', rootDir, '--registry', registry.url], {
+    await runCli(['install', '@semi/removed-late', '--dir', rootDir, '--registry', registry.url], {
       HOME: env.home,
       USERPROFILE: env.home
     }, { cwd: env.cwd })
@@ -216,7 +217,7 @@ describe('upgrade command', () => {
     Object.assign(skill, makeSkill('# v2'))
     const tokenForRegistry = async () => undefined
     const plan = await planSkillUpgrades({
-      coordinates: ['@global/removed-late'],
+      coordinates: ['@semi/removed-late'],
       registry: registry.url,
       force: false,
       home: env.home,
@@ -236,7 +237,7 @@ describe('upgrade command', () => {
   test('new installs persist absolute targets and legacy relative targets are blocked safely', async () => {
     const env = await createTempHome()
     const skill = {
-      namespace: 'global',
+      namespace: 'semi',
       slug: 'portable',
       version: '1.0.0',
       versionId: 1,
@@ -245,7 +246,7 @@ describe('upgrade command', () => {
     const registry = await startFakeRegistry({ skills: [skill] })
     registries.push(registry)
     const installed = await runCli([
-      'install', '@global/portable', '--dir', 'skills', '--registry', registry.url
+      'install', '@semi/portable', '--dir', 'skills', '--registry', registry.url
     ], { HOME: env.home, USERPROFILE: env.home }, { cwd: env.cwd })
     expect(installed.exitCode).toBe(0)
 
@@ -269,7 +270,7 @@ describe('upgrade command', () => {
     const otherCwd = join(env.cwd, 'other')
     await mkdir(otherCwd, { recursive: true })
     const result = await runCli([
-      'upgrade', '@global/portable', '--registry', registry.url, '--check', '--json'
+      'upgrade', '@semi/portable', '--registry', registry.url, '--check', '--json'
     ], { HOME: env.home, USERPROFILE: env.home }, { cwd: otherCwd })
     expect(result.exitCode).toBe(6)
     expect(JSON.parse(result.stdout).items[0].reason).toContain('legacy relative target path')
@@ -279,7 +280,7 @@ describe('upgrade command', () => {
   test('source conflict is a hard block even with --force', async () => {
     const env = await createTempHome()
     const skill = {
-      namespace: 'global',
+      namespace: 'semi',
       slug: 'demo',
       version: '1.0.0',
       ...makeSkill('# v1')
@@ -288,7 +289,7 @@ describe('upgrade command', () => {
     registries.push(registry)
     const rootDir = join(env.cwd, 'skills')
     await mkdir(rootDir, { recursive: true })
-    await runCli(['install', '@global/demo', '--dir', rootDir, '--registry', registry.url], {
+    await runCli(['install', '@semi/demo', '--dir', rootDir, '--registry', registry.url], {
       HOME: env.home,
       USERPROFILE: env.home
     })
@@ -301,7 +302,7 @@ describe('upgrade command', () => {
     skill.fingerprint = makeSkill('# v2').fingerprint
 
     const result = await runCli([
-      'upgrade', '@global/demo', '--registry', registry.url, '--force', '--json'
+      'upgrade', '@semi/demo', '--registry', registry.url, '--force', '--json'
     ], { HOME: env.home, USERPROFILE: env.home })
     expect(result.exitCode).toBe(6)
     expect(JSON.parse(result.stdout).items[0].reason).toContain('source-conflict')
@@ -360,12 +361,12 @@ describe('upgrade command', () => {
 
   test('target filters select deterministically and missing matches never install', async () => {
     const env = await createTempHome()
-    const skill = { namespace: 'global', slug: 'filtered', version: '1.0.0', ...makeSkill('# v1') }
+    const skill = { namespace: 'semi', slug: 'filtered', version: '1.0.0', ...makeSkill('# v1') }
     const registry = await startFakeRegistry({ skills: [skill] })
     registries.push(registry)
     const rootDir = join(env.cwd, 'skills')
     await mkdir(rootDir, { recursive: true })
-    await runCli(['install', '@global/filtered', '--dir', rootDir, '--registry', registry.url], {
+    await runCli(['install', '@semi/filtered', '--dir', rootDir, '--registry', registry.url], {
       HOME: env.home,
       USERPROFILE: env.home
     })
@@ -373,7 +374,7 @@ describe('upgrade command', () => {
     for (const args of [
       ['--dir', rootDir],
       ['--agent', 'custom'],
-      ['--namespace', 'global'],
+      ['--namespace', 'semi'],
       ['--registry', registry.url]
     ]) {
       const result = await runCli(['upgrade', 'filtered', ...args, '--force', '--check'], {
@@ -402,7 +403,7 @@ describe('upgrade command', () => {
   test('each managed position can be checked and upgraded independently', async () => {
     const env = await createTempHome()
     const skill = {
-      namespace: 'global',
+      namespace: 'semi',
       slug: 'shared',
       version: '1.0.0',
       ...makeSkill('# v1')
@@ -411,7 +412,7 @@ describe('upgrade command', () => {
     registries.push(registry)
 
     const installed = await runCli([
-      'install', '@global/shared', '--agent', 'codex', '--agent', 'claude-code', '--registry', registry.url
+      'install', '@semi/shared', '--agent', 'codex', '--agent', 'claude-code', '--registry', registry.url
     ], { HOME: env.home, USERPROFILE: env.home }, { cwd: env.cwd })
     expect(installed.exitCode).toBe(0)
     expect(registry.received.resolves).toBe(1)
@@ -421,14 +422,14 @@ describe('upgrade command', () => {
     Object.assign(skill, makeSkill('# v2'))
 
     const partial = await runCli([
-      'upgrade', '@global/shared', '--registry', registry.url, '--agent', 'codex', '--check', '--json'
+      'upgrade', '@semi/shared', '--registry', registry.url, '--agent', 'codex', '--check', '--json'
     ], { HOME: env.home, USERPROFILE: env.home }, { cwd: env.cwd })
     expect(partial.exitCode).toBe(0)
     expect(JSON.parse(partial.stdout).items).toHaveLength(1)
     expect(JSON.parse(partial.stdout).items[0]).toMatchObject({ action: 'upgrade', currentVersion: '1.0.0', remoteVersion: '1.1.0' })
     expect(registry.received.downloads).toBe(1)
 
-    const selected = await runCli(['upgrade', '@global/shared', '--registry', registry.url, '--agent', 'codex', '--json'], {
+    const selected = await runCli(['upgrade', '@semi/shared', '--registry', registry.url, '--agent', 'codex', '--json'], {
       HOME: env.home, USERPROFILE: env.home
     }, { cwd: env.cwd })
     expect(selected.exitCode).toBe(0)
@@ -438,7 +439,7 @@ describe('upgrade command', () => {
     const split = JSON.parse(await readFile(join(env.home, '.skillhub', 'inventory.json'), 'utf-8'))
     expect(split.records[0].targets.map((target: { version: string }) => target.version).sort()).toEqual(['1.0.0', '1.1.0'])
 
-    const upgraded = await runCli(['upgrade', '@global/shared', '--registry', registry.url], {
+    const upgraded = await runCli(['upgrade', '@semi/shared', '--registry', registry.url], {
       HOME: env.home,
       USERPROFILE: env.home
     }, { cwd: env.cwd })
@@ -462,7 +463,7 @@ describe('upgrade command', () => {
   test('never downgrades when the registry latest version moves backwards', async () => {
     const env = await createTempHome()
     const skill = {
-      namespace: 'global',
+      namespace: 'semi',
       slug: 'stable',
       version: '2.0.0',
       versionId: 2,
@@ -472,7 +473,7 @@ describe('upgrade command', () => {
     registries.push(registry)
     const rootDir = join(env.cwd, 'skills')
     await mkdir(rootDir, { recursive: true })
-    await runCli(['install', '@global/stable', '--dir', rootDir, '--registry', registry.url], {
+    await runCli(['install', '@semi/stable', '--dir', rootDir, '--registry', registry.url], {
       HOME: env.home,
       USERPROFILE: env.home
     })
@@ -482,7 +483,7 @@ describe('upgrade command', () => {
     Object.assign(skill, makeSkill('# v1'))
 
     const result = await runCli([
-      'upgrade', '@global/stable', '--registry', registry.url, '--force', '--json'
+      'upgrade', '@semi/stable', '--registry', registry.url, '--force', '--json'
     ], { HOME: env.home, USERPROFILE: env.home })
     expect(result.exitCode).toBe(6)
     expect(JSON.parse(result.stdout).items[0].reason).toContain('older')
@@ -493,19 +494,19 @@ describe('upgrade command', () => {
   test('keeps local files when resolve is unavailable or same-version content drifts', async () => {
     const env = await createTempHome()
     const failures: { resolve?: 'server_error' } = {}
-    const skill = { namespace: 'global', slug: 'resilient', version: '1.0.0', ...makeSkill('# v1') }
+    const skill = { namespace: 'semi', slug: 'resilient', version: '1.0.0', ...makeSkill('# v1') }
     const registry = await startFakeRegistry({ skills: [skill], failures })
     registries.push(registry)
     const rootDir = join(env.cwd, 'skills')
     await mkdir(rootDir, { recursive: true })
-    await runCli(['install', '@global/resilient', '--dir', rootDir, '--registry', registry.url], {
+    await runCli(['install', '@semi/resilient', '--dir', rootDir, '--registry', registry.url], {
       HOME: env.home,
       USERPROFILE: env.home
     })
 
     failures.resolve = 'server_error'
     const unavailable = await runCli([
-      'upgrade', '@global/resilient', '--registry', registry.url, '--force', '--json'
+      'upgrade', '@semi/resilient', '--registry', registry.url, '--force', '--json'
     ], { HOME: env.home, USERPROFILE: env.home })
     expect(unavailable.exitCode).toBe(6)
     expect(JSON.parse(unavailable.stdout).items[0].action).toBe('blocked')
@@ -514,7 +515,7 @@ describe('upgrade command', () => {
     delete failures.resolve
     Object.assign(skill, makeSkill('# changed without version bump'))
     const drifted = await runCli([
-      'upgrade', '@global/resilient', '--registry', registry.url, '--force', '--json'
+      'upgrade', '@semi/resilient', '--registry', registry.url, '--force', '--json'
     ], { HOME: env.home, USERPROFILE: env.home })
     expect(drifted.exitCode).toBe(6)
     expect(JSON.parse(drifted.stdout).items[0].reason).toContain('without a newer version')
@@ -524,14 +525,14 @@ describe('upgrade command', () => {
 
   test('a blocked batch reports a plan and does not claim successful writes', async () => {
     const env = await createTempHome()
-    const first = { namespace: 'global', slug: 'first', version: '1.0.0', ...makeSkill('# first v1') }
-    const second = { namespace: 'global', slug: 'second', version: '1.0.0', ...makeSkill('# second v1') }
+    const first = { namespace: 'semi', slug: 'first', version: '1.0.0', ...makeSkill('# first v1') }
+    const second = { namespace: 'semi', slug: 'second', version: '1.0.0', ...makeSkill('# second v1') }
     const registry = await startFakeRegistry({ skills: [first, second] })
     registries.push(registry)
     const rootDir = join(env.cwd, 'skills')
     await mkdir(rootDir, { recursive: true })
     for (const slug of ['first', 'second']) {
-      await runCli(['install', `@global/${slug}`, '--dir', rootDir, '--registry', registry.url], {
+      await runCli(['install', `@semi/${slug}`, '--dir', rootDir, '--registry', registry.url], {
         HOME: env.home,
         USERPROFILE: env.home
       })
@@ -544,7 +545,7 @@ describe('upgrade command', () => {
     await writeFile(join(rootDir, 'second', 'SKILL.md'), '# local change')
 
     const result = await runCli([
-      'upgrade', '@global/first', '@global/second', '--registry', registry.url, '--json'
+      'upgrade', '@semi/first', '@semi/second', '--registry', registry.url, '--json'
     ], { HOME: env.home, USERPROFILE: env.home })
     expect(result.exitCode).toBe(6)
     const output = JSON.parse(result.stdout)
@@ -555,15 +556,15 @@ describe('upgrade command', () => {
 
   test('a runtime batch failure reports committed, failed, and unattempted skills', async () => {
     const env = await createTempHome()
-    const first = { namespace: 'global', slug: 'first', version: '1.0.0', ...makeSkill('# first v1') }
-    const second = { namespace: 'global', slug: 'second', version: '1.0.0', ...makeSkill('# second v1') }
-    const third = { namespace: 'global', slug: 'third', version: '1.0.0', ...makeSkill('# third v1') }
+    const first = { namespace: 'semi', slug: 'first', version: '1.0.0', ...makeSkill('# first v1') }
+    const second = { namespace: 'semi', slug: 'second', version: '1.0.0', ...makeSkill('# second v1') }
+    const third = { namespace: 'semi', slug: 'third', version: '1.0.0', ...makeSkill('# third v1') }
     const registry = await startFakeRegistry({ skills: [first, second, third] })
     registries.push(registry)
     const rootDir = join(env.cwd, 'skills')
     await mkdir(rootDir, { recursive: true })
     for (const slug of ['first', 'second', 'third']) {
-      await runCli(['install', `@global/${slug}`, '--dir', rootDir, '--registry', registry.url], {
+      await runCli(['install', `@semi/${slug}`, '--dir', rootDir, '--registry', registry.url], {
         HOME: env.home,
         USERPROFILE: env.home
       })
@@ -578,7 +579,7 @@ describe('upgrade command', () => {
     Object.assign(third, makeSkill('# third v2'))
 
     const result = await runCli([
-      'upgrade', '@global/first', '@global/second', '@global/third',
+      'upgrade', '@semi/first', '@semi/second', '@semi/third',
       '--registry', registry.url, '--json'
     ], { HOME: env.home, USERPROFILE: env.home })
     expect(result.exitCode).toBe(1)
@@ -598,12 +599,12 @@ describe('upgrade command', () => {
 
   test('a committed upgrade keeps success and renders a post-commit warning', async () => {
     const env = await createTempHome()
-    const skill = { namespace: 'global', slug: 'warned', version: '1.0.0', ...makeSkill('# v1') }
+    const skill = { namespace: 'semi', slug: 'warned', version: '1.0.0', ...makeSkill('# v1') }
     const registry = await startFakeRegistry({ skills: [skill] })
     registries.push(registry)
     const rootDir = join(env.cwd, 'skills')
     await mkdir(rootDir, { recursive: true })
-    await runCli(['install', '@global/warned', '--dir', rootDir, '--registry', registry.url], {
+    await runCli(['install', '@semi/warned', '--dir', rootDir, '--registry', registry.url], {
       HOME: env.home,
       USERPROFILE: env.home
     })
@@ -611,7 +612,7 @@ describe('upgrade command', () => {
     Object.assign(skill, makeSkill('# v2'))
     const tokenForRegistry = async () => undefined
     const plan = await planSkillUpgrades({
-      coordinates: ['@global/warned'],
+      coordinates: ['@semi/warned'],
       registry: registry.url,
       force: false,
       home: env.home,
@@ -640,12 +641,12 @@ describe('upgrade command', () => {
 
   test('legacy metadata without a file baseline requires explicit force migration', async () => {
     const env = await createTempHome()
-    const skill = { namespace: 'global', slug: 'legacy', version: '1.0.0', ...makeSkill('# v1') }
+    const skill = { namespace: 'semi', slug: 'legacy', version: '1.0.0', ...makeSkill('# v1') }
     const registry = await startFakeRegistry({ skills: [skill] })
     registries.push(registry)
     const rootDir = join(env.cwd, 'skills')
     await mkdir(rootDir, { recursive: true })
-    await runCli(['install', '@global/legacy', '--dir', rootDir, '--registry', registry.url], {
+    await runCli(['install', '@semi/legacy', '--dir', rootDir, '--registry', registry.url], {
       HOME: env.home,
       USERPROFILE: env.home
     })
@@ -658,13 +659,13 @@ describe('upgrade command', () => {
     Object.assign(skill, makeSkill('# v2'))
 
     const blocked = await runCli([
-      'upgrade', '@global/legacy', '--registry', registry.url, '--check', '--json'
+      'upgrade', '@semi/legacy', '--registry', registry.url, '--check', '--json'
     ], { HOME: env.home, USERPROFILE: env.home })
     expect(blocked.exitCode).toBe(6)
     expect(JSON.parse(blocked.stdout).items[0].reason).toContain('no file baseline')
 
     const migrated = await runCli([
-      'upgrade', '@global/legacy', '--registry', registry.url, '--force', '--json'
+      'upgrade', '@semi/legacy', '--registry', registry.url, '--force', '--json'
     ], { HOME: env.home, USERPROFILE: env.home })
     expect(migrated.exitCode).toBe(0)
     expect(await readFile(join(rootDir, 'legacy', 'SKILL.md'), 'utf-8')).toBe('# v2')
@@ -675,7 +676,7 @@ describe('upgrade command', () => {
 
   test('never installs a missing skill and never offers an implicit upgrade-all', async () => {
     const env = await createTempHome()
-    const missing = await runCli(['upgrade', '@global/missing', '--check'], {
+    const missing = await runCli(['upgrade', '@semi/missing', '--check'], {
       HOME: env.home,
       USERPROFILE: env.home
     })
@@ -687,7 +688,7 @@ describe('upgrade command', () => {
     expect(empty.stderr).toContain('at least one')
 
     const tooMany = await runCli([
-      'upgrade', ...Array.from({ length: 51 }, (_, index) => `@global/skill-${index}`)
+      'upgrade', ...Array.from({ length: 51 }, (_, index) => `@semi/skill-${index}`)
     ], { HOME: env.home, USERPROFILE: env.home })
     expect(tooMany.exitCode).toBe(5)
     expect(tooMany.stderr).toContain('at most 50')
@@ -696,7 +697,7 @@ describe('upgrade command', () => {
   test('accepts exactly fifty explicitly installed coordinates', async () => {
     const env = await createTempHome()
     const skills = Array.from({ length: 50 }, (_, index) => ({
-      namespace: 'global',
+      namespace: 'semi',
       slug: `skill-${index}`,
       version: '1.0.0',
       fingerprint: `fp-${index}`,
@@ -734,7 +735,7 @@ describe('upgrade command', () => {
     await writeFile(join(env.home, '.skillhub', 'inventory.json'), JSON.stringify({ items }))
 
     const result = await runCli([
-      'upgrade', ...skills.map(skill => `@global/${skill.slug}`),
+      'upgrade', ...skills.map(skill => `@semi/${skill.slug}`),
       '--registry', registry.url, '--force', '--check', '--json'
     ], { HOME: env.home, USERPROFILE: env.home })
     expect(result.exitCode).toBe(0)

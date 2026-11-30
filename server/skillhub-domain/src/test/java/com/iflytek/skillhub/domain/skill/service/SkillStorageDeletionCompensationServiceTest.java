@@ -37,14 +37,14 @@ class SkillStorageDeletionCompensationServiceTest {
 
     @Test
     void recordFailure_persistsPendingKeysAndError() {
-        service.recordFailure(11L, "global", "demo-skill", List.of("skills/11/101/SKILL.md"), "boom");
+        service.recordFailure(11L, "semi", "demo-skill", List.of("skills/11/101/SKILL.md"), "boom");
 
         ArgumentCaptor<SkillStorageDeletionCompensation> captor =
                 ArgumentCaptor.forClass(SkillStorageDeletionCompensation.class);
         verify(repository).save(captor.capture());
         SkillStorageDeletionCompensation saved = captor.getValue();
         assertThat(saved.getSkillId()).isEqualTo(11L);
-        assertThat(saved.getNamespace()).isEqualTo("global");
+        assertThat(saved.getNamespace()).isEqualTo("semi");
         assertThat(saved.getSlug()).isEqualTo("demo-skill");
         assertThat(saved.getStorageKeysJson()).contains("SKILL.md");
         assertThat(saved.getLastError()).isEqualTo("boom");
@@ -55,7 +55,7 @@ class SkillStorageDeletionCompensationServiceTest {
     void retryPendingCleanup_marksCompletedAfterSuccessfulDelete() {
         SkillStorageDeletionCompensation record = new SkillStorageDeletionCompensation(
                 11L,
-                "global",
+                "semi",
                 "demo-skill",
                 "[\"skills/11/101/SKILL.md\"]",
                 "boom"
@@ -74,7 +74,7 @@ class SkillStorageDeletionCompensationServiceTest {
     void retryPendingCleanup_keepsPendingAndTracksAttemptWhenDeleteFails() {
         SkillStorageDeletionCompensation record = new SkillStorageDeletionCompensation(
                 11L,
-                "global",
+                "semi",
                 "demo-skill",
                 "[\"skills/11/101/SKILL.md\"]",
                 "boom"

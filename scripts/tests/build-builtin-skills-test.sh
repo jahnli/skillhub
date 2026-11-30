@@ -105,8 +105,13 @@ import sys
 from pathlib import Path
 from urllib.parse import urlsplit
 
+import hashlib
+import io
+import zipfile
+
 artifacts = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))["artifacts"]
 runtime_items = json.loads(Path(sys.argv[2]).read_text(encoding="utf-8"))["skills"]
+corrections = json.loads(Path(sys.argv[2]).with_name("semi-package-corrections.json").read_text(encoding="utf-8"))
 runtime_by_coordinate = {}
 for item in runtime_items:
     coordinate = (item["slug"], item["version"])
@@ -125,7 +130,28 @@ assert packaged_runtime_coordinates <= set(artifacts_by_coordinate)
 for coordinate in packaged_runtime_coordinates:
     artifact = artifacts_by_coordinate[coordinate]
     runtime_item = runtime_by_coordinate[coordinate]
-    assert runtime_item["sha256"] == artifact["sha256"], coordinate
+    rules = [rule for rule in corrections if (rule["slug"], rule["version"]) == coordinate]
+    if rules:
+        # CDN hashes pin original provenance. The approved correction must produce
+        # the reviewed source bytes, and reversing it must recover that exact ZIP.
+        output = io.BytesIO()
+        by_path = {rule["path"]: rule for rule in rules}
+        with zipfile.ZipFile(Path(sys.argv[1]).parent / artifact["file"]) as archive, zipfile.ZipFile(output, "w") as original:
+            for info in archive.infolist():
+                data = archive.read(info.filename)
+                if info.filename in by_path:
+                    rule = by_path[info.filename]
+                    assert rule["archiveSha256"] == runtime_item["sha256"]
+                    assert hashlib.sha256(data).hexdigest() == rule["afterSha256"]
+                    text = data.decode("utf-8")
+                    for before, after in reversed(rule["replacements"]):
+                        text = text.replace(after, before)
+                    data = text.encode("utf-8")
+                    assert hashlib.sha256(data).hexdigest() == rule["beforeSha256"]
+                original.writestr(info, data)
+        assert hashlib.sha256(output.getvalue()).hexdigest() == runtime_item["sha256"], coordinate
+    else:
+        assert runtime_item["sha256"] == artifact["sha256"], coordinate
     parsed_url = urlsplit(runtime_item["url"])
     assert parsed_url.scheme == "https", coordinate
     assert parsed_url.hostname == "bjcdn.openstorage.cn", coordinate

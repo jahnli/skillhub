@@ -39,7 +39,7 @@ skills/
 apiVersion: skillhub.iflytek.com/v1alpha1
 kind: SkillSuiteBundle
 metadata:
-  namespace: global
+  namespace: semi
   slug: clinical-workflow
 spec:
   mode: CREATE
@@ -50,13 +50,13 @@ spec:
     接收结构化病历，完成字段校验后生成摘要。
     入口技能使用共享词典完成字段校验。
   visibility: PUBLIC
-  entry: "@global/intake"
+  entry: "@semi/intake"
   members:
-    - skill: "@global/intake"
+    - skill: "@semi/intake"
       package:
         path: skills/intake
         visibility: PUBLIC
-    - skill: "@global/shared-dictionary"
+    - skill: "@semi/shared-dictionary"
       reference:
         version: 2.3.1
 ```

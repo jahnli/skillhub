@@ -87,7 +87,7 @@ describe('landing-quick-start module exports', () => {
       )
       expect(writeText).toHaveBeenNthCalledWith(
         2,
-        'npx -y @astron-team/skillhub@0.1.12 install @global/weather --dir ./skills --registry https://registry.internal.example/skills',
+        'npx -y @astron-team/skillhub@0.1.12 install @semi/weather --dir ./skills --registry https://registry.internal.example/skills',
       )
     })
   })

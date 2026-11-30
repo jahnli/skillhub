@@ -221,7 +221,7 @@ class ApiTokenAuthenticationFilterTest {
         when(roleBindingRepository.findByUserId("user-3")).thenReturn(List.of());
 
         MockHttpServletRequest request = new MockHttpServletRequest();
-        request.setRequestURI("/api/web/skills/global/publish");
+        request.setRequestURI("/api/web/skills/semi/publish");
         request.addHeader("Authorization", "Bearer raw-token");
 
         filter.doFilter(request, new MockHttpServletResponse(), new MockFilterChain());
@@ -253,9 +253,9 @@ class ApiTokenAuthenticationFilterTest {
     private static List<String> cliReadRoutes() {
         return Stream.of(
                 "/api/cli/v1/skills/search",
-                "/api/cli/v1/skills/global/demo/resolve",
-                "/api/cli/v1/skills/global/demo/download",
-                "/api/cli/v1/skills/global/demo/versions/1.0.0/download"
+                "/api/cli/v1/skills/semi/demo/resolve",
+                "/api/cli/v1/skills/semi/demo/download",
+                "/api/cli/v1/skills/semi/demo/versions/1.0.0/download"
         ).toList();
     }
 }

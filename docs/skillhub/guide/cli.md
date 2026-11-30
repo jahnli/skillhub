@@ -11,7 +11,7 @@ SkillHub CLI 是 SkillHub 的第一方命令行工具，用于搜索、安装、
 | 发现已安装技能的更新 | outdated | 只读检查当前生效 Registry 的安装记录 |
 | 按 GitHub 仓库安装或更新技能 | repository | 仅适用于提供兼容仓库安装清单的 Registry，不等于套装或 GitHub 同步管理 |
 | 管理固定版本集合 | suite | 套装安装记录及成员来源 |
-| 同步团队创作工作区 | sync | 非 global 空间与工作区，不等于套装管理 |
+| 同步团队创作工作区 | sync | 团队 空间与工作区，不等于套装管理 |
 | 更新 CLI 程序本身 | update | 本机 CLI 安装，不更新技能 |
 | 修复本地记录 | doctor | 扫描项目元数据并合并 inventory，保留扫描范围外的记录，不代替远端升级 |
 
@@ -156,7 +156,7 @@ skillhub search pdf --json
 
 ## 安装技能
 
-安装坐标支持裸 slug（默认解析到 `global`）和三种等价的显式 namespace
+安装坐标支持裸 slug（默认解析到 `semi`）和三种等价的显式 namespace
 形式。显式坐标与 `--namespace` 同时出现时，两者必须一致。
 
 ```bash
@@ -260,7 +260,7 @@ DeepSeek Harness 从最近的 Git 仓库根目录解析项目技能，而 SkillH
 ```json
 {
   "registry": "https://skill.xfyun.cn",
-  "namespace": "global",
+  "namespace": "semi",
   "slug": "pdf-parser",
   "version": "1.0.0",
   "agent": "codex",
@@ -301,7 +301,7 @@ skillhub suite remove @team/example-suite
 
 ## 团队工作区同步
 
-`sync` 面向非 global 命名空间：pull 拉取选定技能，status/diff 检查变化，push 发布本地内容。默认工作区为当前目录的 `.agents/skills`。非交互 pull 必须显式选择 `--skill`；`--check` 只检查。
+`sync` 面向团队 命名空间：pull 拉取选定技能，status/diff 检查变化，push 发布本地内容。默认工作区为当前目录的 `.agents/skills`。非交互 pull 必须显式选择 `--skill`；`--check` 只检查。
 
 ```bash
 skillhub sync pull --namespace team --check
@@ -593,9 +593,9 @@ skillhub search <query> [--registry <url>] [--limit <n>] [--json]
 skillhub install <coordinate> [options]
 ```
 
-`<coordinate>` 支持裸 slug（`my-skill`，解析为 `global/my-skill`）以及
+`<coordinate>` 支持裸 slug（`my-skill`，解析为 `semi/my-skill`）以及
 `team/my-skill`、`@team/my-skill`、`team--my-skill` 三种等价的显式
-namespace 形式。裸 slug 可通过 `--namespace team` 选择非 global namespace；
+namespace 形式。裸 slug 可通过 `--namespace team` 选择团队 namespace；
 显式坐标可以同时传入相同的 `--namespace`，但冲突值会作为用法错误被拒绝。
 
 选项：
@@ -812,3 +812,6 @@ skillhub repository upgrade 123456 --agent codex --registry https://skillhub.exa
 本地修改、共享/Suite 归属、禁用状态、来源冲突仍按现有保护规则处理。受保护项保留，其他安全项可以独立升级；有保护项或失败时整体非零退出并逐项解释。意外失败时保留已完成项并停止后续升级，不宣称整仓文件系统事务。批量操作不提供 `--force`，仍遵循现有下载限额。
 
 网页只提供命令，不知道你的本地安装情况，也不会显示推测的“落后 N 项”。
+
+
+内置空间统一使用 `@semi/...`，旧 `@global/...` 空间不再可用，不保留别名或跳转。已有本地文件保留；旧安装迁移到 semi 时需使用新坐标重新安装。

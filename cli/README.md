@@ -177,12 +177,12 @@ forms below:
 
 | Coordinate | Resolved namespace | Resolved slug |
 |------------|--------------------|---------------|
-| `my-skill` | `global` | `my-skill` |
+| `my-skill` | `semi` | `my-skill` |
 | `team/my-skill` | `team` | `my-skill` |
 | `@team/my-skill` | `team` | `my-skill` |
 | `team--my-skill` | `team` | `my-skill` |
 
-For a bare slug, `--namespace team` selects a non-global namespace. A
+For a bare slug, `--namespace team` selects a team namespace. A
 namespaced coordinate may be combined with the same `--namespace` value, but a
 conflicting value is rejected instead of silently overriding the coordinate.
 
@@ -199,7 +199,7 @@ skillhub install team--my-skill
 skillhub install pdf-parser --scope user
 skillhub install pdf-parser --scope project --agent codex
 
-# Specify namespace for a bare slug (default: global)
+# Specify namespace for a bare slug (default: semi)
 skillhub install pdf-parser --namespace myspace
 
 # Specify version
@@ -288,7 +288,7 @@ DeepSeek Harness resolves project skills from the nearest Git repository root, w
 {
   "schemaVersion": 1,
   "registry": "https://skill.xfyun.cn",
-  "namespace": "global",
+  "namespace": "semi",
   "slug": "pdf-parser",
   "version": "1.0.0",
   "versionId": 123,
@@ -310,10 +310,10 @@ installs a missing Skill and has no implicit upgrade-all mode.
 
 ```bash
 # Preview without changing files
-skillhub upgrade @global/skillhub-cli --check
+skillhub upgrade @semi/skillhub-cli --check
 
 # Upgrade one or a bounded list of installed Skills
-skillhub upgrade @global/skillhub-cli
+skillhub upgrade @semi/skillhub-cli
 skillhub upgrade @team/code-review @team/java-guide
 
 # Machine-readable plan
@@ -359,7 +359,7 @@ Example output:
 ```text
 Outdated: 2 with newer versions, 0 unknown, 0 failed, 3 checked
 patch      @team/code-review 1.0.0 -> 1.0.1  codex  /work/repo/.agents/skills/code-review [local changes: 1 file]
-major      @global/example-skill 1.4.2 -> 2.0.0  claude  /home/user/.claude/skills/example-skill
+major      @semi/example-skill 1.4.2 -> 2.0.0  claude  /home/user/.claude/skills/example-skill
 Run "skillhub upgrade <coordinate> --check" to review an upgrade; nothing was changed.
 ```
 
@@ -416,7 +416,7 @@ counts the installation positions examined after filters; `outdated` and `unknow
 ## 🔄 Namespace Workspaces
 
 Use namespace synchronization to maintain explicitly selected skills from one team space. Every sync action requires
-`--namespace`; `global` is not a valid sync target because it has no namespace membership.
+`--namespace`; `semi` is not a valid sync target, and the retired name `global` is rejected; sync supports team authoring workspaces.
 
 ```bash
 # Interactively select new or updated skills in a TTY
@@ -651,8 +651,8 @@ Update mechanism:
 | `skillhub doctor [--json]` | Scan project metadata and merge into inventory, preserving entries outside the scan |
 | `skillhub doctor --health [--offline] [--registry <url>] [--token <token>] [--json]` | Read-only health diagnosis; does not repair inventory or start login |
 | `skillhub publish <path> [--namespace <slug>] [--visibility <v>] [--registry <url>] [--token <token>] [--json]` | Publish a skill |
-| `skillhub sync pull --namespace <slug> [--skill <slug>]... [options]` | Pull explicitly selected skills from a non-global namespace |
-| `skillhub sync <status\|diff\|push> --namespace <slug> [options]` | Inspect or push a non-global namespace workspace |
+| `skillhub sync pull --namespace <slug> [--skill <slug>]... [options]` | Pull explicitly selected skills from a team namespace |
+| `skillhub sync <status\|diff\|push> --namespace <slug> [options]` | Inspect or push a team namespace workspace |
 | `skillhub suite <install\|check\|upgrade\|remove> <coordinate> [options]` | Manage a pinned Skill Suite installation |
 | `skillhub repository <install\|check\|upgrade> <repository-id> [options]` | Manage GitHub repository skills on registries that expose a compatible installation plan |
 | `skillhub update [--check] [--json]` | Check or execute CLI self-update |
@@ -668,7 +668,7 @@ Update mechanism:
 - `suite` manages a versioned Suite and its member ownership. `suite check` checks the installed
   Suite's availability and member files; `suite upgrade --check` previews a remote Suite version's
   member changes. They are not interchangeable with repository or individual-skill operations.
-- `sync` manages a non-global namespace authoring workspace, not GitHub ingestion. `status` lists
+- `sync` manages a team namespace authoring workspace, not GitHub ingestion. `status` lists
   workspace states; `diff` shows changed entries; `pull --check` previews pulling the namespace.
   `publish` uploads one local package, while `sync push` also supports workspace selection and review
   submission. Server policy decides whether an upload is published or requires review.
@@ -855,3 +855,6 @@ Checks compare exact versions and content fingerprints, not commit equality. Eac
 The Web page offers these commands but cannot inspect installed local files or display an installed drift count. These operations create no Suite, repository installation ledger, server installation telemetry or lockstep commit policy. Existing registry download quotas still apply.
 
 GitHub sync release strings contain content hashes and ingestion IDs rather than sortable upstream SemVer. Repository checks use the validated same-source metadata version ID as the creation-order baseline. Exact matching versions/fingerprints are unchanged; older metadata lacking a reliable ordering ID is protected when a different release must be compared. No hash-lexical fallback or forced migration is used. Disabled targets requiring an update are protected during planning; enabled independent targets can proceed.
+
+
+The built-in namespace uses `@semi/...`. The old `@global/...` namespace is unavailable and has no alias or redirect. Existing local files are preserved; reinstall using the new coordinate when moving an old installation to semi.

@@ -11,7 +11,7 @@ SkillHub CLI is the official command-line tool for SkillHub, designed for search
 | Discover installed skill updates | outdated | Read-only, scoped to the effective registry |
 | Install or update skills by GitHub repository | repository | Requires a compatible repository plan; separate from Suites and server-side GitHub synchronization |
 | Manage pinned collections | suite | Suite inventory and member ownership |
-| Sync team authoring files | sync | Non-global namespace workspace, not Suite lifecycle |
+| Sync team authoring files | sync | Team namespace workspace, not Suite lifecycle |
 | Update the CLI executable | update | CLI installation, not installed skills |
 | Recover local records | doctor | Project metadata and inventory, not remote upgrades |
 
@@ -160,7 +160,7 @@ Output format: `namespace/slug  version  summary`
 
 ## Install Skills
 
-Install coordinates accept a bare slug (resolved to `global` by default) and
+Install coordinates accept a bare slug (resolved to `semi` by default) and
 three equivalent explicit namespace forms. When an explicit coordinate and
 `--namespace` are both present, they must match.
 
@@ -266,7 +266,7 @@ DeepSeek Harness resolves project skills from the nearest Git repository root, w
 {
   "schemaVersion": 1,
   "registry": "https://skill.xfyun.cn",
-  "namespace": "global",
+  "namespace": "semi",
   "slug": "pdf-parser",
   "version": "1.0.0",
   "versionId": 123,
@@ -303,10 +303,10 @@ lookup failure supplies the existing CLI exit code. Use explicit `upgrade --chec
 
 ```bash
 # Preview without changing files
-skillhub upgrade @global/skillhub-cli --check
+skillhub upgrade @semi/skillhub-cli --check
 
 # Upgrade one or a bounded list of installed Skills
-skillhub upgrade @global/skillhub-cli
+skillhub upgrade @semi/skillhub-cli
 skillhub upgrade @team/code-review @team/java-guide
 
 # Deterministic machine-readable plan
@@ -339,7 +339,7 @@ skillhub suite remove @team/example-suite
 
 ## Team workspace sync
 
-`sync` operates on non-global namespaces: pull selected skills, inspect status/diff, then push local content. The default workspace is `.agents/skills` in the current directory. Non-interactive pull requires explicit `--skill` selections; `--check` only inspects.
+`sync` operates on team namespaces: pull selected skills, inspect status/diff, then push local content. The default workspace is `.agents/skills` in the current directory. Non-interactive pull requires explicit `--skill` selections; `--check` only inspects.
 
 ```bash
 skillhub sync pull --namespace team --check
@@ -635,10 +635,10 @@ Search published skills.
 skillhub install <coordinate> [options]
 ```
 
-`<coordinate>` accepts a bare slug (`my-skill`, resolved as `global/my-skill`)
+`<coordinate>` accepts a bare slug (`my-skill`, resolved as `semi/my-skill`)
 or any of the equivalent explicit namespace forms: `team/my-skill`,
 `@team/my-skill`, and `team--my-skill`. Use `--namespace team` to select a
-non-global namespace for a bare slug. An explicit coordinate may be combined
+team namespace for a bare slug. An explicit coordinate may be combined
 with the same `--namespace`; a conflicting value is rejected as a usage error.
 
 Options:
@@ -867,3 +867,6 @@ skillhub repository upgrade 123456 --agent codex --registry https://skillhub.exa
 Checks are read-only. Use `--agent` and/or `--dir` to filter existing targets; `--scope` is installation-only. Compare exact versions and fingerprints rather than commit equality. Do not add new upstream members or delete local files for removed/unavailable members. Legacy metadata stays readable without a forced migration.
 
 Local edits, other owners, disabled state, source checks, locks and inventory consistency remain protected. Safe targets can upgrade independently while protected targets remain unchanged. Any protected or failed item makes the overall result nonzero, with explicit per-target results. Runtime failure retains completed work and reports later unattempted targets. No batch `--force`, cross-directory atomicity, new repository installation ledger or server installation telemetry is introduced. Existing download quotas apply. The Web offers commands only and cannot know local installation or drift counts.
+
+
+The built-in namespace uses `@semi/...`. The old `@global/...` namespace is unavailable and has no alias or redirect. Existing local files are preserved; reinstall using the new coordinate when moving an old installation to semi.

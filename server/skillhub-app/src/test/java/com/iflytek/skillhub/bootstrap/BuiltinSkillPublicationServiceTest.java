@@ -19,13 +19,13 @@ class BuiltinSkillPublicationServiceTest {
         var definition = mock(LabelDefinition.class);
         when(definition.getType()).thenReturn(LabelType.RECOMMENDED);
         when(definitions.findBySlug("productivity")).thenReturn(Optional.of(definition));
-        assertThat(service.publishFromEntries("global", List.of(), "builtin-skill-publisher", SkillVisibility.PUBLIC, Set.of("SUPER_ADMIN"), true)).isSameAs(result);
+        assertThat(service.publishFromEntries("semi", List.of(), "builtin-skill-publisher", SkillVisibility.PUBLIC, Set.of("SUPER_ADMIN"), true)).isSameAs(result);
         verify(labels).attachLabel(12L, "productivity", "builtin-skill-publisher", Map.of(), Set.of("SUPER_ADMIN"));
     }
     @Test void versionUpgradeNeverRestoresManuallyRemovedLabel() {
         when(publish.publishFromEntries(anyString(), anyList(), anyString(), any(), anySet(), anyBoolean()))
                 .thenReturn(new SkillPublishService.PublishResult(12L, "meeting-note-summarizer", null, false));
-        service.publishFromEntries("global", List.of(), "builtin-skill-publisher", SkillVisibility.PUBLIC, Set.of("SUPER_ADMIN"), true);
+        service.publishFromEntries("semi", List.of(), "builtin-skill-publisher", SkillVisibility.PUBLIC, Set.of("SUPER_ADMIN"), true);
         verifyNoInteractions(labels, definitions);
     }
     @Test void existingPrivilegedDefinitionIsNotRepurposed() {
@@ -34,7 +34,7 @@ class BuiltinSkillPublicationServiceTest {
         var definition = mock(LabelDefinition.class);
         when(definition.getType()).thenReturn(LabelType.PRIVILEGED);
         when(definitions.findBySlug("productivity")).thenReturn(Optional.of(definition));
-        service.publishFromEntries("global", List.of(), "builtin-skill-publisher", SkillVisibility.PUBLIC, Set.of("SUPER_ADMIN"), true);
+        service.publishFromEntries("semi", List.of(), "builtin-skill-publisher", SkillVisibility.PUBLIC, Set.of("SUPER_ADMIN"), true);
         verifyNoInteractions(labels);
     }
 }

@@ -256,7 +256,7 @@ export class E2eTestDataBuilder {
   }
 
   private isTeamNamespace(namespace: SeededNamespace): boolean {
-    return namespace.type === 'TEAM' || namespace.slug !== 'global'
+    return namespace.type === 'TEAM' || namespace.slug !== 'semi'
   }
 
   private isActiveNamespace(namespace: SeededNamespace): boolean {

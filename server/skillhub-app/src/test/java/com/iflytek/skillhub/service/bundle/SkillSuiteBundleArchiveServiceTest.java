@@ -107,13 +107,13 @@ class SkillSuiteBundleArchiveServiceTest {
         List<ArchiveFile> files = new java.util.ArrayList<>();
         for (int index = 0; index < 100; index++) {
             String slug = "member-" + index;
-            members.append("    - skill: \"@global/").append(slug).append("\"\n")
+            members.append("    - skill: \"@semi/").append(slug).append("\"\n")
                     .append("      package:\n")
                     .append("        path: skills/").append(slug).append("\n")
                     .append("        visibility: PUBLIC\n");
             files.add(file("skills/" + slug + "/SKILL.md", skillMd(slug)));
         }
-        files.add(0, file("SUITE.yaml", manifest(members.toString(), "@global/member-0")));
+        files.add(0, file("SUITE.yaml", manifest(members.toString(), "@semi/member-0")));
 
         SkillSuiteBundleArchiveService.StagedBundleAnalysis result = service(
                 new InMemoryObjectStorage(), 1024 * 1024).stageAndAnalyze(
@@ -224,11 +224,11 @@ class SkillSuiteBundleArchiveServiceTest {
 
     private String manifest() {
         return manifest("""
-                    - skill: "@global/member"
+                    - skill: "@semi/member"
                       package:
                         path: skills/member
                         visibility: PUBLIC
-                """, "@global/member");
+                """, "@semi/member");
     }
 
     private String manifest(String members, String entry) {
@@ -236,7 +236,7 @@ class SkillSuiteBundleArchiveServiceTest {
                 apiVersion: skillhub.iflytek.com/v1alpha1
                 kind: SkillSuiteBundle
                 metadata:
-                  namespace: global
+                  namespace: semi
                   slug: archive-test
                 spec:
                   mode: CREATE

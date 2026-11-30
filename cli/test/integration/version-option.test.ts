@@ -21,7 +21,7 @@ describe('--version parsing', () => {
     const registry = await startFakeRegistry({
       token: 'sk_ok',
       skills: [{
-        namespace: 'global',
+        namespace: 'semi',
         slug: 'timestamped',
         version: TIMESTAMP_VERSION,
         zipBytes: zipSync({ 'SKILL.md': strToU8('# timestamped') })
@@ -32,7 +32,7 @@ describe('--version parsing', () => {
     await mkdir(installDir, { recursive: true })
 
     const result = await runCli([
-      'install', '@global/timestamped',
+      'install', '@semi/timestamped',
       '--version', TIMESTAMP_VERSION,
       '--dir', installDir,
       '--registry', registry.url,
@@ -48,7 +48,7 @@ describe('--version parsing', () => {
     const registry = await startFakeRegistry({
       token: 'sk_ok',
       skills: [{
-        namespace: 'global',
+        namespace: 'semi',
         slug: 'timestamped-equals',
         version: TIMESTAMP_VERSION,
         zipBytes: zipSync({ 'SKILL.md': strToU8('# timestamped equals') })
@@ -59,7 +59,7 @@ describe('--version parsing', () => {
     await mkdir(installDir, { recursive: true })
 
     const result = await runCli([
-      'install', '@global/timestamped-equals',
+      'install', '@semi/timestamped-equals',
       `--version=${TIMESTAMP_VERSION}`,
       '--dir', installDir,
       '--registry', registry.url,
@@ -75,7 +75,7 @@ describe('--version parsing', () => {
     const registry = await startFakeRegistry({
       token: 'sk_ok',
       skills: [{
-        namespace: 'global',
+        namespace: 'semi',
         slug: 'text-version',
         version: 'release-a',
         zipBytes: zipSync({ 'SKILL.md': strToU8('# text version') })
@@ -86,7 +86,7 @@ describe('--version parsing', () => {
     await mkdir(installDir, { recursive: true })
 
     const result = await runCli([
-      'install', '@global/text-version',
+      'install', '@semi/text-version',
       '--version', 'release-a',
       '--dir', installDir,
       '--registry', registry.url,
@@ -102,7 +102,7 @@ describe('--version parsing', () => {
     const registry = await startFakeRegistry({
       token: 'sk_ok',
       skills: [{
-        namespace: 'global',
+        namespace: 'semi',
         slug: 'latest',
         version: '1.0.0',
         zipBytes: zipSync({ 'SKILL.md': strToU8('# latest') })
@@ -113,7 +113,7 @@ describe('--version parsing', () => {
     await mkdir(installDir, { recursive: true })
 
     const result = await runCli([
-      'install', '@global/latest',
+      'install', '@semi/latest',
       '--dir', installDir,
       '--registry', registry.url,
       '--token', 'sk_ok',
@@ -134,7 +134,7 @@ describe('--version parsing', () => {
         if (url.pathname === '/.well-known/clawhub.json') {
           return Response.json({ apiBase: '/api/v1', capabilities: ['skill-suite-v1'] })
         }
-        if (url.pathname === '/api/v1/suites/global/starter-pack/install-plan') {
+        if (url.pathname === '/api/v1/suites/semi/starter-pack/install-plan') {
           received.version = url.searchParams.get('version')
           return Response.json({ code: 404, message: 'stop after capturing version' }, { status: 404 })
         }
@@ -146,7 +146,7 @@ describe('--version parsing', () => {
     await mkdir(installDir, { recursive: true })
 
     const result = await runCli([
-      'suite', 'install', '@global/starter-pack',
+      'suite', 'install', '@semi/starter-pack',
       ...(syntax === 'equals' ? [`--version=${TIMESTAMP_VERSION}`] : ['--version', TIMESTAMP_VERSION]),
       '--dir', installDir,
       '--registry', `http://localhost:${server.port}`,
@@ -167,7 +167,7 @@ describe('--version parsing', () => {
     const registry = await startFakeRegistry({
       token: 'sk_ok',
       skills: [{
-        namespace: 'global',
+        namespace: 'semi',
         slug: 'rejected',
         version: '1.0.0',
         zipBytes: zipSync({ 'SKILL.md': strToU8('# rejected') })
@@ -176,7 +176,7 @@ describe('--version parsing', () => {
     stopServer = registry.stop
 
     const result = await runCli([
-      'install', '@global/rejected',
+      'install', '@semi/rejected',
       ...versionArgs,
       '--json',
       '--registry', registry.url,

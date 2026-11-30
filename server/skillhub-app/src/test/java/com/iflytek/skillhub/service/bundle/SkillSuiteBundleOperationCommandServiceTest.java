@@ -251,7 +251,7 @@ class SkillSuiteBundleOperationCommandServiceTest {
 
     private SkillSuiteBundleMemberResult member(String slug) {
         return new SkillSuiteBundleMemberResult(
-                "operation-1", 0, new SkillSuiteBundleCoordinate("global", slug),
+                "operation-1", 0, new SkillSuiteBundleCoordinate("semi", slug),
                 SkillSuiteBundleMemberSourceType.PACKAGE, "skills/" + slug, SkillVisibility.PUBLIC,
                 "1.0.0", SkillSuiteBundleRelationshipChange.ADDED,
                 SkillSuiteBundlePublishAction.CREATE_SKILL, "sha256:" + slug, null, null,

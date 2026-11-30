@@ -62,7 +62,7 @@ class AdminSkillReportControllerTest {
                         List.of(new AdminSkillReportSummaryResponse(
                                 99L,
                                 10L,
-                                "global",
+                                "semi",
                                 "demo-skill",
                                 "Demo Skill",
                                 "user-1",

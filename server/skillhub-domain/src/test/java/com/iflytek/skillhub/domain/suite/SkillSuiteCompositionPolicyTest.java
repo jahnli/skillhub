@@ -86,7 +86,7 @@ class SkillSuiteCompositionPolicyTest {
         return new SkillSuiteMemberSelection(
                 skillId,
                 versionId,
-                "global",
+                "semi",
                 "writer",
                 version,
                 "sha256-" + versionId

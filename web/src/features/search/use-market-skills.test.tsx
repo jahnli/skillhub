@@ -19,7 +19,7 @@ function setup() {
   return { client, wrapper }
 }
 function page(ids: number[], index = 0, total = 4): PagedResponse<SkillSummary> {
-  return { items: ids.map(id => ({ id, slug: `skill-${id}`, namespace: 'global', displayName: `Skill ${id}`, updatedAt: '', downloadCount: 0, starCount: 0, ratingCount: 0, canSubmitPromotion: false })), page: index, size: 2, total }
+  return { items: ids.map(id => ({ id, slug: `skill-${id}`, namespace: 'semi', displayName: `Skill ${id}`, updatedAt: '', downloadCount: 0, starCount: 0, ratingCount: 0, canSubmitPromotion: false })), page: index, size: 2, total }
 }
 function deferred<T>() {
   let resolve!: (value: T) => void

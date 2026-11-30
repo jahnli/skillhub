@@ -76,7 +76,7 @@ class PromotionRevocationServiceTest {
         when(skillRepository.findById(10L)).thenReturn(Optional.of(source));
         when(skillRepository.findById(30L)).thenReturn(Optional.of(target));
         when(promotionRepository.findActiveInitialBySourceSkillId(10L)).thenReturn(Optional.of(initial));
-        Namespace global = new Namespace("global", "Global", "admin-1");
+        Namespace global = new Namespace("semi", "Global", "admin-1");
         global.setType(NamespaceType.GLOBAL);
         when(namespaceRepository.findById(1L)).thenReturn(Optional.of(global));
         when(historyRepository.detachTarget(30L, "admin-1", Instant.parse("2026-10-09T00:00:00Z")))
@@ -89,7 +89,7 @@ class PromotionRevocationServiceTest {
         InOrder order = inOrder(historyRepository, hardDeleteService);
         order.verify(historyRepository).lockTarget(30L);
         order.verify(historyRepository).detachTarget(30L, "admin-1", Instant.parse("2026-10-09T00:00:00Z"));
-        order.verify(hardDeleteService).hardDeleteRevokedPromotionTarget(target, "global", "admin-1", null, null);
+        order.verify(hardDeleteService).hardDeleteRevokedPromotionTarget(target, "semi", "admin-1", null, null);
         verify(revocationRepository).save(request);
     }
 
@@ -104,7 +104,7 @@ class PromotionRevocationServiceTest {
         when(revocationRepository.findByTargetSkillIdAndStatus(30L, ReviewTaskStatus.PENDING))
                 .thenReturn(Optional.of(pending));
         when(historyRepository.lockTarget(30L)).thenReturn(true);
-        Namespace global = new Namespace("global", "Global", "admin-1");
+        Namespace global = new Namespace("semi", "Global", "admin-1");
         global.setType(NamespaceType.GLOBAL);
         when(namespaceRepository.findById(1L)).thenReturn(Optional.of(global));
         when(historyRepository.detachTarget(30L, "admin-1", Instant.parse("2026-10-09T00:00:00Z")))
@@ -115,7 +115,7 @@ class PromotionRevocationServiceTest {
 
         assertThat(result.getId()).isEqualTo(50L);
         assertThat(result.getStatus()).isEqualTo(ReviewTaskStatus.APPROVED);
-        verify(hardDeleteService).hardDeleteRevokedPromotionTarget(target, "global", "admin-1", null, null);
+        verify(hardDeleteService).hardDeleteRevokedPromotionTarget(target, "semi", "admin-1", null, null);
     }
 
     private static void setId(Object object, Long id) {

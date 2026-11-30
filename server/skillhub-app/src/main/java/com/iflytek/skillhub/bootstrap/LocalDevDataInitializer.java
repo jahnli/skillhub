@@ -1,5 +1,6 @@
 package com.iflytek.skillhub.bootstrap;
 
+import com.iflytek.skillhub.domain.namespace.BuiltinNamespaces;
 import com.iflytek.skillhub.auth.entity.Role;
 import com.iflytek.skillhub.auth.entity.UserRoleBinding;
 import com.iflytek.skillhub.auth.repository.RoleRepository;
@@ -64,7 +65,7 @@ public class LocalDevDataInitializer implements ApplicationRunner {
                 "local-admin@example.test"
         );
 
-        Namespace globalNamespace = namespaceRepository.findBySlug("global")
+        Namespace globalNamespace = namespaceRepository.findBySlug(BuiltinNamespaces.GLOBAL)
                 .orElseThrow(() -> new IllegalStateException("Missing built-in global namespace"));
 
         ensureMembership(globalNamespace.getId(), localUser.getId(), NamespaceRole.OWNER);

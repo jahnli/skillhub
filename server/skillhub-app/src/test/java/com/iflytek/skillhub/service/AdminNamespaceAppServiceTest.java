@@ -189,14 +189,14 @@ class AdminNamespaceAppServiceTest {
 
     @Test
     void globalNamespaceCannotBeMutatedFromAdminMemberApi() {
-        Namespace global = namespace(1L, "global", NamespaceStatus.ACTIVE, NamespaceType.GLOBAL);
-        when(namespaceService.getNamespaceBySlug("global")).thenReturn(global);
+        Namespace global = namespace(1L, "semi", NamespaceStatus.ACTIVE, NamespaceType.GLOBAL);
+        when(namespaceService.getNamespaceBySlug("semi")).thenReturn(global);
         when(namespaceRepository.findLockedById(1L)).thenReturn(Optional.of(global));
-        when(namespaceRepository.findIdBySlug("global")).thenReturn(Optional.of(1L));
+        when(namespaceRepository.findIdBySlug("semi")).thenReturn(Optional.of(1L));
         when(namespaceAccessPolicy.isImmutable(global)).thenReturn(true);
 
         assertThatThrownBy(() -> service.addMember(
-                "global",
+                "semi",
                 new MemberRequest("user-2", NamespaceRole.MEMBER),
                 "super-1"))
                 .isInstanceOf(DomainBadRequestException.class)

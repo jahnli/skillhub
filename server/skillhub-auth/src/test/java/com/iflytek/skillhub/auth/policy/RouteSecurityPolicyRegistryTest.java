@@ -102,11 +102,11 @@ class RouteSecurityPolicyRegistryTest {
     @Test
     void currentAvatarMayBePublicButCandidateAndReviewRoutesRequireAuthentication() {
         assertEquals(RouteSecurityPolicyRegistry.AccessLevel.PERMIT_ALL,
-                registry.accessLevel("GET", "/api/v1/skills/global/demo/avatar"));
+                registry.accessLevel("GET", "/api/v1/skills/semi/demo/avatar"));
         assertEquals(RouteSecurityPolicyRegistry.AccessLevel.PERMIT_ALL,
-                registry.accessLevel("GET", "/api/web/skills/global/demo/avatar"));
+                registry.accessLevel("GET", "/api/web/skills/semi/demo/avatar"));
         assertEquals(RouteSecurityPolicyRegistry.AccessLevel.AUTHENTICATED,
-                registry.accessLevel("GET", "/api/v1/skills/global/demo/avatar/candidates/1/image"));
+                registry.accessLevel("GET", "/api/v1/skills/semi/demo/avatar/candidates/1/image"));
         assertEquals(RouteSecurityPolicyRegistry.AccessLevel.AUTHENTICATED,
                 registry.accessLevel("GET", "/api/v1/reviews"));
         assertEquals(RouteSecurityPolicyRegistry.AccessLevel.AUTHENTICATED,
@@ -147,8 +147,8 @@ class RouteSecurityPolicyRegistryTest {
 
     @Test
     void authorizeApiToken_requiresPublishScopeForPublishEndpoints() {
-        var denied = registry.authorizeApiToken("POST", "/api/web/skills/global/publish", Set.of("skill:read"));
-        var allowed = registry.authorizeApiToken("POST", "/api/web/skills/global/publish", Set.of("skill:submit"));
+        var denied = registry.authorizeApiToken("POST", "/api/web/skills/semi/publish", Set.of("skill:read"));
+        var allowed = registry.authorizeApiToken("POST", "/api/web/skills/semi/publish", Set.of("skill:submit"));
 
         assertFalse(denied.allowed());
         assertEquals("skill:submit", denied.requiredScope());
@@ -173,15 +173,15 @@ class RouteSecurityPolicyRegistryTest {
         assertEquals(RouteSecurityPolicyRegistry.AccessLevel.AUTHENTICATED,
                 registry.accessLevel("GET", "/api/web/me/suites"));
         assertEquals(RouteSecurityPolicyRegistry.AccessLevel.PERMIT_ALL,
-                registry.accessLevel("GET", "/api/v1/suites/global/starter"));
+                registry.accessLevel("GET", "/api/v1/suites/semi/starter"));
         assertEquals(RouteSecurityPolicyRegistry.AccessLevel.PERMIT_ALL,
-                registry.accessLevel("GET", "/api/v1/suites/global/starter/labels"));
+                registry.accessLevel("GET", "/api/v1/suites/semi/starter/labels"));
         assertEquals(RouteSecurityPolicyRegistry.AccessLevel.AUTHENTICATED,
-                registry.accessLevel("PUT", "/api/v1/suites/global/starter/labels/official"));
+                registry.accessLevel("PUT", "/api/v1/suites/semi/starter/labels/official"));
         assertEquals(RouteSecurityPolicyRegistry.AccessLevel.AUTHENTICATED,
-                registry.accessLevel("DELETE", "/api/web/suites/global/starter/labels/official"));
+                registry.accessLevel("DELETE", "/api/web/suites/semi/starter/labels/official"));
         assertEquals(RouteSecurityPolicyRegistry.AccessLevel.PERMIT_ALL,
-                registry.accessLevel("POST", "/api/v1/suites/global/starter/install-plan"));
+                registry.accessLevel("POST", "/api/v1/suites/semi/starter/install-plan"));
         assertEquals(RouteSecurityPolicyRegistry.AccessLevel.AUTHENTICATED,
                 registry.accessLevel("GET", "/api/v1/suites/member-candidates"));
         assertEquals(RouteSecurityPolicyRegistry.AccessLevel.AUTHENTICATED,
@@ -191,7 +191,7 @@ class RouteSecurityPolicyRegistryTest {
     @Test
     void skillLabelApiTokenPolicies_requirePublishScope() {
         for (String path : new String[] {
-                "/api/v1/skills/global/demo/labels/official", "/api/web/skills/global/demo/labels/official"}) {
+                "/api/v1/skills/semi/demo/labels/official", "/api/web/skills/semi/demo/labels/official"}) {
             var deniedAttach = registry.authorizeApiToken("PUT", path, Set.of("skill:read"));
             assertFalse(deniedAttach.allowed());
             assertEquals("skill:manage", deniedAttach.requiredScope());
@@ -203,19 +203,19 @@ class RouteSecurityPolicyRegistryTest {
             assertTrue(registry.authorizeApiToken("PUT", path, Set.of("skill:manage")).allowed());
             assertTrue(registry.authorizeApiToken("DELETE", path, Set.of("skill:manage")).allowed());
         }
-        assertTrue(registry.authorizeApiToken("GET", "/api/v1/skills/global/demo/labels", Set.of()).allowed());
+        assertTrue(registry.authorizeApiToken("GET", "/api/v1/skills/semi/demo/labels", Set.of()).allowed());
     }
 
     @Test
     void suiteApiTokenPolicies_requirePublishScopeAndKeepReviewSessionOnly() {
         assertTrue(registry.authorizeApiToken(
-                "GET", "/api/v1/suites/global/starter", Set.of()).allowed());
+                "GET", "/api/v1/suites/semi/starter", Set.of()).allowed());
         assertTrue(registry.authorizeApiToken(
-                "POST", "/api/v1/suites/global/starter/install-plan", Set.of()).allowed());
+                "POST", "/api/v1/suites/semi/starter/install-plan", Set.of()).allowed());
         var deniedAttachLabel = registry.authorizeApiToken(
-                "PUT", "/api/v1/suites/global/starter/labels/official", Set.of("skill:read"));
+                "PUT", "/api/v1/suites/semi/starter/labels/official", Set.of("skill:read"));
         var allowedAttachLabel = registry.authorizeApiToken(
-                "PUT", "/api/v1/suites/global/starter/labels/official", Set.of("suite:legacy-write"));
+                "PUT", "/api/v1/suites/semi/starter/labels/official", Set.of("suite:legacy-write"));
         assertFalse(deniedAttachLabel.allowed());
         assertEquals("suite:legacy-write", deniedAttachLabel.requiredScope());
         assertTrue(allowedAttachLabel.allowed());
@@ -248,8 +248,8 @@ class RouteSecurityPolicyRegistryTest {
 
     @Test
     void authorizeApiToken_requiresDeleteScopeForHardDeleteEndpoint() {
-        var denied = registry.authorizeApiToken("DELETE", "/api/v1/skills/global/demo-skill", PUBLISH_CAPABILITIES);
-        var allowed = registry.authorizeApiToken("DELETE", "/api/v1/skills/global/demo-skill", Set.of("skill:delete"));
+        var denied = registry.authorizeApiToken("DELETE", "/api/v1/skills/semi/demo-skill", PUBLISH_CAPABILITIES);
+        var allowed = registry.authorizeApiToken("DELETE", "/api/v1/skills/semi/demo-skill", Set.of("skill:delete"));
 
         assertFalse(denied.allowed());
         assertEquals("skill:delete", denied.requiredScope());
@@ -260,7 +260,7 @@ class RouteSecurityPolicyRegistryTest {
     void authorizeApiToken_requiresPublishScopeForArchiveAndUnarchive() {
         for (String prefix : List.of("/api/v1", "/api/web")) {
             for (String action : List.of("archive", "unarchive")) {
-                String path = prefix + "/skills/global/demo-skill/" + action;
+                String path = prefix + "/skills/semi/demo-skill/" + action;
                 var denied = registry.authorizeApiToken("POST", path, Set.of("skill:read", "skill:delete"));
                 var allowed = registry.authorizeApiToken("POST", path, Set.of("skill:manage"));
 
@@ -274,7 +274,7 @@ class RouteSecurityPolicyRegistryTest {
     @Test
     void authorizeApiToken_requiresDeleteScopeForVersionDeleteEndpoint() {
         for (String prefix : List.of("/api/v1", "/api/web")) {
-            String path = prefix + "/skills/global/demo-skill/versions/1.2.3";
+            String path = prefix + "/skills/semi/demo-skill/versions/1.2.3";
             var denied = registry.authorizeApiToken("DELETE", path, PUBLISH_CAPABILITIES);
             var allowed = registry.authorizeApiToken("DELETE", path, Set.of("skill:delete"));
 
@@ -287,7 +287,7 @@ class RouteSecurityPolicyRegistryTest {
     @Test
     void authorizeApiToken_requiresPublishScopeForOwnerYankEndpoint() {
         for (String prefix : List.of("/api/v1", "/api/web")) {
-            String path = prefix + "/skills/global/demo-skill/versions/1.2.3/yank";
+            String path = prefix + "/skills/semi/demo-skill/versions/1.2.3/yank";
             var denied = registry.authorizeApiToken("POST", path, Set.of("skill:read", "skill:delete"));
             var allowed = registry.authorizeApiToken("POST", path, Set.of("skill:manage"));
 
@@ -306,10 +306,10 @@ class RouteSecurityPolicyRegistryTest {
     void authorizeApiToken_requiresPublishScopeForOwnerLifecycleEndpoints() {
         for (String prefix : List.of("/api/v1", "/api/web")) {
             for (String path : List.of(
-                    prefix + "/skills/global/demo-skill/versions/1.2.3/withdraw-review",
-                    prefix + "/skills/global/demo-skill/versions/1.2.3/rerelease",
-                    prefix + "/skills/global/demo-skill/submit-review",
-                    prefix + "/skills/global/demo-skill/confirm-publish")) {
+                    prefix + "/skills/semi/demo-skill/versions/1.2.3/withdraw-review",
+                    prefix + "/skills/semi/demo-skill/versions/1.2.3/rerelease",
+                    prefix + "/skills/semi/demo-skill/submit-review",
+                    prefix + "/skills/semi/demo-skill/confirm-publish")) {
                 var denied = registry.authorizeApiToken("POST", path, Set.of("skill:read", "skill:delete"));
                 var allowed = registry.authorizeApiToken("POST", path, PUBLISH_CAPABILITIES);
 
@@ -324,9 +324,9 @@ class RouteSecurityPolicyRegistryTest {
 
     @Test
     void authorizeApiToken_keepsWholeSkillWebDeleteSessionOnlyWhileAllowingVersionDelete() {
-        assertFalse(registry.authorizeApiToken("DELETE", "/api/web/skills/global/demo-skill", ALL_SCOPES).allowed());
+        assertFalse(registry.authorizeApiToken("DELETE", "/api/web/skills/semi/demo-skill", ALL_SCOPES).allowed());
         assertTrue(registry.authorizeApiToken(
-                "DELETE", "/api/web/skills/global/demo-skill/versions/1.2.3", ALL_SCOPES).allowed());
+                "DELETE", "/api/web/skills/semi/demo-skill/versions/1.2.3", ALL_SCOPES).allowed());
     }
 
     @Test
@@ -383,8 +383,8 @@ class RouteSecurityPolicyRegistryTest {
 
         assertFalse(matchedV1);
         assertFalse(matchedWeb);
-        assertFalse(registry.authorizeApiToken("GET", "/api/v1/namespaces/global/skills/" + "download", Set.of()).allowed());
-        assertFalse(registry.authorizeApiToken("GET", "/api/web/namespaces/global/skills/" + "download", Set.of()).allowed());
+        assertFalse(registry.authorizeApiToken("GET", "/api/v1/namespaces/semi/skills/" + "download", Set.of()).allowed());
+        assertFalse(registry.authorizeApiToken("GET", "/api/web/namespaces/semi/skills/" + "download", Set.of()).allowed());
     }
 
     @Test
@@ -392,13 +392,13 @@ class RouteSecurityPolicyRegistryTest {
         assertTrue(registry.authorizeApiToken("GET", "/api/cli/v1/auth/whoami", Set.of()).allowed());
         assertTrue(registry.authorizeApiToken("GET", "/api/cli/v1/namespaces/team-a/skills", Set.of()).allowed());
         assertTrue(registry.authorizeApiToken("GET", "/api/cli/v1/skills/search", Set.of()).allowed());
-        assertTrue(registry.authorizeApiToken("GET", "/api/cli/v1/skills/global/demo/resolve", Set.of()).allowed());
-        assertFalse(registry.authorizeApiToken("POST", "/api/cli/v1/skills/global/publish", Set.of()).allowed());
-        assertTrue(registry.authorizeApiToken("POST", "/api/cli/v1/skills/global/publish", Set.of("skill:submit")).allowed());
-        assertFalse(registry.authorizeApiToken("POST", "/api/cli/v1/skills/global/publish/validate", Set.of()).allowed());
+        assertTrue(registry.authorizeApiToken("GET", "/api/cli/v1/skills/semi/demo/resolve", Set.of()).allowed());
+        assertFalse(registry.authorizeApiToken("POST", "/api/cli/v1/skills/semi/publish", Set.of()).allowed());
+        assertTrue(registry.authorizeApiToken("POST", "/api/cli/v1/skills/semi/publish", Set.of("skill:submit")).allowed());
+        assertFalse(registry.authorizeApiToken("POST", "/api/cli/v1/skills/semi/publish/validate", Set.of()).allowed());
         assertTrue(registry.authorizeApiToken(
-                "POST", "/api/cli/v1/skills/global/publish/validate", Set.of("skill:submit")).allowed());
-        assertTrue(registry.authorizeApiToken("DELETE", "/api/cli/v1/skills/global/demo", Set.of("skill:delete")).allowed());
+                "POST", "/api/cli/v1/skills/semi/publish/validate", Set.of("skill:submit")).allowed());
+        assertTrue(registry.authorizeApiToken("DELETE", "/api/cli/v1/skills/semi/demo", Set.of("skill:delete")).allowed());
     }
 
     @Test

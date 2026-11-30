@@ -24,7 +24,7 @@ class Observer {
   observe() {}
   disconnect() {}
 }
-function items(count: number) { return Array.from({ length: count }, (_, index) => ({ id: index, displayName: `Skill ${index}`, slug: `skill-${index}`, namespace: 'global', updatedAt: '', downloadCount: 0, starCount: 0, ratingCount: 0 })) }
+function items(count: number) { return Array.from({ length: count }, (_, index) => ({ id: index, displayName: `Skill ${index}`, slug: `skill-${index}`, namespace: 'semi', updatedAt: '', downloadCount: 0, starCount: 0, ratingCount: 0 })) }
 function enterBottom() { act(() => intersect([{ isIntersecting: true } as IntersectionObserverEntry], {} as IntersectionObserver)) }
 
 beforeEach(() => {

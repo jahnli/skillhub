@@ -52,7 +52,7 @@ class LocalDevDataInitializerTest {
 
     @Test
     void shouldSeedLocalUsersGlobalMembershipAndSuperAdminRole() throws Exception {
-        Namespace global = new Namespace("global", "Global", "system");
+        Namespace global = new Namespace("semi", "Global", "system");
         setField(global, "id", 1L);
 
         Role superAdminRole = new Role();
@@ -62,7 +62,7 @@ class LocalDevDataInitializerTest {
         when(userAccountRepository.findLockedFreshById(LocalDevDataInitializer.LOCAL_USER_ID)).thenReturn(Optional.empty());
         when(userAccountRepository.findLockedFreshById(LocalDevDataInitializer.LOCAL_ADMIN_ID)).thenReturn(Optional.empty());
         when(userAccountRepository.save(any(UserAccount.class))).thenAnswer(invocation -> invocation.getArgument(0));
-        when(namespaceRepository.findBySlug("global")).thenReturn(Optional.of(global));
+        when(namespaceRepository.findBySlug("semi")).thenReturn(Optional.of(global));
         when(namespaceMemberRepository.findByNamespaceIdAndUserId(anyLong(), any())).thenReturn(Optional.empty());
         when(namespaceMemberRepository.save(any(NamespaceMember.class))).thenAnswer(invocation -> invocation.getArgument(0));
         when(roleRepository.findByCode("SUPER_ADMIN")).thenReturn(Optional.of(superAdminRole));

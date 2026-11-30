@@ -63,17 +63,17 @@ export const commands = {
     summary: 'Manage Skill Suites on compatible registries',
     usage: 'skillhub suite <install|check|upgrade|remove> <coordinate> [options]',
     examples: [
-      'skillhub suite install @global/marketing --scope user',
-      'skillhub suite check @global/marketing',
-      'skillhub suite upgrade @global/marketing --check',
-      'skillhub suite remove @global/marketing'
+      'skillhub suite install @semi/marketing --scope user',
+      'skillhub suite check @semi/marketing',
+      'skillhub suite upgrade @semi/marketing --check',
+      'skillhub suite remove @semi/marketing'
     ]
   },
   upgrade: {
     summary: 'Upgrade explicitly selected installed skills',
     usage: 'skillhub upgrade <coordinate...> [--namespace <slug>] [--agent <profile>] [--dir <path>] [--registry <url>] [--token <token>] [--check] [--force] [--json]',
     examples: [
-      'skillhub upgrade @global/skillhub-cli',
+      'skillhub upgrade @semi/skillhub-cli',
       'skillhub upgrade @team/code-review @team/java-guide --check --json',
       'skillhub upgrade code-review --namespace team --agent codex'
     ]

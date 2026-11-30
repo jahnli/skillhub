@@ -654,10 +654,10 @@ class PostgresFullTextQueryServiceTest {
         when(nativeQuery.getResultList()).thenReturn(List.of(2L, 1L));
         when(countQuery.getSingleResult()).thenReturn(2L);
         when(repository.findBySkillIdIn(List.of(2L, 1L))).thenReturn(List.of(
-                new SkillSearchDocumentEntity(1L, 1L, "global", "user-1", "Self Improvement Coach",
+                new SkillSearchDocumentEntity(1L, 1L, "semi", "user-1", "Self Improvement Coach",
                         "Build better habits", "habits,self improvement", "habit tracker and self improvement guide",
                         embeddingService.embed("habit tracker and self improvement guide"), "PUBLIC", "ACTIVE"),
-                new SkillSearchDocumentEntity(2L, 1L, "global", "user-2", "Web Search Exa",
+                new SkillSearchDocumentEntity(2L, 1L, "semi", "user-2", "Web Search Exa",
                         "Research assistant", "keywords,search", "web search keywords company research",
                         embeddingService.embed("web search keywords company research"), "PUBLIC", "ACTIVE")
         ));

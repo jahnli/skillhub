@@ -54,7 +54,7 @@ describe('landing quick start locales', () => {
     expect(skillGuideTemplate).toContain('does not authorize removing another `skillhub` launcher')
     expect(skillGuideTemplate).toContain('Treat `<registry>` below as a value to replace')
     expect(skillGuideTemplate).toContain([
-      'skillhub install @global/skillhub-cli \\',
+      'skillhub install @semi/skillhub-cli \\',
       '  --scope user',
     ].join('\n'))
     expect(skillGuideTemplate).toContain('PowerShell 7')

@@ -10,7 +10,7 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 public class GlobalNamespaceMembershipService {
 
-    private static final String GLOBAL_NAMESPACE_SLUG = "global";
+    private static final String GLOBAL_NAMESPACE_SLUG = BuiltinNamespaces.GLOBAL;
 
     private final NamespaceRepository namespaceRepository;
     private final NamespaceMemberRepository namespaceMemberRepository;

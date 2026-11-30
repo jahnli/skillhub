@@ -23,12 +23,12 @@ async function install(home: string, cwd: string, options: { modified?: boolean;
   const snapshot = await snapshotSkillDirectory(dir)
   const target = { rootDir: root, installDir: dir, agent: 'codex', version: '1.0.0', installedAt: '2026-01-01',
     ...(options.legacy ? {} : { fingerprint: snapshot.fingerprint }) }
-  const metadata = { ...target, registry: options.registry ?? 'https://registry.example.com', namespace: 'global', slug: 'example',
+  const metadata = { ...target, registry: options.registry ?? 'https://registry.example.com', namespace: 'semi', slug: 'example',
     ...(options.legacy ? {} : { files: snapshot.files }) }
   await writeFile(join(dir, '.skillhub', 'metadata.json'), JSON.stringify(metadata))
   if (options.modified) await writeFile(join(dir, 'SKILL.md'), 'user changes must survive')
   if (options.disabled) { await writeFile(join(dir, 'SKILL.md.disabled'), 'original content'); await rm(join(dir, 'SKILL.md')) }
-  await save(home, 'inventory', { schemaVersion: 2, records: [{ registry: metadata.registry, namespace: 'global', slug: 'example', targets: [target] }] })
+  await save(home, 'inventory', { schemaVersion: 2, records: [{ registry: metadata.registry, namespace: 'semi', slug: 'example', targets: [target] }] })
   return dir
 }
 const env = { SKILLHUB_REGISTRY: 'https://registry.example.com' }

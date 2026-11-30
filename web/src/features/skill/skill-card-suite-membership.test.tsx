@@ -85,7 +85,7 @@ describe('market skill cards', () => {
       displayName: '技能'.repeat(80),
       namespace: 'team-'.repeat(25),
       source: 'platform',
-      ownerDisplayName: 'Former card owner row',
+      ownerDisplayName: '张三 / Skill Publisher',
       labels: [{ slug: 'writing', displayName: 'Writing' }],
       hasVisibleSuites: true,
     }
@@ -96,7 +96,7 @@ describe('market skill cards', () => {
     expect(screen.getByRole('list').textContent).toBe('Writing')
     expect(screen.getByText('skillCard.source.platform')).toBeDefined()
     expect(screen.getByText('skillCard.relatedSuites')).toBeDefined()
-    expect(screen.queryByText(skill.ownerDisplayName)).toBeNull()
+    expect(screen.getByTitle(skill.ownerDisplayName).textContent).toBe(skill.ownerDisplayName)
     expect(screen.getByTitle(new Date(skill.updatedAt).toLocaleString('en'))).toBeDefined()
     fireEvent.click(screen.getByText('Writing'))
     fireEvent.keyDown(screen.getByRole('link'), { key: 'Enter' })

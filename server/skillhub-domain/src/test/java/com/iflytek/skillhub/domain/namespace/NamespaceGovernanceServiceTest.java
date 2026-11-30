@@ -93,13 +93,13 @@ class NamespaceGovernanceServiceTest {
 
     @Test
     void freezeNamespace_rejectsGlobalNamespace() {
-        Namespace namespace = namespace(1L, "global", NamespaceType.GLOBAL, NamespaceStatus.ACTIVE);
-        when(namespaceRepository.findIdBySlug("global")).thenReturn(Optional.of(1L));
+        Namespace namespace = namespace(1L, "semi", NamespaceType.GLOBAL, NamespaceStatus.ACTIVE);
+        when(namespaceRepository.findIdBySlug("semi")).thenReturn(Optional.of(1L));
         when(namespaceRepository.findLockedById(1L)).thenReturn(Optional.of(namespace));
         when(namespaceAccessPolicy.isImmutable(namespace)).thenReturn(true);
 
         assertThrows(DomainBadRequestException.class,
-                () -> governanceService.freezeNamespace("global", "admin-1", null, null, null, null));
+                () -> governanceService.freezeNamespace("semi", "admin-1", null, null, null, null));
     }
 
     @Test

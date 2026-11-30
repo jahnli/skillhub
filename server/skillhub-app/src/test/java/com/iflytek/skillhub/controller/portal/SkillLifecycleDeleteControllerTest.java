@@ -48,14 +48,14 @@ class SkillLifecycleDeleteControllerTest {
     @Test
     void deleteSkill_allowsPortalOwnerAndReturnsUnifiedEnvelope() throws Exception {
         given(skillDeleteAppService.deleteSkillFromPortal(
-                eq("global"),
+                eq("semi"),
                 eq("demo-skill"),
                 any(),
                 any(),
                 any()))
-                .willReturn(new SkillDeleteAppService.DeleteResult(1L, "global", "demo-skill", true));
+                .willReturn(new SkillDeleteAppService.DeleteResult(1L, "semi", "demo-skill", true));
 
-        mockMvc.perform(delete("/api/web/skills/global/demo-skill")
+        mockMvc.perform(delete("/api/web/skills/semi/demo-skill")
                         .with(authentication(portalAuth("usr_1", "USER")))
                         .with(csrf()))
                 .andExpect(status().isOk())
@@ -71,7 +71,7 @@ class SkillLifecycleDeleteControllerTest {
                 eq(1L),
                 any(),
                 any()))
-                .willReturn(new SkillDeleteAppService.DeleteResult(1L, "global", "demo-skill", true));
+                .willReturn(new SkillDeleteAppService.DeleteResult(1L, "semi", "demo-skill", true));
 
         mockMvc.perform(delete("/api/web/skills/id/1")
                         .with(authentication(portalAuth("usr_1", "USER")))

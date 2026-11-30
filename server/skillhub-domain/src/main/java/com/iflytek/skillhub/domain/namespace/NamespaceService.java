@@ -53,7 +53,7 @@ public class NamespaceService {
     public Namespace createNamespace(String slug, String displayName, String description, String creatorUserId) {
         userAccountRepository.findLockedById(creatorUserId);
         SlugValidator.validate(slug);
-        if ("github".equals(slug)) {
+        if ("github".equals(slug) || BuiltinNamespaces.isGlobal(slug)) {
             throw new DomainBadRequestException("error.slug.reserved", slug);
         }
 

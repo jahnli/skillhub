@@ -29,10 +29,10 @@ class ResourceDiscoveryAppServiceTest {
     void attachesLabelsToSuitesWithOneBatchAndNeverToSkills() {
         Instant now = Instant.parse("2026-09-11T00:00:00Z");
         ResourceHit suite = new ResourceHit(
-                "SUITE", 1L, "global", "suite", "Suite", "Summary", "1.0.0",
+                "SUITE", 1L, "semi", "suite", "Suite", "Summary", "1.0.0",
                 "PUBLIC", 1, true, now);
         ResourceHit skill = new ResourceHit(
-                "SKILL", 2L, "global", "skill", "Skill", "Summary", "1.0.0",
+                "SKILL", 2L, "semi", "skill", "Skill", "Summary", "1.0.0",
                 "PUBLIC", 2, true, now);
         when(queryService.search(anyQuery())).thenReturn(new ResourcePage(List.of(suite, skill), 2, 0, 20));
         SkillLabelDto label = new SkillLabelDto("automation", "RECOMMENDED", "Automation");

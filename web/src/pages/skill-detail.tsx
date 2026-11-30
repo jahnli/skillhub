@@ -1,3 +1,4 @@
+import { isBuiltinNamespace } from '@/shared/lib/builtin-namespace'
 import { startTransition, useCallback, useEffect, useRef, useState, type MouseEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useParams, useNavigate, useRouterState, useSearch } from '@tanstack/react-router'
@@ -184,11 +185,11 @@ export function SkillDetailPage() {
   const { data: versions } = useSkillVersions(qns, qslug, skillReady)
   const { data: promotionState, isLoading: isLoadingPromotionState, error: promotionStateError } = usePromotionSourceState(
     skill?.id ?? 0,
-    skillReady && Boolean(user) && namespace !== 'global' && Boolean(skill?.canManageLifecycle || skill?.canSubmitPromotion || isPromotionAdmin),
+    skillReady && Boolean(user) && !isBuiltinNamespace(namespace) && Boolean(skill?.canManageLifecycle || skill?.canSubmitPromotion || isPromotionAdmin),
   )
   const { data: revocationHistory, isLoading: isLoadingRevocationHistory, error: revocationHistoryError } = usePromotionRevocationHistory(
     skill?.id ?? 0,
-    skillReady && Boolean(user) && namespace !== 'global' && Boolean(skill?.canManageLifecycle || skill?.canSubmitPromotion || isPromotionAdmin),
+    skillReady && Boolean(user) && !isBuiltinNamespace(namespace) && Boolean(skill?.canManageLifecycle || skill?.canSubmitPromotion || isPromotionAdmin),
   )
   const pendingRevocation = revocationHistory?.find((request) => request.status === 'PENDING')
   const headlineVersion = skill ? getHeadlineVersion(skill) : null
@@ -430,7 +431,7 @@ export function SkillDetailPage() {
 
   // Download a single file from the skill version
   const handleDownloadFile = () => {
-    const isAnonymousAllowed = namespace === 'global' && skill?.visibility === 'PUBLIC'
+    const isAnonymousAllowed = isBuiltinNamespace(namespace) && skill?.visibility === 'PUBLIC'
     if (!user && !isAnonymousAllowed) {
       requireLogin()
       return
@@ -450,7 +451,7 @@ export function SkillDetailPage() {
   }
 
   const handleDownload = async () => {
-    const isAnonymousAllowed = namespace === 'global' && skill?.visibility === 'PUBLIC'
+    const isAnonymousAllowed = isBuiltinNamespace(namespace) && skill?.visibility === 'PUBLIC'
     if (!user && !isAnonymousAllowed) {
       requireLogin()
       return
@@ -971,7 +972,7 @@ export function SkillDetailPage() {
             <code className="min-w-0 break-all text-sm text-muted-foreground">@{skill.namespace}/{skill.slug}</code>
             <CopyButton analyticsId="skill.coordinate.copy" text={`@${skill.namespace}/${skill.slug}`} ariaLabel={t('skillDetail.copyCoordinate')} className="shrink-0" />
           </div>
-          {skill.avatarUrl && user?.userId !== skill.ownerId && (namespace === 'global'
+          {skill.avatarUrl && user?.userId !== skill.ownerId && (isBuiltinNamespace(namespace)
             ? isPromotionAdmin
             : myNamespaces?.some((item) => item.slug === namespace && (item.currentUserRole === 'OWNER' || item.currentUserRole === 'ADMIN')))
             && <SkillAvatarTakedown namespace={namespace} slug={slug} />}
@@ -1590,7 +1591,7 @@ export function SkillDetailPage() {
           </Card>
         )}
 
-        {namespace !== 'global' && (skill.canManageLifecycle || skill.canSubmitPromotion || isPromotionAdmin)
+        {!isBuiltinNamespace(namespace) && (skill.canManageLifecycle || skill.canSubmitPromotion || isPromotionAdmin)
           && (publishedVersions.length > 0 || Boolean(promotionState?.targetSkillId) || Boolean(revocationHistory?.length)) && (
           <Card className="p-5 space-y-3">
             <div className="flex items-center gap-2">

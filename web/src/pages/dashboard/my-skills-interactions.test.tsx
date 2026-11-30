@@ -352,9 +352,9 @@ describe('My Skills interactions with real menu and dialog', () => {
 
   it.each([
     ['mySkills.viewDetail', '/space/team/demo'],
-    ['mySkills.viewGlobalCopy', '/space/global/promoted-copy'],
+    ['mySkills.viewGlobalCopy', '/space/semi/promoted-copy'],
   ])('closes the menu before navigating from %s with the original return context', async (action, to) => {
-    skill = makeSkill({ ownerReadOnly: false, promotionRole: 'TEAM_SOURCE', relatedNamespace: 'global', relatedSlug: 'promoted-copy' })
+    skill = makeSkill({ ownerReadOnly: false, promotionRole: 'TEAM_SOURCE', relatedNamespace: 'semi', relatedSlug: 'promoted-copy' })
     render(<MySkillsPage />)
     await openMenu()
     navigate.mockImplementation(() => expect(screen.queryByRole('menu')).toBeNull())

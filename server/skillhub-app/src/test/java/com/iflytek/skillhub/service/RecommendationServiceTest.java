@@ -124,6 +124,6 @@ class RecommendationServiceTest {
     }
     private SkillSummaryResponse summary(long id) {
         return new SkillSummaryResponse(id, "meeting", "Meeting", "Summary", "PUBLIC", "ACTIVE",
-                0L, 0, BigDecimal.ZERO, 0, "global", Instant.now(), false, null, null, null, "PUBLISHED", null);
+                0L, 0, BigDecimal.ZERO, 0, "semi", Instant.now(), false, null, null, null, "PUBLISHED", null);
     }
 }

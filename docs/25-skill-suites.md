@@ -8,12 +8,12 @@ SkillVersion，不复制 Skill 文件，也不替成员重新执行扫描或审�
 Skill 与 Suite 的完整身份都包含资源类型，因此下列两个资源可以同时存在：
 
 ```text
-SKILL @global/marketing
-SUITE @global/marketing
+SKILL @semi/marketing
+SUITE @semi/marketing
 ```
 
-原有 `skillhub install @global/marketing` 始终安装 Skill；Suite 必须使用
-`skillhub suite install @global/marketing`，不会根据名称猜测类型。
+原有 `skillhub install @semi/marketing` 始终安装 Skill；Suite 必须使用
+`skillhub suite install @semi/marketing`，不会根据名称猜测类型。
 
 ## 版本和生命周期
 
@@ -61,17 +61,17 @@ SuiteVersion 仍为 PUBLISHED，但安装计划会整体失败。硬删除只清
 apiVersion: skillhub.iflytek.com/v1alpha1
 kind: SkillSuite
 metadata:
-  namespace: global
+  namespace: semi
   slug: superpowers
   version: 1.0.0
   displayName: Superpowers
 spec:
   visibility: PUBLIC
-  entrySkill: "@global/using-superpowers@1.0.0"
+  entrySkill: "@semi/using-superpowers@1.0.0"
   members:
-    - skill: "@global/using-superpowers"
+    - skill: "@semi/using-superpowers"
       version: 1.0.0
-    - skill: "@global/brainstorming"
+    - skill: "@semi/brainstorming"
       version: 2.1.0
 ```
 
@@ -81,11 +81,11 @@ spec:
 ## CLI 安装生命周期
 
 ```bash
-skillhub suite install @global/superpowers --version 1.0.0
-skillhub suite check @global/superpowers
-skillhub suite upgrade @global/superpowers --check
-skillhub suite upgrade @global/superpowers
-skillhub suite remove @global/superpowers
+skillhub suite install @semi/superpowers --version 1.0.0
+skillhub suite check @semi/superpowers
+skillhub suite upgrade @semi/superpowers --check
+skillhub suite upgrade @semi/superpowers
+skillhub suite remove @semi/superpowers
 ```
 
 安装、升级和卸载先获取当前 Suite 的本地操作锁，避免两个 CLI 进程基于同一份旧 inventory 并发

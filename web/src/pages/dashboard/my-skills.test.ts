@@ -426,8 +426,8 @@ describe('MySkillsPage', () => {
   it('distinguishes actual promotion links and update action without merging the two skills', () => {
     useMySkillsMock.mockReturnValue({ data: { items: [
       { id: 1, displayName: 'Team', namespace: 'team-ai', slug: 'one', status: 'ACTIVE', downloadCount: 0,
-        canSubmitPromotion: true, managementState: { promotionRole: 'TEAM_SOURCE', relatedNamespace: 'global', relatedSlug: 'copy' } },
-      { id: 2, displayName: 'Global', namespace: 'global', slug: 'copy', status: 'ACTIVE', downloadCount: 0,
+        canSubmitPromotion: true, managementState: { promotionRole: 'TEAM_SOURCE', relatedNamespace: 'semi', relatedSlug: 'copy' } },
+      { id: 2, displayName: 'Global', namespace: 'semi', slug: 'copy', status: 'ACTIVE', downloadCount: 0,
         managementState: { promotionRole: 'GLOBAL_COPY' } },
     ], total: 2, page: 0, size: 10 }, isLoading: false })
     const html = renderToStaticMarkup(createElement(MySkillsPage))

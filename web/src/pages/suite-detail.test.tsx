@@ -25,7 +25,7 @@ vi.mock('@/shared/lib/toast', () => ({
 
 vi.mock('@tanstack/react-router', () => ({
   useNavigate: () => mocks.navigate,
-  useParams: () => ({ namespace: 'global', slug: 'care-workflow' }),
+  useParams: () => ({ namespace: 'semi', slug: 'care-workflow' }),
   useSearch: () => ({ version: '1.0.0' }),
   Link: ({ children, params, search, ...props }: {
     children: ReactNode
@@ -64,7 +64,7 @@ function suite(): SkillSuite {
   return {
     id: 1,
     versionId: 10,
-    namespace: 'global',
+    namespace: 'semi',
     slug: 'care-workflow',
     displayName: 'Care Workflow',
     createdBy: 'owner-1',
@@ -84,7 +84,7 @@ function suite(): SkillSuite {
       {
         skillId: 11,
         skillVersionId: 110,
-        namespace: 'global',
+        namespace: 'semi',
         slug: 'medical-records',
         displayName: 'Medical Records',
         summary: 'Structures medical records.',
@@ -95,7 +95,7 @@ function suite(): SkillSuite {
         browsable: true,
       },
       {
-        namespace: 'global',
+        namespace: 'semi',
         slug: 'deleted-helper',
         version: '2.0.0',
         fingerprint: 'sha256:deleted',
@@ -173,7 +173,7 @@ describe('SuiteDetailPage', () => {
     const pinnedLinks = screen.getAllByRole('link').filter(link => link.getAttribute('href')?.includes('medical-records'))
     expect(pinnedLinks.length).toBeGreaterThan(0)
     expect(pinnedLinks.every(link => link.getAttribute('href')?.includes('version=1.0.0'))).toBe(true)
-    expect(screen.getAllByText('@global/deleted-helper').every(label => label.closest('a') === null)).toBe(true)
+    expect(screen.getAllByText('@semi/deleted-helper').every(label => label.closest('a') === null)).toBe(true)
     expect(screen.getByText('suite.blockingReasons.DELETED')).not.toBeNull()
   })
 
@@ -188,7 +188,7 @@ describe('SuiteDetailPage', () => {
   ] as const)('keeps a member blocked by %s non-navigable', (blockingReason) => {
     const blockedSuite = suite()
     blockedSuite.members = [{
-      namespace: 'global',
+      namespace: 'semi',
       slug: `blocked-${blockingReason.toLowerCase()}`,
       version: '1.0.0',
       fingerprint: 'sha256:blocked',
@@ -217,7 +217,7 @@ describe('SuiteDetailPage', () => {
     expect(screen.getAllByText('Suite Owner')).toHaveLength(1)
     expect(screen.queryByText('suite.versionDetails')).toBeNull()
     expect(screen.getByText('suite.memberInformation')).not.toBeNull()
-    expect(screen.getAllByText('@global/medical-records').length).toBeGreaterThan(0)
+    expect(screen.getAllByText('@semi/medical-records').length).toBeGreaterThan(0)
   })
 
   it('shows installation actions only for a shell-safe version', () => {
@@ -241,7 +241,7 @@ describe('SuiteDetailPage', () => {
       const selected = document.querySelector('textarea')
       expect(selected).toBeInstanceOf(HTMLTextAreaElement)
       expect(selected?.value).toBe(
-        `skillhub suite install @global/care-workflow --version 1.0.0 --registry ${window.location.origin}`,
+        `skillhub suite install @semi/care-workflow --version 1.0.0 --registry ${window.location.origin}`,
       )
       return true
     })
@@ -266,7 +266,7 @@ describe('SuiteDetailPage', () => {
 
     await waitFor(() => expect(mocks.toastSuccess).toHaveBeenCalledWith('suite.commandCopied'))
     expect(writeText).toHaveBeenCalledWith(
-      `skillhub suite install @global/care-workflow --version 1.0.0 --registry ${window.location.origin}`,
+      `skillhub suite install @semi/care-workflow --version 1.0.0 --registry ${window.location.origin}`,
     )
   })
 

@@ -178,15 +178,15 @@ install @team/my-skill              → 最新已发布版本（实现上通常�
 install @team/my-skill@1.2.0        → 精确版本
 install @team/my-skill@latest        → 等同于不带版本号（系统保留标签，只读）
 install @team/my-skill@beta          → beta 标签（自定义标签）
-install my-skill                     → 等同于 @global/my-skill
+install my-skill                     → 等同于 @semi/my-skill
 ```
 
 ClawHub CLI 通过兼容层使用 canonical slug：
 
 ```
-clawhub install my-skill             → @global/my-skill 的最新版本
+clawhub install my-skill             → @semi/my-skill 的最新版本
 clawhub install team-name--my-skill  → @team-name/my-skill 的最新版本
-clawhub install my-skill@1.2.0       → @global/my-skill 的精确版本
+clawhub install my-skill@1.2.0       → @semi/my-skill 的精确版本
 ```
 
 ## 8.8 坐标映射与 ClawHub CLI 兼容
@@ -197,7 +197,7 @@ skillhub 内部使用 `@{namespace_slug}/{skill_slug}` 坐标，ClawHub CLI 使�
 
 | skillhub 坐标 | ClawHub canonical slug | 本地安装目录名 |
 |---|---|---|
-| `@global/my-skill` | `my-skill` | `my-skill/` |
+| `@semi/my-skill` | `my-skill` | `my-skill/` |
 | `@team-name/my-skill` | `team-name--my-skill` | `my-skill/` |
 
 注意：不同 namespace 下同名 skill 安装到本地时会产生目录冲突。skillhub CLI 应在安装时检测冲突并提示用户选择安装目录或使用别名。

@@ -236,7 +236,7 @@ function provisionFixtureAccount(username: string) {
   const sql = `BEGIN;
 INSERT INTO user_account(id, display_name, email, status) VALUES ('${userId}', '${username}', '${username}@example.test', 'ACTIVE');
 INSERT INTO local_credential(user_id, username, password_hash) VALUES ('${userId}', '${username}', '${hash}');
-INSERT INTO namespace_member(namespace_id, user_id, role) VALUES ((SELECT id FROM namespace WHERE slug = 'global'), '${userId}', 'MEMBER');
+INSERT INTO namespace_member(namespace_id, user_id, role) VALUES ((SELECT id FROM namespace WHERE slug = 'semi'), '${userId}', 'MEMBER');
 COMMIT;`
   execFileSync(command[0], command.slice(1), {
     input: sql, cwd: fileURLToPath(new URL('../../../', import.meta.url)),

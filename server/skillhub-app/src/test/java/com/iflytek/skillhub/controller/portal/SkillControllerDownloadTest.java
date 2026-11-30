@@ -59,7 +59,7 @@ class SkillControllerDownloadTest {
     @Test
     void downloadVersion_redirectsToPresignedUrlWhenAvailable() throws Exception {
         given(rateLimiter.tryAcquire(anyString(), anyInt(), anyInt())).willReturn(true);
-        given(skillDownloadService.downloadVersion("global", "demo-skill", "1.0.0", "test-user", java.util.Map.of()))
+        given(skillDownloadService.downloadVersion("semi", "demo-skill", "1.0.0", "test-user", java.util.Map.of()))
             .willReturn(new SkillDownloadService.DownloadResult(
                 () -> new ByteArrayInputStream("zip".getBytes()),
                 "demo-skill-1.0.0.zip",
@@ -69,7 +69,7 @@ class SkillControllerDownloadTest {
                 false
             ));
 
-        mockMvc.perform(get("/api/v1/skills/global/demo-skill/versions/1.0.0/download")
+        mockMvc.perform(get("/api/v1/skills/semi/demo-skill/versions/1.0.0/download")
                 .with(user("test-user"))
                 .requestAttr("userId", "test-user")
                 .with(csrf()))
@@ -80,7 +80,7 @@ class SkillControllerDownloadTest {
     @Test
     void downloadVersion_streamsWhenPresignedUrlIsInsecureForHttpsRequest() throws Exception {
         given(rateLimiter.tryAcquire(anyString(), anyInt(), anyInt())).willReturn(true);
-        given(skillDownloadService.downloadVersion("global", "demo-skill", "1.0.0", "test-user", java.util.Map.of()))
+        given(skillDownloadService.downloadVersion("semi", "demo-skill", "1.0.0", "test-user", java.util.Map.of()))
             .willReturn(new SkillDownloadService.DownloadResult(
                 () -> new ByteArrayInputStream("zip".getBytes()),
                 "demo-skill-1.0.0.zip",
@@ -90,7 +90,7 @@ class SkillControllerDownloadTest {
                 false
             ));
 
-        mockMvc.perform(get("/api/v1/skills/global/demo-skill/versions/1.0.0/download")
+        mockMvc.perform(get("/api/v1/skills/semi/demo-skill/versions/1.0.0/download")
                 .header("X-Forwarded-Proto", "https")
                 .with(user("test-user"))
                 .requestAttr("userId", "test-user")
@@ -102,7 +102,7 @@ class SkillControllerDownloadTest {
     @Test
     void downloadVersion_streamsWhenPresignedUrlUnavailable() throws Exception {
         given(rateLimiter.tryAcquire(anyString(), anyInt(), anyInt())).willReturn(true);
-        given(skillDownloadService.downloadVersion("global", "demo-skill", "1.0.0", "test-user", java.util.Map.of()))
+        given(skillDownloadService.downloadVersion("semi", "demo-skill", "1.0.0", "test-user", java.util.Map.of()))
             .willReturn(new SkillDownloadService.DownloadResult(
                 () -> new ByteArrayInputStream("zip".getBytes()),
                 "demo-skill-1.0.0.zip",
@@ -112,7 +112,7 @@ class SkillControllerDownloadTest {
                 false
             ));
 
-        mockMvc.perform(get("/api/v1/skills/global/demo-skill/versions/1.0.0/download")
+        mockMvc.perform(get("/api/v1/skills/semi/demo-skill/versions/1.0.0/download")
                 .with(user("test-user"))
                 .requestAttr("userId", "test-user")
                 .with(csrf()))
@@ -123,7 +123,7 @@ class SkillControllerDownloadTest {
     @Test
     void downloadVersion_allowsAnonymousForGlobalSkill() throws Exception {
         given(rateLimiter.tryAcquire(anyString(), anyInt(), anyInt())).willReturn(true);
-        given(skillDownloadService.downloadVersion("global", "demo-skill", "1.0.0", null, java.util.Map.of()))
+        given(skillDownloadService.downloadVersion("semi", "demo-skill", "1.0.0", null, java.util.Map.of()))
             .willReturn(new SkillDownloadService.DownloadResult(
                 () -> new ByteArrayInputStream("zip".getBytes()),
                 "demo-skill-1.0.0.zip",
@@ -133,7 +133,7 @@ class SkillControllerDownloadTest {
                 false
             ));
 
-        mockMvc.perform(get("/api/v1/skills/global/demo-skill/versions/1.0.0/download")
+        mockMvc.perform(get("/api/v1/skills/semi/demo-skill/versions/1.0.0/download")
                 .with(user("anonymous-test"))
                 .with(csrf()))
             .andExpect(status().isOk())
@@ -155,7 +155,7 @@ class SkillControllerDownloadTest {
     @Test
     void downloadVersion_redirectDoesNotOpenContentStream() throws Exception {
         given(rateLimiter.tryAcquire(anyString(), anyInt(), anyInt())).willReturn(true);
-        given(skillDownloadService.downloadVersion("global", "demo-skill", "1.0.0", "test-user", java.util.Map.of()))
+        given(skillDownloadService.downloadVersion("semi", "demo-skill", "1.0.0", "test-user", java.util.Map.of()))
             .willReturn(new SkillDownloadService.DownloadResult(
                 () -> {
                     throw new AssertionError("content stream should not be opened for redirects");
@@ -167,7 +167,7 @@ class SkillControllerDownloadTest {
                 false
             ));
 
-        mockMvc.perform(get("/api/v1/skills/global/demo-skill/versions/1.0.0/download")
+        mockMvc.perform(get("/api/v1/skills/semi/demo-skill/versions/1.0.0/download")
                 .with(user("test-user"))
                 .requestAttr("userId", "test-user")
                 .with(csrf()))
@@ -178,7 +178,7 @@ class SkillControllerDownloadTest {
     @Test
     void downloadVersion_usesPerVersionRateLimitKey() throws Exception {
         given(rateLimiter.tryAcquire(anyString(), anyInt(), anyInt())).willReturn(true);
-        given(skillDownloadService.downloadVersion("global", "demo-skill", "1.0.0", "test-user", java.util.Map.of()))
+        given(skillDownloadService.downloadVersion("semi", "demo-skill", "1.0.0", "test-user", java.util.Map.of()))
             .willReturn(new SkillDownloadService.DownloadResult(
                 () -> new ByteArrayInputStream("zip".getBytes()),
                 "demo-skill-1.0.0.zip",
@@ -188,7 +188,7 @@ class SkillControllerDownloadTest {
                 false
             ));
 
-        mockMvc.perform(get("/api/v1/skills/global/demo-skill/versions/1.0.0/download")
+        mockMvc.perform(get("/api/v1/skills/semi/demo-skill/versions/1.0.0/download")
                 .with(user("test-user"))
                 .requestAttr("userId", "test-user")
                 .with(csrf()))

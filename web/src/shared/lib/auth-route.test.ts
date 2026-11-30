@@ -17,10 +17,10 @@ describe('auth-route', () => {
 
   it('buildReturnTo preserves pathname search and hash', () => {
     expect(buildReturnTo({
-      pathname: '/space/global/caldav-calendar',
+      pathname: '/space/semi/caldav-calendar',
       searchStr: '?tab=files',
       hash: '#readme',
-    })).toBe('/space/global/caldav-calendar?tab=files#readme')
+    })).toBe('/space/semi/caldav-calendar?tab=files#readme')
   })
 
   it('createRequireAuth redirects unauthenticated users to login with returnTo', async () => {
@@ -28,7 +28,7 @@ describe('auth-route', () => {
 
     await expect(requireAuth({
       location: {
-        pathname: '/space/global/caldav-calendar',
+        pathname: '/space/semi/caldav-calendar',
         searchStr: '?tab=files',
         hash: '#readme',
       },
@@ -39,7 +39,7 @@ describe('auth-route', () => {
       }
       expect(error.options.to).toBe('/login')
       expect(error.options.search).toEqual({
-        returnTo: '/space/global/caldav-calendar?tab=files#readme',
+        returnTo: '/space/semi/caldav-calendar?tab=files#readme',
       })
       return true
     })

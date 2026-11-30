@@ -24,13 +24,13 @@ describe('list command', () => {
   // ---------------------------------------------------------------------------
   test('human output shows namespace/slug/version, agent, installDir, status ok', async () => {
     const { home } = await createTempHome()
-    const installDir = join(home, 'skills', 'my-agent', 'global', 'pdf-parser')
+    const installDir = join(home, 'skills', 'my-agent', 'semi', 'pdf-parser')
     await mkdir(installDir, { recursive: true })
 
     await seedInventory(home, [
       {
         registry: FAKE_REGISTRY_A,
-        namespace: 'global',
+        namespace: 'semi',
         slug: 'pdf-parser',
         version: '1.2.0',
         targets: [
@@ -50,7 +50,7 @@ describe('list command', () => {
     })
 
     expect(result.exitCode).toBe(0)
-    expect(result.stdout).toContain('global/pdf-parser@1.2.0')
+    expect(result.stdout).toContain('semi/pdf-parser@1.2.0')
     expect(result.stdout).toContain('claude-code')
     expect(result.stdout).toContain(installDir)
     expect(result.stdout).toContain('ok')
@@ -61,13 +61,13 @@ describe('list command', () => {
   // ---------------------------------------------------------------------------
   test('--json output parses correctly with status ok', async () => {
     const { home } = await createTempHome()
-    const installDir = join(home, 'skills', 'my-agent', 'global', 'pdf-parser')
+    const installDir = join(home, 'skills', 'my-agent', 'semi', 'pdf-parser')
     await mkdir(installDir, { recursive: true })
 
     await seedInventory(home, [
       {
         registry: FAKE_REGISTRY_A,
-        namespace: 'global',
+        namespace: 'semi',
         slug: 'pdf-parser',
         version: '1.2.0',
         targets: [
@@ -91,7 +91,7 @@ describe('list command', () => {
     expect(json.ok).toBe(true)
     expect(json.items).toHaveLength(1)
     expect(json.items[0]).toMatchObject({
-      namespace: 'global',
+      namespace: 'semi',
       slug: 'pdf-parser',
       version: '1.2.0',
       agent: 'claude-code',
@@ -137,15 +137,15 @@ describe('list command', () => {
   // ---------------------------------------------------------------------------
   test('registry filter excludes entries from other registries', async () => {
     const { home } = await createTempHome()
-    const installDirA = join(home, 'skills', 'agent-a', 'global', 'skill-a')
-    const installDirB = join(home, 'skills', 'agent-b', 'global', 'skill-b')
+    const installDirA = join(home, 'skills', 'agent-a', 'semi', 'skill-a')
+    const installDirB = join(home, 'skills', 'agent-b', 'semi', 'skill-b')
     await mkdir(installDirA, { recursive: true })
     await mkdir(installDirB, { recursive: true })
 
     await seedInventory(home, [
       {
         registry: FAKE_REGISTRY_A,
-        namespace: 'global',
+        namespace: 'semi',
         slug: 'skill-a',
         version: '1.0.0',
         targets: [
@@ -154,7 +154,7 @@ describe('list command', () => {
       },
       {
         registry: FAKE_REGISTRY_B,
-        namespace: 'global',
+        namespace: 'semi',
         slug: 'skill-b',
         version: '2.0.0',
         targets: [
@@ -169,8 +169,8 @@ describe('list command', () => {
     })
 
     expect(result.exitCode).toBe(0)
-    expect(result.stdout).toContain('global/skill-a@1.0.0')
-    expect(result.stdout).not.toContain('global/skill-b')
+    expect(result.stdout).toContain('semi/skill-a@1.0.0')
+    expect(result.stdout).not.toContain('semi/skill-b')
   })
 
   // ---------------------------------------------------------------------------
@@ -178,15 +178,15 @@ describe('list command', () => {
   // ---------------------------------------------------------------------------
   test('--agent filter shows only the matching agent target', async () => {
     const { home } = await createTempHome()
-    const installDirClaude = join(home, 'skills', 'claude', 'global', 'my-skill')
-    const installDirCursor = join(home, 'skills', 'cursor', 'global', 'my-skill')
+    const installDirClaude = join(home, 'skills', 'claude', 'semi', 'my-skill')
+    const installDirCursor = join(home, 'skills', 'cursor', 'semi', 'my-skill')
     await mkdir(installDirClaude, { recursive: true })
     await mkdir(installDirCursor, { recursive: true })
 
     await seedInventory(home, [
       {
         registry: FAKE_REGISTRY_A,
-        namespace: 'global',
+        namespace: 'semi',
         slug: 'my-skill',
         version: '1.0.0',
         targets: [
@@ -213,9 +213,9 @@ describe('list command', () => {
   // ---------------------------------------------------------------------------
   test('--agent repeatable shows all specified agents', async () => {
     const { home } = await createTempHome()
-    const installDirClaude = join(home, 'skills', 'claude', 'global', 'my-skill')
-    const installDirCursor = join(home, 'skills', 'cursor', 'global', 'my-skill')
-    const installDirOther = join(home, 'skills', 'other', 'global', 'my-skill')
+    const installDirClaude = join(home, 'skills', 'claude', 'semi', 'my-skill')
+    const installDirCursor = join(home, 'skills', 'cursor', 'semi', 'my-skill')
+    const installDirOther = join(home, 'skills', 'other', 'semi', 'my-skill')
     await mkdir(installDirClaude, { recursive: true })
     await mkdir(installDirCursor, { recursive: true })
     await mkdir(installDirOther, { recursive: true })
@@ -223,7 +223,7 @@ describe('list command', () => {
     await seedInventory(home, [
       {
         registry: FAKE_REGISTRY_A,
-        namespace: 'global',
+        namespace: 'semi',
         slug: 'my-skill',
         version: '1.0.0',
         targets: [
@@ -252,15 +252,15 @@ describe('list command', () => {
     const { home } = await createTempHome()
     const prefixA = join(home, 'skills', 'prefix-a')
     const prefixB = join(home, 'skills', 'prefix-b')
-    const installDirA = join(prefixA, 'global', 'skill-x')
-    const installDirB = join(prefixB, 'global', 'skill-x')
+    const installDirA = join(prefixA, 'semi', 'skill-x')
+    const installDirB = join(prefixB, 'semi', 'skill-x')
     await mkdir(installDirA, { recursive: true })
     await mkdir(installDirB, { recursive: true })
 
     await seedInventory(home, [
       {
         registry: FAKE_REGISTRY_A,
-        namespace: 'global',
+        namespace: 'semi',
         slug: 'skill-x',
         version: '1.0.0',
         targets: [
@@ -286,12 +286,12 @@ describe('list command', () => {
   test('status is "missing" when installDir does not exist on disk', async () => {
     const { home } = await createTempHome()
     // Intentionally do NOT create this directory
-    const installDir = join(home, 'skills', 'nonexistent', 'global', 'ghost-skill')
+    const installDir = join(home, 'skills', 'nonexistent', 'semi', 'ghost-skill')
 
     await seedInventory(home, [
       {
         registry: FAKE_REGISTRY_A,
-        namespace: 'global',
+        namespace: 'semi',
         slug: 'ghost-skill',
         version: '1.0.0',
         targets: [
@@ -311,7 +311,7 @@ describe('list command', () => {
     })
 
     expect(result.exitCode).toBe(0)
-    expect(result.stdout).toContain('global/ghost-skill@1.0.0')
+    expect(result.stdout).toContain('semi/ghost-skill@1.0.0')
     expect(result.stdout).toContain('missing')
     expect(result.stdout).not.toContain('ok')
   })
@@ -321,12 +321,12 @@ describe('list command', () => {
   // ---------------------------------------------------------------------------
   test('--json status is "missing" when installDir does not exist', async () => {
     const { home } = await createTempHome()
-    const installDir = join(home, 'skills', 'nonexistent', 'global', 'ghost-skill')
+    const installDir = join(home, 'skills', 'nonexistent', 'semi', 'ghost-skill')
 
     await seedInventory(home, [
       {
         registry: FAKE_REGISTRY_A,
-        namespace: 'global',
+        namespace: 'semi',
         slug: 'ghost-skill',
         version: '1.0.0',
         targets: [
@@ -365,14 +365,14 @@ describe('list command', () => {
 
     await seedInventory(home, [
       {
-        registry: FAKE_REGISTRY_A, namespace: 'global', slug: 'pdf', version: '1.0.0',
+        registry: FAKE_REGISTRY_A, namespace: 'semi', slug: 'pdf', version: '1.0.0',
         targets: [
           { agent: 'codex', rootDir: join(home, 'a', 'codex'), installDir: codexA, installedAt: INSTALLED_AT },
           { agent: 'claude-code', rootDir: join(home, 'a', 'claude'), installDir: claudeA, installedAt: INSTALLED_AT }
         ]
       },
       {
-        registry: FAKE_REGISTRY_B, namespace: 'global', slug: 'pdf', version: '1.0.0',
+        registry: FAKE_REGISTRY_B, namespace: 'semi', slug: 'pdf', version: '1.0.0',
         targets: [
           { agent: 'codex', rootDir: join(home, 'b', 'codex'), installDir: codexB, installedAt: INSTALLED_AT }
         ]
@@ -403,13 +403,13 @@ describe('list command', () => {
 
     await seedInventory(home, [
       {
-        registry: FAKE_REGISTRY_A, namespace: 'global', slug: 'pdf', version: '1.0.0',
+        registry: FAKE_REGISTRY_A, namespace: 'semi', slug: 'pdf', version: '1.0.0',
         targets: [
           { agent: 'codex', rootDir: join(home, 'here', 'codex'), installDir: codexHere, installedAt: INSTALLED_AT }
         ]
       },
       {
-        registry: FAKE_REGISTRY_A, namespace: 'global', slug: 'pdf-elsewhere', version: '1.0.0',
+        registry: FAKE_REGISTRY_A, namespace: 'semi', slug: 'pdf-elsewhere', version: '1.0.0',
         targets: [
           { agent: 'codex', rootDir: join(home, 'else', 'codex'), installDir: codexElse, installedAt: INSTALLED_AT }
         ]
@@ -440,11 +440,11 @@ describe('list command', () => {
 
     await seedInventory(home, [
       {
-        registry: FAKE_REGISTRY_A, namespace: 'global', slug: 'one', version: '1.0.0',
+        registry: FAKE_REGISTRY_A, namespace: 'semi', slug: 'one', version: '1.0.0',
         targets: [{ agent: 'codex', rootDir: join(home, 'a', 'codex'), installDir: dirA, installedAt: INSTALLED_AT }]
       },
       {
-        registry: FAKE_REGISTRY_B, namespace: 'global', slug: 'two', version: '1.0.0',
+        registry: FAKE_REGISTRY_B, namespace: 'semi', slug: 'two', version: '1.0.0',
         targets: [{ agent: 'codex', rootDir: join(home, 'b', 'codex'), installDir: dirB, installedAt: INSTALLED_AT }]
       }
     ])

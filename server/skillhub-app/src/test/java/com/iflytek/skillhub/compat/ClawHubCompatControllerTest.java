@@ -114,7 +114,7 @@ class ClawHubCompatControllerTest {
                                 5,
                                 BigDecimal.valueOf(4.5),
                                 2,
-                                "global",
+                                "semi",
                                 Instant.parse("2026-03-13T09:00:00Z"),
                                 null,
                                 null,
@@ -225,9 +225,9 @@ class ClawHubCompatControllerTest {
 
     @Test
     void resolve_returns_correct_downloadUrl() throws Exception {
-        when(skillQueryService.resolveVersion("global", "my-skill", null, "latest", null, null, java.util.Map.of()))
+        when(skillQueryService.resolveVersion("semi", "my-skill", null, "latest", null, null, java.util.Map.of()))
                 .thenReturn(new SkillQueryService.ResolvedVersionDTO(
-                        1L, "global", "my-skill", "latest", 2L, "sha", true, "/api/v1/skills/global/my-skill/download"));
+                        1L, "semi", "my-skill", "latest", 2L, "sha", true, "/api/v1/skills/semi/my-skill/download"));
         mockMvc.perform(get("/api/v1/resolve/my-skill"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.match.version").value("latest"))
@@ -264,11 +264,11 @@ class ClawHubCompatControllerTest {
     @Test
     void resolve_query_with_legacy_slug_keeps_legacy_lookup_behavior() throws Exception {
         when(compatSkillLookupService.findByLegacySlug("my-skill"))
-                .thenReturn(legacyCompatContext("global", "my-skill"));
+                .thenReturn(legacyCompatContext("semi", "my-skill"));
         when(compatSkillLookupService.canAccess(any(), isNull(), anyMap())).thenReturn(true);
-        when(skillQueryService.resolveVersion("global", "my-skill", null, "latest", null, null, java.util.Map.of()))
+        when(skillQueryService.resolveVersion("semi", "my-skill", null, "latest", null, null, java.util.Map.of()))
                 .thenReturn(new SkillQueryService.ResolvedVersionDTO(
-                        1L, "global", "my-skill", "latest", 2L, "sha", true, "/api/v1/skills/global/my-skill/download"));
+                        1L, "semi", "my-skill", "latest", 2L, "sha", true, "/api/v1/skills/semi/my-skill/download"));
 
         mockMvc.perform(get("/api/v1/resolve")
                         .param("slug", "my-skill")
@@ -278,7 +278,7 @@ class ClawHubCompatControllerTest {
                 .andExpect(jsonPath("$.latestVersion.version").value("latest"));
 
         verify(compatSkillLookupService).canAccess(any(), isNull(), anyMap());
-        verify(skillQueryService).resolveVersion("global", "my-skill", null, "latest", null, null, java.util.Map.of());
+        verify(skillQueryService).resolveVersion("semi", "my-skill", null, "latest", null, null, java.util.Map.of());
     }
 
     @Test
@@ -293,22 +293,22 @@ class ClawHubCompatControllerTest {
     @Test
     void download_query_with_legacy_slug_keeps_legacy_lookup_behavior() throws Exception {
         when(compatSkillLookupService.findByLegacySlug("my-skill"))
-                .thenReturn(legacyCompatContext("global", "my-skill"));
+                .thenReturn(legacyCompatContext("semi", "my-skill"));
         when(compatSkillLookupService.canAccess(any(), isNull(), anyMap())).thenReturn(true);
         mockMvc.perform(get("/api/v1/download")
                         .param("slug", "my-skill")
                         .param("version", "latest"))
                 .andExpect(status().isFound())
-                .andExpect(header().string("Location", "/api/v1/skills/global/my-skill/download"));
+                .andExpect(header().string("Location", "/api/v1/skills/semi/my-skill/download"));
 
         verify(compatSkillLookupService).canAccess(any(), isNull(), anyMap());
     }
 
     @Test
     void resolve_with_version_returns_specified_version() throws Exception {
-        when(skillQueryService.resolveVersion("global", "my-skill", "1.0.0", null, null, null, java.util.Map.of()))
+        when(skillQueryService.resolveVersion("semi", "my-skill", "1.0.0", null, null, null, java.util.Map.of()))
                 .thenReturn(new SkillQueryService.ResolvedVersionDTO(
-                        1L, "global", "my-skill", "1.0.0", 2L, "sha", true, "/api/v1/skills/global/my-skill/download"));
+                        1L, "semi", "my-skill", "1.0.0", 2L, "sha", true, "/api/v1/skills/semi/my-skill/download"));
         mockMvc.perform(get("/api/v1/resolve/my-skill")
                         .param("version", "1.0.0"))
                 .andExpect(status().isOk())
@@ -370,7 +370,7 @@ class ClawHubCompatControllerTest {
     void publish_skill_with_plain_slug_defaults_to_global_namespace() throws Exception {
         SkillVersion version = publishVersion("1.0.0", 35L);
         given(skillPublishService.publishFromEntries(
-                eq("global"),
+                eq("semi"),
                 anyList(),
                 eq("user-42"),
                 eq(SkillVisibility.PUBLIC),
@@ -456,7 +456,7 @@ class ClawHubCompatControllerTest {
                 0,
                 null,
                 0,
-                "global",
+                "semi",
                 null,
                 false,
                 null,

@@ -19,7 +19,7 @@ function entry(slug: string, status: SyncStatusEntry['status']): SyncStatusEntry
 describe('sync command selection', () => {
   test('requires an explicit non-global namespace', () => {
     expect(() => requireSyncNamespace(undefined)).toThrow('--namespace is required')
-    expect(() => requireSyncNamespace('global')).toThrow('global does not support namespace sync')
+    expect(() => requireSyncNamespace('semi')).toThrow('semi does not support namespace sync')
     expect(requireSyncNamespace('team-a')).toBe('team-a')
   })
 

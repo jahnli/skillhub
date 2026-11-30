@@ -48,7 +48,7 @@ test.describe('Public Skill Detail Anonymous Access (Real API)', () => {
     await expect(skillNameHeadings).toHaveCount(2)
     await expect(skillNameHeadings.first()).toBeVisible()
     await expect(page.getByText('Install', { exact: true })).toBeVisible()
-    const clawhubTarget = current.skill.namespace === 'global'
+    const clawhubTarget = current.skill.namespace === 'semi'
       ? current.skill.slug
       : `${current.skill.namespace}--${current.skill.slug}`
     const skillhubCoordinate = `@${current.skill.namespace}/${current.skill.slug}`

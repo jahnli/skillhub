@@ -1,3 +1,4 @@
+import { isBuiltinNamespace } from '@/shared/lib/builtin-namespace'
 import type { SkillSummary } from '@/api/types'
 import { useTranslation } from 'react-i18next'
 import { useAuth } from '@/features/auth/use-auth'
@@ -35,6 +36,10 @@ export function SkillCard({ skill, onClick, highlightStarred = true, analyticsId
   const downloadLabel = t('skillCard.downloads', { value: formatCompactCount(skill.downloadCount) })
   const starLabel = t('skillCard.stars', { count: skill.starCount })
   const ratingLabel = t('skillCard.rating', { rating: skill.ratingAvg?.toFixed(1) ?? '0.0' })
+  const namespaceLabel = isBuiltinNamespace(skill.namespace) ? t('myNamespaces.typeGlobal') : `@${skill.namespace}`
+  const ownerDisplayName = skill.ownerId === 'builtin-skill-publisher'
+    ? t('skillCard.builtinPublisher')
+    : skill.ownerDisplayName
 
   return (
     <Card
@@ -61,7 +66,7 @@ export function SkillCard({ skill, onClick, highlightStarred = true, analyticsId
             <h3 className="min-w-0 flex-1 line-clamp-2 text-base font-semibold [overflow-wrap:anywhere]" title={skill.displayName}>
               {skill.displayName}
             </h3>
-            <NamespaceBadge className="block max-w-[35%] shrink-0 truncate" type="TEAM" name={`@${skill.namespace}`} title={`@${skill.namespace}`} />
+            <NamespaceBadge className="block max-w-[35%] shrink-0 truncate" type="TEAM" name={namespaceLabel} title={`@${skill.namespace}`} />
           </div>
         ) : (
           <div className="mb-3 flex min-w-0 items-start gap-3">
@@ -78,7 +83,7 @@ export function SkillCard({ skill, onClick, highlightStarred = true, analyticsId
                 <NamespaceBadge
                   className="block max-w-full truncate"
                   type="TEAM"
-                  name={`@${skill.namespace}`}
+                  name={namespaceLabel}
                   title={`@${skill.namespace}`}
                 />
                 {skill.source === 'github' || skill.source === 'platform' ? (
@@ -171,11 +176,17 @@ export function SkillCard({ skill, onClick, highlightStarred = true, analyticsId
         {isMarket ? (
           <div className="mt-2 flex min-w-0 items-center justify-between gap-3 border-t border-border/50 pt-2 text-xs text-muted-foreground">
             {skill.updatedAt ? (
-              <span className="inline-flex min-w-0 items-center gap-1" title={new Date(skill.updatedAt).toLocaleString(i18n.language)}>
+              <span className="inline-flex shrink-0 items-center gap-1" title={new Date(skill.updatedAt).toLocaleString(i18n.language)}>
                 <Clock aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />
                 <span className="truncate">{formatRelativeTime(skill.updatedAt, i18n.language)}</span>
               </span>
             ) : null}
+            {ownerDisplayName && (
+              <span className="inline-flex min-w-0 flex-1 items-center gap-1" title={ownerDisplayName}>
+                <User aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />
+                <span className="truncate">{ownerDisplayName}</span>
+              </span>
+            )}
             {skill.source === 'github' || skill.source === 'platform' ? (
               <span className="ml-auto inline-flex shrink-0 items-center gap-1.5 text-xs" title={t(`search.source.${skill.source}Hint`)}>
                 {skill.source === 'github' ? <GitBranch aria-hidden="true" className="h-3.5 w-3.5" /> : <LayoutGrid aria-hidden="true" className="h-3.5 w-3.5" />}
@@ -183,12 +194,12 @@ export function SkillCard({ skill, onClick, highlightStarred = true, analyticsId
               </span>
             ) : null}
           </div>
-        ) : (skill.ownerDisplayName || skill.updatedAt) && (
+        ) : (ownerDisplayName || skill.updatedAt) && (
           <div className="mt-2 pt-2 border-t border-border/50 flex flex-wrap items-center gap-x-3 gap-y-2 text-xs text-muted-foreground">
-            {skill.ownerDisplayName && (
-              <span className="flex min-w-0 flex-1 items-center gap-1" title={skill.ownerDisplayName}>
+            {ownerDisplayName && (
+              <span className="flex min-w-0 flex-1 items-center gap-1" title={ownerDisplayName}>
                 <User className="h-3 w-3 shrink-0" />
-                <span className="truncate">{skill.ownerDisplayName}</span>
+                <span className="truncate">{ownerDisplayName}</span>
               </span>
             )}
             {skill.updatedAt && (

@@ -21,7 +21,7 @@ describe('search command', () => {
           return Response.json({
             code: 0,
             data: {
-              items: [{ namespace: 'global', slug: 'pdf-parser', latestVersion: '1.2.0', summary: 'Parse PDFs' }],
+              items: [{ namespace: 'semi', slug: 'pdf-parser', latestVersion: '1.2.0', summary: 'Parse PDFs' }],
               total: 1,
               limit: 20
             }
@@ -39,7 +39,7 @@ describe('search command', () => {
 
       expect(result.exitCode).toBe(0)
       expect(capturedAuth).toBe('Bearer sk_ok')
-      expect(result.stdout).toContain('global/pdf-parser')
+      expect(result.stdout).toContain('semi/pdf-parser')
     } finally {
       server.stop()
     }
@@ -60,7 +60,7 @@ describe('search command', () => {
           return Response.json({
             code: 0,
             data: {
-              items: [{ namespace: 'global', slug: 'anonymous-only', latestVersion: '1.0.0', summary: 'anonymous fallback' }],
+              items: [{ namespace: 'semi', slug: 'anonymous-only', latestVersion: '1.0.0', summary: 'anonymous fallback' }],
               total: 1,
               limit: 20
             }
@@ -115,19 +115,19 @@ describe('search command', () => {
 
   test('prints compact search table', async () => {
     registry = await startFakeRegistry({
-      searchItems: [{ namespace: 'global', slug: 'pdf-parser', latestVersion: '1.2.0', summary: 'Parse PDFs' }]
+      searchItems: [{ namespace: 'semi', slug: 'pdf-parser', latestVersion: '1.2.0', summary: 'Parse PDFs' }]
     })
 
     const result = await runCli(['search', 'pdf', '--registry', registry.url])
 
     expect(result.exitCode).toBe(0)
-    expect(result.stdout).toContain('global/pdf-parser')
+    expect(result.stdout).toContain('semi/pdf-parser')
     expect(result.stdout).toContain('1.2.0')
   })
 
   test('search json output', async () => {
     registry = await startFakeRegistry({
-      searchItems: [{ namespace: 'global', slug: 'pdf-parser', latestVersion: '1.2.0', summary: 'Parse PDFs' }]
+      searchItems: [{ namespace: 'semi', slug: 'pdf-parser', latestVersion: '1.2.0', summary: 'Parse PDFs' }]
     })
 
     const result = await runCli(['search', 'pdf', '--registry', registry.url, '--json'])
@@ -142,16 +142,16 @@ describe('search command', () => {
   test('search without query returns full result set', async () => {
     registry = await startFakeRegistry({
       searchItems: [
-        { namespace: 'global', slug: 'pdf-parser', latestVersion: '1.2.0', summary: 'Parse PDFs' },
-        { namespace: 'global', slug: 'doc-parser', latestVersion: '2.0.0', summary: 'Parse docs' }
+        { namespace: 'semi', slug: 'pdf-parser', latestVersion: '1.2.0', summary: 'Parse PDFs' },
+        { namespace: 'semi', slug: 'doc-parser', latestVersion: '2.0.0', summary: 'Parse docs' }
       ]
     })
 
     const result = await runCli(['search', '--registry', registry.url])
 
     expect(result.exitCode).toBe(0)
-    expect(result.stdout).toContain('global/pdf-parser')
-    expect(result.stdout).toContain('global/doc-parser')
+    expect(result.stdout).toContain('semi/pdf-parser')
+    expect(result.stdout).toContain('semi/doc-parser')
   })
 
   // P1: empty result set

@@ -26,18 +26,18 @@ class SkillSuiteBundlePackageAnalyzerTest {
     void analyzesAnOuterDirectoryWithoutMixingMemberPackages() throws Exception {
         List<SkillSuiteBundleStagedEntry> entries = List.of(
                 entry("bundle/SUITE.yaml", manifest("""
-                          - skill: "@global/first"
+                          - skill: "@semi/first"
                             package:
                               path: skills/first
                               visibility: PUBLIC
-                          - skill: "@global/second"
+                          - skill: "@semi/second"
                             package:
                               path: skills/second
                               visibility: PUBLIC
-                          - skill: "@global/shared"
+                          - skill: "@semi/shared"
                             reference:
                               version: 2.0.0
-                        """, "@global/first")),
+                        """, "@semi/first")),
                 entry("bundle/skills/first/SKILL.md", skillMd("first", "1.0.0")),
                 entry("bundle/skills/first/notes.txt", "first"),
                 entry("bundle/skills/second/SKILL.md", skillMd("second", "1.1.0")),
@@ -67,7 +67,7 @@ class SkillSuiteBundlePackageAnalyzerTest {
             String skill = "---\nname: first\ndescription: Test\nversion: 1.0.0\nmetadata:\n  display-name: "
                     + invalidValue + "\n---\nBody";
             SkillSuiteBundlePackageAnalyzer.BundleAnalysis result = analyzer.analyze(List.of(
-                    entry("SUITE.yaml", manifest(packageMember("first"), "@global/first")),
+                    entry("SUITE.yaml", manifest(packageMember("first"), "@semi/first")),
                     entry("skills/first/SKILL.md", skill)
             ));
 
@@ -79,7 +79,7 @@ class SkillSuiteBundlePackageAnalyzerTest {
     @Test
     void reportsMissingRootSkillMdAndDoesNotPromoteNestedOne() throws Exception {
         SkillSuiteBundlePackageAnalyzer.BundleAnalysis result = analyzer.analyze(List.of(
-                entry("SUITE.yaml", manifest(packageMember("missing"), "@global/missing")),
+                entry("SUITE.yaml", manifest(packageMember("missing"), "@semi/missing")),
                 entry("skills/missing/docs/SKILL.md", skillMd("missing", "1.0.0"))
         ));
 
@@ -92,7 +92,7 @@ class SkillSuiteBundlePackageAnalyzerTest {
     @Test
     void rejectsDuplicateCanonicalArchivePaths() throws Exception {
         SkillSuiteBundlePackageAnalyzer.BundleAnalysis result = analyzer.analyze(List.of(
-                entry("SUITE.yaml", manifest(packageMember("duplicate"), "@global/duplicate")),
+                entry("SUITE.yaml", manifest(packageMember("duplicate"), "@semi/duplicate")),
                 entry("skills/duplicate/SKILL.md", skillMd("duplicate", "1.0.0")),
                 entry("skills/duplicate/skill.md", skillMd("duplicate", "1.0.0"))
         ));
@@ -103,7 +103,7 @@ class SkillSuiteBundlePackageAnalyzerTest {
     @Test
     void rejectsFilesOutsideDeclaredMemberDirectories() throws Exception {
         SkillSuiteBundlePackageAnalyzer.BundleAnalysis result = analyzer.analyze(List.of(
-                entry("SUITE.yaml", manifest(packageMember("declared"), "@global/declared")),
+                entry("SUITE.yaml", manifest(packageMember("declared"), "@semi/declared")),
                 entry("skills/declared/SKILL.md", skillMd("declared", "1.0.0")),
                 entry("skills/other/SKILL.md", skillMd("other", "1.0.0")),
                 entry("README.md", "unclaimed")
@@ -117,13 +117,13 @@ class SkillSuiteBundlePackageAnalyzerTest {
     @Test
     void reportsManifestAndSkillMetadataConflict() throws Exception {
         SkillSuiteBundlePackageAnalyzer.BundleAnalysis result = analyzer.analyze(List.of(
-                entry("SUITE.yaml", manifest(packageMember("expected"), "@global/expected")),
+                entry("SUITE.yaml", manifest(packageMember("expected"), "@semi/expected")),
                 entry("skills/expected/SKILL.md", skillMd("different-name", "1.0.0"))
         ));
 
         assertThat(result.packageMembers()).singleElement().satisfies(member ->
                 assertThat(member.validation().errors())
-                        .anyMatch(error -> error.contains("does not match manifest skill @global/expected")));
+                        .anyMatch(error -> error.contains("does not match manifest skill @semi/expected")));
     }
 
     @Test
@@ -135,7 +135,7 @@ class SkillSuiteBundlePackageAnalyzerTest {
                 new SkillSuiteBundleManifestParser(), metadataParser, oneFileValidator);
 
         SkillSuiteBundlePackageAnalyzer.BundleAnalysis result = constrained.analyze(List.of(
-                entry("SUITE.yaml", manifest(packageMember("limited"), "@global/limited")),
+                entry("SUITE.yaml", manifest(packageMember("limited"), "@semi/limited")),
                 entry("skills/limited/SKILL.md", skillMd("limited", "1.0.0")),
                 entry("skills/limited/extra.txt", "extra")
         ));
@@ -151,12 +151,12 @@ class SkillSuiteBundlePackageAnalyzerTest {
                 new SkillPackageValidator(metadataParser), new BasicPrePublishValidator());
 
         SkillSuiteBundlePackageAnalyzer.BundleAnalysis warning = credentialAware.analyze(List.of(
-                entry("SUITE.yaml", manifest(packageMember("credential"), "@global/credential")),
+                entry("SUITE.yaml", manifest(packageMember("credential"), "@semi/credential")),
                 entry("skills/credential/SKILL.md", skillMd("credential", "1.0.0")),
                 entry("skills/credential/config.env", "API_KEY=sk-abcdefghijklmnopqrstuvwxyz")
         ));
         SkillSuiteBundlePackageAnalyzer.BundleAnalysis placeholder = credentialAware.analyze(List.of(
-                entry("SUITE.yaml", manifest(packageMember("credential"), "@global/credential")),
+                entry("SUITE.yaml", manifest(packageMember("credential"), "@semi/credential")),
                 entry("skills/credential/SKILL.md", skillMd("credential", "1.0.0")),
                 entry("skills/credential/config.env", "API_KEY=your-api-key-placeholder")
         ));
@@ -178,7 +178,7 @@ class SkillSuiteBundlePackageAnalyzerTest {
 
     private String packageMember(String slug) {
         return """
-                  - skill: "@global/%s"
+                  - skill: "@semi/%s"
                     package:
                       path: skills/%s
                       visibility: PUBLIC
@@ -190,7 +190,7 @@ class SkillSuiteBundlePackageAnalyzerTest {
                 apiVersion: skillhub.iflytek.com/v1alpha1
                 kind: SkillSuiteBundle
                 metadata:
-                  namespace: global
+                  namespace: semi
                   slug: test-suite
                 spec:
                   mode: CREATE

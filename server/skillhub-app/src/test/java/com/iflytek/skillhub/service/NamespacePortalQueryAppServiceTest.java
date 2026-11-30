@@ -200,13 +200,13 @@ class NamespacePortalQueryAppServiceTest {
 
     @Test
     void listMembers_globalNamespaceRejectsRegularUsersEvenWhenTheyAreGlobalMembers() {
-        Namespace ns = namespace(1L, "global");
+        Namespace ns = namespace(1L, "semi");
         ns.setType(NamespaceType.GLOBAL);
-        when(namespaceService.getNamespaceBySlug("global")).thenReturn(ns);
+        when(namespaceService.getNamespaceBySlug("semi")).thenReturn(ns);
         when(namespaceMemberService.listMembers(eq(1L), any(PageRequest.class)))
                 .thenReturn(new PageImpl<>(List.of(), PageRequest.of(0, 20), 0));
 
-        assertThatThrownBy(() -> service.listMembers("global", PageRequest.of(0, 20), "user-1", Set.of()))
+        assertThatThrownBy(() -> service.listMembers("semi", PageRequest.of(0, 20), "user-1", Set.of()))
                 .isInstanceOf(DomainForbiddenException.class)
                 .hasMessageContaining("error.namespace.global.members.platformAdmin.required");
     }

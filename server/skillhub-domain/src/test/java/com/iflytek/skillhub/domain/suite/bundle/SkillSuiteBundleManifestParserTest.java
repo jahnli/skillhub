@@ -13,6 +13,12 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class SkillSuiteBundleManifestParserTest {
 
+    @Test
+    void rejectsTheOldBuiltinNamespaceInTargetsAndMembers() {
+        assertInvalid(validManifest().replace("namespace: semi", "namespace: global"), "coordinate");
+        assertInvalid(validManifest().replace("@semi/member", "@global/member"), "coordinate");
+    }
+
     private final SkillSuiteBundleManifestParser parser = new SkillSuiteBundleManifestParser();
 
     @Test
@@ -21,20 +27,20 @@ class SkillSuiteBundleManifestParserTest {
 
         assertThat(manifest.apiVersion()).isEqualTo("skillhub.iflytek.com/v1alpha1");
         assertThat(manifest.kind()).isEqualTo("SkillSuiteBundle");
-        assertThat(manifest.metadata().coordinate().canonical()).isEqualTo("@global/clinical-workflow");
+        assertThat(manifest.metadata().coordinate().canonical()).isEqualTo("@semi/clinical-workflow");
         assertThat(manifest.spec().mode()).isEqualTo(SkillSuiteBundleMode.CREATE);
         assertThat(manifest.spec().baseVersion()).isNull();
-        assertThat(manifest.spec().entry().canonical()).isEqualTo("@global/intake");
+        assertThat(manifest.spec().entry().canonical()).isEqualTo("@semi/intake");
         assertThat(manifest.spec().members()).hasSize(2);
 
         SkillSuiteBundleMember packageMember = manifest.spec().members().getFirst();
-        assertThat(packageMember.coordinate().canonical()).isEqualTo("@global/intake");
+        assertThat(packageMember.coordinate().canonical()).isEqualTo("@semi/intake");
         assertThat(packageMember.packageSource().path()).isEqualTo("skills/intake");
         assertThat(packageMember.packageSource().visibility()).isEqualTo(SkillVisibility.PUBLIC);
         assertThat(packageMember.referenceSource()).isNull();
 
         SkillSuiteBundleMember referenceMember = manifest.spec().members().get(1);
-        assertThat(referenceMember.coordinate().canonical()).isEqualTo("@global/shared-dictionary");
+        assertThat(referenceMember.coordinate().canonical()).isEqualTo("@semi/shared-dictionary");
         assertThat(referenceMember.referenceSource().version()).isEqualTo("2.3.1");
         assertThat(referenceMember.packageSource()).isNull();
     }
@@ -78,8 +84,8 @@ class SkillSuiteBundleManifestParserTest {
     @Test
     void rejectsDuplicateLogicalSkillCoordinates() {
         assertInvalid(validManifest().replace(
-                "  members:\n    - skill: \"@global/member\"",
-                "  members:\n    - skill: \"@global/member\"\n      reference:\n        version: 1.0.0\n    - skill: \"@global/member\""),
+                "  members:\n    - skill: \"@semi/member\"",
+                "  members:\n    - skill: \"@semi/member\"\n      reference:\n        version: 1.0.0\n    - skill: \"@semi/member\""),
                 "duplicate member skill");
     }
 
@@ -88,7 +94,7 @@ class SkillSuiteBundleManifestParserTest {
         String yaml = validManifest().replace(
                 "        path: members/member\n        visibility: PUBLIC",
                 "        path: members/member\n        visibility: PUBLIC\n"
-                        + "    - skill: \"@global/child\"\n"
+                        + "    - skill: \"@semi/child\"\n"
                         + "      package:\n"
                         + "        path: members/member/child\n"
                         + "        visibility: PUBLIC");
@@ -98,7 +104,7 @@ class SkillSuiteBundleManifestParserTest {
 
     @Test
     void rejectsEntryThatIsNotAMember() {
-        assertInvalid(validManifest().replace("entry: \"@global/member\"", "entry: \"@global/missing\""),
+        assertInvalid(validManifest().replace("entry: \"@semi/member\"", "entry: \"@semi/missing\""),
                 "entry skill must be a member");
     }
 
@@ -128,7 +134,7 @@ class SkillSuiteBundleManifestParserTest {
     void rejectsUnknownFieldsAndMalformedCoordinates() {
         assertInvalid(validManifest().replace("kind: SkillSuiteBundle", "kind: SkillSuiteBundle\nunexpected: true"),
                 "unknown field");
-        assertInvalid(validManifest().replace("@global/member", "global/member"),
+        assertInvalid(validManifest().replace("@semi/member", "global/member"),
                 "coordinate");
     }
 
@@ -160,7 +166,7 @@ class SkillSuiteBundleManifestParserTest {
                 apiVersion: skillhub.iflytek.com/v1alpha1
                 kind: SkillSuiteBundle
                 metadata:
-                  namespace: global
+                  namespace: semi
                   slug: valid-suite
                 spec:
                   mode: CREATE
@@ -169,9 +175,9 @@ class SkillSuiteBundleManifestParserTest {
                   summary: Valid summary
                   overview: Valid overview
                   visibility: PUBLIC
-                  entry: "@global/member"
+                  entry: "@semi/member"
                   members:
-                    - skill: "@global/member"
+                    - skill: "@semi/member"
                       package:
                         path: members/member
                         visibility: PUBLIC

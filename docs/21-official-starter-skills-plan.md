@@ -12,7 +12,7 @@
 
 ## 1. 要做什么
 
-SkillHub 已经支持通过 manifest 将远程 Skill 包同步到 `@global`。这项工作不再建设新的分发
+SkillHub 已经支持通过 manifest 将远程 Skill 包同步到 `@semi`。这项工作不再建设新的分发
 系统，而是直接利用现有能力补充内容：
 
 1. 收集一批成熟、实用的 Skill。
@@ -21,7 +21,7 @@ SkillHub 已经支持通过 manifest 将远程 Skill 包同步到 `@global`。�
 4. 确定性打包并上传官方云存储。
 5. 将不可变 URL 和制品 SHA-256 加入
    `server/skillhub-app/src/main/resources/builtin-skills/manifest.json`。
-6. 随 SkillHub 默认部署同步到 `@global`。
+6. 随 SkillHub 默认部署同步到 `@semi`。
 
 目标总量为 30～50 个。当前已有的 `skillhub-hello` 和 `agentguard` 也需要重新检查，通过质量
 标准后才计入目标数量。
@@ -143,7 +143,7 @@ Catalog 按单个 Skill 的许可证筛选。Anthropic 的 `docx`、`pdf`、`ppt
 完成标准很简单：
 
 - 默认 manifest 中有 30～50 个通过审核的内置 Skill。
-- 新部署实例能够将它们同步到 `@global` 并正常展示。
+- 新部署实例能够将它们同步到 `@semi` 并正常展示。
 - 每个 Skill 都能下载、安装，并完成文档中的至少一个示例任务。
 - 每个 Skill 都有明确来源、许可证和维护人。
 - 没有未处理的高危安全问题。

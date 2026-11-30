@@ -59,7 +59,7 @@ class DownloadRateLimitControllerTest {
     @Test
     void anonymousDownloadUsesIpAndSignedCookieBuckets() throws Exception {
         given(rateLimiter.tryAcquire(anyString(), anyInt(), anyInt())).willReturn(true);
-        given(skillDownloadService.downloadVersion("global", "demo-skill", "1.0.0", null, Map.of()))
+        given(skillDownloadService.downloadVersion("semi", "demo-skill", "1.0.0", null, Map.of()))
                 .willReturn(new SkillDownloadService.DownloadResult(
                         () -> new ByteArrayInputStream("zip".getBytes()),
                         "demo-skill-1.0.0.zip",
@@ -69,7 +69,7 @@ class DownloadRateLimitControllerTest {
                         false
                 ));
 
-        var result = mockMvc.perform(get("/api/v1/skills/global/demo-skill/versions/1.0.0/download")
+        var result = mockMvc.perform(get("/api/v1/skills/semi/demo-skill/versions/1.0.0/download")
                         .header("X-Forwarded-For", "203.0.113.10")
                         .with(user("anonymous-test")))
                 .andExpect(status().isOk())
@@ -95,7 +95,7 @@ class DownloadRateLimitControllerTest {
         given(rateLimiter.tryAcquire(anyString(), anyInt(), anyInt())).willAnswer(invocation ->
                 ((String) invocation.getArgument(0)).startsWith("ratelimit:download:ip:") ? false : true);
 
-        mockMvc.perform(get("/api/v1/skills/global/demo-skill/versions/1.0.0/download")
+        mockMvc.perform(get("/api/v1/skills/semi/demo-skill/versions/1.0.0/download")
                         .header("X-Forwarded-For", "203.0.113.10")
                         .with(user("anonymous-test")))
                 .andExpect(status().isTooManyRequests())

@@ -111,14 +111,14 @@ class SkillSuiteBundlePreviewRevalidationServiceTest {
 
     private SkillSuiteBundlePreviewPlanner.PreviewPlan plan() {
         var member = new SkillSuiteBundlePreviewPlanner.MemberPlan(
-                new SkillSuiteBundleCoordinate("global", "member"), SkillSuiteBundleMemberSourceType.PACKAGE,
+                new SkillSuiteBundleCoordinate("semi", "member"), SkillSuiteBundleMemberSourceType.PACKAGE,
                 SkillSuiteBundleRelationshipChange.ADDED, SkillSuiteBundlePublishAction.CREATE_SKILL,
                 null, null, SkillVisibility.PUBLIC, "1.0.0", "sha256:member",
                 List.of(new SkillSuiteBundlePackageAnalyzer.StagedMemberFile(
                         "SKILL.md", 100, "text/markdown", "b".repeat(64), "staged/member/SKILL.md")),
                 List.of(), List.of());
         return new SkillSuiteBundlePreviewPlanner.PreviewPlan(
-                SkillSuiteBundleMode.CREATE, new SkillSuiteBundleCoordinate("global", "suite"),
+                SkillSuiteBundleMode.CREATE, new SkillSuiteBundleCoordinate("semi", "suite"),
                 1L, null, null, "1.0.0", "Suite", "Summary", "Overview",
                 SkillVisibility.PUBLIC, List.of(member), List.of(), List.of(), List.of(), "warning-digest");
     }
@@ -128,7 +128,7 @@ class SkillSuiteBundlePreviewRevalidationServiceTest {
                 apiVersion: skillhub.iflytek.com/v1alpha1
                 kind: SkillSuiteBundle
                 metadata:
-                  namespace: global
+                  namespace: semi
                   slug: suite
                 spec:
                   mode: CREATE
@@ -137,9 +137,9 @@ class SkillSuiteBundlePreviewRevalidationServiceTest {
                   summary: Summary
                   overview: Overview
                   visibility: PUBLIC
-                  entry: "@global/member"
+                  entry: "@semi/member"
                   members:
-                    - skill: "@global/member"
+                    - skill: "@semi/member"
                       package:
                         path: skills/member
                         visibility: PUBLIC

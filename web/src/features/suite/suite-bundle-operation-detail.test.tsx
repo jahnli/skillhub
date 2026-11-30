@@ -43,7 +43,7 @@ describe('SuiteBundleOperationDetail', () => {
     'explains permanent authorization failure %s without offering Continue', (failureCode) => {
       mocks.operation.data = {
         operationId: 'operation-auth', status: 'BLOCKED_RETRYABLE', mode: 'CREATE',
-        targetCoordinate: '@global/care-suite', targetVersion: '1.0.0', failureCode, members: [],
+        targetCoordinate: '@semi/care-suite', targetVersion: '1.0.0', failureCode, members: [],
       }
       render(<SuiteBundleOperationDetail operationId="operation-auth" />)
       const explanation = en.suite.bundle.problem.authorization[failureCode]
@@ -74,7 +74,7 @@ describe('SuiteBundleOperationDetail', () => {
       operationId: 'operation-1',
       status: 'WAITING_FOR_MEMBERS',
       mode: 'CREATE',
-      targetCoordinate: '@global/care-suite',
+      targetCoordinate: '@semi/care-suite',
       targetVersion: '1.0.0',
       updatedAt: '2026-09-14T04:00:00Z',
       members: [],
@@ -98,13 +98,13 @@ describe('SuiteBundleOperationDetail', () => {
       operationId: 'operation-1',
       status: 'CANCELLED',
       mode: 'CREATE',
-      targetCoordinate: '@global/care-suite',
+      targetCoordinate: '@semi/care-suite',
       targetVersion: '1.0.0',
       updatedAt: '2026-09-14T04:00:00Z',
       members: [{
         position: 0,
         redacted: false,
-        coordinate: '@global/member-under-review',
+        coordinate: '@semi/member-under-review',
         status: 'CANCELLED',
         version: '1.4.0',
         skillId: 41,
@@ -123,7 +123,7 @@ describe('SuiteBundleOperationDetail', () => {
     expect(screen.getByText('suite.bundle.cancelledDescription')).not.toBeNull()
     fireEvent.click(screen.getByRole('button', { name: 'suite.bundle.viewMemberSkill' }))
     expect(mocks.navigate).toHaveBeenCalledWith({
-      to: '/space/global/member-under-review',
+      to: '/space/semi/member-under-review',
       search: { returnTo: '/dashboard/suites/publishing/operation-1', version: '1.4.0' },
     })
   })
@@ -134,13 +134,13 @@ describe('SuiteBundleOperationDetail', () => {
       operationId: 'operation-1',
       status: 'CANCELLED',
       mode: 'CREATE',
-      targetCoordinate: '@global/care-suite',
+      targetCoordinate: '@semi/care-suite',
       targetVersion: '1.0.0',
       updatedAt: '2026-09-14T04:00:00Z',
       members: [{
         position: 0,
         redacted: false,
-        coordinate: '@global/member-under-review',
+        coordinate: '@semi/member-under-review',
         status: 'CANCELLED',
         version,
         sourceType: 'PACKAGE',
@@ -164,13 +164,13 @@ describe('SuiteBundleOperationDetail', () => {
       operationId: 'operation-planned',
       status: 'RUNNING',
       mode: 'CREATE',
-      targetCoordinate: '@global/care-suite',
+      targetCoordinate: '@semi/care-suite',
       targetVersion: '1.0.0',
       updatedAt: '2026-09-14T04:00:00Z',
       members: [{
         position: 0,
         redacted: false,
-        coordinate: '@global/new-member',
+        coordinate: '@semi/new-member',
         status: 'PLANNED',
         version: '1.0.0',
         skillId: null,
@@ -191,7 +191,7 @@ describe('SuiteBundleOperationDetail', () => {
       operationId: 'operation-2',
       status: 'SUITE_DRAFT_CREATED',
       mode: 'CREATE',
-      targetCoordinate: '@global/generated-suite',
+      targetCoordinate: '@semi/generated-suite',
       targetVersion: '1.2.0',
       resultSuiteId: 8,
       resultSuiteVersionId: 9,
@@ -203,7 +203,7 @@ describe('SuiteBundleOperationDetail', () => {
     expect(screen.queryByText('suite.bundle.nextStep.SUITE_DRAFT_CREATED')).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: 'suite.bundle.openDraft' }))
     expect(mocks.navigate).toHaveBeenCalledWith({
-      to: '/dashboard/suites/global/generated-suite',
+      to: '/dashboard/suites/semi/generated-suite',
       search: { version: '1.2.0' },
     })
   })
@@ -213,7 +213,7 @@ describe('SuiteBundleOperationDetail', () => {
       operationId: 'operation-missing-draft',
       status: 'SUITE_DRAFT_CREATED',
       mode: 'CREATE',
-      targetCoordinate: '@global/browser-suite',
+      targetCoordinate: '@semi/browser-suite',
       targetVersion: '1.0.0',
       resultSuiteId: null,
       resultSuiteVersionId: null,
@@ -221,7 +221,7 @@ describe('SuiteBundleOperationDetail', () => {
       members: [{
         position: 0,
         redacted: false,
-        coordinate: '@global/browser-entry',
+        coordinate: '@semi/browser-entry',
         status: 'COMPLETED',
         version: '1.0.0',
         skillId: null,
@@ -277,14 +277,14 @@ describe('SuiteBundleOperationDetail', () => {
       operationId: 'operation-5',
       status: 'BLOCKED_RETRYABLE',
       mode: 'CREATE',
-      targetCoordinate: '@global/care-suite',
+      targetCoordinate: '@semi/care-suite',
       targetVersion: '1.0.0',
       failureCode: 'MEMBER_EXECUTION_FAILED',
       updatedAt: '2026-09-14T04:00:00Z',
       members: [{
         position: 0,
         redacted: false,
-        coordinate: '@global/member-one',
+        coordinate: '@semi/member-one',
         status: 'RUNNING',
         version: '1.0.0',
         errors: [],
@@ -297,7 +297,7 @@ describe('SuiteBundleOperationDetail', () => {
     expect(screen.getByText('suite.bundle.problem.memberExecutionFailed.title')).not.toBeNull()
     expect(screen.getByText('suite.bundle.problem.memberExecutionFailed.description')).not.toBeNull()
     expect(screen.getByText('suite.bundle.problem.affectedMembersLabel')).not.toBeNull()
-    expect(screen.getAllByText('@global/member-one')).toHaveLength(2)
+    expect(screen.getAllByText('@semi/member-one')).toHaveLength(2)
     expect(screen.getByRole('button', { name: 'suite.bundle.retryMemberPublish' })).not.toBeNull()
     expect(screen.getByText('suite.bundle.memberStatus.ATTENTION')).not.toBeNull()
     expect(screen.queryByText('suite.bundle.memberStatus.RUNNING')).toBeNull()
@@ -310,7 +310,7 @@ describe('SuiteBundleOperationDetail', () => {
       operationId: 'operation-scan',
       status: 'BLOCKED_RETRYABLE',
       mode: 'CREATE',
-      targetCoordinate: '@global/care-suite',
+      targetCoordinate: '@semi/care-suite',
       targetVersion: '1.0.0',
       failureCode: 'MEMBER_SCAN_FAILED',
       updatedAt: '2026-09-14T04:00:00Z',
@@ -328,14 +328,14 @@ describe('SuiteBundleOperationDetail', () => {
       operationId: 'operation-demo',
       status: 'BLOCKED_RETRYABLE',
       mode: 'CREATE',
-      targetCoordinate: '@global/care-suite',
+      targetCoordinate: '@semi/care-suite',
       targetVersion: '1.0.0',
       failureCode: 'MEMBER_EXECUTION_FAILED',
       updatedAt: '2026-09-14T04:00:00Z',
       members: [{
         position: 0,
         redacted: false,
-        coordinate: '@global/demo-member',
+        coordinate: '@semi/demo-member',
         status: 'RUNNING',
         version: '1.0.0',
         errors: ['演示数据：仅展示可重试阻塞状态，不具备真实执行计划，请勿点击重试', 'MEMBER_EXECUTION_FAILED'],

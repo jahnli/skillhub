@@ -361,7 +361,7 @@ cli
 
 cli
   .command('sync <action> [path]', 'Synchronize and maintain a namespace workspace')
-  .option('--namespace <slug>', 'Namespace (required; global is not supported)')
+  .option('--namespace <slug>', 'Namespace (required; semi is not supported)')
   .option('--skill <slug>', 'Skill to pull (repeatable)')
   .option('--dir <path>', 'Skill workspace directory')
   .option('--check', 'Show changes without downloading')

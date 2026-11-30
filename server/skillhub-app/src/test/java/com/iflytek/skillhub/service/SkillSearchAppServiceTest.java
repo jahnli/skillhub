@@ -253,7 +253,7 @@ class SkillSearchAppServiceTest {
                 }
                 """);
 
-        Namespace namespace = new Namespace("global", "Global", "owner-1");
+        Namespace namespace = new Namespace("semi", "Global", "owner-1");
         setField(namespace, "id", 1L);
         namespace.setStatus(NamespaceStatus.ACTIVE);
 
@@ -278,7 +278,7 @@ class SkillSearchAppServiceTest {
 
         SkillVersion oldInstallable = publishedVersion(10L, 100L, "0.9.0");
 
-        Namespace namespace = new Namespace("global", "Global", "owner-1");
+        Namespace namespace = new Namespace("semi", "Global", "owner-1");
         setField(namespace, "id", 1L);
         namespace.setStatus(NamespaceStatus.ACTIVE);
 
@@ -309,7 +309,7 @@ class SkillSearchAppServiceTest {
         latest.setYankedAt(Instant.parse("2026-06-12T00:00:00Z"));
         SkillVersion oldInstallable = publishedVersion(10L, 100L, "0.9.0");
 
-        Namespace namespace = new Namespace("global", "Global", "owner-1");
+        Namespace namespace = new Namespace("semi", "Global", "owner-1");
         setField(namespace, "id", 1L);
         namespace.setStatus(NamespaceStatus.ACTIVE);
 
@@ -343,7 +343,7 @@ class SkillSearchAppServiceTest {
         version.setDownloadReady(false);
         SkillVersion oldInstallable = publishedVersion(10L, 100L, "0.9.0");
 
-        Namespace namespace = new Namespace("global", "Global", "owner-1");
+        Namespace namespace = new Namespace("semi", "Global", "owner-1");
         setField(namespace, "id", 1L);
         namespace.setStatus(NamespaceStatus.ACTIVE);
 

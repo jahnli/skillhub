@@ -87,14 +87,14 @@ describe('sync command', () => {
 
     try {
       for (const invocation of invocations) {
-        for (const namespaceArgs of [[], ['--namespace', 'global']]) {
+        for (const namespaceArgs of [[], ['--namespace', 'semi'], ['--namespace', 'global']]) {
           const result = await runCli([
             'sync', ...invocation, ...namespaceArgs,
             '--registry', registry.url, '--token', 'token', '--json'
           ], { HOME: env.home }, { cwd: env.cwd })
           expect(result.exitCode).toBe(5)
           expect(result.stdout).toBe('')
-          expect(JSON.parse(result.stderr).message).toMatch(/namespace|required|global/)
+          expect(JSON.parse(result.stderr).message).toMatch(/namespace|required|semi/)
         }
       }
       expect(registry.received.namespaceRequests).toBe(0)

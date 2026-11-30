@@ -29,7 +29,7 @@ describe('removeLocalSkill', () => {
       items: [
         {
           registry: 'https://skill.xfyun.cn',
-          namespace: 'global',
+          namespace: 'semi',
           slug: 'demo',
           targets: [{ version: '1.0.0', agent: 'codex', rootDir: join(root, 'codex'), installDir: globalDir, installedAt: '2026-04-20T00:00:00Z' }]
         },
@@ -44,7 +44,7 @@ describe('removeLocalSkill', () => {
 
     const result = await removeLocalSkill({ registry: 'https://skill.xfyun.cn', slug: 'demo', home })
 
-    expect(result.removed.map(item => item.namespace).sort()).toEqual(['global', 'team'])
+    expect(result.removed.map(item => item.namespace).sort()).toEqual(['semi', 'team'])
     expect(await exists(globalDir)).toBe(false)
     expect(await exists(teamDir)).toBe(false)
     expect((await store.read()).items).toEqual([])
@@ -63,7 +63,7 @@ describe('removeLocalSkill', () => {
       items: [
         {
           registry: 'https://skill.xfyun.cn',
-          namespace: 'global',
+          namespace: 'semi',
           slug: 'demo',
           targets: [{ version: '1.0.0', agent: 'codex', rootDir: join(root, 'codex'), installDir: globalDir, installedAt: '2026-04-20T00:00:00Z' }]
         },
@@ -86,7 +86,7 @@ describe('removeLocalSkill', () => {
     expect(result.removed.map(item => item.namespace)).toEqual(['team'])
     expect(await exists(globalDir)).toBe(true)
     expect(await exists(teamDir)).toBe(false)
-    expect((await store.read()).items.map(item => item.namespace)).toEqual(['global'])
+    expect((await store.read()).items.map(item => item.namespace)).toEqual(['semi'])
   })
 
   test('does not remove a target while install or upgrade holds its lifecycle lock', async () => {
@@ -98,7 +98,7 @@ describe('removeLocalSkill', () => {
     await store.write({
       items: [{
         registry: 'https://skill.xfyun.cn',
-        namespace: 'global',
+        namespace: 'semi',
         slug: 'demo',
         targets: [{ version: '1.0.0', agent: 'codex', rootDir, installDir: skillDir, installedAt: '2026-09-01T00:00:00Z' }]
       }]
@@ -135,7 +135,7 @@ describe('removeLocalSkill', () => {
     await store.write({
       items: [{
         registry: 'https://skill.xfyun.cn',
-        namespace: 'global',
+        namespace: 'semi',
         slug: 'demo',
         targets: [{ version: '1.0.0', agent: 'codex', rootDir: aliasRoot, installDir: aliasSkillDir, installedAt: '2026-09-01T00:00:00Z' }]
       }]
@@ -164,7 +164,7 @@ describe('removeLocalSkill', () => {
     await store.write({
       items: [{
         registry: 'https://skill.xfyun.cn',
-        namespace: 'global',
+        namespace: 'semi',
         slug: 'demo',
         targets: [{ version: '1.0.0', agent: 'codex', rootDir, installDir: skillDir, installedAt: '2026-09-01T00:00:00Z' }]
       }]
@@ -172,7 +172,7 @@ describe('removeLocalSkill', () => {
 
     const result = await removeLocalSkill({ registry: 'https://skill.xfyun.cn', slug: 'demo', home })
 
-    expect(result.removed).toEqual([{ namespace: 'global', agent: 'codex', dir: skillDir, existed: false }])
+    expect(result.removed).toEqual([{ namespace: 'semi', agent: 'codex', dir: skillDir, existed: false }])
     expect(await exists(rootDir)).toBe(false)
     expect((await store.read()).items).toEqual([])
     expect(await exists(await skillTargetLockPath(rootDir, 'demo'))).toBe(false)
@@ -187,7 +187,7 @@ describe('removeLocalSkill', () => {
       schemaVersion: 2, records: [
         {
           registry: 'https://skill.xfyun.cn',
-          namespace: 'global',
+          namespace: 'semi',
           slug: 'evil',
           targets: [{ version: '1.0.0', agent: 'codex', rootDir: '/safe/root', installDir: '/etc/passwd', installedAt: '2026-04-20T00:00:00Z' }]
         }

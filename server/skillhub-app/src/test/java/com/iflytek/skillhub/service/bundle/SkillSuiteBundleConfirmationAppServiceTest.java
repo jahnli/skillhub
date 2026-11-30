@@ -93,7 +93,7 @@ class SkillSuiteBundleConfirmationAppServiceTest {
         ArgumentCaptor<List<SkillSuiteBundleMemberResult>> members = ArgumentCaptor.forClass(List.class);
         verify(memberRepository).saveAll(members.capture());
         assertThat(members.getValue()).singleElement().satisfies(member -> {
-            assertThat(member.getNamespaceSlug()).isEqualTo("global");
+            assertThat(member.getNamespaceSlug()).isEqualTo("semi");
             assertThat(member.getSkillSlug()).isEqualTo("member");
             assertThat(member.getPackagePath()).isEqualTo("skills/member");
             assertThat(member.getPublishAction()).isEqualTo(SkillSuiteBundlePublishAction.CREATE_SKILL);
@@ -208,14 +208,14 @@ class SkillSuiteBundleConfirmationAppServiceTest {
 
     private SkillSuiteBundlePreviewPlanner.PreviewPlan plan() {
         SkillSuiteBundlePreviewPlanner.MemberPlan member = new SkillSuiteBundlePreviewPlanner.MemberPlan(
-                new SkillSuiteBundleCoordinate("global", "member"), SkillSuiteBundleMemberSourceType.PACKAGE,
+                new SkillSuiteBundleCoordinate("semi", "member"), SkillSuiteBundleMemberSourceType.PACKAGE,
                 SkillSuiteBundleRelationshipChange.ADDED, SkillSuiteBundlePublishAction.CREATE_SKILL,
                 null, null, SkillVisibility.PUBLIC, "1.0.0", "sha256:member",
                 List.of(new SkillSuiteBundlePackageAnalyzer.StagedMemberFile(
                         "SKILL.md", 100, "text/markdown", "b".repeat(64), "staged/member/SKILL.md")),
                 List.of(), List.of());
         return new SkillSuiteBundlePreviewPlanner.PreviewPlan(
-                SkillSuiteBundleMode.CREATE, new SkillSuiteBundleCoordinate("global", "suite"),
+                SkillSuiteBundleMode.CREATE, new SkillSuiteBundleCoordinate("semi", "suite"),
                 1L, null, null, "1.0.0", "Suite", "Summary", "Overview",
                 SkillVisibility.PUBLIC, List.of(member), List.of(), List.of(), List.of(), "warning-digest");
     }
@@ -225,7 +225,7 @@ class SkillSuiteBundleConfirmationAppServiceTest {
                 apiVersion: skillhub.iflytek.com/v1alpha1
                 kind: SkillSuiteBundle
                 metadata:
-                  namespace: global
+                  namespace: semi
                   slug: suite
                 spec:
                   mode: CREATE
@@ -234,9 +234,9 @@ class SkillSuiteBundleConfirmationAppServiceTest {
                   summary: Summary
                   overview: Overview
                   visibility: PUBLIC
-                  entry: "@global/member"
+                  entry: "@semi/member"
                   members:
-                    - skill: "@global/member"
+                    - skill: "@semi/member"
                       package:
                         path: skills/member
                         visibility: PUBLIC

@@ -352,7 +352,7 @@ class SkillSuiteBundlePersistenceTest {
                 "recovery-op", "recovery-preview", "request", "actor",
                 SkillSuiteBundleMode.CREATE, namespace.getId(), "target", null, null));
         memberRepository.saveAll(List.of(new SkillSuiteBundleMemberResult(
-                "recovery-op", 0, new SkillSuiteBundleCoordinate("global", "member"),
+                "recovery-op", 0, new SkillSuiteBundleCoordinate("semi", "member"),
                 SkillSuiteBundleMemberSourceType.PACKAGE, "members/member", SkillVisibility.PUBLIC,
                 "1.0.0", SkillSuiteBundleRelationshipChange.ADDED,
                 SkillSuiteBundlePublishAction.CREATE_SKILL, "sha256:member", null, null,

@@ -66,7 +66,7 @@ class SkillSuiteBundleMemberProgressServiceTest {
         Namespace namespace = mock(Namespace.class);
         when(namespace.getId()).thenReturn(1L);
         when(namespace.getStatus()).thenReturn(NamespaceStatus.ACTIVE);
-        when(namespaceRepository.findBySlug("global")).thenReturn(Optional.of(namespace));
+        when(namespaceRepository.findBySlug("semi")).thenReturn(Optional.of(namespace));
         Skill skill = mock(Skill.class);
         when(skill.getId()).thenReturn(11L);
         when(skill.getNamespaceId()).thenReturn(1L);
@@ -211,7 +211,7 @@ class SkillSuiteBundleMemberProgressServiceTest {
                 Map.of(), "digest", NOW.minusSeconds(1));
         if (session) operation.captureAuthorization(false, null);
         SkillSuiteBundleMemberResult member = new SkillSuiteBundleMemberResult(
-                "operation", 0, new SkillSuiteBundleCoordinate("global", "member"),
+                "operation", 0, new SkillSuiteBundleCoordinate("semi", "member"),
                 SkillSuiteBundleMemberSourceType.PACKAGE, "skills/member", visibility, "1.0.0",
                 SkillSuiteBundleRelationshipChange.ADDED, SkillSuiteBundlePublishAction.CREATE_SKILL,
                 "sha256:fingerprint", null, null, List.of(), List.of(), NOW.minusSeconds(1));

@@ -91,7 +91,7 @@ describe('outdated command', () => {
     const skills: FakeSkill[] = [
       { namespace: 'team', slug: 'code-review', version: '1.0.0', ...makeSkill('# code-review') },
       { namespace: 'team', slug: 'java-guide', version: '1.0.0', ...makeSkill('# java-guide') },
-      { namespace: 'global', slug: 'example-skill', version: '1.0.0', ...makeSkill('# example-skill') },
+      { namespace: 'semi', slug: 'example-skill', version: '1.0.0', ...makeSkill('# example-skill') },
       { namespace: 'team', slug: 'beta-skill', version: '1.0.0', ...makeSkill('# beta-skill') },
       { namespace: 'team', slug: 'nightly-skill', version: '1.0.0', ...makeSkill('# nightly-skill') },
       { namespace: 'team', slug: 'stable-skill', version: '1.0.0', ...makeSkill('# stable-skill') }
@@ -120,7 +120,7 @@ describe('outdated command', () => {
       output.items.map((item: { coordinate: string }) => [item.coordinate, item])
     )
     expect(Object.keys(byCoordinate).sort()).toEqual([
-      '@global/example-skill',
+      '@semi/example-skill',
       '@team/beta-skill',
       '@team/code-review',
       '@team/java-guide',
@@ -138,7 +138,7 @@ describe('outdated command', () => {
       changedFiles: [`${join(rootDir, 'code-review')}:SKILL.md`]
     })
     expect(byCoordinate['@team/java-guide']).toMatchObject({ change: 'minor', localState: 'clean', changedFiles: [] })
-    expect(byCoordinate['@global/example-skill']).toMatchObject({ change: 'major', remoteVersion: '2.0.0' })
+    expect(byCoordinate['@semi/example-skill']).toMatchObject({ change: 'major', remoteVersion: '2.0.0' })
     expect(byCoordinate['@team/beta-skill']).toMatchObject({ change: 'prerelease', remoteVersion: '1.1.0-beta.1' })
     expect(byCoordinate['@team/nightly-skill']).toMatchObject({
       change: 'unknown',
@@ -152,7 +152,7 @@ describe('outdated command', () => {
     expect(text.stdout).toContain(
       `patch      @team/code-review 1.0.0 -> 1.0.1  custom  ${join(rootDir, 'code-review')} [local changes: 1 file]`
     )
-    expect(text.stdout).toContain(`major      @global/example-skill 1.0.0 -> 2.0.0  custom  ${join(rootDir, 'example-skill')}`)
+    expect(text.stdout).toContain(`major      @semi/example-skill 1.0.0 -> 2.0.0  custom  ${join(rootDir, 'example-skill')}`)
     expect(text.stdout).toContain('prerelease @team/beta-skill 1.0.0 -> 1.1.0-beta.1')
     expect(text.stdout).toContain('unknown    @team/nightly-skill 1.0.0 -> nightly')
     expect(text.stdout).not.toContain('stable-skill')
@@ -191,7 +191,7 @@ describe('outdated command', () => {
   test('applies namespace and agent filters and reports unresolvable skills as unknown', async () => {
     const skills: FakeSkill[] = [
       { namespace: 'team', slug: 'code-review', version: '1.0.0', ...makeSkill('# code-review') },
-      { namespace: 'global', slug: 'example-skill', version: '1.0.0', ...makeSkill('# example-skill') }
+      { namespace: 'semi', slug: 'example-skill', version: '1.0.0', ...makeSkill('# example-skill') }
     ]
     const { env, registry, cliEnv } = await setup(skills)
     publish(skills[1]!, '1.0.1')

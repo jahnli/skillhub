@@ -10,7 +10,7 @@ class NamespaceAccessPolicyTest {
 
     @Test
     void globalNamespaceIsImmutable() {
-        Namespace namespace = new Namespace("global", "Global", "owner");
+        Namespace namespace = new Namespace("semi", "Global", "owner");
         namespace.setType(NamespaceType.GLOBAL);
 
         assertThat(policy.isImmutable(namespace)).isTrue();

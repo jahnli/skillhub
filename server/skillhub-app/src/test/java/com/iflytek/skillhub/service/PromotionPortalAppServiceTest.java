@@ -184,7 +184,7 @@ class PromotionPortalAppServiceTest {
                 2048L,
                 7L,
                 2,
-                "global",
+                "semi",
                 request.getTargetSkillId(),
                 request.getStatus().name(),
                 request.getSubmittedBy(),

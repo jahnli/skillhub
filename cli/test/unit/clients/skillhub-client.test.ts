@@ -524,17 +524,17 @@ describe('SkillHubClient', () => {
 
   test('deleteRemote() returns result on success', async () => {
     const fetchImpl = (async () => Response.json({
-      data: { ok: true, scope: 'remote', action: 'delete', namespace: 'global', slug: 'demo' }
+      data: { ok: true, scope: 'remote', action: 'delete', namespace: 'semi', slug: 'demo' }
     })) as unknown as typeof fetch
     const client = new SkillHubClient('http://registry.test', 'token', fetchImpl)
-    const result = await client.deleteRemote('global', 'demo')
-    expect(result).toEqual({ ok: true, scope: 'remote', action: 'delete', namespace: 'global', slug: 'demo' })
+    const result = await client.deleteRemote('semi', 'demo')
+    expect(result).toEqual({ ok: true, scope: 'remote', action: 'delete', namespace: 'semi', slug: 'demo' })
   })
 
   test('deleteRemote() throws on network error', async () => {
     const fetchImpl = (async () => { throw new TypeError('fetch failed') }) as unknown as typeof fetch
     const client = new SkillHubClient('http://registry.test', 'token', fetchImpl)
-    const err = expect(client.deleteRemote('global', 'demo')).rejects
+    const err = expect(client.deleteRemote('semi', 'demo')).rejects
     await err.toBeInstanceOf(CliError)
     await err.toHaveProperty('message', 'registry unreachable')
     await err.toHaveProperty('exitCode', EXIT.network)

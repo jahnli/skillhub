@@ -110,7 +110,7 @@ class PromotionServiceTest {
     }
 
     private Namespace createGlobalNamespace() {
-        Namespace ns = new Namespace("global", "Global", "user-1");
+        Namespace ns = new Namespace("semi", "Global", "user-1");
         setField(ns, "id", TARGET_NAMESPACE_ID);
         ns.setType(NamespaceType.GLOBAL);
         return ns;

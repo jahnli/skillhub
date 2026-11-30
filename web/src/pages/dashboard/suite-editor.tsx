@@ -546,7 +546,7 @@ export function SuiteEditor({ namespace: routeNamespace, slug: routeSlug, versio
                 onKeyDown={(event) => {
                   if (event.key === 'Enter') runCandidateSearch()
                 }}
-                placeholder={candidateScope === 'coordinate' ? '@global/skill-name' : t('suite.searchSkills')}
+                placeholder={candidateScope === 'coordinate' ? '@semi/skill-name' : t('suite.searchSkills')}
               />
             </div>
             <Select value={visibility} onValueChange={(value) => {

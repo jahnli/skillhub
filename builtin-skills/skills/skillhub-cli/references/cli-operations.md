@@ -30,7 +30,7 @@ operation.
 ## Coordinates And Destinations
 
 Accepted coordinates include `slug`, `namespace/slug`, `@namespace/slug`, and
-`namespace--slug`. A bare slug resolves to `global` unless `--namespace` selects another namespace.
+`namespace--slug`. A bare slug resolves to `semi` unless `--namespace` selects another namespace.
 Use a full coordinate when known.
 
 Use an Agent profile reported by live help and repeat `--agent` for multiple targets. For an
@@ -56,7 +56,7 @@ target selection that cannot preserve one shared version.
 
 ## Synchronize A Namespace Workspace
 
-Use `sync` only for an authenticated, non-`global` namespace. Inspect before pulling:
+Use `sync` only for an authenticated, non-`semi` namespace. Inspect before pulling:
 
 ```bash
 skillhub sync status --namespace team-a --dir <skills-dir> --registry <registry> --json

@@ -74,17 +74,17 @@ class SkillSuiteBundleMemberExecutionServiceTest {
                 Map.of("plan", "value"), "digest", now.minusSeconds(1));
         if (authorized) operation.captureAuthorization(false, null);
         SkillSuiteBundleMemberResult member = new SkillSuiteBundleMemberResult(
-                "operation", 0, new SkillSuiteBundleCoordinate("global", "member"),
+                "operation", 0, new SkillSuiteBundleCoordinate("semi", "member"),
                 SkillSuiteBundleMemberSourceType.REFERENCE, null, SkillVisibility.PUBLIC, "1.0.0",
                 SkillSuiteBundleRelationshipChange.ADDED, SkillSuiteBundlePublishAction.REFERENCE_VERSION,
                 "sha256:fingerprint", 11L, 12L, List.of(), List.of(), now.minusSeconds(1));
         SkillSuiteBundlePreviewPlanner.MemberPlan memberPlan = new SkillSuiteBundlePreviewPlanner.MemberPlan(
-                new SkillSuiteBundleCoordinate("global", "member"), SkillSuiteBundleMemberSourceType.REFERENCE,
+                new SkillSuiteBundleCoordinate("semi", "member"), SkillSuiteBundleMemberSourceType.REFERENCE,
                 SkillSuiteBundleRelationshipChange.ADDED, SkillSuiteBundlePublishAction.REFERENCE_VERSION,
                 11L, 12L, SkillVisibility.PUBLIC, "1.0.0", "sha256:fingerprint",
                 List.of(), List.of(), List.of());
         SkillSuiteBundlePreviewPlanner.PreviewPlan plan = new SkillSuiteBundlePreviewPlanner.PreviewPlan(
-                SkillSuiteBundleMode.CREATE, new SkillSuiteBundleCoordinate("global", "suite"),
+                SkillSuiteBundleMode.CREATE, new SkillSuiteBundleCoordinate("semi", "suite"),
                 1L, null, null, "1.0.0", "Suite", "Summary", "Overview",
                 SkillVisibility.PUBLIC, List.of(memberPlan), List.of(), List.of(), List.of(), "digest");
         Skill skill = mock(Skill.class);
@@ -98,7 +98,7 @@ class SkillSuiteBundleMemberExecutionServiceTest {
                 .thenReturn(plan);
         when(skillRepository.findById(11L)).thenReturn(Optional.of(skill));
         when(versionRepository.findById(12L)).thenReturn(Optional.of(version));
-        when(namespaceRepository.findBySlug("global")).thenReturn(Optional.of(namespace));
+        when(namespaceRepository.findBySlug("semi")).thenReturn(Optional.of(namespace));
         when(namespace.getId()).thenReturn(1L);
         when(namespace.getStatus()).thenReturn(NamespaceStatus.ACTIVE);
         when(skill.getId()).thenReturn(11L);
@@ -160,7 +160,7 @@ class SkillSuiteBundleMemberExecutionServiceTest {
                 1L, "suite", null, null, "1.0.0", "archive", "a".repeat(64),
                 Map.of("plan", "value"), "digest", now.minusSeconds(1));
         operation.captureAuthorization(false, null);
-        SkillSuiteBundleCoordinate coordinate = new SkillSuiteBundleCoordinate("global", "member");
+        SkillSuiteBundleCoordinate coordinate = new SkillSuiteBundleCoordinate("semi", "member");
         SkillSuiteBundleMemberResult member = new SkillSuiteBundleMemberResult(
                 "operation", 0, coordinate, SkillSuiteBundleMemberSourceType.PACKAGE, "members/member",
                 SkillVisibility.PUBLIC, "1.0.0", SkillSuiteBundleRelationshipChange.ADDED,
@@ -172,7 +172,7 @@ class SkillSuiteBundleMemberExecutionServiceTest {
                 null, null, SkillVisibility.PUBLIC, "1.0.0", "sha256:fingerprint",
                 List.of(file), List.of(), List.of());
         SkillSuiteBundlePreviewPlanner.PreviewPlan plan = new SkillSuiteBundlePreviewPlanner.PreviewPlan(
-                SkillSuiteBundleMode.CREATE, new SkillSuiteBundleCoordinate("global", "suite"),
+                SkillSuiteBundleMode.CREATE, new SkillSuiteBundleCoordinate("semi", "suite"),
                 1L, null, null, "1.0.0", "Suite", "Summary", "Overview",
                 SkillVisibility.PUBLIC, List.of(memberPlan), List.of(), List.of(), List.of(), "digest");
         SkillVersion publishedVersion = mock(SkillVersion.class);

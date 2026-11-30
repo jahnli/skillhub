@@ -54,7 +54,7 @@ describe('InventoryStore', () => {
     for (let i = 0; i < 5; i++) {
       await store.upsertTarget(
         'https://skill.xfyun.cn',
-        'global',
+        'semi',
         `skill-${i}`,
         '1.0.0',
         makeTarget(`skill-${i}`),
@@ -79,7 +79,7 @@ describe('InventoryStore', () => {
     // upsertTarget should recover from the stale lock and succeed
     await store.upsertTarget(
       'https://skill.xfyun.cn',
-      'global',
+      'semi',
       'test-skill',
       '1.0.0',
       makeTarget('test-skill'),
@@ -107,7 +107,7 @@ describe('InventoryStore', () => {
 
     const result = await store.removeTarget(
       'https://skill.xfyun.cn',
-      'global',
+      'semi',
       'nonexistent',
       '/some/path',
     )
@@ -121,7 +121,7 @@ describe('InventoryStore', () => {
     // Seed one item so the inventory file exists
     await store.upsertTarget(
       'https://skill.xfyun.cn',
-      'global',
+      'semi',
       'existing-skill',
       '1.0.0',
       makeTarget('existing-skill'),
@@ -141,7 +141,7 @@ describe('InventoryStore', () => {
     const retained = makeTarget('shared-a')
     await store.upsertTarget(
       'https://skill.xfyun.cn',
-      'global',
+      'semi',
       'shared',
       '1.0.0',
       retained,
@@ -151,7 +151,7 @@ describe('InventoryStore', () => {
     const replacement = makeTarget('shared-b')
     await store.replaceTargetsAtInstallDirs(
       'https://skill.xfyun.cn',
-      'global',
+      'semi',
       'shared',
       '1.1.0',
       [replacement],

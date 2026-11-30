@@ -32,7 +32,7 @@ The archive root must contain exactly one `SUITE.yaml`. Every packaged member ha
 apiVersion: skillhub.iflytek.com/v1alpha1
 kind: SkillSuiteBundle
 metadata:
-  namespace: global
+  namespace: semi
   slug: clinical-workflow
 spec:
   mode: CREATE
@@ -41,13 +41,13 @@ spec:
   summary: Validate intake data and produce a summary
   overview: The entry Skill validates intake data using the shared dictionary.
   visibility: PUBLIC
-  entry: "@global/intake"
+  entry: "@semi/intake"
   members:
-    - skill: "@global/intake"
+    - skill: "@semi/intake"
       package:
         path: skills/intake
         visibility: PUBLIC
-    - skill: "@global/shared-dictionary"
+    - skill: "@semi/shared-dictionary"
       reference:
         version: 2.3.1
 ```

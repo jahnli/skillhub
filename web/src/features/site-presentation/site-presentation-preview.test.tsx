@@ -50,7 +50,7 @@ describe('homepage draft preview isolation', () => {
     await appI18n.changeLanguage('en')
     const i18n = createInstance()
     await i18n.init({ lng: 'en', fallbackLng: 'en', resources: { en: { translation: {} }, zh: { translation: {} } } })
-    const response = { topics: [], featuredSkills: [{ id: 71, slug: 'response-skill', namespace: 'global', displayName: 'English response skill' }] }
+    const response = { topics: [], featuredSkills: [{ id: 71, slug: 'response-skill', namespace: 'semi', displayName: 'English response skill' }] }
     const fetch = vi.fn<typeof globalThis.fetch>().mockImplementation(async (_input, init) => {
       expect(new Headers(init?.headers).get('Accept-Language')).toBe('en')
       return new Response(JSON.stringify({ code: 0, data: response }), { status: 200, headers: { 'Content-Type': 'application/json' } })
@@ -76,7 +76,7 @@ describe('homepage draft preview isolation', () => {
     await appI18n.changeLanguage('en')
     const i18n = createInstance()
     await i18n.init({ lng: 'en', fallbackLng: 'en', resources: { en: { translation: {} } } })
-    const response = { topics: [], featuredSkills: [{ id: 72, slug: 'read-only-skill', namespace: 'global', displayName: 'Read-only skill' }] }
+    const response = { topics: [], featuredSkills: [{ id: 72, slug: 'read-only-skill', namespace: 'semi', displayName: 'Read-only skill' }] }
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(JSON.stringify({ code: 0, data: response }), { status: 200, headers: { 'Content-Type': 'application/json' } })))
     events.includeRecommendations = true
     render(<I18nextProvider i18n={i18n}><QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><SitePresentationPreview settings={defaultSitePresentation()} locale="en" /></QueryClientProvider></I18nextProvider>)

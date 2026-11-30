@@ -59,7 +59,7 @@ vi.mock('@/features/review/review-error', () => ({
 const useReviewDetailMock = vi.fn<() => unknown>(() => ({
   data: {
     id: 13,
-    namespace: 'global',
+    namespace: 'semi',
     skillSlug: 'demo-skill',
     version: '1.2.0',
     status: 'PENDING',
@@ -87,7 +87,7 @@ const useReviewSkillDetailMock = vi.fn<(...args: unknown[]) => unknown>(() => ({
       starCount: 1,
       ratingCount: 0,
       hidden: false,
-      namespace: 'global',
+      namespace: 'semi',
       canManageLifecycle: false,
       canSubmitPromotion: false,
       canInteract: false,
@@ -120,7 +120,7 @@ const useReviewAttemptsMock = vi.fn<() => unknown>(() => ({
   data: [{
     id: 13,
     skillVersionId: 10,
-    namespace: 'global',
+    namespace: 'semi',
     skillSlug: 'demo-skill',
     version: '1.2.0',
     status: 'PENDING',
@@ -197,7 +197,7 @@ describe('ReviewDetailPage', () => {
       data: [{
         id: 13,
         skillVersionId: 10,
-        namespace: 'global',
+        namespace: 'semi',
         skillSlug: 'demo-skill',
         version: '1.2.0',
         status: 'PENDING',
@@ -211,7 +211,7 @@ describe('ReviewDetailPage', () => {
     useReviewDetailMock.mockReturnValue({
       data: {
         id: 13,
-        namespace: 'global',
+        namespace: 'semi',
         skillSlug: 'demo-skill',
         version: '1.2.0',
         status: 'PENDING',
@@ -238,7 +238,7 @@ describe('ReviewDetailPage', () => {
           starCount: 1,
           ratingCount: 0,
           hidden: false,
-          namespace: 'global',
+          namespace: 'semi',
           canManageLifecycle: false,
           canSubmitPromotion: false,
           canInteract: false,
@@ -449,7 +449,7 @@ describe('ReviewDetailPage', () => {
           starCount: 1,
           ratingCount: 0,
           hidden: false,
-          namespace: 'global',
+          namespace: 'semi',
           canManageLifecycle: false,
           canSubmitPromotion: false,
           canInteract: false,
@@ -486,12 +486,12 @@ describe('ReviewDetailPage', () => {
 
   function metadataDetail(readyForApproval = true, removal = false) {
     useReviewDetailMock.mockReturnValue({ data: {
-      id: 13, namespace: 'global', skillSlug: 'demo-skill', subjectType: 'SKILL_METADATA',
+      id: 13, namespace: 'semi', skillSlug: 'demo-skill', subjectType: 'SKILL_METADATA',
       skillVersionId: null, version: null, status: 'PENDING',
         canReview: true, submittedBy: 'owner', submittedAt: '2026-03-19T00:00:00Z',
     }, isLoading: false })
     useReviewSkillDetailMock.mockReturnValue({ data: {
-      skill: { id: 1, displayName: 'Demo Skill', slug: 'demo-skill', namespace: 'global' },
+      skill: { id: 1, displayName: 'Demo Skill', slug: 'demo-skill', namespace: 'semi' },
       versions: [], files: [], documentationPath: null, documentationContent: null, downloadUrl: null, activeVersion: null,
       avatarChange: { candidateId: removal ? null : 42, currentAvatarUrl: '/current', candidatePreviewUrl: removal ? null : '/candidate', machineStatus: readyForApproval ? 'PASSED' : 'PROCESSING', reviewStatus: 'PENDING', readyForApproval, removal },
     }, isLoading: false, error: null })
@@ -780,7 +780,7 @@ describe('ReviewDetailPage', () => {
     const header = screen.getByTestId('review-task-header')
     expect(within(header).getByRole('heading', { level: 1, name: 'Demo Skill' })).toBeTruthy()
     expect(within(header).getByText('reviewWorkbench.kind.publish')).toBeTruthy()
-    expect(within(header).getByText('@global/demo-skill')).toBeTruthy()
+    expect(within(header).getByText('@semi/demo-skill')).toBeTruthy()
     expect(within(header).getByText('Local Admin')).toBeTruthy()
     expect(within(header).getByText('2026-03-19T00:00:00Z')).toBeTruthy()
     expect(within(header).getByRole('button', { name: /review.scanSummary/ })).toBeTruthy()

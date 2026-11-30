@@ -1,6 +1,6 @@
 # 云存储链接内置 Skills 配置指南
 
-本文说明如何通过仓库内 manifest 配置 SkillHub 内置 Skills，以及应用启动时这些 Skills 如何从云存储同步到 `@global` 空间。
+本文说明如何通过仓库内 manifest 配置 SkillHub 内置 Skills，以及应用启动时这些 Skills 如何从云存储同步到 `@semi` 空间。
 
 适用场景：
 
@@ -12,12 +12,12 @@
 
 内置 Skill 的审查后源码维护在仓库的 `builtin-skills/skills/` 中，但运行时不直接读取这些
 目录。发布流程先生成确定性 zip 并上传云存储；应用启动时根据 manifest 中的 URL 下载制品，
-再通过 SkillHub 现有发布链路发布到 `@global`。
+再通过 SkillHub 现有发布链路发布到 `@semi`。
 
 流程：
 
 ```text
-维护审查后源码 -> 校验与打包 -> 上传不可变制品 -> 更新 manifest -> 构建/部署 SkillHub 镜像 -> 应用 ready -> 下载并校验 zip -> 发布到 @global
+维护审查后源码 -> 校验与打包 -> 上传不可变制品 -> 更新 manifest -> 构建/部署 SkillHub 镜像 -> 应用 ready -> 下载并校验 zip -> 发布到 @semi
 ```
 
 核心文件：
@@ -32,7 +32,7 @@ server/skillhub-app/src/main/resources/builtin-skills/manifest.json
 
 manifest 需要维护四个字段：
 
-- `slug`：Skill 在 `@global` 下的 slug。
+- `slug`：Skill 在 `@semi` 下的 slug。
 - `version`：期望同步的 Skill 版本。
 - `url`：Skill zip 包的云存储 HTTPS 链接。
 - `sha256`：发布制品内容的 SHA-256，小写 64 位十六进制字符串。它是完整性依据，
@@ -156,19 +156,19 @@ skillhub-hello-1.0.0.zip
 
 1. 检查 `skillhub.builtin-skills.enabled` 是否开启。
 2. 读取 `classpath:builtin-skills/manifest.json`。
-3. 查询 `@global` 命名空间是否存在；如果不存在，跳过同步。
+3. 查询 `@semi` 命名空间是否存在；如果不存在，跳过同步。
 4. 确保系统发布者 `builtin-skill-publisher` 存在，并且该账号带有系统账号标记。
-5. 如果该用户 ID 已被非系统账号占用，直接跳过本次内置 Skill 同步，不授予 `@global` 权限。
-6. 如果系统发布者还不是 `@global` 成员，则创建 `OWNER` 成员记录；已有成员记录不会自动改角色。
+5. 如果该用户 ID 已被非系统账号占用，直接跳过本次内置 Skill 同步，不授予 `@semi` 权限。
+6. 如果系统发布者还不是 `@semi` 成员，则创建 `OWNER` 成员记录；已有成员记录不会自动改角色。
 7. 按 manifest 顺序处理每一个 item。
-8. 下载前先检查 `@global/{slug}` 和目标版本是否已经存在；如果已经确定应跳过，则不发起远程下载。
+8. 下载前先检查 `@semi/{slug}` 和目标版本是否已经存在；如果已经确定应跳过，则不发起远程下载。
 9. 只有需要发布新 Skill 或新版本时，才下载对应 zip 包。
 10. 对下载到的原始 zip 字节计算 SHA-256，并与 manifest 的 `sha256` 比较；不一致时停止处理该项。
 11. 解包并校验 Skill 入口 `SKILL.md`。
 12. 校验 manifest 中的 `slug`、`version` 与包内元数据一致。
 13. 发布前再次检查是否已存在同名 Skill 或同版本，处理并发启动场景。
 14. 需要发布时调用现有 `SkillPublishService.publishFromEntries(...)`。
-15. 发布完成后，该 Skill 位于 `@global/{slug}`，可见性为 `PUBLIC`。
+15. 发布完成后，该 Skill 位于 `@semi/{slug}`，可见性为 `PUBLIC`。
 
 同步逻辑不会直接写数据库 seed 数据。它复用现有发布服务，因此会保留现有的包校验、对象存储写入、版本记录、latest version 更新、事件和搜索索引同步。
 
@@ -179,18 +179,18 @@ skillhub-hello-1.0.0.zip
 幂等键：
 
 ```text
-@global/{slug} + version
+@semi/{slug} + version
 ```
 
 行为说明：
 
 | 场景 | 行为 |
 |---|---|
-| `@global/{slug}` 不存在 | 发布 manifest 中的 Skill |
-| `@global/{slug}` 已存在，owner 是 `builtin-skill-publisher`，但目标版本不存在 | 发布新版本 |
+| `@semi/{slug}` 不存在 | 发布 manifest 中的 Skill |
+| `@semi/{slug}` 已存在，owner 是 `builtin-skill-publisher`，但目标版本不存在 | 发布新版本 |
 | 同版本已存在且已发布 | 下载前跳过 |
 | 同版本已存在但不是 `PUBLISHED` | 下载前跳过并记录日志 |
-| `@global/{slug}` 已被其他 owner 创建或发布 | 下载前跳过并记录 warning |
+| `@semi/{slug}` 已被其他 owner 创建或发布 | 下载前跳过并记录 warning |
 
 这意味着内置同步不会接管用户或管理员已经创建的同 slug Skill；即使该 Skill 仍处于待审、未发布或已拒绝状态，也会跳过对应 manifest item。
 同版本已存在时，同步器不会重新下载远端 zip，也不会验证远端对象内容是否发生漂移。
@@ -234,7 +234,7 @@ SKILLHUB_BUILTIN_SKILLS_ENABLED=false
 5. 上传 zip 到 `bjcdn.openstorage.cn` 或其子域名下的不可变路径。
 6. 在 `server/skillhub-app/src/main/resources/builtin-skills/manifest.json` 中新增一项，同时填写制品 URL 和 `artifacts.json` 中对应的 SHA-256。
 7. 本地或测试环境启动 SkillHub，查看后端日志确认同步结果。
-8. 在 Web UI 或 API 中确认 `@global/{slug}` 已公开可见。
+8. 在 Web UI 或 API 中确认 `@semi/{slug}` 已公开可见。
 
 更新一个已有内置 Skill 的推荐步骤：
 
@@ -268,7 +268,7 @@ SKILLHUB_BUILTIN_SKILLS_ENABLED=false
 | package checksum mismatch | 云端对象与 manifest 固定的制品不一致；不要继续解包或发布，检查是否上传错误或对象被覆盖 |
 | package must contain SKILL.md | 检查 zip 是否存在唯一可识别的 `SKILL.md` 入口 |
 | manifest version does not match package version | 检查 manifest `version` 和 `SKILL.md version` 是否一致 |
-| slug already belongs to another user | 说明 `@global/{slug}` 已被非内置发布者创建或发布，内置同步不会覆盖 |
+| slug already belongs to another user | 说明 `@semi/{slug}` 已被非内置发布者创建或发布，内置同步不会覆盖 |
 | published fingerprint differs | 并发发布异常后发现同一内置版本已存在但内容不同，需要人工确认是否发生了版本冲突 |
 
 如果某个 manifest item 失败，后续 item 仍会继续处理，应用可用状态不受影响。
@@ -286,5 +286,5 @@ SKILLHUB_BUILTIN_SKILLS_ENABLED=false
 - `SKILL.md name` 归一化后的 slug 与 manifest `slug` 一致。
 - `SKILL.md version` 与 manifest `version` 一致。
 - 启动日志没有该 item 的 warning 或 error。
-- Web UI 中可以看到 `@global/{slug}`。
+- Web UI 中可以看到 `@semi/{slug}`。
 - Skill 可被匿名或登录用户按公开 Skill 规则发现。

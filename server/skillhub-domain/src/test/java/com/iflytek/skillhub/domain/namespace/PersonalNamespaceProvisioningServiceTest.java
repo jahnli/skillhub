@@ -151,7 +151,7 @@ class PersonalNamespaceProvisioningServiceTest {
     @Test
     void globalMembershipDoesNotCountAsOwningANamespace() {
         withSettings(true, "${username}", "${username}");
-        Namespace global = new Namespace("global", "Global", "usr_system");
+        Namespace global = new Namespace("semi", "Global", "usr_system");
         global.setType(NamespaceType.GLOBAL);
         when(namespaceMemberRepository.findByUserId(ALICE.userId()))
                 .thenReturn(List.of(new NamespaceMember(1L, ALICE.userId(), NamespaceRole.OWNER)));

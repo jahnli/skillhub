@@ -51,7 +51,7 @@ class CliDryRunValidateTest {
     void validatePublish_returnsValidResult() throws Exception {
         givenValidPublishToken();
         given(cliSkillAppService.validatePublish(
-                eq("global"), any(), eq("user-1"), eq(SkillVisibility.PUBLIC), eq(Set.of("USER"))))
+                eq("semi"), any(), eq("user-1"), eq(SkillVisibility.PUBLIC), eq(Set.of("USER"))))
                 .willReturn(new CliDryRunResponse(
                         true, List.of(), List.of(),
                         "my-skill", "1.0.0"));
@@ -59,7 +59,7 @@ class CliDryRunValidateTest {
         MockMultipartFile file = new MockMultipartFile("file", "skill.zip",
                 "application/zip", new byte[]{0x50, 0x4B, 0x03, 0x04});
 
-        mockMvc.perform(multipart("/api/cli/v1/skills/global/publish/validate")
+        mockMvc.perform(multipart("/api/cli/v1/skills/semi/publish/validate")
                         .file(file)
                         .header("Authorization", "Bearer test-token"))
                 .andExpect(status().isOk())
@@ -72,7 +72,7 @@ class CliDryRunValidateTest {
     void validatePublish_returnsInvalidResult() throws Exception {
         givenValidPublishToken();
         given(cliSkillAppService.validatePublish(
-                eq("global"), any(), eq("user-1"), eq(SkillVisibility.PUBLIC), eq(Set.of("USER"))))
+                eq("semi"), any(), eq("user-1"), eq(SkillVisibility.PUBLIC), eq(Set.of("USER"))))
                 .willReturn(new CliDryRunResponse(
                         false, List.of("Missing required file: SKILL.md at root"), List.of(),
                         null, null));
@@ -80,7 +80,7 @@ class CliDryRunValidateTest {
         MockMultipartFile file = new MockMultipartFile("file", "skill.zip",
                 "application/zip", new byte[]{0x50, 0x4B, 0x03, 0x04});
 
-        mockMvc.perform(multipart("/api/cli/v1/skills/global/publish/validate")
+        mockMvc.perform(multipart("/api/cli/v1/skills/semi/publish/validate")
                         .file(file)
                         .header("Authorization", "Bearer test-token"))
                 .andExpect(status().isOk())
@@ -93,14 +93,14 @@ class CliDryRunValidateTest {
     void validatePublish_acceptsCustomVisibility() throws Exception {
         givenValidPublishToken();
         given(cliSkillAppService.validatePublish(
-                eq("global"), any(), eq("user-1"), eq(SkillVisibility.PRIVATE), eq(Set.of("USER"))))
+                eq("semi"), any(), eq("user-1"), eq(SkillVisibility.PRIVATE), eq(Set.of("USER"))))
                 .willReturn(new CliDryRunResponse(
                         true, List.of(), List.of(), "my-skill", "1.0.0"));
 
         MockMultipartFile file = new MockMultipartFile("file", "skill.zip",
                 "application/zip", new byte[]{0x50, 0x4B, 0x03, 0x04});
 
-        mockMvc.perform(multipart("/api/cli/v1/skills/global/publish/validate")
+        mockMvc.perform(multipart("/api/cli/v1/skills/semi/publish/validate")
                         .file(file)
                         .file(new MockMultipartFile("visibility", "", "text/plain", "PRIVATE".getBytes()))
                         .header("Authorization", "Bearer test-token"))
@@ -114,7 +114,7 @@ class CliDryRunValidateTest {
         MockMultipartFile file = new MockMultipartFile("file", "skill.zip",
                 "application/zip", new byte[]{0x50, 0x4B, 0x03, 0x04});
 
-        mockMvc.perform(multipart("/api/cli/v1/skills/global/publish/validate")
+        mockMvc.perform(multipart("/api/cli/v1/skills/semi/publish/validate")
                         .file(file)
                         .file(new MockMultipartFile("visibility", "", "text/plain", "BOGUS".getBytes()))
                         .header("Authorization", "Bearer test-token"))
@@ -126,7 +126,7 @@ class CliDryRunValidateTest {
         MockMultipartFile file = new MockMultipartFile("file", "skill.zip",
                 "application/zip", new byte[]{0x50, 0x4B, 0x03, 0x04});
 
-        mockMvc.perform(multipart("/api/cli/v1/skills/global/publish/validate")
+        mockMvc.perform(multipart("/api/cli/v1/skills/semi/publish/validate")
                         .file(file))
                 .andExpect(status().isUnauthorized());
     }

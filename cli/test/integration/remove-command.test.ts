@@ -119,7 +119,7 @@ describe('remove command — flag validation (P0)', () => {
     registry = await startFakeRegistry({
       token: 'sk_ok',
       user: { handle: 'u1', displayName: 'User One' },
-      skills: [{ namespace: 'global', slug: 'my-skill' }]
+      skills: [{ namespace: 'semi', slug: 'my-skill' }]
     })
 
     // Establish credentials first
@@ -134,10 +134,10 @@ describe('remove command — flag validation (P0)', () => {
     )
 
     expect(result.exitCode).toBe(0)
-    expect(result.stdout).toContain('global/my-skill')
+    expect(result.stdout).toContain('semi/my-skill')
     expect(result.stdout).toContain('remote-hard-delete')
     expect(registry.received.delete).toEqual({
-      namespace: 'global',
+      namespace: 'semi',
       slug: 'my-skill',
       token: expect.any(String)
     })
@@ -159,7 +159,7 @@ describe('remove command — local remove (P1)', () => {
     await seedInventory(env.home, [
       makeItem({
         registry: registry.url,
-        namespace: 'global',
+        namespace: 'semi',
         slug: 'my-skill',
         agent: 'claude-code',
         rootDir,
@@ -183,7 +183,7 @@ describe('remove command — local remove (P1)', () => {
     registry = await startFakeRegistry({
       token: 'sk_ok',
       user: { handle: 'u1', displayName: 'User One' },
-      skills: [{ namespace: 'global', slug: 'my-skill' }]
+      skills: [{ namespace: 'semi', slug: 'my-skill' }]
     })
 
     await runCli(['login', '--registry', registry.url, '--token', 'sk_ok'], {
@@ -202,11 +202,11 @@ describe('remove command — local remove (P1)', () => {
       ok: true,
       scope: 'remote',
       action: 'hard-delete',
-      namespace: 'global',
+      namespace: 'semi',
       slug: 'my-skill'
     })
     expect(registry.received.delete).toEqual({
-      namespace: 'global',
+      namespace: 'semi',
       slug: 'my-skill',
       token: expect.any(String)
     })
@@ -223,7 +223,7 @@ describe('remove command — local remove (P1)', () => {
     await seedInventory(env.home, [
       makeItem({
         registry: registry.url,
-        namespace: 'global',
+        namespace: 'semi',
         slug: 'stale-skill',
         agent: 'claude-code',
         rootDir,
@@ -254,7 +254,7 @@ describe('remove command — local remove (P1)', () => {
     await seedInventory(env.home, [
       {
         registry: registry.url,
-        namespace: 'global',
+        namespace: 'semi',
         slug: 'shared-skill',
         version: '1.0.0',
         targets: [
@@ -298,7 +298,7 @@ describe('remove command — local remove (P1)', () => {
     await seedInventory(env.home, [
       {
         registry: registry.url,
-        namespace: 'global',
+        namespace: 'semi',
         slug: 'multi-skill',
         version: '1.0.0',
         targets: [
@@ -345,7 +345,7 @@ describe('remove command — local remove (P1)', () => {
       [
         'remove', 'never-published',
         '--remote', '--hard',
-        '--namespace', 'global',
+        '--namespace', 'semi',
         '--registry', registry.url,
         '--token', 'sk_ok'
       ],
@@ -373,7 +373,7 @@ describe('remove command — local remove (P1)', () => {
     await seedInventory(env.home, [
       {
         registry: registry.url,
-        namespace: 'global',
+        namespace: 'semi',
         slug: 'keep-others',
         version: '1.0.0',
         targets: [
@@ -419,7 +419,7 @@ describe('remove command — local remove (P1)', () => {
     await seedInventory(env.home, [
       makeItem({
         registry: registry.url,
-        namespace: 'global',
+        namespace: 'semi',
         slug: 'shared-skill',
         agent: 'codex',
         rootDir: `${rootDir}/codex`,
@@ -459,7 +459,7 @@ describe('remove command — local remove (P1)', () => {
     const inv = JSON.parse(await Bun.file(`${env.home}/.skillhub/inventory.json`).text()) as {
       records: Array<{ namespace: string; slug: string; targets: Array<{ installDir: string }> }>
     }
-    expect(inv.records.map(item => item.namespace).sort()).toEqual(['global', 'other'])
+    expect(inv.records.map(item => item.namespace).sort()).toEqual(['other', 'semi'])
     expect(inv.records.every(item => item.slug === 'shared-skill')).toBe(true)
     expect(inv.records.map(item => item.targets[0]?.installDir).sort()).toEqual([globalDir, otherDir].sort())
   })
@@ -479,7 +479,7 @@ describe('remove command — local remove (P1)', () => {
     await seedInventory(env.home, [
       makeItem({
         registry: registry.url,
-        namespace: 'global',
+        namespace: 'semi',
         slug: 'shared-skill',
         agent: 'codex',
         rootDir: `${rootDir}/codex`,
@@ -511,8 +511,8 @@ describe('remove command — local remove (P1)', () => {
     expect(result.exitCode).toBe(0)
     const parsed = JSON.parse(result.stdout)
     expect(parsed.removed.map((item: { namespace: string }) => item.namespace).sort()).toEqual([
-      'global',
       'other',
+      'semi',
       'team'
     ])
     expect(await pathExists(globalDir)).toBe(false)

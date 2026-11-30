@@ -12,6 +12,8 @@ Status: contract reference with documented implementation exception
 - destructive action 和 reversible action 必须分离；`withdraw-review` 只表示撤回提审，不表示删除版本
 - 对外仍可保留 `latest` 协议词汇，其公共分发语义必须严格等价于 latest published；原始持久化字段的现状另列
 
+内置空间改名为 semi 的完整清理包含一个限定的内容维护例外：两个内置版本的四个文件按固定哈希修正坐标，同时备份、更新元数据和下载包并记录新旧指纹审计。它不增加普通已发布版本的覆盖接口或改变发布权限；范围、拒绝条件和恢复步骤见[部署手册](./09-deployment.md)与 `openspec/changes/rename-builtin-namespace-semi/design.md`。
+
 ## 2. 状态模型
 
 ### 2.1 Skill 容器状态

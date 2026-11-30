@@ -38,7 +38,7 @@ describe('install command — P0', () => {
       user: { handle: 'u1', displayName: 'User One' },
       skills: [
         {
-          namespace: 'global',
+          namespace: 'semi',
           slug: 'pdf-parser',
           version: '1.0.0',
           versionId: 1,
@@ -72,7 +72,7 @@ describe('install command — P0', () => {
     const meta = JSON.parse(await readFile(metaPath, 'utf-8'))
     expect(meta).toMatchObject({
       registry: registry.url,
-      namespace: 'global',
+      namespace: 'semi',
       slug: 'pdf-parser',
       version: '1.0.0'
     })
@@ -83,7 +83,7 @@ describe('install command — P0', () => {
     const inventory = JSON.parse(await readFile(inventoryPath, 'utf-8'))
     expect(inventory.records).toBeArray()
     const item = inventory.records.find(
-      (i: { namespace: string; slug: string }) => i.namespace === 'global' && i.slug === 'pdf-parser'
+      (i: { namespace: string; slug: string }) => i.namespace === 'semi' && i.slug === 'pdf-parser'
     )
     expect(item).toBeDefined()
     expect(item.targets.length).toBeGreaterThan(0)
@@ -104,7 +104,7 @@ describe('install command — P0', () => {
       user: { handle: 'u1', displayName: 'User One' },
       skills: [
         {
-          namespace: 'global',
+          namespace: 'semi',
           slug: 'pdf-parser',
           version: '1.0.0',
           zipBytes: makeSkillZip()
@@ -129,7 +129,7 @@ describe('install command — P0', () => {
     const parsed = JSON.parse(result.stdout)
     expect(parsed).toMatchObject({
       ok: true,
-      namespace: 'global',
+      namespace: 'semi',
       slug: 'pdf-parser'
     })
     expect(Array.isArray(parsed.installed)).toBe(true)
@@ -151,7 +151,7 @@ describe('install command — P1', () => {
       user: { handle: 'u1', displayName: 'User One' },
       skills: [
         {
-          namespace: 'global',
+          namespace: 'semi',
           slug: 'pdf-parser',
           // fake-registry returns this as the resolved version regardless of
           // the ?version= query param; we just verify the metadata records it.
@@ -418,7 +418,7 @@ describe('install command — conflict and --force', () => {
     registry = await startFakeRegistry({
       token: 'sk_ok',
       user: { handle: 'u1', displayName: 'User One' },
-      skills: [{ namespace: 'global', slug: 'pdf-parser', version: '1.0.0', zipBytes: makeSkillZip() }]
+      skills: [{ namespace: 'semi', slug: 'pdf-parser', version: '1.0.0', zipBytes: makeSkillZip() }]
     })
     await runCli(['login', '--registry', registry.url, '--token', 'sk_ok'], { HOME: env.home, USERPROFILE: env.home })
 
@@ -445,7 +445,7 @@ describe('install command — conflict and --force', () => {
     registry = await startFakeRegistry({
       token: 'sk_ok',
       user: { handle: 'u1', displayName: 'User One' },
-      skills: [{ namespace: 'global', slug: 'pdf-parser', version: '1.0.0', zipBytes: makeSkillZip() }]
+      skills: [{ namespace: 'semi', slug: 'pdf-parser', version: '1.0.0', zipBytes: makeSkillZip() }]
     })
     await runCli(['login', '--registry', registry.url, '--token', 'sk_ok'], { HOME: env.home, USERPROFILE: env.home })
 
@@ -511,7 +511,7 @@ describe('install command — server errors', () => {
       user: { handle: 'u1', displayName: 'User One' },
       // resolve succeeds (skill is present in fixture list) but the download
       // endpoint is forced to 404 to simulate a missing bundle on storage.
-      skills: [{ namespace: 'global', slug: 'orphan-bundle', version: '1.0.0', zipBytes: makeSkillZip() }],
+      skills: [{ namespace: 'semi', slug: 'orphan-bundle', version: '1.0.0', zipBytes: makeSkillZip() }],
       failures: { download: 'not_found' }
     })
     await runCli(['login', '--registry', registry.url, '--token', 'sk_ok'], { HOME: env.home, USERPROFILE: env.home })
@@ -537,7 +537,7 @@ describe('install command — server errors', () => {
     registry = await startFakeRegistry({
       token: 'sk_ok',
       user: { handle: 'u', displayName: 'U' },
-      skills: [{ namespace: 'global', slug: 'pdf-parser', version: '1.0.0', zipBytes: makeSkillZip() }]
+      skills: [{ namespace: 'semi', slug: 'pdf-parser', version: '1.0.0', zipBytes: makeSkillZip() }]
     })
     await runCli(['login', '--registry', registry.url, '--token', 'sk_ok'], { HOME: env.home, USERPROFILE: env.home })
 
@@ -564,7 +564,7 @@ describe('install command — server errors', () => {
     registry = await startFakeRegistry({
       token: 'sk_ok',
       user: { handle: 'u', displayName: 'U' },
-      skills: [{ namespace: 'global', slug: 'pdf-parser', version: '1.0.0', zipBytes: makeSkillZip() }]
+      skills: [{ namespace: 'semi', slug: 'pdf-parser', version: '1.0.0', zipBytes: makeSkillZip() }]
     })
     await runCli(['login', '--registry', registry.url, '--token', 'sk_ok'], { HOME: env.home, USERPROFILE: env.home })
 
@@ -592,7 +592,7 @@ describe('install command — server errors', () => {
     registry = await startFakeRegistry({
       token: 'sk_ok',
       user: { handle: 'u', displayName: 'U' },
-      skills: [{ namespace: 'global', slug: 'pdf-parser', version: '1.0.0', zipBytes: makeSkillZip() }]
+      skills: [{ namespace: 'semi', slug: 'pdf-parser', version: '1.0.0', zipBytes: makeSkillZip() }]
     })
     await runCli(['login', '--registry', registry.url, '--token', 'sk_ok'], { HOME: env.home, USERPROFILE: env.home })
 
@@ -613,7 +613,7 @@ describe('install command — server errors', () => {
     registry = await startFakeRegistry({
       token: 'sk_ok',
       user: { handle: 'u', displayName: 'U' },
-      skills: [{ namespace: 'global', slug: 'pdf-parser', version: '1.0.0', zipBytes: makeSkillZip() }]
+      skills: [{ namespace: 'semi', slug: 'pdf-parser', version: '1.0.0', zipBytes: makeSkillZip() }]
     })
     await runCli(['login', '--registry', registry.url, '--token', 'sk_ok'], { HOME: env.home, USERPROFILE: env.home })
 
@@ -672,7 +672,7 @@ describe('install command — multi-agent & auto-detect', () => {
     registry = await startFakeRegistry({
       token: 'sk_ok',
       user: { handle: 'u', displayName: 'U' },
-      skills: [{ namespace: 'global', slug: 'pdf-parser', version: '1.0.0', zipBytes: makeSkillZip() }]
+      skills: [{ namespace: 'semi', slug: 'pdf-parser', version: '1.0.0', zipBytes: makeSkillZip() }]
     })
     await runCli(['login', '--registry', registry.url, '--token', 'sk_ok'], { HOME: env.home, USERPROFILE: env.home })
 
@@ -703,7 +703,7 @@ describe('install command — multi-agent & auto-detect', () => {
     registry = await startFakeRegistry({
       token: 'sk_ok',
       user: { handle: 'u', displayName: 'U' },
-      skills: [{ namespace: 'global', slug: 'pdf-parser', version: '1.0.0', zipBytes: makeSkillZip() }]
+      skills: [{ namespace: 'semi', slug: 'pdf-parser', version: '1.0.0', zipBytes: makeSkillZip() }]
     })
     await runCli(['login', '--registry', registry.url, '--token', 'sk_ok'], { HOME: env.home, USERPROFILE: env.home })
     await mkdir(join(env.cwd, '.dsh', 'skills'), { recursive: true })
@@ -734,7 +734,7 @@ describe('install command — multi-agent & auto-detect', () => {
     registry = await startFakeRegistry({
       token: 'sk_ok',
       user: { handle: 'u', displayName: 'U' },
-      skills: [{ namespace: 'global', slug: 'pdf-parser', version: '1.0.0', zipBytes: makeSkillZip() }]
+      skills: [{ namespace: 'semi', slug: 'pdf-parser', version: '1.0.0', zipBytes: makeSkillZip() }]
     })
     await runCli(['login', '--registry', registry.url, '--token', 'sk_ok'], { HOME: env.home, USERPROFILE: env.home })
 
@@ -769,7 +769,7 @@ describe('install command — multi-agent & auto-detect', () => {
     registry = await startFakeRegistry({
       token: 'sk_ok',
       user: { handle: 'u', displayName: 'U' },
-      skills: [{ namespace: 'global', slug: 'pdf-parser', version: '1.0.0', zipBytes: makeSkillZip() }]
+      skills: [{ namespace: 'semi', slug: 'pdf-parser', version: '1.0.0', zipBytes: makeSkillZip() }]
     })
     await runCli(['login', '--registry', registry.url, '--token', 'sk_ok'], { HOME: env.home, USERPROFILE: env.home })
     await mkdir(join(env.cwd, '.pi', 'skills'), { recursive: true })
@@ -800,7 +800,7 @@ describe('install command — multi-agent & auto-detect', () => {
     registry = await startFakeRegistry({
       token: 'sk_ok',
       user: { handle: 'u', displayName: 'U' },
-      skills: [{ namespace: 'global', slug: 'pdf-parser', version: '1.0.0', zipBytes: makeSkillZip() }]
+      skills: [{ namespace: 'semi', slug: 'pdf-parser', version: '1.0.0', zipBytes: makeSkillZip() }]
     })
     await runCli(['login', '--registry', registry.url, '--token', 'sk_ok'], { HOME: env.home, USERPROFILE: env.home })
 
@@ -843,7 +843,7 @@ describe('install command — multi-agent & auto-detect', () => {
     registry = await startFakeRegistry({
       token: 'sk_ok',
       user: { handle: 'u', displayName: 'U' },
-      skills: [{ namespace: 'global', slug: 'pdf-parser', version: '1.0.0', zipBytes: makeSkillZip() }]
+      skills: [{ namespace: 'semi', slug: 'pdf-parser', version: '1.0.0', zipBytes: makeSkillZip() }]
     })
     await runCli(['login', '--registry', registry.url, '--token', 'sk_ok'], { HOME: env.home, USERPROFILE: env.home })
 
@@ -873,7 +873,7 @@ describe('install command — multi-agent & auto-detect', () => {
     registry = await startFakeRegistry({
       token: 'sk_ok',
       user: { handle: 'u', displayName: 'U' },
-      skills: [{ namespace: 'global', slug: 'pdf-parser', version: '1.0.0', zipBytes: makeSkillZip() }]
+      skills: [{ namespace: 'semi', slug: 'pdf-parser', version: '1.0.0', zipBytes: makeSkillZip() }]
     })
     await runCli(['login', '--registry', registry.url, '--token', 'sk_ok'], { HOME: env.home, USERPROFILE: env.home })
 
@@ -899,7 +899,7 @@ describe('install command — multi-agent & auto-detect', () => {
     registry = await startFakeRegistry({
       token: 'sk_ok',
       user: { handle: 'u', displayName: 'U' },
-      skills: [{ namespace: 'global', slug: 'pdf-parser', version: '1.0.0', zipBytes: makeSkillZip() }]
+      skills: [{ namespace: 'semi', slug: 'pdf-parser', version: '1.0.0', zipBytes: makeSkillZip() }]
     })
     await runCli(['login', '--registry', registry.url, '--token', 'sk_ok'], { HOME: env.home, USERPROFILE: env.home })
 
@@ -916,7 +916,7 @@ describe('install command — multi-agent & auto-detect', () => {
     registry = await startFakeRegistry({
       token: 'sk_ok',
       user: { handle: 'u', displayName: 'U' },
-      skills: [{ namespace: 'global', slug: 'pdf-parser', version: '1.0.0', zipBytes: makeSkillZip() }]
+      skills: [{ namespace: 'semi', slug: 'pdf-parser', version: '1.0.0', zipBytes: makeSkillZip() }]
     })
     await runCli(['login', '--registry', registry.url, '--token', 'sk_ok'], { HOME: env.home, USERPROFILE: env.home })
 
@@ -944,7 +944,7 @@ describe('install command — multi-agent & auto-detect', () => {
     registry = await startFakeRegistry({
       token: 'sk_ok',
       user: { handle: 'u', displayName: 'U' },
-      skills: [{ namespace: 'global', slug: 'pdf-parser', version: '1.0.0', zipBytes: makeSkillZip() }]
+      skills: [{ namespace: 'semi', slug: 'pdf-parser', version: '1.0.0', zipBytes: makeSkillZip() }]
     })
     await runCli(['login', '--registry', registry.url, '--token', 'sk_ok'], { HOME: env.home, USERPROFILE: env.home })
 
@@ -965,7 +965,7 @@ describe('install command — multi-agent & auto-detect', () => {
     registry = await startFakeRegistry({
       token: 'sk_ok',
       user: { handle: 'u', displayName: 'U' },
-      skills: [{ namespace: 'global', slug: 'pdf-parser', version: '1.0.0', zipBytes: makeSkillZip() }]
+      skills: [{ namespace: 'semi', slug: 'pdf-parser', version: '1.0.0', zipBytes: makeSkillZip() }]
     })
     await runCli(['login', '--registry', registry.url, '--token', 'sk_ok'], { HOME: env.home, USERPROFILE: env.home })
 
@@ -1126,7 +1126,7 @@ describe('install command — --scope', () => {
     registry = await startFakeRegistry({
       token: 'sk_ok',
       user: { handle: 'u1', displayName: 'User One' },
-      skills: [{ namespace: 'global', slug: 'foo', version: '1.0.0', zipBytes: makeSkillZip() }]
+      skills: [{ namespace: 'semi', slug: 'foo', version: '1.0.0', zipBytes: makeSkillZip() }]
     })
 
     await runCli(
@@ -1158,7 +1158,7 @@ describe('install command — --scope', () => {
     registry = await startFakeRegistry({
       token: 'sk_ok',
       user: { handle: 'u1', displayName: 'User One' },
-      skills: [{ namespace: 'global', slug: 'foo', version: '1.0.0', zipBytes: makeSkillZip() }]
+      skills: [{ namespace: 'semi', slug: 'foo', version: '1.0.0', zipBytes: makeSkillZip() }]
     })
 
     await runCli(
@@ -1184,7 +1184,7 @@ describe('install command — --scope', () => {
     registry = await startFakeRegistry({
       token: 'sk_ok',
       user: { handle: 'u1', displayName: 'User One' },
-      skills: [{ namespace: 'global', slug: 'foo', version: '1.0.0', zipBytes: makeSkillZip() }]
+      skills: [{ namespace: 'semi', slug: 'foo', version: '1.0.0', zipBytes: makeSkillZip() }]
     })
 
     await runCli(
@@ -1210,7 +1210,7 @@ describe('install command — --scope', () => {
     registry = await startFakeRegistry({
       token: 'sk_ok',
       user: { handle: 'u1', displayName: 'User One' },
-      skills: [{ namespace: 'global', slug: 'foo', version: '1.0.0', zipBytes: makeSkillZip() }]
+      skills: [{ namespace: 'semi', slug: 'foo', version: '1.0.0', zipBytes: makeSkillZip() }]
     })
 
     await runCli(
@@ -1236,7 +1236,7 @@ describe('install command — --scope', () => {
     registry = await startFakeRegistry({
       token: 'sk_ok',
       user: { handle: 'u1', displayName: 'User One' },
-      skills: [{ namespace: 'global', slug: 'foo', version: '1.0.0', zipBytes: makeSkillZip() }]
+      skills: [{ namespace: 'semi', slug: 'foo', version: '1.0.0', zipBytes: makeSkillZip() }]
     })
 
     await runCli(
@@ -1253,7 +1253,7 @@ describe('install command — --scope', () => {
 
     expect(result.exitCode).toBe(0)
     const parsed = JSON.parse(result.stdout)
-    expect(parsed).toMatchObject({ ok: true, namespace: 'global', slug: 'foo' })
+    expect(parsed).toMatchObject({ ok: true, namespace: 'semi', slug: 'foo' })
     expect(parsed.installed[0]).toHaveProperty('agent')
     expect(parsed.installed[0]).toHaveProperty('dir')
     expect(parsed.installed[0]).not.toHaveProperty('scope')
@@ -1312,7 +1312,7 @@ describe('install command — GitHub provenance', () => {
     registry = await startFakeRegistry({
       skills: [
         { namespace: 'github', slug: 'brainstorming', version: '0.0.0-ga-1', zipBytes: makeSkillZip(), githubSource },
-        { namespace: 'global', slug: 'plain', version: '1.0.0', zipBytes: makeSkillZip() }
+        { namespace: 'semi', slug: 'plain', version: '1.0.0', zipBytes: makeSkillZip() }
       ]
     })
     const installDir = join(env.cwd, 'skills')
@@ -1323,7 +1323,7 @@ describe('install command — GitHub provenance', () => {
     expect(synced.exitCode).toBe(0)
     expect(synced.stdout).toContain(`-> ${join(installDir, 'brainstorming')} (custom) [upstream v7.0.1]`)
 
-    const plain = await runCli(['install', '@global/plain', '--dir', installDir, '--registry', registry.url, '--json'], cliEnv)
+    const plain = await runCli(['install', '@semi/plain', '--dir', installDir, '--registry', registry.url, '--json'], cliEnv)
     expect(plain.exitCode).toBe(0)
     expect(JSON.parse(plain.stdout)).not.toHaveProperty('githubSource')
   })

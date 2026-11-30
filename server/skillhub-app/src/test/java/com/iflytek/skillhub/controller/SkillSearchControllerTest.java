@@ -48,7 +48,7 @@ class SkillSearchControllerTest {
     void searchShouldUseUnifiedEnvelopeAndItemsField() throws Exception {
         when(skillSearchAppService.search(
                 eq("review"),
-                eq("global"),
+                eq("semi"),
                 eq("newest"),
                 eq(0),
                 eq(20),
@@ -59,7 +59,7 @@ class SkillSearchControllerTest {
 
         mockMvc.perform(get("/api/web/skills")
                         .param("q", "review")
-                        .param("namespace", "global"))
+                        .param("namespace", "semi"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.code").value(0))
                 .andExpect(jsonPath("$.data.items").isArray())
@@ -230,6 +230,6 @@ class SkillSearchControllerTest {
     private static SkillSummaryResponse summary(Long id) {
         return new SkillSummaryResponse(
                 id, "demo-skill", "Demo Skill", "A demo", "PUBLIC", "PUBLISHED",
-                0L, 0, null, 0, "global", null, false, null, null, null, null, null);
+                0L, 0, null, 0, "semi", null, false, null, null, null, null, null);
     }
 }

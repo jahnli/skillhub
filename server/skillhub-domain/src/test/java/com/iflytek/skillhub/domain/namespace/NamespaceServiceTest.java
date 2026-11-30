@@ -50,6 +50,17 @@ class NamespaceServiceTest {
     private NamespaceService namespaceService;
 
     @Test
+    void createNamespace_rejectsBothBuiltInNamesWithoutWriting() {
+        for (String slug : new String[]{"semi", "global"}) {
+            assertThrows(DomainBadRequestException.class,
+                    () -> namespaceService.createNamespace(slug, "Team", null, "user-1"));
+        }
+        verify(namespaceRepository, never()).save(any());
+        // The namespace reservation must not prevent a skill from being named semi.
+        assertDoesNotThrow(() -> SlugValidator.validate("semi"));
+    }
+
+    @Test
     void createNamespace_shouldCreateNamespaceAndOwnerMember() {
         String slug = "test-namespace";
         String displayName = "Test Namespace";
@@ -159,7 +170,7 @@ class NamespaceServiceTest {
     void updateNamespace_shouldRejectGlobalNamespaceMutation() {
         Long namespaceId = 1L;
         String operatorUserId = "user-1";
-        Namespace namespace = new Namespace("global", "Global", "system");
+        Namespace namespace = new Namespace("semi", "semi", "system");
         namespace.setType(NamespaceType.GLOBAL);
         when(namespaceRepository.findById(namespaceId)).thenReturn(Optional.of(namespace));
         when(namespaceAccessPolicy.isImmutable(namespace)).thenReturn(true);
@@ -172,7 +183,7 @@ class NamespaceServiceTest {
     void updateNamespace_shouldRejectGlobalNamespaceMutationBeforeMembershipChecks() {
         Long namespaceId = 1L;
         String operatorUserId = "user-404";
-        Namespace namespace = new Namespace("global", "Global", "system");
+        Namespace namespace = new Namespace("semi", "semi", "system");
         namespace.setType(NamespaceType.GLOBAL);
         when(namespaceRepository.findById(namespaceId)).thenReturn(Optional.of(namespace));
         when(namespaceAccessPolicy.isImmutable(namespace)).thenReturn(true);

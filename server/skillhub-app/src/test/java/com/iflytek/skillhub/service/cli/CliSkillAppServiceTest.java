@@ -76,7 +76,7 @@ class CliSkillAppServiceTest {
                 List.of(new SkillSummaryResponse(
                         1L, "pdf-parser", "PDF Parser", "Parse PDFs",
                         "PUBLIC", "ACTIVE", 100L, 5, BigDecimal.valueOf(4.5), 10,
-                        "global", Instant.now(), null, null, false,
+                        "semi", Instant.now(), null, null, false,
                         new SkillLifecycleVersionResponse(1L, "1.2.0", "PUBLISHED"),
                         new SkillLifecycleVersionResponse(1L, "1.2.0", "PUBLISHED"),
                         null, "PUBLISHED", null
@@ -89,7 +89,7 @@ class CliSkillAppServiceTest {
         var result = service.search("pdf", 20, null, null);
 
         assertEquals(1, result.items().size());
-        assertEquals("global", result.items().get(0).namespace());
+        assertEquals("semi", result.items().get(0).namespace());
         assertEquals("pdf-parser", result.items().get(0).slug());
         assertEquals("1.2.0", result.items().get(0).latestVersion());
         assertEquals("Parse PDFs", result.items().get(0).summary());
@@ -104,7 +104,7 @@ class CliSkillAppServiceTest {
                         new SkillSummaryResponse(
                                 2L, "ready", "Ready", "Installable",
                                 "PUBLIC", "ACTIVE", 0L, 0, BigDecimal.ZERO, 0,
-                                "global", Instant.now(), null, null, false,
+                                "semi", Instant.now(), null, null, false,
                                 new SkillLifecycleVersionResponse(2L, "1.0.0", "PUBLISHED"),
                                 new SkillLifecycleVersionResponse(2L, "1.0.0", "PUBLISHED"),
                                 null, "PUBLISHED", null
@@ -177,7 +177,7 @@ class CliSkillAppServiceTest {
         setField(installableSecondMatch, "id", 2L);
         installableSecondMatch.setLatestVersionId(20L);
 
-        Namespace namespace = new Namespace("global", "Global", "owner-1");
+        Namespace namespace = new Namespace("semi", "Global", "owner-1");
         setField(namespace, "id", 1L);
         SkillVersion installableVersion = publishedVersion(2L, 20L, "1.0.0");
 
@@ -211,15 +211,15 @@ class CliSkillAppServiceTest {
 
     @Test
     void resolve_delegatesToQueryService() {
-        given(skillQueryService.resolveVersion("global", "demo", "2.0.0", null, null, "user-1", Map.of()))
+        given(skillQueryService.resolveVersion("semi", "demo", "2.0.0", null, null, "user-1", Map.of()))
                 .willReturn(new SkillQueryService.ResolvedVersionDTO(
-                        10L, "global", "demo", "2.0.0", 42L, "abc123", null,
-                        "/api/v1/skills/global/demo/versions/2.0.0/download"
+                        10L, "semi", "demo", "2.0.0", 42L, "abc123", null,
+                        "/api/v1/skills/semi/demo/versions/2.0.0/download"
                 ));
 
-        CliResolveResponse response = service.resolve("global", "demo", "2.0.0", "user-1", Map.of());
+        CliResolveResponse response = service.resolve("semi", "demo", "2.0.0", "user-1", Map.of());
 
-        assertEquals("global", response.namespace());
+        assertEquals("semi", response.namespace());
         assertEquals("demo", response.slug());
         assertEquals("2.0.0", response.version());
         assertEquals(42L, response.versionId());
@@ -238,14 +238,14 @@ class CliSkillAppServiceTest {
         given(skillQueryService.resolveVersion("github", "tdd", null, null, null, "user-1", Map.of()))
                 .willReturn(new SkillQueryService.ResolvedVersionDTO(
                         10L, "github", "tdd", "0.0.0-gabc", 42L, "sha256:f", null, "/download"));
-        given(skillQueryService.resolveVersion("global", "demo", null, null, null, "user-1", Map.of()))
+        given(skillQueryService.resolveVersion("semi", "demo", null, null, null, "user-1", Map.of()))
                 .willReturn(new SkillQueryService.ResolvedVersionDTO(
-                        11L, "global", "demo", "1.0.0", 43L, "sha256:g", null, "/download"));
+                        11L, "semi", "demo", "1.0.0", 43L, "sha256:g", null, "/download"));
         given(sources.findPublishedSyncedVersion(42L)).willReturn(java.util.Optional.of(source));
         given(sources.findPublishedSyncedVersion(43L)).willReturn(java.util.Optional.empty());
 
         assertEquals(source, withSources.resolve("github", "tdd", null, "user-1", Map.of()).githubSource());
-        assertNull(withSources.resolve("global", "demo", null, "user-1", Map.of()).githubSource());
+        assertNull(withSources.resolve("semi", "demo", null, "user-1", Map.of()).githubSource());
     }
 
     @Test
@@ -275,15 +275,15 @@ class CliSkillAppServiceTest {
     @Test
     void deleteRemote_delegatesToDeleteAppService() {
         var auditContext = new AuditRequestContext("127.0.0.1", "CLI/1.0");
-        given(skillDeleteAppService.deleteSkill("global", "demo", null, "user-1", auditContext))
-                .willReturn(new SkillDeleteAppService.DeleteResult(10L, "global", "demo", true));
+        given(skillDeleteAppService.deleteSkill("semi", "demo", null, "user-1", auditContext))
+                .willReturn(new SkillDeleteAppService.DeleteResult(10L, "semi", "demo", true));
 
-        CliDeleteResponse response = service.deleteRemote("global", "demo", "user-1", auditContext);
+        CliDeleteResponse response = service.deleteRemote("semi", "demo", "user-1", auditContext);
 
         assertTrue(response.ok());
         assertEquals("remote", response.scope());
         assertEquals("delete", response.action());
-        assertEquals("global", response.namespace());
+        assertEquals("semi", response.namespace());
         assertEquals("demo", response.slug());
     }
 
@@ -294,12 +294,12 @@ class CliSkillAppServiceTest {
         );
         var mockVersion = org.mockito.Mockito.mock(SkillVersion.class);
         given(mockVersion.getVersion()).willReturn("1.0.0");
-        given(skillPublishService.publishFromEntries("global", entries, "user-1", SkillVisibility.PUBLIC, Set.of("USER"), false))
+        given(skillPublishService.publishFromEntries("semi", entries, "user-1", SkillVisibility.PUBLIC, Set.of("USER"), false))
                 .willReturn(new SkillPublishService.PublishResult(1L, "test-skill", mockVersion));
 
-        CliPublishResponse response = service.publish("global", entries, "user-1", SkillVisibility.PUBLIC, Set.of("USER"));
+        CliPublishResponse response = service.publish("semi", entries, "user-1", SkillVisibility.PUBLIC, Set.of("USER"));
 
-        assertEquals("global", response.namespace());
+        assertEquals("semi", response.namespace());
         assertEquals("test-skill", response.slug());
         assertEquals("1.0.0", response.version());
         assertEquals("PUBLIC", response.visibility());

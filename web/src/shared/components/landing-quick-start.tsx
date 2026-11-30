@@ -215,12 +215,12 @@ function CliAccessPanel() {
           <div className="mt-1 space-y-0.5 pl-5">
             <div className="text-[11px] text-muted-foreground">{t('landing.experience.quickStart.cli.skillsFound')}</div>
             <div className="flex gap-4">
-              <span className="text-primary">@global/weather</span>
+              <span className="text-primary">@semi/weather</span>
               <span className="text-muted-foreground">v1.3.0</span>
               <span className="text-muted-foreground">{t('landing.experience.demoSkills.weather')}</span>
             </div>
             <div className="flex gap-4">
-              <span className="text-primary">@global/forecast</span>
+              <span className="text-primary">@semi/forecast</span>
               <span className="text-muted-foreground">v2.1.0</span>
               <span className="text-muted-foreground">{t('landing.experience.quickStart.cli.forecastSummary')}</span>
             </div>
@@ -232,10 +232,10 @@ function CliAccessPanel() {
           <div className="flex items-start gap-2">
             <span className="select-none font-bold text-emerald-600 dark:text-emerald-400">$</span>
             <div className="flex-1">
-              <span className="text-foreground">npx -y @astron-team/skillhub@0.1.12 install @global/weather \</span>
+              <span className="text-foreground">npx -y @astron-team/skillhub@0.1.12 install @semi/weather \</span>
               <button data-analytics-id="guide.command.copy"
                 type="button"
-                onClick={() => handleCopy(`npx -y @astron-team/skillhub@0.1.12 install @global/weather --dir ./skills --registry ${registryUrl}`, 2)}
+                onClick={() => handleCopy(`npx -y @astron-team/skillhub@0.1.12 install @semi/weather --dir ./skills --registry ${registryUrl}`, 2)}
                 className="ml-2 inline-flex items-center gap-0.5 rounded px-1.5 py-0.5 text-[10px] text-muted-foreground align-middle transition-[color,background-color,transform] hover:bg-accent hover:text-foreground active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
                 {copiedIdx === 2 ? <Check className="h-3 w-3" /> : <Copy className="h-3 w-3" />}
@@ -299,9 +299,9 @@ function WebAccessPanel() {
             {t('landing.experience.quickStart.web.search')}
           </div>
           {[
-            ['W', 'weather', '@global'],
+            ['W', 'weather', '@semi'],
             ['G', 'git-helper', '@devtools'],
-            ['D', 'diagram-maker', '@global'],
+            ['D', 'diagram-maker', '@semi'],
           ].map(([letter, name, namespace], index) => (
             <div key={name} className={`flex items-center gap-2.5 border-b border-border/50 py-3 ${index === 0 ? 'text-foreground' : 'text-muted-foreground'}`}>
               <span className={`flex h-7 w-7 items-center justify-center rounded-md text-[10px] font-bold ${index === 0 ? 'bg-indigo-50 text-indigo-600 dark:bg-indigo-500/10 dark:text-indigo-300' : 'bg-secondary'}`}>{letter}</span>
@@ -319,10 +319,10 @@ function WebAccessPanel() {
               <span className="inline-flex items-center gap-1.5 text-[10px] font-medium text-emerald-700 dark:text-emerald-400">
                 <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />{t('landing.experience.quickStart.web.status')}
               </span>
-              <h3 className="mt-2 text-xl font-semibold tracking-tight text-foreground">weather <span className="font-mono text-xs font-normal text-muted-foreground">@global</span></h3>
+              <h3 className="mt-2 text-xl font-semibold tracking-tight text-foreground">weather <span className="font-mono text-xs font-normal text-muted-foreground">@semi</span></h3>
               <p className="mt-1 text-xs text-muted-foreground">{t('landing.experience.quickStart.web.summary')}</p>
             </div>
-            <a data-analytics-id="guide.package.download" href={buildApiUrl(`${WEB_API_PREFIX}/skills/global/weather/download`)} className="inline-flex w-fit items-center gap-2 rounded-md bg-primary px-4 py-2.5 text-xs font-semibold text-primary-foreground shadow-sm transition-[transform,opacity,box-shadow] duration-150 hover:-translate-y-px hover:opacity-90 hover:shadow-md active:translate-y-0 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 motion-reduce:transform-none">
+            <a data-analytics-id="guide.package.download" href={buildApiUrl(`${WEB_API_PREFIX}/skills/semi/weather/download`)} className="inline-flex w-fit items-center gap-2 rounded-md bg-primary px-4 py-2.5 text-xs font-semibold text-primary-foreground shadow-sm transition-[transform,opacity,box-shadow] duration-150 hover:-translate-y-px hover:opacity-90 hover:shadow-md active:translate-y-0 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 motion-reduce:transform-none">
               <Download className="h-3.5 w-3.5" />{t('landing.experience.quickStart.web.download')}
             </a>
           </div>

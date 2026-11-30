@@ -1,4 +1,4 @@
-import { EXIT } from './constants'
+import { DEFAULT_NAMESPACE, EXIT } from './constants'
 import { CliError } from './errors'
 
 export interface ParsedSkillName {
@@ -56,7 +56,7 @@ function parseCoordinate(skillName: string): ParsedCoordinate {
   return { slug: skillName }
 }
 
-export function parseSkillName(skillName: string, defaultNamespace = 'global'): ParsedSkillName {
+export function parseSkillName(skillName: string, defaultNamespace = DEFAULT_NAMESPACE): ParsedSkillName {
   const parsed = parseCoordinate(skillName)
   return {
     namespace: parsed.namespace ?? defaultNamespace,
@@ -85,7 +85,7 @@ export function resolveSkillName(skillName: string, explicitNamespace?: string):
   }
 
   return {
-    namespace: parsed.namespace ?? explicitNamespace ?? 'global',
+    namespace: parsed.namespace ?? explicitNamespace ?? DEFAULT_NAMESPACE,
     slug: parsed.slug
   }
 }

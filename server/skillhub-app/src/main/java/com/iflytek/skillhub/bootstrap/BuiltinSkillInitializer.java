@@ -1,5 +1,6 @@
 package com.iflytek.skillhub.bootstrap;
 
+import com.iflytek.skillhub.domain.namespace.BuiltinNamespaces;
 import com.iflytek.skillhub.bootstrap.BuiltinSkillManifestLoader.ManifestItem;
 import com.iflytek.skillhub.controller.support.SkillPackageArchiveExtractor;
 import com.iflytek.skillhub.domain.namespace.Namespace;
@@ -44,7 +45,7 @@ import java.util.Set;
 @Component
 public class BuiltinSkillInitializer {
 
-    static final String GLOBAL_NAMESPACE = "global";
+    static final String GLOBAL_NAMESPACE = BuiltinNamespaces.GLOBAL;
     static final String SYSTEM_PUBLISHER_ID = "builtin-skill-publisher";
 
     private static final Logger log = LoggerFactory.getLogger(BuiltinSkillInitializer.class);
@@ -223,7 +224,7 @@ public class BuiltinSkillInitializer {
         }
 
         SkillPackageArchiveExtractor.ExtractionResult extractionResult = extractor.extract(downloadedBytes);
-        List<PackageEntry> entries = extractionResult.entries();
+        List<PackageEntry> entries = BuiltinSkillPackageCorrections.apply(item, extractionResult.entries());
         SkillMetadata metadata = parseSkillMetadata(entries);
         String packageSlug = SlugValidator.slugify(metadata.name());
         if (!item.slug().equals(packageSlug)) {

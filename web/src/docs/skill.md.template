@@ -52,7 +52,7 @@ Repository documentation may describe unreleased behavior. If neither live help 
 
 ## Choose The Flow
 
-- **Connect SkillHub:** ensure `@global/skillhub-cli` is installed for the current Agent at user scope, then continue the requested operation.
+- **Connect SkillHub:** ensure `@semi/skillhub-cli` is installed for the current Agent at user scope, then continue the requested operation.
 - **Install an exact Skill:** install the requested coordinate and version directly from this registry; do not search for or substitute a similarly named package.
 - **Discover a Skill:** search this registry first. If it is unavailable or has no suitable result, report that outcome and ask before querying another registry.
 - **Check an upgrade:** inspect only the explicitly selected installed Skill. Never upgrade every installation implicitly.
@@ -72,10 +72,10 @@ skillhub list \
   --json
 ```
 
-If `@global/skillhub-cli` is missing, install this exact guide at user scope:
+If `@semi/skillhub-cli` is missing, install this exact guide at user scope:
 
 ```bash
-skillhub install @global/skillhub-cli \
+skillhub install @semi/skillhub-cli \
   --scope user \
   --agent <agent> \
   --registry <registry> \

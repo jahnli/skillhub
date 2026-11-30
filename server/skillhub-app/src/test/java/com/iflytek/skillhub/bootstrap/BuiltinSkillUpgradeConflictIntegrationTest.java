@@ -84,7 +84,7 @@ class BuiltinSkillUpgradeConflictIntegrationTest {
         registry.add("spring.jpa.hibernate.ddl-auto", () -> "validate");
     }
 
-    private static final String GLOBAL = "global";
+    private static final String GLOBAL = "semi";
     private static final String SYSTEM_PUBLISHER = "builtin-skill-publisher";
     private static final String USER_PUBLISHER = "existing-weather-owner";
     private static final Set<String> SUPER_ADMIN = Set.of("SUPER_ADMIN");

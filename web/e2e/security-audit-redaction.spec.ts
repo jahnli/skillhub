@@ -43,7 +43,7 @@ async function mockSkillDetail(page: Page, audits: unknown[]) {
       return
     }
 
-    if (pathname === '/api/web/skills/global/redaction-skill') {
+    if (pathname === '/api/web/skills/semi/redaction-skill') {
       await fulfill(route, {
         id: 868,
         slug: 'redaction-skill',
@@ -57,7 +57,7 @@ async function mockSkillDetail(page: Page, audits: unknown[]) {
         starCount: 0,
         ratingCount: 0,
         hidden: false,
-        namespace: 'global',
+        namespace: 'semi',
         canManageLifecycle: false,
         canSubmitPromotion: false,
         canInteract: false,
@@ -70,7 +70,7 @@ async function mockSkillDetail(page: Page, audits: unknown[]) {
       return
     }
 
-    if (pathname === '/api/web/skills/global/redaction-skill/versions') {
+    if (pathname === '/api/web/skills/semi/redaction-skill/versions') {
       await fulfill(route, {
         items: [{
           id: 8681,
@@ -88,7 +88,7 @@ async function mockSkillDetail(page: Page, audits: unknown[]) {
       return
     }
 
-    if (pathname === '/api/web/skills/global/redaction-skill/versions/1.0.0/files') {
+    if (pathname === '/api/web/skills/semi/redaction-skill/versions/1.0.0/files') {
       await fulfill(route, [])
       return
     }
@@ -150,7 +150,7 @@ test.describe('Security audit redaction', () => {
       createdAt: '2026-09-17T00:00:00Z',
     }])
 
-    await page.goto('/space/global/redaction-skill')
+    await page.goto('/space/semi/redaction-skill')
 
     await expect(page.getByRole('heading', { name: 'Redaction Skill', exact: true }).first()).toBeVisible({ timeout: 15_000 })
     await expect(page.getByText('No high-risk findings', { exact: true })).toBeVisible()
@@ -164,7 +164,7 @@ test.describe('Security audit redaction', () => {
   test('keeps the skill detail usable when the audit list is empty', async ({ page }) => {
     await mockSkillDetail(page, [])
 
-    await page.goto('/space/global/redaction-skill')
+    await page.goto('/space/semi/redaction-skill')
 
     await expect(page.getByRole('heading', { name: 'Redaction Skill', exact: true }).first()).toBeVisible({ timeout: 15_000 })
     await expect(page.getByText('Security Audit', { exact: true })).toHaveCount(0)

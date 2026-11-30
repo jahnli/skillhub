@@ -34,8 +34,8 @@ describe('cross-process concurrency on inventory.json', () => {
       token: 'sk_ok',
       user: { handle: 'u', displayName: 'U' },
       skills: [
-        { namespace: 'global', slug: 'first', version: '1.0.0', zipBytes: makeSkillZip() },
-        { namespace: 'global', slug: 'second', version: '1.0.0', zipBytes: makeSkillZip() }
+        { namespace: 'semi', slug: 'first', version: '1.0.0', zipBytes: makeSkillZip() },
+        { namespace: 'semi', slug: 'second', version: '1.0.0', zipBytes: makeSkillZip() }
       ]
     })
     await runCli(['login', '--registry', registry.url, '--token', 'sk_ok'], { HOME: env.home, USERPROFILE: env.home })
@@ -83,7 +83,7 @@ describe('cross-process concurrency on inventory.json', () => {
     registry = await startFakeRegistry({
       token: 'sk_ok',
       user: { handle: 'u', displayName: 'U' },
-      skills: [{ namespace: 'global', slug: 'race', version: '1.0.0', zipBytes: makeSkillZip() }]
+      skills: [{ namespace: 'semi', slug: 'race', version: '1.0.0', zipBytes: makeSkillZip() }]
     })
     await runCli(['login', '--registry', registry.url, '--token', 'sk_ok'], { HOME: env.home, USERPROFILE: env.home })
 
@@ -117,7 +117,7 @@ describe('cross-process concurrency on inventory.json', () => {
     registry = await startFakeRegistry({
       token: 'sk_ok',
       user: { handle: 'u', displayName: 'U' },
-      skills: [{ namespace: 'global', slug: 'after-stale', version: '1.0.0', zipBytes: makeSkillZip() }]
+      skills: [{ namespace: 'semi', slug: 'after-stale', version: '1.0.0', zipBytes: makeSkillZip() }]
     })
     await runCli(['login', '--registry', registry.url, '--token', 'sk_ok'], { HOME: env.home, USERPROFILE: env.home })
 

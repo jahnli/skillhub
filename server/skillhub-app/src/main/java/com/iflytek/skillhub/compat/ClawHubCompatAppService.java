@@ -1,5 +1,6 @@
 package com.iflytek.skillhub.compat;
 
+import com.iflytek.skillhub.domain.namespace.BuiltinNamespaces;
 import com.iflytek.skillhub.auth.rbac.PlatformPrincipal;
 import com.iflytek.skillhub.compat.dto.ClawHubDeleteResponse;
 import com.iflytek.skillhub.compat.dto.ClawHubPublishResponse;
@@ -43,7 +44,7 @@ import org.springframework.web.util.UriComponentsBuilder;
 @Service
 public class ClawHubCompatAppService {
 
-    private static final String GLOBAL_NAMESPACE = "global";
+    private static final String GLOBAL_NAMESPACE = BuiltinNamespaces.GLOBAL;
 
     private final CanonicalSlugMapper mapper;
     private final SkillSearchAppService skillSearchAppService;

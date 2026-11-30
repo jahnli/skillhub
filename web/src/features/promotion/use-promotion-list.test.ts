@@ -40,7 +40,7 @@ const promotion = {
   sourceVersionTotalSize: 2048,
   sourceSkillDownloadCount: 7,
   sourceSkillStarCount: 2,
-  targetNamespace: 'global',
+  targetNamespace: 'semi',
   targetSkillId: null,
   status: 'PENDING',
   submittedBy: 'owner-1',

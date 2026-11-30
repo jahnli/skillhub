@@ -18,7 +18,7 @@ When Runtime needs to connect an execution trace with SkillHub compliance declar
 | Field | Source | Description |
 |-------|--------|-------------|
 | `registryUrl` | Runtime configuration | SkillHub registry URL |
-| `namespace` | SkillHub coordinate | Skill namespace, such as `global` or a team slug |
+| `namespace` | SkillHub coordinate | Skill namespace, such as `semi` or a team slug |
 | `skillSlug` | SkillHub coordinate | Skill slug |
 | `requestedVersion` | Runtime request | User-requested exact version or tag |
 | `resolvedVersion` | SkillHub response | Exact resolved version |
@@ -95,9 +95,9 @@ An audit system can then start from the Runtime trace, locate the exact executio
 Choose the registry, skill coordinate and caller identity first. These are HTTP request examples, not shell commands; replace the example coordinate with a real resource.
 
 ```http
-GET /api/v1/skills/global/example-skill/resolve?version=1.2.0
-GET /api/v1/skills/global/example-skill/versions/1.2.0
-GET /api/v1/skills/global/example-skill/versions/1.2.0/download
+GET /api/v1/skills/semi/example-skill/resolve?version=1.2.0
+GET /api/v1/skills/semi/example-skill/versions/1.2.0
+GET /api/v1/skills/semi/example-skill/versions/1.2.0/download
 ```
 
 `version` is exact; use `tag` for a tag, and do not supply both. This endpoint does not resolve ranges such as `^1.2.0`. Resolution returns `skillId`, `namespace`, `slug`, `version`, `versionId`, `fingerprint`, `matched`, and `downloadUrl`. Use that exact version for subsequent requests rather than resolving `latest` again before execution.

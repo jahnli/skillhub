@@ -40,7 +40,7 @@ interface HeroSkillItem {
 const HERO_SKILLS: HeroSkillItem[] = [
   {
     name: 'weather',
-    namespace: 'global',
+    namespace: 'semi',
     summaryKey: 'landing.experience.demoSkills.weather',
     version: '1.3.0',
     badgeClassName: 'bg-indigo-50 text-indigo-600 dark:bg-indigo-500/10 dark:text-indigo-300',
@@ -56,7 +56,7 @@ const HERO_SKILLS: HeroSkillItem[] = [
   },
   {
     name: 'diagram-maker',
-    namespace: 'global',
+    namespace: 'semi',
     summaryKey: 'landing.experience.demoSkills.diagramMaker',
     version: '0.9.2',
     badgeClassName: 'bg-amber-50 text-amber-600 dark:bg-amber-500/10 dark:text-amber-300',

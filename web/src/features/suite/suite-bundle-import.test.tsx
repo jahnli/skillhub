@@ -63,9 +63,9 @@ function preview(overrides: Record<string, unknown> = {}) {
     warningDigest: 'digest-1',
     expiresAt: new Date(Date.now() + 60_000).toISOString(),
     confirmable: true,
-    target: { mode: 'CREATE', coordinate: '@global/suite', targetVersion: '1.0.0' },
+    target: { mode: 'CREATE', coordinate: '@semi/suite', targetVersion: '1.0.0' },
     members: [{
-      coordinate: '@global/member', sourceType: 'PACKAGE', packagePath: 'members/member', relationship: 'ADDED',
+      coordinate: '@semi/member', sourceType: 'PACKAGE', packagePath: 'members/member', relationship: 'ADDED',
       publishAction: 'CREATE_SKILL', finalVisibility: 'PUBLIC', resolvedVersion: '1.0.0',
       errors: [], warnings: ['review visibility'],
     }],
@@ -96,7 +96,7 @@ describe('SuiteBundleImport', () => {
     render(<SuiteBundleImport expectedMode="CREATE" />)
 
     fireEvent.click(screen.getByRole('button', { name: 'pick-zip' }))
-    await waitFor(() => expect(screen.getByText('@global/member')).not.toBeNull())
+    await waitFor(() => expect(screen.getByText('@semi/member')).not.toBeNull())
     expect(screen.getByText('suite.bundle.memberDirectory')).not.toBeNull()
     expect(mocks.preview.mutateAsync).toHaveBeenCalledTimes(1)
     expect(screen.getByRole('button', { name: 'suite.bundle.confirm' }).hasAttribute('disabled')).toBe(true)
@@ -140,17 +140,17 @@ describe('SuiteBundleImport', () => {
     mocks.preview.mutateAsync.mockResolvedValue(preview({
       members: [
         {
-          coordinate: '@global/first', sourceType: 'PACKAGE', packagePath: 'members/first',
+          coordinate: '@semi/first', sourceType: 'PACKAGE', packagePath: 'members/first',
           relationship: 'ADDED', publishAction: 'CREATE_SKILL', finalVisibility: 'PUBLIC',
           resolvedVersion: '1.0.0', errors: [], warnings: ['first warning'],
         },
         {
-          coordinate: '@global/second', sourceType: 'PACKAGE', packagePath: 'members/second',
+          coordinate: '@semi/second', sourceType: 'PACKAGE', packagePath: 'members/second',
           relationship: 'ADDED', publishAction: 'CREATE_SKILL', finalVisibility: 'PUBLIC',
           resolvedVersion: '1.0.0', errors: [], warnings: ['second warning'],
         },
       ],
-      warnings: ['@global/first: first warning', '@global/second: second warning'],
+      warnings: ['@semi/first: first warning', '@semi/second: second warning'],
     }))
     render(<SuiteBundleImport expectedMode="CREATE" />)
 
@@ -171,17 +171,17 @@ describe('SuiteBundleImport', () => {
     mocks.preview.mutateAsync.mockResolvedValue(preview({
       confirmable: true,
       target: {
-        mode: 'UPDATE', coordinate: '@global/suite', targetVersion: '2.0.0',
+        mode: 'UPDATE', coordinate: '@semi/suite', targetVersion: '2.0.0',
         displayName: 'Updated suite', summary: 'Updated summary', overview: 'Updated overview',
         visibility: 'PUBLIC',
       },
       members: [{
-        coordinate: '@global/member', sourceType: 'REFERENCE', relationship: 'UNCHANGED',
+        coordinate: '@semi/member', sourceType: 'REFERENCE', relationship: 'UNCHANGED',
         publishAction: 'REFERENCE_VERSION', finalVisibility: 'PUBLIC', resolvedVersion: '1.0.0',
         errors: [], warnings: [],
       }],
     }))
-    render(<SuiteBundleImport expectedMode="UPDATE" expectedCoordinate="@global/suite" />)
+    render(<SuiteBundleImport expectedMode="UPDATE" expectedCoordinate="@semi/suite" />)
 
     fireEvent.click(screen.getByRole('button', { name: 'pick-zip' }))
     await waitFor(() => expect(screen.getByRole('button', { name: 'suite.bundle.confirm' })).toBeTruthy())
@@ -191,10 +191,10 @@ describe('SuiteBundleImport', () => {
 
   it('blocks a Bundle targeting a different workflow entry', async () => {
     mocks.preview.mutateAsync.mockResolvedValue(preview({
-      target: { mode: 'UPDATE', coordinate: '@global/other', targetVersion: '2.0.0' },
+      target: { mode: 'UPDATE', coordinate: '@semi/other', targetVersion: '2.0.0' },
       members: [],
     }))
-    render(<SuiteBundleImport expectedMode="UPDATE" expectedCoordinate="@global/expected" />)
+    render(<SuiteBundleImport expectedMode="UPDATE" expectedCoordinate="@semi/expected" />)
 
     fireEvent.click(screen.getByRole('button', { name: 'pick-zip' }))
 
@@ -218,7 +218,7 @@ describe('SuiteBundleImport', () => {
   it('requires explicit acknowledgement for member removals even without warnings', async () => {
     mocks.preview.mutateAsync.mockResolvedValue(preview({
       members: [],
-      removedMembers: [{ coordinate: '@global/entry', version: '1.0.0', entry: true }],
+      removedMembers: [{ coordinate: '@semi/entry', version: '1.0.0', entry: true }],
     }))
     render(<SuiteBundleImport expectedMode="CREATE" />)
 
@@ -324,14 +324,14 @@ describe('SuiteBundleImport', () => {
   it('preserves the Suite return target for an update publishing task', async () => {
     mocks.preview.mutateAsync.mockResolvedValue(preview({
       members: [],
-      target: { mode: 'UPDATE', coordinate: '@global/suite', targetVersion: '2.0.0' },
+      target: { mode: 'UPDATE', coordinate: '@semi/suite', targetVersion: '2.0.0' },
     }))
     mocks.confirm.mutateAsync.mockResolvedValue({ operationId: 'operation-update', status: 'RUNNING' })
     render(
       <SuiteBundleImport
         expectedMode="UPDATE"
-        expectedCoordinate="@global/suite"
-        returnToSuite={{ namespace: 'global', slug: 'suite', version: '1.0.0' }}
+        expectedCoordinate="@semi/suite"
+        returnToSuite={{ namespace: 'semi', slug: 'suite', version: '1.0.0' }}
       />,
     )
     fireEvent.click(screen.getByRole('button', { name: 'pick-zip' }))
@@ -343,7 +343,7 @@ describe('SuiteBundleImport', () => {
     await waitFor(() => expect(mocks.navigate).toHaveBeenCalledWith({
       to: '/dashboard/suites/publishing/operation-update',
       search: {
-        suiteNamespace: 'global',
+        suiteNamespace: 'semi',
         suiteSlug: 'suite',
         suiteVersion: '1.0.0',
       },
@@ -358,7 +358,7 @@ describe('SuiteBundleImport', () => {
       operationId: 'operation-restored',
       status: 'RUNNING',
       mode: 'CREATE',
-      targetCoordinate: '@global/suite',
+      targetCoordinate: '@semi/suite',
       members: [],
     }
 
@@ -387,11 +387,11 @@ describe('SuiteBundleImport', () => {
 
   it('reads the new Suite recovery key when an UPDATE route changes without a full page reload', async () => {
     window.sessionStorage.setItem(
-      'skillhub:suite-bundle-operation:UPDATE:@global/suite-a',
+      'skillhub:suite-bundle-operation:UPDATE:@semi/suite-a',
       'operation-a',
     )
     window.sessionStorage.setItem(
-      'skillhub:suite-bundle-operation:UPDATE:@global/suite-b',
+      'skillhub:suite-bundle-operation:UPDATE:@semi/suite-b',
       'operation-b',
     )
     const Harness = ({ coordinate }: { coordinate: string }) => (
@@ -401,31 +401,31 @@ describe('SuiteBundleImport', () => {
         expectedCoordinate={coordinate}
       />
     )
-    const { rerender } = render(<Harness coordinate="@global/suite-a" />)
+    const { rerender } = render(<Harness coordinate="@semi/suite-a" />)
     expect(mocks.requestedOperationIds[mocks.requestedOperationIds.length - 1]).toBe('operation-a')
 
-    rerender(<Harness coordinate="@global/suite-b" />)
+    rerender(<Harness coordinate="@semi/suite-b" />)
 
     await waitFor(() => expect(
       mocks.requestedOperationIds[mocks.requestedOperationIds.length - 1]
     ).toBe('operation-b'))
     expect(window.sessionStorage.getItem(
-      'skillhub:suite-bundle-operation:UPDATE:@global/suite-b'
+      'skillhub:suite-bundle-operation:UPDATE:@semi/suite-b'
     )).toBe('operation-b')
   })
 
   it('clears a restored UPDATE operation that belongs to another Suite without exposing actions', async () => {
-    const key = 'skillhub:suite-bundle-operation:UPDATE:@global/suite-b'
+    const key = 'skillhub:suite-bundle-operation:UPDATE:@semi/suite-b'
     window.sessionStorage.setItem(key, 'operation-a')
     mocks.operation.data = {
       operationId: 'operation-a',
       status: 'BLOCKED_RETRYABLE',
       mode: 'UPDATE',
-      targetCoordinate: '@global/suite-a',
+      targetCoordinate: '@semi/suite-a',
       members: [{ position: 0, status: 'FAILED_RETRYABLE', redacted: true }],
     }
 
-    render(<SuiteBundleImport expectedMode="UPDATE" expectedCoordinate="@global/suite-b" />)
+    render(<SuiteBundleImport expectedMode="UPDATE" expectedCoordinate="@semi/suite-b" />)
 
     expect(screen.queryByText('suite.bundle.redactedMember')).toBeNull()
     expect(screen.queryByRole('button', { name: /suite.bundle.retry/ })).toBeNull()

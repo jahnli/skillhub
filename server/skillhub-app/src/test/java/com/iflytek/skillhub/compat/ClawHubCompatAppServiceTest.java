@@ -91,7 +91,7 @@ class ClawHubCompatAppServiceTest {
     void downloadLocationByQuery_percentEncodesNonAsciiSlug() {
         // A non-ASCII slug (e.g. a Chinese skill name) must be percent-encoded, otherwise
         // Tomcat drops the Location header (ISO-8859-1 only) and the ClawHub CLI download fails.
-        Namespace namespace = new Namespace("global", "Global", "owner-1");
+        Namespace namespace = new Namespace("semi", "Global", "owner-1");
         Skill cjkSkill = new Skill(1L, "需求", "owner-1", SkillVisibility.PUBLIC);
         CompatSkillLookupService.CompatSkillContext context = new CompatSkillLookupService.CompatSkillContext(
                 namespace,
@@ -105,7 +105,7 @@ class ClawHubCompatAppServiceTest {
         String location = service.downloadLocationByQuery("需求", "20260707.025847", null, null);
 
         assertThat(location)
-                .isEqualTo("/api/v1/skills/global/%E9%9C%80%E6%B1%82/versions/20260707.025847/download");
+                .isEqualTo("/api/v1/skills/semi/%E9%9C%80%E6%B1%82/versions/20260707.025847/download");
         // The header value must be writable as ISO-8859-1 (all bytes in 0-255).
         assertThat(java.nio.charset.StandardCharsets.ISO_8859_1.newEncoder().canEncode(location)).isTrue();
     }
@@ -156,6 +156,6 @@ class ClawHubCompatAppServiceTest {
     private static SkillSummaryResponse summary(Long id) {
         return new SkillSummaryResponse(
                 id, "demo-skill", "Demo Skill", "A demo", "PUBLIC", "PUBLISHED",
-                0L, 0, null, 0, "global", null, false, null, null, null, null, null);
+                0L, 0, null, 0, "semi", null, false, null, null, null, null, null);
     }
 }

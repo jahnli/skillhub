@@ -18,7 +18,7 @@ Runtime 在执行技能时，如果需要把执行链路与 SkillHub 的合规�
 | 字段 | 来源 | 说明 |
 |------|------|------|
 | `registryUrl` | Runtime 配置 | 使用的 SkillHub 注册中心地址 |
-| `namespace` | SkillHub 坐标 | 技能命名空间，例如 `global` 或团队 slug |
+| `namespace` | SkillHub 坐标 | 技能命名空间，例如 `semi` 或团队 slug |
 | `skillSlug` | SkillHub 坐标 | 技能 slug |
 | `requestedVersion` | Runtime 请求 | 用户请求的精确版本或标签 |
 | `resolvedVersion` | SkillHub 响应 | 实际解析到的版本号 |
@@ -95,9 +95,9 @@ Runtime 应把 `id` 和 `complianceSnapshot.digest` 一起写入执行 trace。�
 集成方先确定 Registry 地址、技能坐标和调用身份。下面是 HTTP 请求格式，不是 Shell 命令；示例坐标必须替换为实例内真实技能。
 
 ```http
-GET /api/v1/skills/global/example-skill/resolve?version=1.2.0
-GET /api/v1/skills/global/example-skill/versions/1.2.0
-GET /api/v1/skills/global/example-skill/versions/1.2.0/download
+GET /api/v1/skills/semi/example-skill/resolve?version=1.2.0
+GET /api/v1/skills/semi/example-skill/versions/1.2.0
+GET /api/v1/skills/semi/example-skill/versions/1.2.0/download
 ```
 
 `resolve` 的 `version` 是精确版本；标签使用 `tag`，不能同时提供 `version` 与 `tag`。当前此接口不解析 `^1.2.0` 等版本范围。解析响应提供 `skillId`、`namespace`、`slug`、`version`、`versionId`、`fingerprint`、`matched` 和 `downloadUrl`。后续使用解析出的精确版本，不要在执行前再次解析 `latest`，否则可能得到另一版本。

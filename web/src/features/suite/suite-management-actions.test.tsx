@@ -48,7 +48,7 @@ function suite(overrides: Partial<SkillSuite> = {}): SkillSuite {
   return {
     id: 7,
     versionId: 70,
-    namespace: 'global',
+    namespace: 'semi',
     slug: 'starter',
     displayName: 'Starter suite',
     createdBy: 'owner-1',
@@ -101,7 +101,7 @@ describe('SuiteManagementActions', () => {
 
     await waitFor(() => expect(mocks.reopen.mutateAsync).toHaveBeenCalledWith({ suiteId: 7, versionId: 70 }))
     expect(mocks.navigate).toHaveBeenCalledWith({
-      to: '/dashboard/suites/global/starter/edit',
+      to: '/dashboard/suites/semi/starter/edit',
       search: { version: '1.0.0' },
     })
   })
@@ -124,7 +124,7 @@ describe('SuiteManagementActions', () => {
     fireEvent.click(screen.getByRole('button', { name: 'suite.createVersion' }))
 
     expect(mocks.navigate).toHaveBeenCalledWith({
-      to: '/dashboard/suites/global/starter/new-version',
+      to: '/dashboard/suites/semi/starter/new-version',
       search: { sourceVersion: '1.0.0' },
     })
   })

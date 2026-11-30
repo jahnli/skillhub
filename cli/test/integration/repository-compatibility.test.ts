@@ -14,7 +14,7 @@ afterEach(async () => {
 async function fixture(response: () => Response) {
   const env = await createTempHome()
   cleanup.push(() => rm(env.home, { recursive: true, force: true }), () => rm(env.cwd, { recursive: true, force: true }))
-  const skill = { namespace: 'global', slug: 'ordinary-skill', version: '1.0.0', versionId: 1,
+  const skill = { namespace: 'semi', slug: 'ordinary-skill', version: '1.0.0', versionId: 1,
     zipBytes: zipSync({ 'SKILL.md': strToU8('# Ordinary skill') }) }
   const backend = await startFakeRegistry({ skills: [skill], applicationRelativeDownloads: true })
   cleanup.push(backend.stop)
@@ -133,19 +133,19 @@ test('ordinary skill install, outdated and upgrade keep working on a registry wi
   expect((await f.run(['repository', 'check', '42'])).exitCode).toBe(1)
   expect((await f.run(['whoami'])).exitCode).toBe(0)
   expect((await f.run(['search', 'ordinary'])).exitCode).toBe(0)
-  expect((await f.run(['install', '@global/ordinary-skill', '--dir', f.target])).exitCode).toBe(0)
+  expect((await f.run(['install', '@semi/ordinary-skill', '--dir', f.target])).exitCode).toBe(0)
   const inventory = join(f.env.home, '.skillhub', 'inventory.json')
   const before = await readFile(inventory, 'utf8')
   f.skill.version = '1.1.0'
   f.skill.versionId = 2
   const discovered = await f.run(['outdated', '--dir', f.target])
   expect(discovered.exitCode).toBe(0)
-  expect(JSON.parse(discovered.stdout).items[0]).toMatchObject({ coordinate: '@global/ordinary-skill', change: 'minor' })
-  const checked = await f.run(['upgrade', '@global/ordinary-skill', '--dir', f.target, '--check'])
+  expect(JSON.parse(discovered.stdout).items[0]).toMatchObject({ coordinate: '@semi/ordinary-skill', change: 'minor' })
+  const checked = await f.run(['upgrade', '@semi/ordinary-skill', '--dir', f.target, '--check'])
   expect(checked.exitCode).toBe(0)
   expect(JSON.parse(checked.stdout).summary.upgrades).toBe(1)
   expect(await readFile(inventory, 'utf8')).toBe(before)
-  const upgraded = await f.run(['upgrade', '@global/ordinary-skill', '--dir', f.target])
+  const upgraded = await f.run(['upgrade', '@semi/ordinary-skill', '--dir', f.target])
   expect(upgraded.exitCode).toBe(0)
   expect(JSON.parse(upgraded.stdout).summary.upgraded).toBe(1)
   expect(f.requests.filter(path => path.includes('github-repositories'))).toHaveLength(1)

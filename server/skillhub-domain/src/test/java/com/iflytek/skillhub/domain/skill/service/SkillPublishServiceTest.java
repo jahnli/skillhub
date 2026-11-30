@@ -1295,7 +1295,7 @@ class SkillPublishServiceTest {
         skill.setDisplayName("Demo Skill");
         skill.setSummary("Original summary");
         skill.setLatestVersionId(21L);
-        Namespace namespace = new Namespace("global", "Global", "owner");
+        Namespace namespace = new Namespace("semi", "Global", "owner");
         setId(namespace, 1L);
 
         SkillVersion sourceVersion = new SkillVersion(skill.getId(), "1.2.3", publisherId);
@@ -1326,7 +1326,7 @@ class SkillPublishServiceTest {
 
         when(skillRepository.findById(skill.getId())).thenReturn(Optional.of(skill));
         when(namespaceRepository.findById(skill.getNamespaceId())).thenReturn(Optional.of(namespace));
-        when(namespaceRepository.findBySlug("global")).thenReturn(Optional.of(namespace));
+        when(namespaceRepository.findBySlug("semi")).thenReturn(Optional.of(namespace));
         when(skillVersionRepository.findBySkillIdAndVersion(skill.getId(), "1.2.3")).thenReturn(Optional.of(sourceVersion));
         when(skillVersionRepository.findBySkillIdAndVersion(skill.getId(), "1.2.4")).thenReturn(Optional.empty());
         when(skillFileRepository.findByVersionId(sourceVersion.getId())).thenReturn(List.of(skillMdFile, readmeFile));
@@ -1405,7 +1405,7 @@ class SkillPublishServiceTest {
         setId(skill, 11L);
         skill.setDisplayName("Demo Skill");
         skill.setSummary("Original summary");
-        Namespace namespace = new Namespace("global", "Global", "owner");
+        Namespace namespace = new Namespace("semi", "Global", "owner");
         setId(namespace, 1L);
 
         SkillVersion sourceVersion = new SkillVersion(skill.getId(), "1.2.3", publisherId);
@@ -1433,7 +1433,7 @@ class SkillPublishServiceTest {
 
         when(skillRepository.findById(skill.getId())).thenReturn(Optional.of(skill));
         when(namespaceRepository.findById(skill.getNamespaceId())).thenReturn(Optional.of(namespace));
-        when(namespaceRepository.findBySlug("global")).thenReturn(Optional.of(namespace));
+        when(namespaceRepository.findBySlug("semi")).thenReturn(Optional.of(namespace));
         when(skillVersionRepository.findBySkillIdAndVersion(skill.getId(), "1.2.3")).thenReturn(Optional.of(sourceVersion));
         when(skillVersionRepository.findBySkillIdAndVersion(skill.getId(), "1.2.4")).thenReturn(Optional.empty());
         when(skillFileRepository.findByVersionId(sourceVersion.getId())).thenReturn(List.of(skillMdFile));
@@ -1476,7 +1476,7 @@ class SkillPublishServiceTest {
         setId(skill, 11L);
         skill.setDisplayName("Demo Skill");
         skill.setSummary("Original summary");
-        Namespace namespace = new Namespace("global", "Global", "owner");
+        Namespace namespace = new Namespace("semi", "Global", "owner");
         setId(namespace, 1L);
 
         SkillVersion sourceVersion = new SkillVersion(skill.getId(), "1.2.3", publisherId);
@@ -1492,7 +1492,7 @@ class SkillPublishServiceTest {
 
         when(skillRepository.findById(skill.getId())).thenReturn(Optional.of(skill));
         when(namespaceRepository.findById(skill.getNamespaceId())).thenReturn(Optional.of(namespace));
-        when(namespaceRepository.findBySlug("global")).thenReturn(Optional.of(namespace));
+        when(namespaceRepository.findBySlug("semi")).thenReturn(Optional.of(namespace));
         when(skillVersionRepository.findBySkillIdAndVersion(skill.getId(), "1.2.3")).thenReturn(Optional.of(sourceVersion));
         when(skillVersionRepository.findBySkillIdAndVersion(skill.getId(), "1.2.4")).thenReturn(Optional.empty());
         when(skillFileRepository.findByVersionId(sourceVersion.getId())).thenReturn(List.of(skillMdFile));
@@ -1520,7 +1520,7 @@ class SkillPublishServiceTest {
         setId(skill, 11L);
         skill.setDisplayName("Demo Skill");
         skill.setSummary("Original summary");
-        Namespace namespace = new Namespace("global", "Global", "owner");
+        Namespace namespace = new Namespace("semi", "Global", "owner");
         setId(namespace, 1L);
 
         SkillVersion sourceVersion = new SkillVersion(skill.getId(), "1.2.3", publisherId);
@@ -1536,7 +1536,7 @@ class SkillPublishServiceTest {
 
         when(skillRepository.findById(skill.getId())).thenReturn(Optional.of(skill));
         when(namespaceRepository.findById(skill.getNamespaceId())).thenReturn(Optional.of(namespace));
-        when(namespaceRepository.findBySlug("global")).thenReturn(Optional.of(namespace));
+        when(namespaceRepository.findBySlug("semi")).thenReturn(Optional.of(namespace));
         when(skillVersionRepository.findBySkillIdAndVersion(skill.getId(), "1.2.3")).thenReturn(Optional.of(sourceVersion));
         when(skillVersionRepository.findBySkillIdAndVersion(skill.getId(), "1.2.4")).thenReturn(Optional.empty());
         when(skillFileRepository.findByVersionId(sourceVersion.getId())).thenReturn(List.of(skillMdFile));
