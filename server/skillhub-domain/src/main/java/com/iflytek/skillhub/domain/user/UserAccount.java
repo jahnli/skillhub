@@ -1,8 +1,13 @@
 package com.iflytek.skillhub.domain.user;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 import java.time.Clock;
 import java.time.Instant;
+import java.util.LinkedHashMap;
+import java.util.Map;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 
 @Entity
 @Table(name = "user_account")
@@ -37,6 +42,10 @@ public class UserAccount {
 
     @Column(name = "employee_phone", columnDefinition = "text")
     private String phone;
+
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(name = "casdoor_profile")
+    private Map<String, Object> casdoorProfile;
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 32)
@@ -110,6 +119,18 @@ public class UserAccount {
         if (employeeNumber != null) this.employeeNumber = employeeNumber;
         if (jobTitle != null) this.jobTitle = jobTitle;
         if (phone != null) this.phone = phone;
+    }
+
+    @JsonIgnore
+    public Map<String, Object> getCasdoorProfile() {
+        return casdoorProfile == null ? Map.of() : Map.copyOf(casdoorProfile);
+    }
+
+    public void updateCasdoorProfile(Map<String, Object> changes) {
+        if (changes.isEmpty()) return;
+        var updated = new LinkedHashMap<>(getCasdoorProfile());
+        updated.putAll(changes);
+        casdoorProfile = updated;
     }
 
     public UserStatus getStatus() { return status; }

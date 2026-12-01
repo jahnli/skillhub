@@ -4,6 +4,7 @@ import com.iflytek.skillhub.auth.entity.IdentityBinding;
 import com.iflytek.skillhub.auth.oauth.AccountDisabledException;
 import com.iflytek.skillhub.auth.oauth.AccountMergedException;
 import com.iflytek.skillhub.auth.oauth.AccountPendingException;
+import com.iflytek.skillhub.auth.oauth.CasdoorProfileClaims;
 import com.iflytek.skillhub.auth.oauth.CasdoorRegistration;
 import com.iflytek.skillhub.auth.oauth.OAuthClaims;
 import com.iflytek.skillhub.auth.oauth.SystemAccountLoginException;
@@ -26,7 +27,6 @@ import org.springframework.transaction.TransactionDefinition;
 import org.springframework.transaction.support.TransactionOperations;
 import org.springframework.transaction.support.TransactionTemplate;
 import java.util.UUID;
-import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -225,20 +225,7 @@ public class IdentityBindingService {
 
     private void updateCasdoorProfile(UserAccount user, OAuthClaims claims) {
         if (!casdoorRegistration.matches(claims.provider())) return;
-        var attributes = claims.extra();
-        var properties = attributes.get("properties") instanceof Map<?, ?> nested ? nested : Map.of();
-        String name = text(attributes.get("displayName"));
-        if (name == null) name = text(attributes.get("name"));
-        if (name != null) user.setDisplayName(name);
-        String avatar = text(attributes.get("avatar"));
-        if (avatar == null) avatar = text(attributes.get("avatar_url"));
-        if (avatar != null) user.setAvatarUrl(avatar);
-        user.updateEmployeeProfile(text(attributes.get("affiliation")), text(properties.get("department")),
-                text(properties.get("job_number")), text(properties.get("job_type")), text(attributes.get("phone")));
-    }
-
-    private static String text(Object value) {
-        return value instanceof String s && !s.isBlank() ? s.strip() : null;
+        CasdoorProfileClaims.applyTo(user, claims.profileAttributes());
     }
 
     private String trustedEmail(OAuthClaims claims) {

@@ -82,6 +82,18 @@ class CustomOidcUserServiceTest {
     }
 
     @Test
+    void userInfoRefreshesProfileWithoutDiscardingTokenOnlyPropertiesOrChangingIdentityClaims() {
+        var token = oidcUser(Map.of("sub", "subject", "name", "example.login", "displayName", "Old Name",
+                "properties", Map.of("job_number", "007", "job_level", "L1"))).getIdToken();
+        var info = new OidcUserInfo(Map.of("sub", "subject", "name", "New Name", "properties", Map.of("job_level", "L2", "job_number", " ")));
+        var user = new DefaultOidcUser(List.of(new SimpleGrantedAuthority("OIDC_USER")), token, info);
+        var claims = CustomOidcUserService.toOAuthClaims(oidcRequest(), user);
+        assertThat(claims.profileAttributes()).containsEntry("properties", Map.of("job_number", "007", "job_level", "L2"))
+                .containsEntry("displayName", "New Name").containsEntry("preferred_username", "example.login");
+        assertThat(claims.subject()).isEqualTo("subject");
+    }
+
+    @Test
     void toOAuthClaims_fallsBackToNameWhenPreferredUsernameIsMissing() {
         OAuthClaims claims = CustomOidcUserService.toOAuthClaims(
                 oidcRequest(),
@@ -117,6 +129,7 @@ class CustomOidcUserServiceTest {
         assertThat(claims.email()).isNull();
         assertThat(claims.emailVerified()).isFalse();
         assertThat(claims.providerLogin()).isEqualTo("unverified-user");
+        assertThat(claims.profileAttributes()).containsEntry("email", "unverified@example.com");
     }
 
     @Test

@@ -116,8 +116,44 @@ public class CustomOidcUserService implements OAuth2UserService<OidcUserRequest,
                 email,
                 emailVerified,
                 providerLogin,
-                claims
+                claims,
+                profileAttributes(oidcUser)
         );
+    }
+
+    // Keep identity and policy claims separate from the fresher profile returned by UserInfo.
+    private static Map<String, Object> profileAttributes(OidcUser user) {
+        Map<String, Object> token = user.getIdToken().getClaims();
+        if (user.getUserInfo() == null) return token;
+        Map<String, Object> info = user.getUserInfo().getClaims();
+        Map<String, Object> profile = new HashMap<>(token);
+        info.forEach((key, value) -> {
+            if (isPresent(value)) profile.put(key, value);
+        });
+        if (token.get("properties") instanceof Map<?, ?> tokenProperties) {
+            Map<Object, Object> properties = new HashMap<>(tokenProperties);
+            if (info.get("properties") instanceof Map<?, ?> infoProperties) {
+                infoProperties.forEach((key, value) -> {
+                    if (isPresent(value)) properties.put(key, value);
+                });
+            }
+            profile.put("properties", properties);
+        }
+        // The raw Casdoor token uses name for the username. Standard UserInfo uses it for display.
+        String username = firstPresent(asString(info.get("preferred_username")),
+                info.containsKey("displayName") ? asString(info.get("name")) : null,
+                asString(token.get("preferred_username")), token.containsKey("displayName") ? asString(token.get("name")) : null);
+        if (username != null) profile.put("preferred_username", username);
+        String displayName = firstPresent(asString(info.get("displayName")), asString(info.get("name")), asString(token.get("displayName")));
+        if (displayName != null) {
+            profile.put("displayName", displayName);
+            profile.put("name", username);
+        }
+        return profile;
+    }
+
+    private static boolean isPresent(Object value) {
+        return value != null && !(value instanceof String text && text.isBlank());
     }
 
     private static String firstPresent(String... values) {

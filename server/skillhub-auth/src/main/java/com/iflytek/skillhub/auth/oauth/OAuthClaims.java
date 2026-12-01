@@ -12,5 +12,11 @@ public record OAuthClaims(
     String email,
     boolean emailVerified,
     String providerLogin,
-    Map<String, Object> extra
-) {}
+    Map<String, Object> extra,
+    Map<String, Object> profileAttributes
+) {
+    public OAuthClaims(String provider, String subject, String email, boolean emailVerified,
+                       String providerLogin, Map<String, Object> extra) {
+        this(provider, subject, email, emailVerified, providerLogin, extra, extra);
+    }
+}

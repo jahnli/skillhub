@@ -90,6 +90,7 @@ public class UserProfileController extends BaseApiController {
                 user.getEmployeeNumber(),
                 user.getJobTitle(),
                 user.getPhone(),
+                user.getCasdoorProfile(),
                 pendingChanges,
                 fieldPolicies
         );

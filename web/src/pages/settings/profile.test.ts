@@ -44,6 +44,44 @@ describe('ProfileSettingsPage', () => {
     }
   })
 
+  it('displays the registered company email in the email row when present', () => {
+    cachedProfile.data = { email: 'account@example.test', casdoorProfile: { companyEmail: 'employee@example.test' } }
+    try {
+      const html = renderToStaticMarkup(React.createElement(ProfileSettingsPage))
+      expect(html).toContain('employee@example.test')
+      expect(html).not.toContain('account@example.test')
+    } finally {
+      cachedProfile.data = null
+    }
+  })
+
+  it('shows each department path once alongside external identifiers and group names', () => {
+    cachedProfile.data = { department: 'Operations / Training', casdoorProfile: {
+      departmentValue: [
+        { name: 'Training', department_id: 'dept-42', leaders: [{ leader_id: 'leader-1' }],
+          department_path_infos: [{ department_id: 'parent-1', department_name: 'Operations' }] },
+        { name: 'Support', department_path_infos: [{ department_name: 'Services' }, { department_name: 'Support' }] },
+      ],
+      groups: ['Engineering', 'Quality'], externalUserId: '0017', openId: 'open-example', jobLevel: 'L2',
+    } }
+    try {
+      const html = renderToStaticMarkup(React.createElement(ProfileSettingsPage))
+      expect(html.match(/Operations \/ Training/g)).toHaveLength(1)
+      expect(html).toContain('Operations / Training\nServices / Support')
+      expect(html).toContain('profile.department')
+      expect(html).not.toContain('profile.casdoor.departmentValue')
+      for (const text of ['Engineering, Quality', '0017', 'open-example', 'L2']) {
+        expect(html).toContain(text)
+      }
+      for (const hidden of ['dept-42', 'parent-1', 'leader-1', 'department_path_infos', 'Support / Support']) {
+        expect(html).not.toContain(hidden)
+      }
+      expect(html).not.toContain('profile.casdoor.birthday')
+    } finally {
+      cachedProfile.data = null
+    }
+  })
+
   it('displays profile values without editing controls even when policies allow editing', () => {
     cachedProfile.data = {
       displayName: 'Published Name',
