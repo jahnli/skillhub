@@ -4,6 +4,7 @@ import com.iflytek.skillhub.auth.entity.Role;
 import com.iflytek.skillhub.auth.entity.UserRoleBinding;
 import com.iflytek.skillhub.auth.local.LocalCredential;
 import com.iflytek.skillhub.auth.local.LocalCredentialRepository;
+import com.iflytek.skillhub.auth.repository.IdentityBindingRepository;
 import com.iflytek.skillhub.auth.repository.RoleRepository;
 import com.iflytek.skillhub.auth.repository.UserRoleBindingRepository;
 import com.iflytek.skillhub.domain.namespace.Namespace;
@@ -32,6 +33,7 @@ public class BootstrapAdminInitializer implements ApplicationRunner {
     private final BootstrapAdminProperties bootstrapAdminProperties;
     private final UserAccountRepository userAccountRepository;
     private final LocalCredentialRepository localCredentialRepository;
+    private final IdentityBindingRepository identityBindingRepository;
     private final RoleRepository roleRepository;
     private final UserRoleBindingRepository userRoleBindingRepository;
     private final NamespaceRepository namespaceRepository;
@@ -41,6 +43,7 @@ public class BootstrapAdminInitializer implements ApplicationRunner {
     public BootstrapAdminInitializer(BootstrapAdminProperties bootstrapAdminProperties,
                                      UserAccountRepository userAccountRepository,
                                      LocalCredentialRepository localCredentialRepository,
+                                     IdentityBindingRepository identityBindingRepository,
                                      RoleRepository roleRepository,
                                      UserRoleBindingRepository userRoleBindingRepository,
                                      NamespaceRepository namespaceRepository,
@@ -49,6 +52,7 @@ public class BootstrapAdminInitializer implements ApplicationRunner {
         this.bootstrapAdminProperties = bootstrapAdminProperties;
         this.userAccountRepository = userAccountRepository;
         this.localCredentialRepository = localCredentialRepository;
+        this.identityBindingRepository = identityBindingRepository;
         this.roleRepository = roleRepository;
         this.userRoleBindingRepository = userRoleBindingRepository;
         this.namespaceRepository = namespaceRepository;
@@ -78,13 +82,19 @@ public class BootstrapAdminInitializer implements ApplicationRunner {
         // any existing profile fields managed elsewhere.
         UserAccount admin = userAccountRepository.findLockedFreshById(bootstrapAdminProperties.getUserId())
                 .orElse(null);
+        if (admin != null && existingCredential == null
+                && !identityBindingRepository.findByUserId(admin.getId()).isEmpty()) {
+            log.warn("Bootstrap admin user ID belongs to an externally linked account, skipping");
+            return;
+        }
         if (admin == null) {
-            admin = userAccountRepository.save(new UserAccount(
+            admin = new UserAccount(
                     bootstrapAdminProperties.getUserId(),
                     bootstrapAdminProperties.getDisplayName(),
                     bootstrapAdminProperties.getEmail(),
                     null
-            ));
+            );
+            userAccountRepository.insert(admin);
         } else if (existingCredential == null) {
             admin.setDisplayName(bootstrapAdminProperties.getDisplayName());
             admin.setEmail(bootstrapAdminProperties.getEmail());

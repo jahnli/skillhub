@@ -40,6 +40,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.security.oauth2.core.OAuth2AuthenticationException;
 import org.springframework.transaction.support.TransactionCallback;
 import org.springframework.transaction.support.TransactionOperations;
 import org.springframework.test.util.ReflectionTestUtils;
@@ -91,13 +92,13 @@ class IdentityBindingServiceTest {
     @Test
     void casdoorImportsEmployeeProfileAndRefreshesSameUserOnNextLogin() {
         OAuthClaims first = new OAuthClaims("oidc", "subject-1", "user@example.test", true, "login-id",
-                Map.of("name", "Employee One", "affiliation", "Example", "phone", "+86-123",
+                Map.of("preferred_username", "login-id", "name", "Employee One", "affiliation", "Example", "phone", "+86-123",
                         "avatar", "https://example.test/one.png", "properties", Map.of(
                                 "department", "Research", "job_number", "00123", "job_type", "Engineer")));
-        when(userRepo.save(any(UserAccount.class))).thenAnswer(invocation -> invocation.getArgument(0));
         PlatformPrincipal principal = service.bindOrCreate(first, UserStatus.ACTIVE);
+        assertThat(principal.userId()).isEqualTo("login-id");
         var captured = ArgumentCaptor.forClass(UserAccount.class);
-        verify(userRepo).save(captured.capture());
+        verify(userRepo).insert(captured.capture());
         UserAccount employee = captured.getValue();
         assertThat(employee.getCompany()).isEqualTo("Example");
         assertThat(employee.getDepartment()).isEqualTo("Research");
@@ -110,8 +111,9 @@ class IdentityBindingServiceTest {
         when(bindingRepo.findByProviderCodeAndSubject("oidc", "subject-1"))
                 .thenReturn(Optional.of(new IdentityBinding(principal.userId(), "oidc", "subject-1", "login-id")));
         when(userRepo.findLockedFreshById(principal.userId())).thenReturn(Optional.of(employee));
-        OAuthClaims next = new OAuthClaims("oidc", "subject-1", null, false, "login-id",
-                Map.of("phone", " ", "properties", Map.of("department", "Operations")));
+        when(userRepo.save(employee)).thenReturn(employee);
+        OAuthClaims next = new OAuthClaims("oidc", "subject-1", null, false, "renamed-login",
+                Map.of("preferred_username", "renamed-login", "phone", " ", "properties", Map.of("department", "Operations")));
         PlatformPrincipal updated = service.bindOrCreate(next, UserStatus.ACTIVE);
         assertThat(updated.userId()).isEqualTo(principal.userId());
         assertThat(updated.displayName()).isEqualTo("Employee One");
@@ -120,6 +122,43 @@ class IdentityBindingServiceTest {
         assertThat(employee.getEmployeeNumber()).isEqualTo("00123");
         assertThat(employee.getPhone()).isEqualTo("+86-123");
         verify(bindingRepo).saveAndFlush(any(IdentityBinding.class));
+    }
+
+    @Test
+    void pendingCasdoorAccountUsesUsername() {
+        OAuthClaims claims = new OAuthClaims("oidc", "subject-1", null, false, "Alice",
+                Map.of("preferred_username", "Alice"));
+
+        service.createPendingUserIfAbsent(claims);
+
+        var account = ArgumentCaptor.forClass(UserAccount.class);
+        verify(userRepo).insert(account.capture());
+        assertThat(account.getValue().getId()).isEqualTo("Alice");
+        assertThat(account.getValue().getStatus()).isEqualTo(UserStatus.PENDING);
+    }
+
+    @Test
+    void newCasdoorAccountRequiresUsernameClaim() {
+        OAuthClaims claims = new OAuthClaims("oidc", "subject-1", null, false, "Fallback", Map.of());
+
+        assertThatThrownBy(() -> service.bindOrCreate(claims, UserStatus.ACTIVE))
+                .isInstanceOfSatisfying(OAuth2AuthenticationException.class,
+                        ex -> assertThat(ex.getError().getErrorCode()).isEqualTo("invalid_casdoor_username"));
+        verify(userRepo, never()).insert(any());
+    }
+
+    @Test
+    void casdoorUsernameCollisionCannotBindAnotherAccount() {
+        OAuthClaims claims = new OAuthClaims("oidc", "another-subject", null, false, "alice",
+                Map.of("preferred_username", "alice"));
+        doAnswer(invocation -> { throw new DataIntegrityViolationException("duplicate account ID"); })
+                .when(userRepo).insert(any());
+        when(userRepo.findById("alice")).thenReturn(Optional.of(new UserAccount("alice", "Alice", null, null)));
+
+        assertThatThrownBy(() -> service.bindOrCreate(claims, UserStatus.ACTIVE))
+                .isInstanceOfSatisfying(OAuth2AuthenticationException.class,
+                        ex -> assertThat(ex.getError().getErrorCode()).isEqualTo("casdoor_username_unavailable"));
+        verify(bindingRepo, never()).saveAndFlush(any());
     }
 
     @Test

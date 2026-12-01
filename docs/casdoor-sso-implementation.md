@@ -104,6 +104,24 @@ spring.security.oauth2.client.registration.oidc.redirect-uri=http://localhost:30
 
 不要把 client secret 写入前端变量、提交到 Git 或粘贴到日志。部署 Casdoor scope/claim 时，需确保所需字段真的进入 OIDC UserInfo 或 ID Token；启用 Back-Channel Logout 并将 URL 配置到可由 Casdoor 服务端访问的 SkillHub 公网地址；确认 Redis 可用及 session namespace 在各实例间一致。应用/迁移部署时还需确认 `V127` 已由 Flyway 执行。
 
+### 升级到 Casdoor 用户名 ID（Flyway V128）
+
+新注册的 Casdoor 用户以 Casdoor 用户管理页的 **名称（Name）** 为 SkillHub 用户 ID。Casdoor 应用需要通过 `profile` scope 向 SkillHub 提供 `preferred_username`。已绑定账号继续用身份提供方的注册名和稳定的 `sub` 登录，Casdoor 后续改名时，已分配的 SkillHub ID 保持原值。SkillHub ID 最多为 128 个字符，并用作管理 API 的 URL 路径参数，因此百分号等无法安全用于现有路径的字符、保留账号 ID 和 `usr_<uuid>` 格式不接受为 Casdoor 用户 ID。
+
+V128 只迁移有 Casdoor 绑定的历史 `usr_<uuid>` 用户。此分支部署历史使用了 `oidc` 和 `casdoor` 两个注册名，执行前确认这两个注册名的历史绑定都来自公司 Casdoor。迁移以 `identity_binding.login_name` 为目标 ID。旧登录在缺少 `preferred_username` 时可能回退到显示名称、邮箱或 `sub`，并且绑定保存的是创建时的值。升级前按 `provider_code + subject` 在 Casdoor 核对历史绑定，把其中与真实 **名称（Name）** 不一致的 `login_name` 修正为确认后的名称。
+
+```sql
+SELECT binding.user_id, binding.provider_code, binding.subject, binding.login_name
+FROM identity_binding binding
+JOIN user_account account ON account.id = binding.user_id
+WHERE binding.provider_code IN ('casdoor', 'oidc')
+  AND NOT account.system_account
+  AND binding.user_id ~ '^usr_[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
+ORDER BY binding.user_id, binding.provider_code, binding.subject;
+```
+
+停掉仍在写入该数据库的 SkillHub 实例并备份 PostgreSQL，再启动新版，由 Flyway 在同一个事务中迁移账号主键和登录绑定、权限、所有权、审计等引用。发现目标 ID 已占用或映射存在歧义时，迁移回滚。上线后已有 Casdoor 浏览器会话需要重新登录，已签发的 SkillHub API Token 保留原令牌并关联到新 ID。
+
 ## 7. 测试与验收
 
 本次实现增加/更新了以下测试：

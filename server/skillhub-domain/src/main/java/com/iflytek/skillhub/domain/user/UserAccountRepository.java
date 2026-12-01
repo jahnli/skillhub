@@ -17,4 +17,7 @@ public interface UserAccountRepository {
     Optional<UserAccount> findByEmailIgnoreCase(String email);
     Page<UserAccount> search(String keyword, UserStatus status, Pageable pageable);
     UserAccount save(UserAccount user);
+
+    /** Inserts a new account without updating an account that already owns the ID. */
+    void insert(UserAccount user);
 }
