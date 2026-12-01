@@ -18,6 +18,7 @@ GROUP BY binding.user_id;
 DO $$
 DECLARE
     invalid_id text;
+    reference_updates text;
     ref record;
 BEGIN
     SELECT old_id INTO invalid_id
@@ -48,29 +49,36 @@ BEGIN
 
     ALTER TABLE casdoor_user_id_map ADD PRIMARY KEY (old_id), ADD UNIQUE (new_id);
 
-    -- Defer account FKs and the identity-session composite FKs while rewriting their keys.
-    -- Use the catalog to cover all direct references and preserve the original FK options.
-    CREATE TEMP TABLE casdoor_user_id_fk ON COMMIT DROP AS
-    SELECT fk.conrelid AS table_oid, fk.conname AS constraint_name, fk.condeferrable AS was_deferrable,
-           attribute.attname AS column_name
-    FROM pg_constraint fk
-    JOIN pg_attribute attribute ON attribute.attrelid = fk.conrelid AND attribute.attnum = fk.conkey[1]
-    WHERE fk.contype = 'f' AND fk.confrelid = 'user_account'::regclass
-    UNION ALL
-    SELECT fk.conrelid, fk.conname, fk.condeferrable, NULL
-    FROM pg_constraint fk
-    WHERE fk.contype = 'f' AND fk.conrelid = 'identity_session_origin'::regclass
-      AND fk.confrelid IN ('external_identity'::regclass, 'organization_membership'::regclass);
+    -- Immediate FKs are checked at the end of the statement. Update the account and
+    -- its FK references together, including the user_id shared by the session FKs.
+    -- Group assignments by table so a row with multiple references is updated once.
+    WITH reference_columns AS (
+        SELECT 'user_account'::regclass AS table_name, 'id'::name AS column_name
+        UNION
+        SELECT fk.conrelid::regclass, source_column.attname
+        FROM pg_constraint fk
+        JOIN pg_attribute account_id ON account_id.attrelid = fk.confrelid
+            AND account_id.attname = 'id' AND fk.confkey = ARRAY[account_id.attnum]
+        JOIN pg_attribute source_column ON source_column.attrelid = fk.conrelid
+            AND fk.conkey = ARRAY[source_column.attnum]
+        WHERE fk.contype = 'f' AND fk.confrelid = 'user_account'::regclass
+    ), table_updates AS (
+        SELECT table_name,
+               string_agg(format(
+                   '%1$I = COALESCE((SELECT new_id FROM pg_temp.casdoor_user_id_map WHERE old_id = target.%1$I), target.%1$I)',
+                   column_name), ', ' ORDER BY column_name) AS assignments,
+               string_agg(format('target.%I IN (SELECT old_id FROM pg_temp.casdoor_user_id_map)', column_name),
+                          ' OR ' ORDER BY column_name) AS conditions
+        FROM reference_columns
+        GROUP BY table_name
+    )
+    SELECT string_agg(format(
+        'rewrite_%s AS (UPDATE %s AS target SET %s WHERE %s)',
+        table_name::oid, table_name, assignments, conditions), ', ' ORDER BY table_name::oid)
+    INTO reference_updates
+    FROM table_updates;
 
-    FOR ref IN SELECT * FROM casdoor_user_id_fk WHERE NOT was_deferrable ORDER BY table_oid, constraint_name LOOP
-        EXECUTE format('ALTER TABLE %s ALTER CONSTRAINT %I DEFERRABLE', ref.table_oid::regclass, ref.constraint_name);
-    END LOOP;
-    SET CONSTRAINTS ALL DEFERRED;
-
-    FOR ref IN SELECT DISTINCT table_oid, column_name FROM casdoor_user_id_fk WHERE column_name IS NOT NULL LOOP
-        EXECUTE format('UPDATE %s t SET %I = m.new_id FROM casdoor_user_id_map m WHERE t.%I = m.old_id',
-                       ref.table_oid::regclass, ref.column_name, ref.column_name);
-    END LOOP;
+    EXECUTE 'WITH ' || reference_updates || ' SELECT 1';
 
     -- Application-managed relational references with no foreign key to user_account.
     FOR ref IN SELECT * FROM (VALUES
@@ -123,13 +131,4 @@ BEGIN
     UPDATE notification_email_cancel_barrier barrier
     SET recipient_id = mapping.new_id, scope_key = 'USER:' || mapping.new_id || ':' || barrier.category
     FROM casdoor_user_id_map mapping WHERE barrier.recipient_id = mapping.old_id;
-
-    UPDATE user_account account SET id = mapping.new_id
-    FROM casdoor_user_id_map mapping WHERE account.id = mapping.old_id;
-
-    SET CONSTRAINTS ALL IMMEDIATE;
-    FOR ref IN SELECT * FROM casdoor_user_id_fk WHERE NOT was_deferrable ORDER BY table_oid, constraint_name LOOP
-        EXECUTE format('ALTER TABLE %s ALTER CONSTRAINT %I NOT DEFERRABLE',
-                       ref.table_oid::regclass, ref.constraint_name);
-    END LOOP;
 END $$;

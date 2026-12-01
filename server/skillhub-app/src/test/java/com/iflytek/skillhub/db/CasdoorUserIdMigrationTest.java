@@ -11,6 +11,7 @@ import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 
 import javax.sql.DataSource;
+import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -19,12 +20,14 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 class CasdoorUserIdMigrationTest {
     private static final String OLD_ID = "usr_00000000-0000-0000-0000-000000000001";
     private static final String OTHER_ID = "usr_00000000-0000-0000-0000-000000000002";
+    private static final String SECOND_CASDOOR_ID = "usr_00000000-0000-0000-0000-000000000003";
+    private static final String MIGRATION_VERSION = "135";
 
     @Container
     private static final PostgreSQLContainer<?> POSTGRES = new PostgreSQLContainer<>(PostgresTestImage.name());
 
     @Test
-    void migratesAnAccountWithCredentialsAndHistory() {
+    void migratesAccountsWithCredentialsAndHistoryAsANonOwner() {
         var fixture = beforeMigration("casdoor_user_id_history", "oidc");
         var jdbc = fixture.jdbc();
         jdbc.update("""
@@ -34,6 +37,14 @@ class CasdoorUserIdMigrationTest {
                 INSERT INTO identity_binding (user_id, provider_code, subject, login_name)
                 VALUES (?, 'github', 'unrelated-subject', 'different-login')
                 """, OTHER_ID);
+        jdbc.update("INSERT INTO user_account (id, display_name) VALUES (?, 'Second Employee')", SECOND_CASDOOR_ID);
+        jdbc.update("""
+                INSERT INTO identity_binding (user_id, provider_code, subject, login_name)
+                VALUES (?, 'casdoor', 'second-subject', 'bob')
+                """, SECOND_CASDOOR_ID);
+        jdbc.update("""
+                INSERT INTO account_merge_request (primary_user_id, secondary_user_id) VALUES (?, ?)
+                """, OLD_ID, SECOND_CASDOOR_ID);
         jdbc.update("""
                 INSERT INTO user_role_binding (user_id, role_id) SELECT ?, id FROM role WHERE code = 'AUDITOR'
                 """, OLD_ID);
@@ -44,7 +55,7 @@ class CasdoorUserIdMigrationTest {
         jdbc.update("INSERT INTO audit_log (actor_user_id, action) VALUES (?, 'TEST')", OLD_ID);
         jdbc.update("""
                 INSERT INTO skill_draft (namespace_id, owner_id, name, content_digest)
-                SELECT id, ?, 'draft', 'digest' FROM namespace WHERE slug = 'global'
+                SELECT id, ?, 'draft', 'digest' FROM namespace WHERE slug = 'semi'
                 """, OLD_ID);
         jdbc.update("""
                 INSERT INTO skill_suite_install_operation (operation_id, client_request_id, actor_key, suite_id, suite_version_id)
@@ -74,10 +85,27 @@ class CasdoorUserIdMigrationTest {
                 VALUES ('session', repeat('a', 64), ?, 'org', 'membership', 'connection', 'external', now(), 'OIDC', 0, 0)
                 """, OLD_ID);
 
-        fixture.migrate("128");
+        String migrationRole = "casdoor_migration_writer";
+        String migrationPassword = UUID.randomUUID().toString();
+        jdbc.execute("CREATE ROLE " + migrationRole + " LOGIN PASSWORD '" + migrationPassword + "'");
+        jdbc.execute("GRANT USAGE ON SCHEMA " + fixture.schema() + " TO " + migrationRole);
+        jdbc.execute("GRANT SELECT, UPDATE ON ALL TABLES IN SCHEMA " + fixture.schema() + " TO " + migrationRole);
+        jdbc.execute("GRANT INSERT ON flyway_schema_history TO " + migrationRole);
+        assertThat(jdbc.queryForObject("""
+                SELECT pg_has_role(?, relowner, 'USAGE') FROM pg_class WHERE oid = 'identity_binding'::regclass
+                """, Boolean.class, migrationRole)).isFalse();
+        var migrationSource = new DriverManagerDataSource(fixture.source().getUrl(), migrationRole, migrationPassword);
+        fixture.migrate(MIGRATION_VERSION, migrationSource);
 
+        assertThat(jdbc.queryForObject("""
+                SELECT installed_by FROM flyway_schema_history WHERE version = ? AND success
+                """, String.class, MIGRATION_VERSION)).isEqualTo(migrationRole);
         assertThat(jdbc.queryForObject("SELECT display_name FROM user_account WHERE id = 'alice'", String.class))
                 .isEqualTo("Employee");
+        assertThat(jdbc.queryForObject("SELECT casdoor_job_level FROM user_account WHERE id = 'alice'", String.class))
+                .isEqualTo("L3");
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM account_merge_request WHERE primary_user_id = 'alice' AND secondary_user_id = 'bob'",
+                Integer.class)).isEqualTo(1);
         assertThat(jdbc.queryForObject("SELECT count(*) FROM user_account WHERE id = ?", Integer.class, OLD_ID)).isZero();
         assertThat(jdbc.queryForObject("SELECT merged_to_user_id FROM user_account WHERE id = ?", String.class, OTHER_ID))
                 .isEqualTo("alice");
@@ -109,14 +137,15 @@ class CasdoorUserIdMigrationTest {
         var jdbc = fixture.jdbc();
         jdbc.update("INSERT INTO user_account (id, display_name) VALUES ('alice', 'Existing User')");
 
-        assertThatThrownBy(() -> fixture.migrate("128"))
+        assertThatThrownBy(() -> fixture.migrate(MIGRATION_VERSION, fixture.source()))
                 .hasStackTraceContaining("target user ID already claimed");
 
         assertThat(jdbc.queryForObject("SELECT display_name FROM user_account WHERE id = 'alice'", String.class))
                 .isEqualTo("Existing User");
         assertThat(jdbc.queryForObject("SELECT user_id FROM identity_binding WHERE subject = 'stable-subject'", String.class))
                 .isEqualTo(OLD_ID);
-        assertThat(jdbc.queryForObject("SELECT count(*) FROM flyway_schema_history WHERE version = '128'", Integer.class))
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM flyway_schema_history WHERE version = ?",
+                Integer.class, MIGRATION_VERSION))
                 .isZero();
     }
 
@@ -124,8 +153,10 @@ class CasdoorUserIdMigrationTest {
         String url = POSTGRES.getJdbcUrl() + (POSTGRES.getJdbcUrl().contains("?") ? "&" : "?") + "currentSchema=" + schema;
         var source = new DriverManagerDataSource(url, POSTGRES.getUsername(), POSTGRES.getPassword());
         var fixture = new Fixture(schema, source, new JdbcTemplate(source));
-        fixture.migrate("127");
-        fixture.jdbc().update("INSERT INTO user_account (id, display_name) VALUES (?, 'Employee')", OLD_ID);
+        fixture.migrate("134", source);
+        fixture.jdbc().update("""
+                INSERT INTO user_account (id, display_name, casdoor_job_level) VALUES (?, 'Employee', 'L3')
+                """, OLD_ID);
         fixture.jdbc().update("""
                 INSERT INTO identity_binding (user_id, provider_code, subject, login_name)
                 VALUES (?, ?, 'stable-subject', 'alice')
@@ -133,9 +164,9 @@ class CasdoorUserIdMigrationTest {
         return fixture;
     }
 
-    private record Fixture(String schema, DataSource source, JdbcTemplate jdbc) {
-        void migrate(String target) {
-            Flyway.configure().dataSource(source).schemas(schema).defaultSchema(schema)
+    private record Fixture(String schema, DriverManagerDataSource source, JdbcTemplate jdbc) {
+        void migrate(String target, DataSource migrationSource) {
+            Flyway.configure().dataSource(migrationSource).schemas(schema).defaultSchema(schema)
                     .locations("classpath:db/migration")
                     .target(MigrationVersion.fromVersion(target)).load().migrate();
         }
