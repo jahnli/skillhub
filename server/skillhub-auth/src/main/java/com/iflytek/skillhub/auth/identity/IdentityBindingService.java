@@ -106,7 +106,7 @@ public class IdentityBindingService {
             user = new UserAccount(
                 "usr_" + UUID.randomUUID(),
                 claims.providerLogin(),
-                trustedEmail(claims),
+                profileEmail(claims),
                 (String) claims.extra().get("avatar_url")
             );
             user.setStatus(initialStatus);
@@ -160,7 +160,7 @@ public class IdentityBindingService {
         UserAccount user = new UserAccount(
             "usr_" + UUID.randomUUID(),
             claims.providerLogin(),
-            trustedEmail(claims),
+            profileEmail(claims),
             (String) claims.extra().get("avatar_url")
         );
         user.setStatus(UserStatus.PENDING);
@@ -212,7 +212,8 @@ public class IdentityBindingService {
     }
 
     private void updateReturningProfile(UserAccount user, OAuthClaims claims) {
-        if (trustedEmail(claims) != null) user.setEmail(claims.email());
+        String email = profileEmail(claims);
+        if (email != null) user.setEmail(email);
         if (casdoorRegistration.matches(claims.provider())) {
             updateCasdoorProfile(user, claims);
         } else {
@@ -228,7 +229,12 @@ public class IdentityBindingService {
         CasdoorProfileClaims.applyTo(user, claims.profileAttributes());
     }
 
-    private String trustedEmail(OAuthClaims claims) {
+    private String profileEmail(OAuthClaims claims) {
+        if (casdoorRegistration.matches(claims.provider())
+                && claims.profileAttributes().get("email") instanceof String address) {
+            String email = UserAccount.normalizeEmail(address.strip());
+            if (email != null && email.codePointCount(0, email.length()) <= 256) return email;
+        }
         return claims.emailVerified() ? claims.email() : null;
     }
 

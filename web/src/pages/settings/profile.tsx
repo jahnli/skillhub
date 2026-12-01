@@ -48,10 +48,7 @@ export function ProfileSettingsPage() {
   const effectiveDisplayName = profileData?.displayName ?? user?.displayName ?? ''
   const effectiveAvatarUrl = profileData?.avatarUrl ?? user?.avatarUrl ?? null
   const department = departmentPaths(profileData?.casdoorProfile?.departmentValue).join('\n') || profileData?.department
-  const companyEmail = profileData?.casdoorProfile?.companyEmail
-  const effectiveEmail = typeof companyEmail === 'string' && companyEmail.trim()
-    ? companyEmail.trim()
-    : profileData?.email ?? user?.email ?? ''
+  const effectiveEmail = profileData?.email ?? user?.email ?? ''
 
   return (
     <div className="space-y-8 animate-fade-up">

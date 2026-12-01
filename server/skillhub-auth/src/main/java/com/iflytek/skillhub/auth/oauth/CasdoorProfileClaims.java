@@ -28,8 +28,6 @@ public final class CasdoorProfileClaims {
         String username = text(claims, "preferred_username");
         if (username == null && text(claims, "displayName") != null) username = text(claims, "name");
         fields.put("username", username);
-        // The directory address is for self-profile display; account email requires verification.
-        fields.put("companyEmail", text(claims, "email"));
         fields.put("departmentValue", departmentValue(properties.get("department_value")));
         fields.put("jobLevel", text(properties, "job_level"));
         fields.put("hireDate", text(properties, "job_date"));

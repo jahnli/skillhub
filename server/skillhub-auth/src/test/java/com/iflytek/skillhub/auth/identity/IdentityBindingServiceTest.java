@@ -83,8 +83,9 @@ class IdentityBindingServiceTest {
         when(userRepo.findLockedFreshById("usr_1")).thenReturn(Optional.of(employee));
         when(userRepo.save(employee)).thenReturn(employee);
         service.bindOrCreate(new OAuthClaims("github", "sub", null, false, "alice",
-                Map.of("affiliation", "Other", "properties", Map.of("department", "Other", "open_id", "other-id"))), UserStatus.ACTIVE);
+                Map.of("email", "unverified@example.test", "affiliation", "Other", "properties", Map.of("department", "Other", "open_id", "other-id"))), UserStatus.ACTIVE);
         assertThat(employee.getCasdoorProfile()).isEmpty();
+        assertThat(employee.getEmail()).isNull();
         assertThat(employee.getCompany()).isEqualTo("Example");
         assertThat(employee.getDepartment()).isEqualTo("Research");
     }
@@ -138,24 +139,29 @@ class IdentityBindingServiceTest {
     }
 
     @Test
-    void unverifiedCasdoorEmailIsImportedAndUpdatedOnlyInTheEmployeeProfile() {
+    void casdoorDirectoryEmailIsImportedAndRefreshedInTheAccountColumn() {
         when(userRepo.save(any(UserAccount.class))).thenAnswer(invocation -> invocation.getArgument(0));
         OAuthClaims first = new OAuthClaims("oidc", "subject", null, false, "alice",
-                Map.of("email", "old@example.test"));
+                Map.of("email", "  Old@Example.test  "));
         PlatformPrincipal principal = service.bindOrCreate(first, UserStatus.ACTIVE);
         var saved = ArgumentCaptor.forClass(UserAccount.class);
         verify(userRepo).save(saved.capture());
         UserAccount employee = saved.getValue();
-        assertThat(employee.getCasdoorProfile()).containsEntry("companyEmail", "old@example.test");
-        assertThat(principal.email()).isNull();
+        assertThat(employee.getCasdoorProfile()).doesNotContainKey("companyEmail");
+        assertThat(employee.getEmail()).isEqualTo("old@example.test");
+        assertThat(principal.email()).isEqualTo(employee.getEmail());
         when(bindingRepo.findByProviderCodeAndSubject("oidc", "subject"))
                 .thenReturn(Optional.of(new IdentityBinding(principal.userId(), "oidc", "subject", "alice")));
         when(userRepo.findLockedFreshById(principal.userId())).thenReturn(Optional.of(employee));
         OAuthClaims next = new OAuthClaims("oidc", "subject", null, false, "alice",
                 Map.of("email", "new@example.test", "email_verified", false));
-        assertThat(service.bindOrCreate(next, UserStatus.ACTIVE).email()).isNull();
-        assertThat(employee.getCasdoorProfile()).containsEntry("companyEmail", "new@example.test");
-        assertThat(employee.getEmailRevision()).isZero();
+        assertThat(service.bindOrCreate(next, UserStatus.ACTIVE).email()).isEqualTo("new@example.test");
+        assertThat(employee.getEmail()).isEqualTo("new@example.test");
+        assertThat(employee.getCasdoorProfile()).doesNotContainKey("companyEmail");
+        assertThat(employee.getEmailRevision()).isOne();
+        service.bindOrCreate(new OAuthClaims("oidc", "subject", null, false, "alice", Map.of("email", " ")), UserStatus.ACTIVE);
+        assertThat(employee.getEmail()).isEqualTo("new@example.test");
+        assertThat(employee.getEmailRevision()).isOne();
     }
 
     @Test

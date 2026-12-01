@@ -44,12 +44,12 @@ describe('ProfileSettingsPage', () => {
     }
   })
 
-  it('displays the registered company email in the email row when present', () => {
+  it('displays the account email even if the profile contains a legacy email', () => {
     cachedProfile.data = { email: 'account@example.test', casdoorProfile: { companyEmail: 'employee@example.test' } }
     try {
       const html = renderToStaticMarkup(React.createElement(ProfileSettingsPage))
-      expect(html).toContain('employee@example.test')
-      expect(html).not.toContain('account@example.test')
+      expect(html).toContain('account@example.test')
+      expect(html).not.toContain('employee@example.test')
     } finally {
       cachedProfile.data = null
     }
