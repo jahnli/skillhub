@@ -24,10 +24,6 @@ public final class CasdoorProfileClaims {
                 text(properties, "job_number"), text(properties, "job_type"), text(claims, "phone", "phone_number"));
 
         Map<String, Object> fields = new LinkedHashMap<>();
-        // OIDC name is the display name. Raw Casdoor objects instead carry displayName and name.
-        String username = text(claims, "preferred_username");
-        if (username == null && text(claims, "displayName") != null) username = text(claims, "name");
-        fields.put("username", username);
         fields.put("departmentValue", departmentValue(properties.get("department_value")));
         fields.put("jobLevel", text(properties, "job_level"));
         fields.put("hireDate", text(properties, "job_date"));
@@ -36,17 +32,9 @@ public final class CasdoorProfileClaims {
         fields.put("externalUserId", externalId(properties, claims, "user_id", "userId"));
         fields.put("openId", externalId(properties, claims, "open_id", "openId"));
         fields.put("birthday", text(claims, "birthday", "birthdate"));
-        fields.put("givenName", text(claims, "firstName", "given_name"));
-        fields.put("familyName", text(claims, "lastName", "family_name"));
-        fields.put("language", text(claims, "language", "locale"));
-        fields.put("homepage", text(claims, "homepage", "website"));
-        for (String key : List.of("bio", "gender", "education", "title", "avatarCover", "signupApplication",
-                "registerType", "registerSource", "id", "type", "tag")) {
-            fields.put(key, text(claims, key));
-        }
-        if (claims.get("groups") instanceof List<?> groups && groups.stream().allMatch(String.class::isInstance)) {
-            fields.put("groups", List.copyOf(groups));
-        }
+        fields.put("bio", text(claims, "bio"));
+        fields.put("gender", text(claims, "gender"));
+        fields.put("id", text(claims, "id"));
         fields.values().removeIf(java.util.Objects::isNull);
         user.updateCasdoorProfile(fields);
     }

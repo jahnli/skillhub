@@ -173,7 +173,7 @@ class UserProfileControllerTest {
         var user = new UserAccount("user-1", "CurrentName", "user@example.com", "https://example.com/avatar.png");
 
         user.updateEmployeeProfile("Example", "Research", "00123", "Engineer", "+86-123");
-        user.updateCasdoorProfile(Map.of("jobLevel", "L2", "departmentValue", List.of(Map.of("department_id", "dept"))));
+        user.updateCasdoorProfile(Map.of("bio", "Example bio", "jobLevel", "L2", "departmentValue", List.of(Map.of("department_id", "dept"))));
         given(userAccountRepository.findById("user-1")).willReturn(Optional.of(user));
         given(changeRequestRepository.findFirstByUserIdAndStatusInOrderByCreatedAtDesc(
                 "user-1",
@@ -191,6 +191,7 @@ class UserProfileControllerTest {
                 .andExpect(jsonPath("$.data.employeeNumber").value("00123"))
                 .andExpect(jsonPath("$.data.jobTitle").value("Engineer"))
                 .andExpect(jsonPath("$.data.phone").value("+86-123"))
+                .andExpect(jsonPath("$.data.casdoorProfile.bio").value("Example bio"))
                 .andExpect(jsonPath("$.data.casdoorProfile.jobLevel").value("L2"))
                 .andExpect(jsonPath("$.data.casdoorProfile.departmentValue[0].department_id").value("dept"))
                 .andExpect(jsonPath("$.data.fieldPolicies.displayName.editable").value(false))

@@ -111,8 +111,8 @@ class IdentityBindingServiceTest {
         assertThat(employee.getJobTitle()).isEqualTo("Engineer");
         assertThat(employee.getPhone()).isEqualTo("+86-123");
         assertThat(employee.getCasdoorProfile()).containsExactlyInAnyOrderEntriesOf(Map.ofEntries(
-                Map.entry("username", "employee.one"), Map.entry("bio", "Example bio"), Map.entry("gender", "Female"),
-                Map.entry("birthday", "1990-01-01"), Map.entry("ethnicity", "Example ethnicity"), Map.entry("jobLevel", "L1"),
+                Map.entry("bio", "Example bio"), Map.entry("gender", "Female"), Map.entry("birthday", "1990-01-01"),
+                Map.entry("ethnicity", "Example ethnicity"), Map.entry("jobLevel", "L1"),
                 Map.entry("hireDate", "2025/04/01"), Map.entry("jobDescription", "Testing"), Map.entry("externalUserId", "0007"),
                 Map.entry("openId", "open-1"), Map.entry("departmentValue", List.of(Map.of("department_id", "dep1")))));
         assertThat(principal.displayName()).isEqualTo("Employee One");
@@ -130,12 +130,34 @@ class IdentityBindingServiceTest {
         assertThat(updated.displayName()).isEqualTo("Employee One");
         assertThat(updated.email()).isEqualTo("user@example.test");
         assertThat(employee.getDepartment()).isEqualTo("Operations");
-        assertThat(employee.getCasdoorProfile()).containsEntry("username", "employee.two").containsEntry("jobLevel", "L2")
+        assertThat(employee.getCasdoorProfile()).doesNotContainKey("username").containsEntry("jobLevel", "L2")
                 .containsEntry("openId", "open-1").containsEntry("externalUserId", "0007").containsEntry("departmentValue",
                         List.of(Map.of("department_id", "dep2", "department_path_infos", List.of(Map.of("department_id", "root")))));
         assertThat(employee.getEmployeeNumber()).isEqualTo("00123");
         assertThat(employee.getPhone()).isEqualTo("+86-123");
         verify(bindingRepo).saveAndFlush(any(IdentityBinding.class));
+    }
+
+    @Test
+    void casdoorIgnoresUnusedProfileClaims() {
+        UserAccount employee = new UserAccount("usr_1", "Alice", null, null);
+        when(bindingRepo.findByProviderCodeAndSubject("oidc", "sub"))
+                .thenReturn(Optional.of(new IdentityBinding("usr_1", "oidc", "sub", "alice")));
+        when(userRepo.findLockedFreshById("usr_1")).thenReturn(Optional.of(employee));
+        when(userRepo.save(employee)).thenReturn(employee);
+        var claims = new OAuthClaims("oidc", "sub", null, false, "alice", Map.ofEntries(
+                Map.entry("groups", List.of("staff")), Map.entry("tag", "employee"), Map.entry("type", "normal-user"),
+                Map.entry("registerSource", "portal"), Map.entry("signupApplication", "directory"),
+                Map.entry("language", "en"), Map.entry("locale", "en-US"), Map.entry("education", "degree"),
+                Map.entry("lastName", "Smith"), Map.entry("family_name", "Smith"),
+                Map.entry("firstName", "Alice"), Map.entry("given_name", "Alice"),
+                Map.entry("title", "Title"), Map.entry("avatarCover", "cover.png"),
+                Map.entry("homepage", "https://example.test/home"), Map.entry("website", "https://example.test/site"),
+                Map.entry("registerType", "SSO")));
+
+        service.bindOrCreate(claims, UserStatus.ACTIVE);
+
+        assertThat(employee.getCasdoorProfile()).isEmpty();
     }
 
     @Test

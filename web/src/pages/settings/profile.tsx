@@ -6,9 +6,8 @@ import { Card, CardContent } from '@/shared/ui/card'
 import { DashboardPageHeader } from '@/shared/components/dashboard-page-header'
 
 const casdoorFields = [
-  'username', 'jobLevel', 'hireDate', 'jobDescription', 'externalUserId', 'openId',
-  'bio', 'gender', 'birthday', 'ethnicity', 'givenName', 'familyName', 'groups', 'education', 'language',
-  'title', 'homepage', 'avatarCover', 'signupApplication', 'registerType', 'registerSource', 'id', 'type', 'tag',
+  'jobLevel', 'hireDate', 'jobDescription', 'externalUserId', 'openId',
+  'bio', 'gender', 'birthday', 'ethnicity', 'id',
 ] as const
 
 function departmentName(entry: unknown): string {
@@ -95,15 +94,14 @@ export function ProfileSettingsPage() {
 
           {casdoorFields.map((field) => {
             const value = profileData?.casdoorProfile?.[field]
-            if (value == null) return null
+            if (typeof value !== 'string' || !value) return null
             const label = t(`profile.casdoor.${field}`)
-            const text = Array.isArray(value) ? value.join(', ') : value
-            return typeof text === 'string' && text ? (
+            return (
               <dl key={field} className="space-y-2">
                 <dt className="text-sm font-medium">{label}</dt>
-                <dd className="whitespace-pre-wrap break-words text-sm text-muted-foreground">{text}</dd>
+                <dd className="whitespace-pre-wrap break-words text-sm text-muted-foreground">{value}</dd>
               </dl>
-            ) : null
+            )
           })}
 
           {/* Review status banner */}

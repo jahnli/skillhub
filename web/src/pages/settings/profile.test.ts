@@ -55,13 +55,16 @@ describe('ProfileSettingsPage', () => {
     }
   })
 
-  it('shows each department path once alongside external identifiers and group names', () => {
+  it('shows each department path once alongside external identifiers and hides retired profile fields', () => {
     cachedProfile.data = { department: 'Operations / Training', casdoorProfile: {
       departmentValue: [
         { name: 'Training', department_id: 'dept-42', leaders: [{ leader_id: 'leader-1' }],
           department_path_infos: [{ department_id: 'parent-1', department_name: 'Operations' }] },
         { name: 'Support', department_path_infos: [{ department_name: 'Services' }, { department_name: 'Support' }] },
       ],
+      username: 'legacy-casdoor-login',
+      bio: 'I work in training.', title: 'legacy-title', homepage: 'legacy-homepage',
+      avatarCover: 'legacy-cover', registerType: 'legacy-registration',
       groups: ['Engineering', 'Quality'], externalUserId: '0017', openId: 'open-example', jobLevel: 'L2',
     } }
     try {
@@ -70,12 +73,14 @@ describe('ProfileSettingsPage', () => {
       expect(html).toContain('Operations / Training\nServices / Support')
       expect(html).toContain('profile.department')
       expect(html).not.toContain('profile.casdoor.departmentValue')
-      for (const text of ['Engineering, Quality', '0017', 'open-example', 'L2']) {
+      for (const text of ['profile.casdoor.bio', 'I work in training.', '0017', 'open-example', 'L2']) {
         expect(html).toContain(text)
       }
-      for (const hidden of ['dept-42', 'parent-1', 'leader-1', 'department_path_infos', 'Support / Support']) {
+      for (const hidden of ['Engineering', 'Quality', 'dept-42', 'parent-1', 'leader-1', 'department_path_infos', 'Support / Support']) {
         expect(html).not.toContain(hidden)
       }
+      expect(html).not.toContain('profile.casdoor.username')
+      expect(html).not.toContain('legacy-')
       expect(html).not.toContain('profile.casdoor.birthday')
     } finally {
       cachedProfile.data = null
