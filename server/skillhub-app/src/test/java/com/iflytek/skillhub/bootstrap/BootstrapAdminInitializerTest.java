@@ -1,9 +1,11 @@
 package com.iflytek.skillhub.bootstrap;
 
+import com.iflytek.skillhub.auth.entity.IdentityBinding;
 import com.iflytek.skillhub.auth.entity.Role;
 import com.iflytek.skillhub.auth.entity.UserRoleBinding;
 import com.iflytek.skillhub.auth.local.LocalCredential;
 import com.iflytek.skillhub.auth.local.LocalCredentialRepository;
+import com.iflytek.skillhub.auth.repository.IdentityBindingRepository;
 import com.iflytek.skillhub.auth.repository.RoleRepository;
 import com.iflytek.skillhub.auth.repository.UserRoleBindingRepository;
 import com.iflytek.skillhub.domain.namespace.Namespace;
@@ -29,7 +31,6 @@ import java.util.Optional;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.atLeastOnce;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -39,6 +40,7 @@ class BootstrapAdminInitializerTest {
 
     @Mock private UserAccountRepository userAccountRepository;
     @Mock private LocalCredentialRepository localCredentialRepository;
+    @Mock private IdentityBindingRepository identityBindingRepository;
     @Mock private RoleRepository roleRepository;
     @Mock private UserRoleBindingRepository userRoleBindingRepository;
     @Mock private NamespaceRepository namespaceRepository;
@@ -55,12 +57,29 @@ class BootstrapAdminInitializerTest {
                 bootstrapAdminProperties,
                 userAccountRepository,
                 localCredentialRepository,
+                identityBindingRepository,
                 roleRepository,
                 userRoleBindingRepository,
                 namespaceRepository,
                 namespaceMemberRepository,
                 passwordEncoder
         );
+    }
+
+    @Test
+    void shouldNotGrantAdminToAnExternallyLinkedAccount() {
+        bootstrapAdminProperties.setEnabled(true);
+        bootstrapAdminProperties.setUserId("alice");
+        when(userAccountRepository.findLockedFreshById("alice"))
+                .thenReturn(Optional.of(new UserAccount("alice", "Alice", null, null)));
+        when(identityBindingRepository.findByUserId("alice"))
+                .thenReturn(List.of(new IdentityBinding("alice", "oidc", "subject-1", "alice")));
+
+        initializer.run(new DefaultApplicationArguments(new String[0]));
+
+        verify(userAccountRepository, never()).insert(any());
+        verify(localCredentialRepository, never()).save(any());
+        verify(userRoleBindingRepository, never()).save(any());
     }
 
     @Test
@@ -74,7 +93,6 @@ class BootstrapAdminInitializerTest {
         setField(superAdminRole, "code", "SUPER_ADMIN");
 
         when(userAccountRepository.findLockedFreshById("docker-admin")).thenReturn(Optional.empty());
-        when(userAccountRepository.save(any(UserAccount.class))).thenAnswer(invocation -> invocation.getArgument(0));
         when(passwordEncoder.encode("ChangeMe!2026")).thenReturn("encoded-password");
         when(roleRepository.findByCode("SUPER_ADMIN")).thenReturn(Optional.of(superAdminRole));
         when(userRoleBindingRepository.findByUserId("docker-admin")).thenReturn(List.of());
@@ -84,8 +102,8 @@ class BootstrapAdminInitializerTest {
         initializer.run(new DefaultApplicationArguments(new String[0]));
 
         ArgumentCaptor<UserAccount> userCaptor = ArgumentCaptor.forClass(UserAccount.class);
-        verify(userAccountRepository, atLeastOnce()).save(userCaptor.capture());
-        UserAccount savedUser = userCaptor.getAllValues().getLast();
+        verify(userAccountRepository).insert(userCaptor.capture());
+        UserAccount savedUser = userCaptor.getValue();
         assertEquals("docker-admin", savedUser.getId());
         assertEquals("Admin", savedUser.getDisplayName());
         assertEquals("admin@skillhub.local", savedUser.getEmail());
@@ -135,7 +153,6 @@ class BootstrapAdminInitializerTest {
 
         when(localCredentialRepository.findByUsernameIgnoreCase("admin")).thenReturn(Optional.of(existingCredential));
         when(userAccountRepository.findLockedFreshById("docker-admin")).thenReturn(Optional.empty());
-        when(userAccountRepository.save(any(UserAccount.class))).thenAnswer(invocation -> invocation.getArgument(0));
         when(roleRepository.findByCode("SUPER_ADMIN")).thenReturn(Optional.of(superAdminRole));
         when(userRoleBindingRepository.findByUserId("docker-admin")).thenReturn(List.of());
         when(namespaceRepository.findBySlug("semi")).thenReturn(Optional.of(global));

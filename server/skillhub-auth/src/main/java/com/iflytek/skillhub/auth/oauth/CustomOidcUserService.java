@@ -110,6 +110,11 @@ public class CustomOidcUserService implements OAuth2UserService<OidcUserRequest,
             claims.put("avatar_url", claims.get("picture"));
         }
 
+        // A raw Casdoor token carries its account Name; standard OIDC uses preferred_username.
+        // UserInfo's name is a display label and cannot supply an account ID.
+        var token = oidcUser.getIdToken().getClaims();
+        String username = firstPresent(asString(token.get("preferred_username")), asString(token.get("name")),
+                asString(claims.get("preferred_username")));
         return new OAuthClaims(
                 request.getClientRegistration().getRegistrationId(),
                 subject,
@@ -117,7 +122,8 @@ public class CustomOidcUserService implements OAuth2UserService<OidcUserRequest,
                 emailVerified,
                 providerLogin,
                 claims,
-                profileAttributes(oidcUser)
+                profileAttributes(oidcUser),
+                username
         );
     }
 
