@@ -48,11 +48,11 @@ class SkillSuiteLabelAppServiceTest {
 
     @BeforeEach
     void setUp() {
-        namespace = new Namespace("global", "Global", "owner");
+        namespace = new Namespace("semi", "Global", "owner");
         suite = new SkillSuite(1L, "starter", "Starter", "author");
         ReflectionTestUtils.setField(namespace, "id", 1L);
         ReflectionTestUtils.setField(suite, "id", 10L);
-        when(namespaceRepository.findBySlug("global")).thenReturn(Optional.of(namespace));
+        when(namespaceRepository.findBySlug("semi")).thenReturn(Optional.of(namespace));
         when(suiteRepository.findByNamespaceIdAndSlug(1L, "starter")).thenReturn(Optional.of(suite));
     }
 
@@ -61,10 +61,10 @@ class SkillSuiteLabelAppServiceTest {
         SkillLabelDto label = new SkillLabelDto("automation", "RECOMMENDED", "Automation");
         when(projectionService.labelsBySuiteIds(List.of(10L))).thenReturn(Map.of(10L, List.of(label)));
 
-        assertThat(service.listLabels("global", "starter", null, Map.of(), Set.of()))
+        assertThat(service.listLabels("semi", "starter", null, Map.of(), Set.of()))
                 .containsExactly(label);
 
-        verify(suiteQueryService).getDetail("global", "starter", null, null, Map.of(), Set.of());
+        verify(suiteQueryService).getDetail("semi", "starter", null, null, Map.of(), Set.of());
     }
 
     @Test
@@ -72,7 +72,7 @@ class SkillSuiteLabelAppServiceTest {
         when(projectionService.labelsBySuiteIds(List.of(10L))).thenReturn(Map.of());
 
         assertThat(service.listLabels(
-                "global", "starter", "owner", Map.of(1L, NamespaceRole.OWNER), Set.of()))
+                "semi", "starter", "owner", Map.of(1L, NamespaceRole.OWNER), Set.of()))
                 .isEmpty();
 
         verify(suiteQueryService, never()).getDetail(any(), any(), any(), any(), any(), any());
@@ -90,7 +90,7 @@ class SkillSuiteLabelAppServiceTest {
 
         try (RequestIdAccessor.Scope ignored = requestIdAccessor.open("req-suite-label")) {
             assertThat(service.attachLabel(
-                    "global", "starter", "automation", "author",
+                    "semi", "starter", "automation", "author",
                     Map.of(1L, NamespaceRole.MEMBER), Set.of(),
                     new AuditRequestContext("127.0.0.1", "test-agent")))
                     .isEqualTo(label);

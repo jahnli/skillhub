@@ -31,7 +31,7 @@ export CLAWHUB_REGISTRY=https://skillhub.your-company.com
 
 ### 2. 登录认证（可选）
 
-对于**全局命名空间（@global）的公开技能（PUBLIC）**，无需登录即可下载。对于以下情况需要认证：
+对于**全局命名空间（@semi）的公开技能（PUBLIC）**，无需登录即可下载。对于以下情况需要认证：
 
 - 团队命名空间的技能（无论可见性）
 - NAMESPACE_ONLY 或 PRIVATE 技能
@@ -120,7 +120,7 @@ ClawHub CLI `0.23.3` 的发布协议与 SkillHub 不兼容。请使用第一方 
 ```bash
 export SKILLHUB_REGISTRY=https://skillhub.your-company.com
 export SKILLHUB_TOKEN=YOUR_API_TOKEN
-npx @astron-team/skillhub@latest publish ./my-skill --namespace global
+npx @astron-team/skillhub@latest publish ./my-skill --namespace semi
 npx @astron-team/skillhub@latest publish ./my-skill --namespace my-space
 ```
 
@@ -165,7 +165,7 @@ SkillHub 兼容层提供以下端点：
 - 兼容层内部实现应从统一 lifecycle projection 的 `publishedVersion` 映射，而不是自行推导“当前版本”
 
 \* 下载端点认证要求：
-- **全局命名空间（@global）的 PUBLIC 技能**：无需认证
+- **全局命名空间（@semi）的 PUBLIC 技能**：无需认证
 - **团队命名空间的所有技能**：需要认证
 - **NAMESPACE_ONLY 和 PRIVATE 技能**：需要认证
 
@@ -175,7 +175,7 @@ SkillHub 支持三种技能可见性级别，下载权限规则如下：
 
 ### PUBLIC（公开）
 - ✅ 任何人都可以搜索和查看
-- ✅ **全局命名空间（@global）**：无需登录即可下载
+- ✅ **全局命名空间（@semi）**：无需登录即可下载
 - 🔒 **团队命名空间**：需要登录认证才能下载
 - 📍 适用于组织内通用的、可公开分享的技能
 
@@ -190,7 +190,7 @@ SkillHub 支持三种技能可见性级别，下载权限规则如下：
 - 📍 适用于个人开发中的技能
 
 **重要说明**：
-- 全局命名空间（`@global`）的 PUBLIC 技能支持匿名下载，便于组织内广泛分发
+- 全局命名空间（`@semi`）的 PUBLIC 技能支持匿名下载，便于组织内广泛分发
 - 团队命名空间的所有技能（包括 PUBLIC）都需要认证，确保团队边界安全
 
 ## Canonical Slug 映射规则
@@ -199,7 +199,7 @@ SkillHub 内部使用 `@{namespace}/{skill}` 格式，但兼容层会自动转�
 
 | SkillHub 内部坐标 | Canonical Slug | 说明 |
 |-------------------|----------------|------|
-| `@global/my-skill` | `my-skill` | 全局命名空间技能 |
+| `@semi/my-skill` | `my-skill` | 全局命名空间技能 |
 | `@my-team/my-skill` | `my-team--my-skill` | 团队命名空间技能 |
 
 OpenClaw CLI 使用 canonical slug 格式，SkillHub 会自动处理转换。
@@ -259,7 +259,7 @@ curl https://skillhub.your-company.com/api/v1/whoami \
   -H "Authorization: Bearer YOUR_NEW_TOKEN"
 ```
 
-**提示**：全局命名空间（@global）的 PUBLIC 技能可以匿名下载，无需认证。
+**提示**：全局命名空间（@semi）的 PUBLIC 技能可以匿名下载，无需认证。
 
 ### Q: 如何查看我有权访问的所有技能？
 
@@ -326,7 +326,7 @@ npx clawhub install my-skill
 {
   "slug": "my-skill",
   "version": "1.2.0",
-  "downloadUrl": "/api/v1/skills/global/my-skill/versions/1.2.0/download"
+  "downloadUrl": "/api/v1/skills/semi/my-skill/versions/1.2.0/download"
 }
 ```
 

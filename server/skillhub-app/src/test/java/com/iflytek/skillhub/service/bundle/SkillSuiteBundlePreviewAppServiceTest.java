@@ -86,7 +86,7 @@ class SkillSuiteBundlePreviewAppServiceTest {
         SkillSuiteBundlePackageAnalyzer.BundleAnalysis packageAnalysis = packageAnalysis(List.of());
         SkillSuiteBundleArchiveService.StagedBundleAnalysis staged = staged(packageAnalysis);
         SkillSuiteBundlePreviewPlanner.PreviewPlan invalid = new SkillSuiteBundlePreviewPlanner.PreviewPlan(
-                SkillSuiteBundleMode.CREATE, new SkillSuiteBundleCoordinate("global", "preview-suite"),
+                SkillSuiteBundleMode.CREATE, new SkillSuiteBundleCoordinate("semi", "preview-suite"),
                 1L, null, null, "1.0.0", "Preview Suite", "Summary", "Overview",
                 SkillVisibility.PUBLIC, List.of(), List.of(), List.of("blocked"), List.of(), "b".repeat(64));
         when(archiveService.stageAndAnalyze(any())).thenReturn(staged);
@@ -119,7 +119,7 @@ class SkillSuiteBundlePreviewAppServiceTest {
     void structuralMemberErrorsAreReturnedWithTheirCoordinate() throws Exception {
         SkillSuiteBundlePackageAnalyzer.MemberPackageAnalysis invalidMember =
                 new SkillSuiteBundlePackageAnalyzer.MemberPackageAnalysis(
-                        new SkillSuiteBundleCoordinate("global", "reference"), "skills/reference",
+                        new SkillSuiteBundleCoordinate("semi", "reference"), "skills/reference",
                         null, ValidationResult.fail("SKILL.md is required"), List.of(), "sha256:invalid");
         SkillSuiteBundlePackageAnalyzer.BundleAnalysis packageAnalysis = new
                 SkillSuiteBundlePackageAnalyzer.BundleAnalysis(
@@ -131,7 +131,7 @@ class SkillSuiteBundlePreviewAppServiceTest {
                 upload(), "actor", Map.of(), Set.of());
 
         assertThat(result.confirmable()).isFalse();
-        assertThat(result.errors()).containsExactly("@global/reference: SKILL.md is required");
+        assertThat(result.errors()).containsExactly("@semi/reference: SKILL.md is required");
         verify(planner, never()).plan(any(), any(), any(), any());
         verify(persistenceService, never()).save(any());
     }
@@ -146,7 +146,7 @@ class SkillSuiteBundlePreviewAppServiceTest {
 
     private SkillSuiteBundlePreviewPlanner.PreviewPlan validPlan() {
         return new SkillSuiteBundlePreviewPlanner.PreviewPlan(
-                SkillSuiteBundleMode.CREATE, new SkillSuiteBundleCoordinate("global", "preview-suite"),
+                SkillSuiteBundleMode.CREATE, new SkillSuiteBundleCoordinate("semi", "preview-suite"),
                 1L, null, null, "1.0.0", "Preview Suite", "Summary", "Overview",
                 SkillVisibility.PUBLIC, List.of(), List.of(), List.of(), List.of(), "b".repeat(64));
     }
@@ -156,7 +156,7 @@ class SkillSuiteBundlePreviewAppServiceTest {
                 apiVersion: skillhub.iflytek.com/v1alpha1
                 kind: SkillSuiteBundle
                 metadata:
-                  namespace: global
+                  namespace: semi
                   slug: preview-suite
                 spec:
                   mode: CREATE
@@ -165,9 +165,9 @@ class SkillSuiteBundlePreviewAppServiceTest {
                   summary: Summary
                   overview: Overview
                   visibility: PUBLIC
-                  entry: "@global/reference"
+                  entry: "@semi/reference"
                   members:
-                    - skill: "@global/reference"
+                    - skill: "@semi/reference"
                       reference:
                         version: 1.0.0
                 """);

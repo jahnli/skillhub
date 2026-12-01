@@ -124,7 +124,7 @@ class SkillHardDeleteServiceTest {
                 new SkillFile(22L, "README.md", 20L, "text/markdown", "sha2", "skills/7/22/README.md")
         ));
 
-        service.hardDeleteSkill(skill, "global", "super-1", "127.0.0.1", "JUnit");
+        service.hardDeleteSkill(skill, "semi", "super-1", "127.0.0.1", "JUnit");
 
         InOrder inOrder = inOrder(skillRepository, skillVersionRepository);
         inOrder.verify(skillRepository).save(skill);
@@ -175,7 +175,7 @@ class SkillHardDeleteServiceTest {
 
         TransactionSynchronizationManager.initSynchronization();
 
-        service.hardDeleteSkill(skill, "global", "super-1", "127.0.0.1", "JUnit");
+        service.hardDeleteSkill(skill, "semi", "super-1", "127.0.0.1", "JUnit");
 
         verify(objectStorageService, never()).deleteObjects(argThat(keys -> !keys.isEmpty()));
 
@@ -204,7 +204,7 @@ class SkillHardDeleteServiceTest {
 
         TransactionSynchronizationManager.initSynchronization();
 
-        service.hardDeleteSkill(skill, "global", "super-1", "127.0.0.1", "JUnit");
+        service.hardDeleteSkill(skill, "semi", "super-1", "127.0.0.1", "JUnit");
 
         for (TransactionSynchronization synchronization : TransactionSynchronizationManager.getSynchronizations()) {
             synchronization.afterCommit();
@@ -212,7 +212,7 @@ class SkillHardDeleteServiceTest {
 
         verify(compensationService).recordFailure(
                 org.mockito.ArgumentMatchers.eq(7L),
-                org.mockito.ArgumentMatchers.eq("global"),
+                org.mockito.ArgumentMatchers.eq("semi"),
                 org.mockito.ArgumentMatchers.eq("demo-skill"),
                 argThat(keys -> keys.contains("skills/7/22/README.md") && keys.contains("packages/7/22/bundle.zip")),
                 org.mockito.ArgumentMatchers.contains("s3 down")
@@ -233,7 +233,7 @@ class SkillHardDeleteServiceTest {
         given(skillFileRepository.existsByStorageKeyAndVersionIdNotIn(eq("source/shared/SKILL.md"), eq(List.of(22L))))
                 .willReturn(true);
 
-        service.hardDeleteRevokedPromotionTarget(target, "global", "admin-1", null, null);
+        service.hardDeleteRevokedPromotionTarget(target, "semi", "admin-1", null, null);
 
         verify(objectStorageService).deleteObjects(argThat(keys ->
                 !keys.contains("source/shared/SKILL.md")
@@ -251,7 +251,7 @@ class SkillHardDeleteServiceTest {
         setField(target, "id", 7L);
         target.setSourceSkillId(3L);
 
-        assertThatThrownBy(() -> service.hardDeleteSkill(target, "global", "owner-1", null, null))
+        assertThatThrownBy(() -> service.hardDeleteSkill(target, "semi", "owner-1", null, null))
                 .isInstanceOf(DomainBadRequestException.class);
         verify(skillRepository, never()).delete(target);
     }

@@ -20,7 +20,7 @@
 | OIDC 登录与身份 | `server/skillhub-auth/src/main/java/com/iflytek/skillhub/auth/oauth/CustomOidcUserService.java`、`OAuthLoginFlowService.java`、`OAuth2LoginSuccessHandler.java` | 读取 OIDC 声明、走现有身份绑定/开户流程、建立 SkillHub 会话并保留 ID Token |
 | 自动登录前端 | `web/src/bootstrap.ts`、`web/src/features/auth/casdoor-session.ts` | 应用挂载前探测登录状态并决定是否静默跳转 Casdoor |
 | Casdoor 注销联动 | `server/skillhub-auth/src/main/java/com/iflytek/skillhub/auth/oauth/CasdoorSessionLogout.java`、`SecurityConfig.java` | 浏览器注销跳转、Back-Channel Logout 验证与会话撤销 |
-| 员工资料持久化 | `server/skillhub-domain/src/main/java/com/iflytek/skillhub/domain/user/UserAccount.java`、`EmployeeProfile.java`、`server/skillhub-app/src/main/resources/db/migration/V127__employee_profile.sql` | 增加员工字段并保存至用户表 |
+| 员工资料持久化 | `server/skillhub-domain/src/main/java/com/iflytek/skillhub/domain/user/UserAccount.java`、`EmployeeProfile.java`、`server/skillhub-app/src/main/resources/db/migration/V129__employee_profile.sql` | 增加员工字段并保存至用户表 |
 | 资料 API/UI | `server/skillhub-app/src/main/java/com/iflytek/skillhub/controller/UserProfileController.java`、`web/src/pages/settings/profile.tsx` | 向当前用户返回资料并在个人资料页展示 |
 
 主要提交：`2d26e5fb`（会话联动及字段模型）、`39023a95`（员工资料同步）、`dd218def`（静默登录及注销联动调整）。
@@ -67,7 +67,7 @@ SkillHub 在该用户后续请求时检查其保存的 ID Token 是否早于 Red
 
 ### 5.1 数据字段与来源
 
-资料在 SkillHub `user_account` 中保存。迁移 `V127__employee_profile.sql` 增加以下可空列：
+资料在 SkillHub `user_account` 中保存。迁移 `V129__employee_profile.sql` 增加以下可空列：
 
 | SkillHub 字段 | 数据库列 | 当前 Casdoor 声明读取位置 |
 |---|---|---|
@@ -102,7 +102,9 @@ spring.security.oauth2.client.registration.oidc.redirect-uri=http://localhost:30
 
 `oidc` 是 Spring 注册名，用于授权入口和已有身份绑定。本部署的提供方也命名为 `oidc`，其 `issuer-uri` 指向公司 Casdoor。静默登录、联动注销和员工资料同步共用这项提供方配置。实际 redirect URI 必须与 Casdoor 应用许可列表及 Spring 当前注册配置一致，协议、主机、端口和路径均须完全匹配。本地 Casdoor 重定向列表还需登记 `http://localhost:3000/api/v1/auth/logout/callback`。切换前先登记两个新地址。
 
-不要把 client secret 写入前端变量、提交到 Git 或粘贴到日志。部署 Casdoor scope/claim 时，需确保所需字段真的进入 OIDC UserInfo 或 ID Token；启用 Back-Channel Logout 并将 URL 配置到可由 Casdoor 服务端访问的 SkillHub 公网地址；确认 Redis 可用及 session namespace 在各实例间一致。应用/迁移部署时还需确认 `V127` 已由 Flyway 执行。
+不要把 client secret 写入前端变量、提交到 Git 或粘贴到日志。部署 Casdoor scope/claim 时，需确保所需字段真的进入 OIDC UserInfo 或 ID Token；启用 Back-Channel Logout 并将 URL 配置到可由 Casdoor 服务端访问的 SkillHub 公网地址；确认 Redis 可用及 session namespace 在各实例间一致。应用/迁移部署时还需确认 `V129` 已由 Flyway 执行。
+
+若数据库曾在 `v1-linqiang` 上执行员工资料迁移 `V127__employee_profile.sql`，其 Flyway 历史会与 `v1` 的 `V127__github_sync_ingestion_source_tag.sql` 冲突。切换到 `v1` 前，请备份并在数据库副本上核对迁移历史、验证升级方案。
 
 ### 升级到 Casdoor 用户名 ID（Flyway V128）
 

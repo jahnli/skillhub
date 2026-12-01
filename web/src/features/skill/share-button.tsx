@@ -1,4 +1,5 @@
 import { useTranslation } from 'react-i18next'
+import { isBuiltinNamespace } from '@/shared/lib/builtin-namespace'
 import { Share2, Check } from 'lucide-react'
 import { useCopyToClipboard } from '@/shared/lib/clipboard'
 import { getBaseUrl } from './install-command'
@@ -20,7 +21,7 @@ export function buildShareText(
   t: (key: string) => string,
 ): string {
   const skillUrl = `${baseUrl}/space/${namespace}/${encodeURIComponent(slug)}`
-  const displayName = namespace === 'global' ? slug : `${namespace}/${slug}`
+  const displayName = isBuiltinNamespace(namespace) ? slug : `${namespace}/${slug}`
   const fullDesc = description || t('skillDetail.share.defaultDescription')
 
   return `${displayName}\n${fullDesc}\n${skillUrl}`

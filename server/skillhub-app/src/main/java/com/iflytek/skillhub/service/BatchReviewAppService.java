@@ -138,12 +138,19 @@ public class BatchReviewAppService {
                                 .map(latest -> latest.getStatus() == SkillVersionStatus.PUBLISHED).orElse(false))
                     .orElse(false);
             if (newerPublished) throw new DomainBadRequestException("review.batch.newerPublished");
-            boolean safe = audits.findLatestActiveByVersionIdAndScannerType(version.getId(), ScannerType.SKILL_SCANNER)
-                    .filter(audit -> audit.getScannedAt() != null && audit.getFailureReason() == null)
-                    .filter(audit -> audit.getVerdict() == SecurityVerdict.SAFE)
-                    .filter(audit -> Boolean.TRUE.equals(audit.getIsSafe())).isPresent();
-            if (version.getStatus() != SkillVersionStatus.PENDING_REVIEW || !safe) {
+            if (version.getStatus() == SkillVersionStatus.SCANNING) {
+                throw new DomainBadRequestException("review.approve.scan_in_progress", id);
+            }
+            if (version.getStatus() != SkillVersionStatus.PENDING_REVIEW) {
                 throw new DomainBadRequestException("review.batch.scanRequired");
+            }
+            if (preview) {
+                boolean safe = audits.findLatestActiveByVersionIdAndScannerType(version.getId(), ScannerType.SKILL_SCANNER)
+                        .filter(audit -> audit.getScannedAt() != null && audit.getFailureReason() == null)
+                        .filter(audit -> audit.getVerdict() == SecurityVerdict.SAFE)
+                        .filter(audit -> Boolean.TRUE.equals(audit.getIsSafe())).isPresent();
+                // Human batch decisions may handle scan warnings here, as individual reviews do.
+                return item(id, "READY", safe ? "review.batch.ready" : "review.batch.readyWithScanWarning");
             }
         }
         if (preview) return item(id, "READY", "review.batch.ready");

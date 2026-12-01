@@ -49,7 +49,7 @@ class ClawHubRegistryFacadeTest {
                                 3,
                                 BigDecimal.valueOf(4.5),
                                 2,
-                                "global",
+                                "semi",
                                 updatedAt,
                                 null,
                                 null,

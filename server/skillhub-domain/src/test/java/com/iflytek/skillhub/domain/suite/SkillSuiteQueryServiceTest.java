@@ -50,12 +50,12 @@ class SkillSuiteQueryServiceTest {
 
     @Test
     void anonymousUserReadsHistoricalPublishedSuiteWithoutDisplayMetadata() {
-        Namespace namespace = new Namespace("global", "Global", "system");
+        Namespace namespace = new Namespace("semi", "Global", "system");
         SkillSuite suite = new SkillSuite(1L, "writers", "Writers", "author");
         SkillSuiteVersion version = new SkillSuiteVersion(10L, "1.0.0", SkillVisibility.PUBLIC, "author");
         SkillSuiteVersionMember member = new SkillSuiteVersionMember(
                 20L,
-                new SkillSuiteMemberSelection(30L, 40L, "global", "writer", "2.0.0", "sha256:abc"),
+                new SkillSuiteMemberSelection(30L, 40L, "semi", "writer", "2.0.0", "sha256:abc"),
                 0,
                 true);
         setId(namespace, 1L);
@@ -65,7 +65,7 @@ class SkillSuiteQueryServiceTest {
         version.setPublishedAt(Instant.parse("2026-09-07T08:00:00Z"));
         suite.setLatestVersionId(20L);
 
-        when(namespaceRepository.findBySlug("global")).thenReturn(Optional.of(namespace));
+        when(namespaceRepository.findBySlug("semi")).thenReturn(Optional.of(namespace));
         when(suiteRepository.findByNamespaceIdAndSlug(1L, "writers")).thenReturn(Optional.of(suite));
         when(versionRepository.findById(20L)).thenReturn(Optional.of(version));
         when(memberRepository.findBySuiteVersionIdOrderByPosition(20L)).thenReturn(List.of(member));
@@ -76,7 +76,7 @@ class SkillSuiteQueryServiceTest {
                 SkillVersionStatus.PUBLISHED, true, false, true)));
 
         SkillSuiteQueryService.Detail result = service.getDetail(
-                "global", "writers", null, null, Map.of(), Set.of());
+                "semi", "writers", null, null, Map.of(), Set.of());
 
         assertThat(result.available()).isTrue();
         assertThat(result.version().getVersion()).isEqualTo("1.0.0");
@@ -248,7 +248,7 @@ class SkillSuiteQueryServiceTest {
 
     @Test
     void versionHistoryIncludesReleaseNotesAndCreatorForVisibleVersions() {
-        Namespace namespace = new Namespace("global", "Global", "system");
+        Namespace namespace = new Namespace("semi", "Global", "system");
         SkillSuite suite = new SkillSuite(1L, "workflow", "Workflow", "suite-author");
         SkillSuiteVersion version = new SkillSuiteVersion(
                 10L, "1.2.0", SkillVisibility.PUBLIC, "version-author");
@@ -258,12 +258,12 @@ class SkillSuiteQueryServiceTest {
         version.setChangelog("Upgrade the extraction member");
         version.setStatus(SkillSuiteVersionStatus.PUBLISHED);
 
-        when(namespaceRepository.findBySlug("global")).thenReturn(Optional.of(namespace));
+        when(namespaceRepository.findBySlug("semi")).thenReturn(Optional.of(namespace));
         when(suiteRepository.findByNamespaceIdAndSlug(1L, "workflow")).thenReturn(Optional.of(suite));
         when(versionRepository.findBySuiteId(10L)).thenReturn(List.of(version));
 
         SkillSuiteQueryService.VersionSummary result = service.listVersions(
-                "global", "workflow", null, Map.of(), Set.of()).getFirst();
+                "semi", "workflow", null, Map.of(), Set.of()).getFirst();
 
         assertThat(result.changelog()).isEqualTo("Upgrade the extraction member");
         assertThat(result.createdBy()).isEqualTo("version-author");

@@ -13,7 +13,7 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock('@tanstack/react-router', () => ({
   useNavigate: () => mocks.navigate,
-  useParams: () => ({ namespace: 'global', slug: 'demo-yanked' }),
+  useParams: () => ({ namespace: 'semi', slug: 'demo-yanked' }),
   useSearch: () => mocks.search,
   Link: ({ children, params, search }: {
     children: ReactNode
@@ -33,7 +33,7 @@ vi.mock('@/shared/hooks/use-label-queries', () => ({ useSuiteLabels: () => ({ da
 const suite: SkillSuite = {
   id: 7,
   versionId: 70,
-  namespace: 'global',
+  namespace: 'semi',
   slug: 'demo-yanked',
   displayName: 'Yanked demo',
   createdBy: 'owner-1',
@@ -50,7 +50,7 @@ const suite: SkillSuite = {
   members: [{
     skillId: 9,
     skillVersionId: 90,
-    namespace: 'global',
+    namespace: 'semi',
     slug: 'member-one',
     version: '1.0.0',
     fingerprint: 'sha256:member',
@@ -92,7 +92,7 @@ describe('SuiteManagementPage', () => {
     render(<SuiteManagementPage />)
 
     expect(screen.getByText('Yanked demo')).not.toBeNull()
-    expect(screen.getByText('@global/demo-yanked')).not.toBeNull()
+    expect(screen.getByText('@semi/demo-yanked')).not.toBeNull()
     expect(screen.getByText(/suite\.statusLabel\.YANKED/)).not.toBeNull()
     expect(screen.getAllByRole('tab')).toHaveLength(4)
     expect(screen.queryByText('suite.management.publishChecklist')).toBeNull()
@@ -100,7 +100,7 @@ describe('SuiteManagementPage', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'suite.createVersion' }))
     expect(mocks.navigate).toHaveBeenCalledWith({
-      to: '/dashboard/suites/global/demo-yanked/new-version',
+      to: '/dashboard/suites/semi/demo-yanked/new-version',
       search: { sourceVersion: '1.0.0' },
     })
   })
@@ -137,7 +137,7 @@ describe('SuiteManagementPage', () => {
 
     fireEvent.click(preview)
     expect(mocks.navigate).toHaveBeenLastCalledWith({
-      to: '/suite/global/demo-yanked',
+      to: '/suite/semi/demo-yanked',
       search: { version: '1.0.0' },
     })
   })
@@ -161,21 +161,21 @@ describe('SuiteManagementPage', () => {
     fireEvent.keyDown(overview, { key: 'End' })
     expect(document.activeElement).toBe(publishing)
     expect(mocks.navigate).toHaveBeenLastCalledWith({
-      to: '/dashboard/suites/global/demo-yanked',
+      to: '/dashboard/suites/semi/demo-yanked',
       search: { version: '1.0.0', tab: 'publishing' }, replace: true,
     })
 
     fireEvent.keyDown(publishing, { key: 'Home' })
     expect(document.activeElement).toBe(overview)
     expect(mocks.navigate).toHaveBeenLastCalledWith({
-      to: '/dashboard/suites/global/demo-yanked',
+      to: '/dashboard/suites/semi/demo-yanked',
       search: { version: '1.0.0', tab: undefined }, replace: true,
     })
 
     fireEvent.keyDown(overview, { key: 'ArrowRight' })
     expect(document.activeElement).toBe(members)
     expect(mocks.navigate).toHaveBeenLastCalledWith({
-      to: '/dashboard/suites/global/demo-yanked',
+      to: '/dashboard/suites/semi/demo-yanked',
       search: { version: '1.0.0', tab: 'members' }, replace: true,
     })
   })
@@ -184,7 +184,7 @@ describe('SuiteManagementPage', () => {
     mocks.search = { version: '1.0.0', tab: 'members' }
     render(<SuiteManagementPage />)
 
-    expect(screen.getAllByText('@global/member-one').length).toBeGreaterThan(0)
+    expect(screen.getAllByText('@semi/member-one').length).toBeGreaterThan(0)
     expect(screen.getByText('suite.entrySkill')).not.toBeNull()
     expect(screen.getAllByRole('link').some(link => link.getAttribute('href')?.includes('version=1.0.0'))).toBe(true)
     expect(screen.queryByText('suite.management.publishChecklist')).toBeNull()

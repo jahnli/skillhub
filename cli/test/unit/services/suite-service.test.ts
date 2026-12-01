@@ -83,7 +83,7 @@ function makePlan(includeExamples = true): { plan: SuiteInstallPlan; downloads: 
   return {
     plan: {
       operationId: 'operation-1',
-      namespace: 'global',
+      namespace: 'semi',
       slug: 'starter-pack',
       version: '1.0.0',
       fingerprint: 'sha256:suite',
@@ -91,7 +91,7 @@ function makePlan(includeExamples = true): { plan: SuiteInstallPlan; downloads: 
         {
           skillId: 10,
           skillVersionId: 11,
-          namespace: 'global',
+          namespace: 'semi',
           slug: 'alpha',
           version: '1.0.0',
           fingerprint: alpha.fingerprint,
@@ -102,7 +102,7 @@ function makePlan(includeExamples = true): { plan: SuiteInstallPlan; downloads: 
         {
           skillId: 20,
           skillVersionId: 21,
-          namespace: 'global',
+          namespace: 'semi',
           slug: 'beta',
           version: '2.0.0',
           fingerprint: beta.fingerprint,
@@ -133,7 +133,7 @@ describe('Suite local lifecycle', () => {
 
     const result = await installSuite({
       registry,
-      namespace: 'global',
+      namespace: 'semi',
       slug: 'starter-pack',
       targets: [{ agent: 'codex', rootDir, scope: 'project', source: 'explicit' }],
       force: false,
@@ -147,11 +147,11 @@ describe('Suite local lifecycle', () => {
     const inventory = await new InventoryStore(home).read()
     expect(inventory.suites).toEqual([expect.objectContaining({ slug: 'starter-pack', version: '1.0.0' })])
     expect(inventory.items).toHaveLength(2)
-    expect(inventory.items[0]!.targets[0]!.installedBy).toEqual(['suite:@global/starter-pack@1.0.0'])
+    expect(inventory.items[0]!.targets[0]!.installedBy).toEqual(['suite:@semi/starter-pack@1.0.0'])
 
     const checked = await checkSuite({
       registry,
-      namespace: 'global',
+      namespace: 'semi',
       slug: 'starter-pack',
       home,
       client: clientFor(plan, downloads)
@@ -172,7 +172,7 @@ describe('Suite local lifecycle', () => {
 
     const firstInstall = installSuite({
       registry,
-      namespace: 'global',
+      namespace: 'semi',
       slug: 'starter-pack',
       targets: [{ agent: 'codex', rootDir: firstRoot, scope: 'project', source: 'explicit' }],
       force: false,
@@ -188,7 +188,7 @@ describe('Suite local lifecycle', () => {
     try {
       await expect(installSuite({
         registry,
-        namespace: 'global',
+        namespace: 'semi',
         slug: 'starter-pack',
         targets: [{ agent: 'claude', rootDir: secondRoot, scope: 'project', source: 'explicit' }],
         force: false,
@@ -215,7 +215,7 @@ describe('Suite local lifecycle', () => {
 
     await expect(installSuite({
       registry,
-      namespace: 'global',
+      namespace: 'semi',
       slug: 'starter-pack',
       targets: [{ agent: 'codex', rootDir, scope: 'project', source: 'explicit' }],
       force: false,
@@ -250,7 +250,7 @@ describe('Suite local lifecycle', () => {
 
     await installSuite({
       registry,
-      namespace: 'global',
+      namespace: 'semi',
       slug: 'starter-pack',
       targets: [{ agent: 'codex', rootDir, scope: 'project', source: 'explicit' }],
       force: false,
@@ -286,7 +286,7 @@ describe('Suite local lifecycle', () => {
 
     await installSuite({
       registry,
-      namespace: 'global',
+      namespace: 'semi',
       slug: 'starter-pack',
       targets: [{ agent: 'codex', rootDir, scope: 'project', source: 'explicit' }],
       force: false,
@@ -305,7 +305,7 @@ describe('Suite local lifecycle', () => {
     const { plan, downloads } = makePlan()
     await installSuite({
       registry,
-      namespace: 'global',
+      namespace: 'semi',
       slug: 'starter-pack',
       targets: [{ agent: 'codex', rootDir, scope: 'project', source: 'explicit' }],
       force: false,
@@ -315,7 +315,7 @@ describe('Suite local lifecycle', () => {
 
     const checked = await checkSuite({
       registry,
-      namespace: 'global',
+      namespace: 'semi',
       slug: 'starter-pack',
       home,
       client: clientFor(plan, downloads, ['skill-suite-v1'], false)
@@ -332,7 +332,7 @@ describe('Suite local lifecycle', () => {
     const { plan, downloads } = makePlan()
     await installSuite({
       registry,
-      namespace: 'global',
+      namespace: 'semi',
       slug: 'starter-pack',
       targets: [{ agent: 'codex', rootDir, scope: 'project', source: 'explicit' }],
       force: false,
@@ -366,7 +366,7 @@ describe('Suite local lifecycle', () => {
 
     const checked = await checkSuite({
       registry,
-      namespace: 'global',
+      namespace: 'semi',
       slug: 'starter-pack',
       home,
       client: new SkillHubClient(registry, undefined, fetchImpl)
@@ -385,7 +385,7 @@ describe('Suite local lifecycle', () => {
 
     await expect(installSuite({
       registry,
-      namespace: 'global',
+      namespace: 'semi',
       slug: 'starter-pack',
       targets: [{ agent: 'codex', rootDir, scope: 'project', source: 'explicit' }],
       force: false,
@@ -407,7 +407,7 @@ describe('Suite local lifecycle', () => {
 
     await expect(installSuite({
       registry,
-      namespace: 'global',
+      namespace: 'semi',
       slug: 'starter-pack',
       targets: [{ agent: 'codex', rootDir, scope: 'project', source: 'explicit' }],
       force: false,
@@ -443,7 +443,7 @@ describe('Suite local lifecycle', () => {
     const { plan, downloads } = makePlan()
     await installSuite({
       registry,
-      namespace: 'global',
+      namespace: 'semi',
       slug: 'starter-pack',
       targets: [{ agent: 'codex', rootDir, scope: 'project', source: 'explicit' }],
       force: false,
@@ -453,7 +453,7 @@ describe('Suite local lifecycle', () => {
 
     await expect(planSuiteUpgrade({
       registry,
-      namespace: 'global',
+      namespace: 'semi',
       slug: 'starter-pack',
       home,
       client: clientFor(plan, downloads, ['skill-suite-v1'], false)
@@ -475,7 +475,7 @@ describe('Suite local lifecycle', () => {
 
     await expect(installSuite({
       registry,
-      namespace: 'global',
+      namespace: 'semi',
       slug: 'starter-pack',
       targets: [{ agent: 'codex', rootDir, scope: 'project', source: 'explicit' }],
       force: false,
@@ -504,7 +504,7 @@ describe('Suite local lifecycle', () => {
 
     await expect(installSuite({
       registry,
-      namespace: 'global',
+      namespace: 'semi',
       slug: 'starter-pack',
       targets: [
         { agent: 'codex', rootDir: codexRoot, scope: 'project', source: 'explicit' },
@@ -533,7 +533,7 @@ describe('Suite local lifecycle', () => {
     await writeFile(join(home, '.skillhub', 'inventory.json'), JSON.stringify({
       items: [{
         registry,
-        namespace: 'global',
+        namespace: 'semi',
         slug: 'alpha',
         version: '0.9.0',
         fingerprint: old.fingerprint,
@@ -556,7 +556,7 @@ describe('Suite local lifecycle', () => {
 
     await expect(installSuite({
       registry,
-      namespace: 'global',
+      namespace: 'semi',
       slug: 'starter-pack',
       targets: [{ agent: 'codex', rootDir, scope: 'project', source: 'explicit' }],
       force: true,
@@ -580,7 +580,7 @@ describe('Suite local lifecycle', () => {
 
     const result = await installSuite({
       registry,
-      namespace: 'global',
+      namespace: 'semi',
       slug: 'starter-pack',
       targets: [
         { agent: 'codex', rootDir: codexRoot, scope: 'project', source: 'explicit' },
@@ -606,7 +606,7 @@ describe('Suite local lifecycle', () => {
 
     await expect(installSuite({
       registry,
-      namespace: 'global',
+      namespace: 'semi',
       slug: 'starter-pack',
       targets: [{ agent: 'codex', rootDir, scope: 'project', source: 'explicit' }],
       force: false,
@@ -629,7 +629,7 @@ describe('Suite local lifecycle', () => {
 
     await installSuite({
       registry,
-      namespace: 'global',
+      namespace: 'semi',
       slug: 'marketing',
       targets: [{ agent: 'codex', rootDir, scope: 'project', source: 'explicit' }],
       force: false,
@@ -648,7 +648,7 @@ describe('Suite local lifecycle', () => {
     first.plan.members = [first.plan.members[0]!]
     await installSuite({
       registry,
-      namespace: 'global',
+      namespace: 'semi',
       slug: first.plan.slug,
       targets: [{ agent: 'codex', rootDir, scope: 'project', source: 'explicit' }],
       force: false,
@@ -658,7 +658,7 @@ describe('Suite local lifecycle', () => {
     const secondPlan = { ...first.plan, slug: 'editor-pack', fingerprint: 'sha256:editor-pack' }
     await installSuite({
       registry,
-      namespace: 'global',
+      namespace: 'semi',
       slug: secondPlan.slug,
       targets: [{ agent: 'codex', rootDir, scope: 'project', source: 'explicit' }],
       force: false,
@@ -668,7 +668,7 @@ describe('Suite local lifecycle', () => {
 
     const removed = await removeSuite({
       registry,
-      namespace: 'global',
+      namespace: 'semi',
       slug: first.plan.slug,
       home
     })
@@ -676,7 +676,7 @@ describe('Suite local lifecycle', () => {
     expect(removed.preserved).toEqual([{ dir: join(rootDir, 'alpha'), reason: 'shared' }])
     expect(await readFile(join(rootDir, 'alpha', 'SKILL.md'), 'utf8')).toBe('# Alpha')
     const inventory = await new InventoryStore(home).read()
-    expect(inventory.items[0]!.targets[0]!.installedBy).toEqual(['suite:@global/editor-pack@1.0.0'])
+    expect(inventory.items[0]!.targets[0]!.installedBy).toEqual(['suite:@semi/editor-pack@1.0.0'])
   })
 
   test('removing a Suite does not rewrite the same coordinate from another registry', async () => {
@@ -689,7 +689,7 @@ describe('Suite local lifecycle', () => {
 
     await installSuite({
       registry,
-      namespace: 'global',
+      namespace: 'semi',
       slug: 'starter-pack',
       targets: [{ agent: 'codex', rootDir: firstRoot, scope: 'project', source: 'explicit' }],
       force: false,
@@ -698,7 +698,7 @@ describe('Suite local lifecycle', () => {
     })
     await installSuite({
       registry: secondRegistry,
-      namespace: 'global',
+      namespace: 'semi',
       slug: 'starter-pack',
       targets: [{ agent: 'claude', rootDir: secondRoot, scope: 'project', source: 'explicit' }],
       force: false,
@@ -706,7 +706,7 @@ describe('Suite local lifecycle', () => {
       client: clientFor(plan, downloads)
     })
 
-    await removeSuite({ registry, namespace: 'global', slug: 'starter-pack', home })
+    await removeSuite({ registry, namespace: 'semi', slug: 'starter-pack', home })
 
     const afterFirstRemoval = await new InventoryStore(home).read()
     expect(afterFirstRemoval.suites).toEqual([
@@ -716,14 +716,14 @@ describe('Suite local lifecycle', () => {
       expect.objectContaining({
         registry: secondRegistry,
         slug: 'alpha',
-        targets: [expect.objectContaining({ installedBy: ['suite:@global/starter-pack@1.0.0'] })]
+        targets: [expect.objectContaining({ installedBy: ['suite:@semi/starter-pack@1.0.0'] })]
       })
     ])
     expect(await readFile(join(secondRoot, 'alpha', 'SKILL.md'), 'utf8')).toBe('# Alpha')
 
     const secondRemoval = await removeSuite({
       registry: secondRegistry,
-      namespace: 'global',
+      namespace: 'semi',
       slug: 'starter-pack',
       home
     })
@@ -743,7 +743,7 @@ describe('Suite local lifecycle', () => {
     await writeFile(join(home, '.skillhub', 'inventory.json'), JSON.stringify({
       items: [{
         registry,
-        namespace: 'global',
+        namespace: 'semi',
         slug: 'alpha',
         version: '1.0.0',
         fingerprint: plan.members[0]!.fingerprint,
@@ -753,7 +753,7 @@ describe('Suite local lifecycle', () => {
 
     const installed = await installSuite({
       registry,
-      namespace: 'global',
+      namespace: 'semi',
       slug: 'starter-pack',
       targets: [{ agent: 'codex', rootDir, scope: 'project', source: 'explicit' }],
       force: false,
@@ -762,7 +762,7 @@ describe('Suite local lifecycle', () => {
     })
     expect(installed.reused).toHaveLength(1)
 
-    const removed = await removeSuite({ registry, namespace: 'global', slug: 'starter-pack', home })
+    const removed = await removeSuite({ registry, namespace: 'semi', slug: 'starter-pack', home })
     expect(removed.preserved).toEqual([{ dir: skillDir, reason: 'shared' }])
     expect(await exists(skillDir)).toBe(true)
     const inventory = await new InventoryStore(home).read()
@@ -787,7 +787,7 @@ describe('Suite local lifecycle', () => {
 
     await expect(installSuite({
       registry,
-      namespace: 'global',
+      namespace: 'semi',
       slug: 'starter-pack',
       targets: [{ agent: 'codex', rootDir, scope: 'project', source: 'explicit' }],
       force: false,
@@ -815,7 +815,7 @@ describe('Suite local lifecycle', () => {
 
     await installSuite({
       registry,
-      namespace: 'global',
+      namespace: 'semi',
       slug: 'starter-pack',
       targets: [
         { agent: 'codex', rootDir: directRoot, scope: 'project', source: 'explicit' },
@@ -825,7 +825,7 @@ describe('Suite local lifecycle', () => {
       home,
       client: clientFor(plan, downloads)
     })
-    await removeSuite({ registry, namespace: 'global', slug: 'starter-pack', home })
+    await removeSuite({ registry, namespace: 'semi', slug: 'starter-pack', home })
 
     expect(await access(join(directRoot, 'alpha')).then(() => true)).toBe(true)
     await expect(access(join(suiteOnlyRoot, 'alpha'))).rejects.toThrow()
@@ -841,7 +841,7 @@ describe('Suite local lifecycle', () => {
     const { plan, downloads } = makePlan()
     await installSuite({
       registry,
-      namespace: 'global',
+      namespace: 'semi',
       slug: 'starter-pack',
       targets: [{ agent: 'codex', rootDir, scope: 'project', source: 'explicit' }],
       force: false,
@@ -849,7 +849,7 @@ describe('Suite local lifecycle', () => {
       client: clientFor(plan, downloads)
     })
 
-    const removed = await removeSuite({ registry, namespace: 'global', slug: 'starter-pack', home })
+    const removed = await removeSuite({ registry, namespace: 'semi', slug: 'starter-pack', home })
 
     expect(removed.removed.sort()).toEqual([join(rootDir, 'alpha'), join(rootDir, 'beta')].sort())
     expect(await exists(join(rootDir, 'alpha'))).toBe(false)
@@ -864,7 +864,7 @@ describe('Suite local lifecycle', () => {
     const first = makePlan()
     await installSuite({
       registry,
-      namespace: 'global',
+      namespace: 'semi',
       slug: 'starter-pack',
       targets: [{ agent: 'codex', rootDir, scope: 'project', source: 'explicit' }],
       force: false,
@@ -884,7 +884,7 @@ describe('Suite local lifecycle', () => {
         {
           skillId: 30,
           skillVersionId: 31,
-          namespace: 'global',
+          namespace: 'semi',
           slug: 'gamma',
           version: '1.0.0',
           fingerprint: gamma.fingerprint,
@@ -899,7 +899,7 @@ describe('Suite local lifecycle', () => {
       '/downloads/gamma': gamma.bytes
     })
 
-    const upgraded = await upgradeSuite({ registry, namespace: 'global', slug: 'starter-pack', home, client })
+    const upgraded = await upgradeSuite({ registry, namespace: 'semi', slug: 'starter-pack', home, client })
 
     expect(upgraded.upgrade.changes.map(change => change.action).sort()).toEqual(['add', 'change', 'remove'])
     expect(await readFile(join(rootDir, 'alpha', 'SKILL.md'), 'utf8')).toBe('# Alpha v2')
@@ -916,7 +916,7 @@ describe('Suite local lifecycle', () => {
     const first = makePlan()
     await installSuite({
       registry,
-      namespace: 'global',
+      namespace: 'semi',
       slug: 'starter-pack',
       targets: [{ agent: 'codex', rootDir, scope: 'project', source: 'explicit' }],
       force: false,
@@ -939,7 +939,7 @@ describe('Suite local lifecycle', () => {
 
     await expect(upgradeSuite({
       registry,
-      namespace: 'global',
+      namespace: 'semi',
       slug: 'starter-pack',
       home,
       client: clientFor(second, { ...first.downloads, '/downloads/alpha': alphaV2.bytes })
@@ -951,7 +951,7 @@ describe('Suite local lifecycle', () => {
 
     await upgradeSuite({
       registry,
-      namespace: 'global',
+      namespace: 'semi',
       slug: 'starter-pack',
       force: true,
       home,
@@ -969,7 +969,7 @@ describe('Suite local lifecycle', () => {
     const first = makePlan()
     await installSuite({
       registry,
-      namespace: 'global',
+      namespace: 'semi',
       slug: 'starter-pack',
       targets: [{ agent: 'codex', rootDir, scope: 'project', source: 'explicit' }],
       force: false,
@@ -990,9 +990,9 @@ describe('Suite local lifecycle', () => {
       return fetchDetail(...args)
     }
 
-    const upgrading = upgradeSuite({ registry, namespace: 'global', slug: 'starter-pack', home, client })
+    const upgrading = upgradeSuite({ registry, namespace: 'semi', slug: 'starter-pack', home, client })
     await planRead
-    await removeSuite({ registry, namespace: 'global', slug: 'starter-pack', home })
+    await removeSuite({ registry, namespace: 'semi', slug: 'starter-pack', home })
     releasePlan?.()
 
     await expect(upgrading).rejects.toThrow('installed Suite changed while waiting for target locks')
@@ -1008,7 +1008,7 @@ describe('Suite local lifecycle', () => {
     const first = makePlan()
     await installSuite({
       registry,
-      namespace: 'global',
+      namespace: 'semi',
       slug: 'starter-pack',
       targets: [{ agent: 'codex', rootDir: originalRoot, scope: 'project', source: 'explicit' }],
       force: false,
@@ -1030,14 +1030,14 @@ describe('Suite local lifecycle', () => {
     }
 
     const upgrading = upgradeSuite({
-      registry, namespace: 'global', slug: 'starter-pack', home, client: upgradeClient
+      registry, namespace: 'semi', slug: 'starter-pack', home, client: upgradeClient
     })
     await planRead
     try {
-      await removeSuite({ registry, namespace: 'global', slug: 'starter-pack', home })
+      await removeSuite({ registry, namespace: 'semi', slug: 'starter-pack', home })
       await installSuite({
         registry,
-        namespace: 'global',
+        namespace: 'semi',
         slug: 'starter-pack',
         targets: [{ agent: 'claude', rootDir: replacementRoot, scope: 'project', source: 'explicit' }],
         force: false,
@@ -1063,7 +1063,7 @@ describe('Suite local lifecycle', () => {
     const { plan, downloads } = makePlan()
     await installSuite({
       registry,
-      namespace: 'global',
+      namespace: 'semi',
       slug: 'starter-pack',
       targets: [{ agent: 'codex', rootDir, scope: 'project', source: 'explicit' }],
       force: false,
@@ -1073,7 +1073,7 @@ describe('Suite local lifecycle', () => {
 
     const removed = await removeSuite({
       registry,
-      namespace: 'global',
+      namespace: 'semi',
       slug: 'starter-pack',
       home,
       afterTargetLocksAcquired: async () => {
@@ -1097,7 +1097,7 @@ describe('Suite local lifecycle', () => {
     const first = makePlan()
     await installSuite({
       registry,
-      namespace: 'global',
+      namespace: 'semi',
       slug: 'starter-pack',
       targets: [{ agent: 'codex', rootDir, scope: 'project', source: 'explicit' }],
       force: false,
@@ -1116,7 +1116,7 @@ describe('Suite local lifecycle', () => {
     const betaDir = join(rootDir, beta.slug)
     await installSuite({
       registry,
-      namespace: 'global',
+      namespace: 'semi',
       slug: 'starter-pack',
       version: '2.0.0',
       targets: [{ agent: 'codex', rootDir, scope: 'project', source: 'explicit' }],
@@ -1146,12 +1146,12 @@ test('Suite cannot adopt a disabled direct installation even with force', async 
   await mkdir(installDir)
   await writeFile(join(installDir, 'SKILL.md.disabled'), '# Alpha')
   const store = new InventoryStore(home)
-  await store.mutateAtomic(inventory => inventory.items.push({ registry, namespace: 'global', slug: 'alpha', targets: [{
+  await store.mutateAtomic(inventory => inventory.items.push({ registry, namespace: 'semi', slug: 'alpha', targets: [{
     agent: 'dsh', rootDir, installDir, installedAt: '2026-10-27T00:00:00Z', version: '1.0.0',
     fingerprint: plan.members[0]!.fingerprint, installedBy: ['direct'], installationState: 'disabled'
   }] }))
   const before = await readFile(store.path, 'utf8')
-  await expect(installSuite({ client: clientFor(plan, downloads), registry, namespace: 'global', slug: 'starter-pack',
+  await expect(installSuite({ client: clientFor(plan, downloads), registry, namespace: 'semi', slug: 'starter-pack',
     targets: [{ agent: 'dsh', rootDir, scope: 'user', source: 'explicit' }], force: true, home })).rejects.toThrow('disabled installation')
   expect(await readFile(store.path, 'utf8')).toBe(before)
   expect(await readFile(join(installDir, 'SKILL.md.disabled'), 'utf8')).toBe('# Alpha')

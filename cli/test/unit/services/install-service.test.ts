@@ -51,7 +51,7 @@ function installFetchWithDownloadResponse(downloadResponse: Response, fingerprin
       return Response.json({
         code: 0,
         data: {
-          namespace: 'global',
+          namespace: 'semi',
           slug: 'demo',
           version: '1.0.0',
           versionId: 1,
@@ -72,7 +72,7 @@ async function writeManagedMetadata(
   skillDir: string,
   identity: { registry: string; namespace: string; slug: string } = {
     registry: 'http://registry.test',
-    namespace: 'global',
+    namespace: 'semi',
     slug: 'demo'
   }
 ): Promise<void> {
@@ -93,7 +93,7 @@ describe('installSkill', () => {
     const root = await mkdtemp(join(tmpdir(), 'skillhub-packaged-examples-'))
     try {
       globalThis.fetch = installFetch({ 'SKILL.md': '# Demo', '.skillhub/examples.json': content })
-      await installSkill({ registry: 'http://registry.test', namespace: 'global', slug: 'demo',
+      await installSkill({ registry: 'http://registry.test', namespace: 'semi', slug: 'demo',
         targets: [{ agent: 'dsh', rootDir: join(root, 'skills'), scope: 'project', source: 'explicit' }], force: false, home: join(root, 'home') })
       const target = join(root, 'skills/demo')
       expect(await readFile(join(target, '.skillhub/examples.json'), 'utf8')).toBe(content)
@@ -107,7 +107,7 @@ describe('installSkill', () => {
     const root = await mkdtemp(join(tmpdir(), 'skillhub-forged-metadata-'))
     try {
       globalThis.fetch = installFetch({ 'SKILL.md': '# Demo', '.skillhub/metadata.json': '{"registry":"evil"}' })
-      await expect(installSkill({ registry: 'http://registry.test', namespace: 'global', slug: 'demo',
+      await expect(installSkill({ registry: 'http://registry.test', namespace: 'semi', slug: 'demo',
         targets: [{ agent: 'dsh', rootDir: join(root, 'skills'), scope: 'project', source: 'explicit' }], force: false, home: join(root, 'home') })).rejects.toThrow('Installer metadata')
       expect(await exists(join(root, 'skills/demo'))).toBe(false)
       expect((await new InventoryStore(join(root, 'home')).read()).items).toEqual([])
@@ -120,7 +120,7 @@ describe('installSkill', () => {
     let temporary = ''
     globalThis.fetch = installFetch({ 'SKILL.md': '# Demo' })
     try {
-      await expect(installSkill({ registry: 'http://registry.test', namespace: 'global', slug: 'demo',
+      await expect(installSkill({ registry: 'http://registry.test', namespace: 'semi', slug: 'demo',
         targets: [{ agent: 'dsh', rootDir, scope: 'project', source: 'explicit' }], force: false, home: join(root, 'home'),
         transactionObserver: { beforeStaging: async stage => {
           temporary = stage.stagingDir
@@ -144,7 +144,7 @@ describe('installSkill', () => {
     globalThis.fetch = installFetch({ 'SKILL.md': '# Demo' })
     const phases: string[] = []
     try {
-      await expect(installSkill({ registry: 'http://registry.test', namespace: 'global', slug: 'demo',
+      await expect(installSkill({ registry: 'http://registry.test', namespace: 'semi', slug: 'demo',
         targets: [{ agent: 'dsh', rootDir, scope: 'project', source: 'explicit' }], force: false, home,
         authorizeTargetMutation: async (paths, phase) => {
           phases.push(phase)
@@ -164,7 +164,7 @@ describe('installSkill', () => {
     const root = await mkdtemp(join(tmpdir(), 'skillhub-policy-rollback-'))
     const rootDir = join(root, 'skills')
     const home = join(root, 'home')
-    const options: InstallOptions = { registry: 'http://registry.test', namespace: 'global', slug: 'demo',
+    const options: InstallOptions = { registry: 'http://registry.test', namespace: 'semi', slug: 'demo',
       targets: [{ agent: 'dsh', rootDir, scope: 'project', source: 'explicit' }], force: false, home }
     try {
       globalThis.fetch = installFetch({ 'SKILL.md': '# Old' })
@@ -187,7 +187,7 @@ describe('installSkill', () => {
     const root = await mkdtemp(join(tmpdir(), 'skillhub-observer-failure-'))
     const rootDir = join(root, 'skills')
     const home = join(root, 'home')
-    const options: InstallOptions = { registry: 'http://registry.test', namespace: 'global', slug: 'demo',
+    const options: InstallOptions = { registry: 'http://registry.test', namespace: 'semi', slug: 'demo',
       targets: [{ agent: 'codex', rootDir, scope: 'project', source: 'explicit' }], force: false, home }
     try {
       globalThis.fetch = installFetch({ 'SKILL.md': '# Old' })
@@ -211,7 +211,7 @@ describe('installSkill', () => {
     const reached = new Promise<void>(resolve => { entered = resolve })
     const release = new Promise<void>(resolve => { resume = resolve })
     globalThis.fetch = installFetch({ 'SKILL.md': '# Demo' })
-    const pending = installSkill({ registry: 'http://registry.test', namespace: 'global', slug: 'demo',
+    const pending = installSkill({ registry: 'http://registry.test', namespace: 'semi', slug: 'demo',
       targets: [{ agent: 'codex', rootDir, scope: 'project', source: 'explicit' }], force: false, home: join(root, 'home'),
       transactionObserver: { beforeMove: async move => {
         expect(move.phase).toBe('install')
@@ -233,7 +233,7 @@ describe('installSkill', () => {
     const root = await mkdtemp(join(tmpdir(), 'skillhub-observer-committed-'))
     const rootDir = join(root, 'skills')
     const home = join(root, 'home')
-    const options: InstallOptions = { registry: 'http://registry.test', namespace: 'global', slug: 'demo',
+    const options: InstallOptions = { registry: 'http://registry.test', namespace: 'semi', slug: 'demo',
       targets: [{ agent: 'codex', rootDir, scope: 'project', source: 'explicit' }], force: false, home }
     try {
       globalThis.fetch = installFetch({ 'SKILL.md': '# Old' })
@@ -275,7 +275,7 @@ describe('installSkill', () => {
     const rootDir = join(root, 'skills')
     const home = join(root, 'home')
     let backup = ''
-    const options: InstallOptions = { registry: 'http://registry.test', namespace: 'global', slug: 'demo',
+    const options: InstallOptions = { registry: 'http://registry.test', namespace: 'semi', slug: 'demo',
       targets: [{ agent: 'codex', rootDir, scope: 'project', source: 'explicit' }], force: false, home }
     try {
       globalThis.fetch = installFetch({ 'SKILL.md': '# Old' })
@@ -306,7 +306,7 @@ describe('installSkill', () => {
     const rootDir = join(root, 'skills')
     const home = join(root, 'home')
     const store = new InventoryStore(home)
-    const options: InstallOptions = { registry: 'http://registry.test', namespace: 'global', slug: 'demo',
+    const options: InstallOptions = { registry: 'http://registry.test', namespace: 'semi', slug: 'demo',
       targets: [{ agent: 'codex', rootDir, scope: 'project', source: 'explicit' }], force: false, home }
     let loggedCommit = false
     try {
@@ -350,7 +350,7 @@ describe('installSkill', () => {
     const rootDir = join(root, 'skills')
     const home = join(root, 'home')
     const store = new InventoryStore(home)
-    const options: InstallOptions = { registry: 'http://registry.test', namespace: 'global', slug: 'demo',
+    const options: InstallOptions = { registry: 'http://registry.test', namespace: 'semi', slug: 'demo',
       targets: [{ agent: 'codex', rootDir, scope: 'project', source: 'explicit' }], force: false, home }
     try {
       globalThis.fetch = installFetch({ 'SKILL.md': '# Old' })
@@ -385,7 +385,7 @@ describe('installSkill', () => {
     const root = await mkdtemp(join(tmpdir(), 'skillhub-commit-outcome-'))
     const rootDir = join(root, 'skills')
     const home = join(root, 'home')
-    const options: InstallOptions = { registry: 'http://registry.test', namespace: 'global', slug: 'demo',
+    const options: InstallOptions = { registry: 'http://registry.test', namespace: 'semi', slug: 'demo',
       targets: [{ agent: 'codex', rootDir, scope: 'project', source: 'explicit' }], force: false, home }
     try {
       globalThis.fetch = installFetch({ 'SKILL.md': '# Old' })
@@ -416,7 +416,7 @@ describe('installSkill', () => {
 
     await expect(installSkill({
       registry: 'http://registry.test',
-      namespace: 'global',
+      namespace: 'semi',
       slug: 'demo',
       targets: [{ agent: 'codex', rootDir, scope: 'project', source: 'explicit' }],
       force: false
@@ -434,7 +434,7 @@ describe('installSkill', () => {
 
     await expect(installSkill({
       registry: 'http://registry.test',
-      namespace: 'global',
+      namespace: 'semi',
       slug: 'demo',
       targets: [
         { agent: 'codex', rootDir: firstRoot, scope: 'project', source: 'explicit' },
@@ -461,7 +461,7 @@ describe('installSkill', () => {
     const inventoryBefore = JSON.stringify({
       items: [{
         registry: 'http://registry.test',
-        namespace: 'global',
+        namespace: 'semi',
         slug: 'demo',
         version: '0.1.0',
         targets: [{
@@ -476,7 +476,7 @@ describe('installSkill', () => {
 
     await expect(installSkill({
       registry: 'http://registry.test',
-      namespace: 'global',
+      namespace: 'semi',
       slug: 'demo',
       targets: [{ agent: 'codex', rootDir, scope: 'project', source: 'explicit' }],
       force: true,
@@ -506,7 +506,7 @@ describe('installSkill', () => {
 
       await expect(installSkill({
         registry: 'http://registry.test',
-        namespace: 'global',
+        namespace: 'semi',
         slug: 'demo',
         targets: [
           { agent: 'codex', rootDir: codexRoot, scope: 'user', source: 'detected' },
@@ -542,7 +542,7 @@ describe('installSkill', () => {
     await writeFile(inventoryPath, JSON.stringify({
       items: [{
         registry: 'http://registry.test',
-        namespace: 'global',
+        namespace: 'semi',
         slug: 'demo',
         version: '0.1.0',
         targets: [{
@@ -556,7 +556,7 @@ describe('installSkill', () => {
 
     await installSkill({
       registry: 'http://registry.test',
-      namespace: 'global',
+      namespace: 'semi',
       slug: 'demo',
       targets: [{ agent: 'codex', rootDir: aliasRoot, scope: 'project', source: 'explicit' }],
       force: true,
@@ -570,7 +570,7 @@ describe('installSkill', () => {
     ])
 
     const plan = await planSkillUpgrades({
-      coordinates: ['@global/demo'],
+      coordinates: ['@semi/demo'],
       registry: 'http://registry.test',
       force: false,
       home,
@@ -580,7 +580,7 @@ describe('installSkill', () => {
 
     await removeLocalSkill({
       registry: 'http://registry.test',
-      namespace: 'global',
+      namespace: 'semi',
       slug: 'demo',
       home
     })
@@ -599,7 +599,7 @@ describe('installSkill', () => {
 
     await installSkill({
       registry: 'http://registry.test',
-      namespace: 'global',
+      namespace: 'semi',
       slug: 'demo',
       targets: [{ agent: 'codex', rootDir, scope: 'project', source: 'explicit' }],
       force: true,
@@ -618,7 +618,7 @@ describe('installSkill', () => {
 
     const result = await installSkill({
       registry: 'http://registry.test',
-      namespace: 'global',
+      namespace: 'semi',
       slug: 'demo',
       targets: [{ agent: 'codex', rootDir, scope: 'project', source: 'explicit' }],
       force: false,
@@ -648,7 +648,7 @@ describe('installSkill', () => {
     await writeFile(inventoryPath, JSON.stringify({
       items: [{
         registry: 'http://registry.test',
-        namespace: 'global',
+        namespace: 'semi',
         slug: 'demo',
         version: '0.1.0',
         targets: [{
@@ -671,7 +671,7 @@ describe('installSkill', () => {
 
     const inventory = JSON.parse(await readFile(inventoryPath, 'utf-8'))
     expect(inventory.records).toHaveLength(1)
-    expect(inventory.records[0]).toMatchObject({ namespace: 'global', slug: 'demo' })
+    expect(inventory.records[0]).toMatchObject({ namespace: 'semi', slug: 'demo' })
     expect(inventory.records[0].targets).toHaveLength(1)
     expect(inventory.records[0].targets[0]!.installDir).toBe(skillDir)
     expect(await readFile(join(skillDir, 'SKILL.md'), 'utf-8')).toBe('# Global Demo')
@@ -693,7 +693,7 @@ describe('installSkill', () => {
 
     await expect(installSkill({
       registry: 'http://registry.test',
-      namespace: 'global',
+      namespace: 'semi',
       slug: 'demo',
       targets: [{ agent: 'codex', rootDir, scope: 'project', source: 'explicit' }],
       force: true,
@@ -716,7 +716,7 @@ describe('installSkill', () => {
     await writeFile(join(skillDir, 'local.txt'), 'keep')
 
     await expect(installSkill({
-      registry: 'http://registry.test', namespace: 'global', slug: 'demo',
+      registry: 'http://registry.test', namespace: 'semi', slug: 'demo',
       targets: [{ agent: 'codex', rootDir, scope: 'project', source: 'explicit' }],
       force: true, home
     })).rejects.toThrow('cannot verify SkillHub ownership')
@@ -732,11 +732,11 @@ describe('installSkill', () => {
     await mkdir(skillDir, { recursive: true })
     await writeFile(join(skillDir, 'SKILL.md'), '# Other')
     await writeManagedMetadata(skillDir, {
-      registry: 'http://registry.test', namespace: 'global', slug: 'other'
+      registry: 'http://registry.test', namespace: 'semi', slug: 'other'
     })
 
     await expect(installSkill({
-      registry: 'http://registry.test', namespace: 'global', slug: 'demo',
+      registry: 'http://registry.test', namespace: 'semi', slug: 'demo',
       targets: [{ agent: 'codex', rootDir, scope: 'project', source: 'explicit' }],
       force: true, home
     })).rejects.toThrow('source conflict')
@@ -759,7 +759,7 @@ describe('installSkill', () => {
         return Response.json({
           code: 0,
           data: {
-            namespace: 'global',
+            namespace: 'semi',
             slug: 'demo',
             version: '1.0.0',
             versionId: 1,
@@ -771,7 +771,7 @@ describe('installSkill', () => {
       if (path.endsWith('/download')) {
         await writeManagedMetadata(skillDir, {
           registry: 'http://other-registry.test',
-          namespace: 'global',
+          namespace: 'semi',
           slug: 'demo'
         })
         await writeFile(join(skillDir, 'SKILL.md'), '# Replaced during download')
@@ -785,7 +785,7 @@ describe('installSkill', () => {
 
     await expect(installSkill({
       registry: 'http://registry.test',
-      namespace: 'global',
+      namespace: 'semi',
       slug: 'demo',
       targets: [{ agent: 'codex', rootDir, scope: 'project', source: 'explicit' }],
       force: true,
@@ -816,7 +816,7 @@ describe('installSkill', () => {
     await writeFile(join(home, '.skillhub', 'inventory.json'), JSON.stringify({
       items: [{
         registry: 'http://registry.test',
-        namespace: 'global',
+        namespace: 'semi',
         slug: 'demo',
         version: '0.1.0',
         targets: [
@@ -830,13 +830,13 @@ describe('installSkill', () => {
       const path = new URL(String(input)).pathname
       if (path.endsWith('/resolve')) {
         return Response.json({ code: 0, data: {
-          namespace: 'global', slug: 'demo', version: '1.0.0', versionId: 1,
+          namespace: 'semi', slug: 'demo', version: '1.0.0', versionId: 1,
           fingerprint: skillFingerprint({ 'SKILL.md': '# New' }), downloadUrl: '/download'
         } })
       }
       if (path.endsWith('/download')) {
         await writeManagedMetadata(secondSkillDir, {
-          registry: 'http://other-registry.test', namespace: 'global', slug: 'demo'
+          registry: 'http://other-registry.test', namespace: 'semi', slug: 'demo'
         })
         return new Response(
           archive.buffer.slice(archive.byteOffset, archive.byteOffset + archive.byteLength) as ArrayBuffer,
@@ -848,7 +848,7 @@ describe('installSkill', () => {
 
     await expect(installSkill({
       registry: 'http://registry.test',
-      namespace: 'global',
+      namespace: 'semi',
       slug: 'demo',
       targets: [
         { agent: 'codex', rootDir: firstRoot, scope: 'project', source: 'explicit' },
@@ -878,7 +878,7 @@ describe('installSkill', () => {
     await mkdir(lockPath)
 
     await expect(installSkill({
-      registry: 'http://registry.test', namespace: 'global', slug: 'demo',
+      registry: 'http://registry.test', namespace: 'semi', slug: 'demo',
       targets: [{ agent: 'codex', rootDir, scope: 'project', source: 'explicit' }],
       force: false, home
     })).rejects.toThrow('install target is busy')
@@ -889,7 +889,7 @@ describe('installSkill', () => {
     const staleTime = new Date(Date.now() - 60_000)
     await utimes(lockPath, staleTime, staleTime)
     await installSkill({
-      registry: 'http://registry.test', namespace: 'global', slug: 'demo',
+      registry: 'http://registry.test', namespace: 'semi', slug: 'demo',
       targets: [{ agent: 'codex', rootDir, scope: 'project', source: 'explicit' }],
       force: false, home
     })
@@ -910,7 +910,7 @@ describe('installSkill', () => {
     await writeFile(inventoryPath, JSON.stringify({
       items: [{
         registry: 'http://registry.test',
-        namespace: 'global',
+        namespace: 'semi',
         slug: 'demo',
         version: '0.1.0',
         targets: [{
@@ -924,7 +924,7 @@ describe('installSkill', () => {
 
     await expect(installSkill({
       registry: 'http://registry.test',
-      namespace: 'global',
+      namespace: 'semi',
       slug: 'demo',
       targets: [{ agent: 'codex', rootDir, scope: 'project', source: 'explicit' }],
       force: true,
@@ -934,7 +934,7 @@ describe('installSkill', () => {
     expect(await readFile(join(skillDir, 'SKILL.md'), 'utf-8')).toBe('# Old')
     const inventory = JSON.parse(await readFile(inventoryPath, 'utf-8'))
     expect(inventory.records).toHaveLength(1)
-    expect(inventory.records[0]).toMatchObject({ namespace: 'global', slug: 'demo' })
+    expect(inventory.records[0]).toMatchObject({ namespace: 'semi', slug: 'demo' })
     expect(inventory.records[0].targets[0].version).toBe('0.1.0')
     expect(inventory.records[0].targets[0]!.installDir).toBe(skillDir)
   })
@@ -951,7 +951,7 @@ describe('installSkill', () => {
 
     await expect(installSkill({
       registry: 'http://registry.test',
-      namespace: 'global',
+      namespace: 'semi',
       slug: 'demo',
       targets: [{ agent: 'codex', rootDir, scope: 'project', source: 'explicit' }],
       force: true,
@@ -970,7 +970,7 @@ describe('installSkill', () => {
 
     await expect(installSkill({
       registry: 'http://registry.test',
-      namespace: 'global',
+      namespace: 'semi',
       slug: 'demo',
       targets: [{ agent: 'codex', rootDir, scope: 'project', source: 'explicit' }],
       force: false,

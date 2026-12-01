@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest'
-import { APP_FRAME_CLASS_NAME } from '@/shared/lib/layout-frame'
 import { APP_HEADER_CONTENT_CLASS_NAME, APP_HEADER_ELEVATED_CLASS_NAME, getAppHeaderClassName } from './layout-header-style'
 
 describe('getAppHeaderClassName', () => {
@@ -11,8 +10,10 @@ describe('getAppHeaderClassName', () => {
     expect(className).not.toContain('bg-white')
   })
 
-  it('keeps the header background full bleed and its controls inside the common frame', () => {
-    expect(APP_HEADER_CONTENT_CLASS_NAME).toContain(APP_FRAME_CLASS_NAME)
+  it('keeps the header full width with compact responsive side insets', () => {
+    expect(APP_HEADER_CONTENT_CLASS_NAME).toContain('w-full')
+    expect(APP_HEADER_CONTENT_CLASS_NAME).toContain('px-4 sm:px-6 lg:px-8')
+    expect(APP_HEADER_CONTENT_CLASS_NAME).not.toContain('max-w-')
     expect(APP_HEADER_CONTENT_CLASS_NAME).toContain('min-h-[56px]')
     expect(getAppHeaderClassName(false)).not.toContain('max-w-')
     expect(getAppHeaderClassName(false)).not.toMatch(/\b(?:sm:|md:|lg:)?px-/)

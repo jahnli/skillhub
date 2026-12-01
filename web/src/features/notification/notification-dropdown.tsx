@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next'
 import { Link } from '@tanstack/react-router'
+import { Bell, CheckCheck, ClipboardCheck, Flag, Inbox, List, Loader2, PackageCheck, TrendingUp } from 'lucide-react'
 import type { NotificationItem } from '@/api/types'
 import { getNotificationItems } from './notification-page'
 import { resolveNotificationDisplay } from './notification-content'
@@ -11,6 +12,13 @@ import { formatRelativeTime } from '@/shared/lib/format-relative-time'
 interface Props {
   onClose: () => void
 }
+
+const CATEGORY_ICONS = {
+  PUBLISH: PackageCheck,
+  REVIEW: ClipboardCheck,
+  PROMOTION: TrendingUp,
+  REPORT: Flag,
+} satisfies Record<NotificationItem['category'], typeof Bell>
 
 /**
  * Dropdown panel showing the latest 5 notifications with mark-all-read and view-all actions.
@@ -42,16 +50,18 @@ export function NotificationDropdown({ onClose }: Props) {
     >
       {/* Header */}
       <div className="flex items-center justify-between px-4 py-3 border-b" style={{ borderColor: 'hsl(var(--border))' }}>
-        <span className="text-sm font-semibold" style={{ color: 'hsl(var(--foreground))' }}>
+        <span className="inline-flex items-center gap-2 text-sm font-semibold" style={{ color: 'hsl(var(--foreground))' }}>
+          <Bell className="h-4 w-4 shrink-0" aria-hidden="true" />
           {t('notification.title')}
         </span>
         <button data-analytics-id="notification.all.read"
           type="button"
           onClick={handleMarkAllRead}
           disabled={markAllRead.isPending || notifications.length === 0}
-          className="text-xs hover:opacity-70 transition-opacity disabled:opacity-40"
+          className="inline-flex items-center gap-1.5 text-xs hover:opacity-70 transition-opacity disabled:opacity-40"
           style={{ color: 'hsl(var(--text-secondary))' }}
         >
+          <CheckCheck className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
           {t('notification.markAllRead')}
         </button>
       </div>
@@ -59,11 +69,13 @@ export function NotificationDropdown({ onClose }: Props) {
       {/* Body */}
       <ul className="max-h-72 overflow-y-auto divide-y" style={{ borderColor: 'hsl(var(--border))' }}>
         {isLoading ? (
-          <li className="px-4 py-6 text-center text-sm" style={{ color: 'hsl(var(--muted-foreground))' }}>
+          <li className="flex items-center justify-center gap-2 px-4 py-6 text-sm" style={{ color: 'hsl(var(--muted-foreground))' }}>
+            <Loader2 className="h-4 w-4 shrink-0 animate-spin motion-reduce:animate-none" aria-hidden="true" />
             …
           </li>
         ) : notifications.length === 0 ? (
-          <li className="px-4 py-6 text-center text-sm" style={{ color: 'hsl(var(--muted-foreground))' }}>
+          <li className="flex flex-col items-center gap-2 px-4 py-6 text-center text-sm" style={{ color: 'hsl(var(--muted-foreground))' }}>
+            <Inbox className="h-6 w-6" aria-hidden="true" />
             {t('notification.empty')}
           </li>
         ) : (
@@ -71,14 +83,19 @@ export function NotificationDropdown({ onClose }: Props) {
             <li key={item.id}>
               {(() => {
                 const display = resolveNotificationDisplay(item, i18n.language)
+                const CategoryIcon = CATEGORY_ICONS[item.category] ?? Bell
                 return (
               <Link data-analytics-id={item.targetRoute?.startsWith('/') && !item.targetRoute.startsWith('//') ? 'notification.target.provided.open' : item.entityType?.toLowerCase() === 'review' ? item.entityId ? 'notification.review.detail.open' : 'notification.review.list.open' : item.entityType?.toLowerCase() === 'report' ? 'notification.report.open' : item.entityType?.toLowerCase() === 'promotion' ? 'notification.promotion.open' : 'notification.fallback.open'}
                 to={resolveNotificationTarget(item)}
                 onClick={() => handleItemClick(item)}
                 className="flex items-start gap-3 px-4 py-3 transition-colors hover:bg-muted"
               >
-                {/* Unread dot */}
-                <span className={`mt-1.5 flex-shrink-0 w-2 h-2 rounded-full ${item.status === 'UNREAD' ? 'bg-red-500' : 'bg-transparent'}`} />
+                <span className="relative mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-muted text-muted-foreground" aria-hidden="true">
+                  <CategoryIcon className="h-4 w-4" />
+                  {item.status === 'UNREAD' ? (
+                    <span className="absolute -right-0.5 -top-0.5 h-2 w-2 rounded-full bg-red-500" />
+                  ) : null}
+                </span>
                 <div className="flex-1 min-w-0">
                   <p className="text-sm truncate" style={{ color: 'hsl(var(--foreground))' }}>
                     {display.title}
@@ -105,9 +122,10 @@ export function NotificationDropdown({ onClose }: Props) {
         <Link data-analytics-id="notification.list.open"
           to="/dashboard/notifications"
           onClick={onClose}
-          className="text-xs hover:opacity-70 transition-opacity"
+          className="inline-flex items-center gap-1.5 text-xs hover:opacity-70 transition-opacity"
           style={{ color: 'hsl(var(--text-secondary))' }}
         >
+          <List className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
           {t('notification.viewAll')}
         </Link>
       </div>

@@ -14,8 +14,8 @@ ENTRY_SLUG="bundle-entry-${TOKEN}"
 REFERENCE_SLUG="bundle-reference-${TOKEN}"
 SUITE_SLUG="bundle-suite-${TOKEN}"
 LABEL_SLUG="bundle-label-${TOKEN}"
-USER_NAME="bundle_user_${TOKEN}"
-USER_PASSWORD="BundleUser${TOKEN}!Aa9"
+USER_NAME="${SMOKE_USERNAME:-}"
+USER_PASSWORD="${SMOKE_PASSWORD:-}"
 SUITE_ID=""
 ENTRY_SKILL_ID=""
 REFERENCE_SKILL_ID=""
@@ -95,8 +95,8 @@ cleanup() {
 
 trap cleanup EXIT
 
-if [[ -z "$ADMIN_USERNAME" || -z "$ADMIN_PASSWORD" ]]; then
-  echo "FAIL: SMOKE_ADMIN_USERNAME and SMOKE_ADMIN_PASSWORD are required" >&2
+if [[ -z "$ADMIN_USERNAME" || -z "$ADMIN_PASSWORD" || -z "$USER_NAME" || -z "$USER_PASSWORD" ]]; then
+  echo "FAIL: SMOKE_ADMIN_USERNAME, SMOKE_ADMIN_PASSWORD, SMOKE_USERNAME and SMOKE_PASSWORD are required (use provisioned test accounts)" >&2
   exit 1
 fi
 
@@ -153,7 +153,7 @@ manifest = (
     "apiVersion: skillhub.iflytek.com/v1alpha1\n"
     "kind: SkillSuiteBundle\n"
     "metadata:\n"
-    "  namespace: global\n"
+    "  namespace: semi\n"
     f"  slug: {os.environ['SUITE_SLUG']}\n"
     "spec:\n"
     f"  mode: {os.environ['MODE']}\n"
@@ -165,13 +165,13 @@ manifest = (
     "    # Release Compose Bundle smoke\n\n"
     "    Creates and updates a Suite with one package and one exact reference.\n"
     "  visibility: PUBLIC\n"
-    f"  entry: \"@global/{os.environ['ENTRY_SLUG']}\"\n"
+    f"  entry: \"@semi/{os.environ['ENTRY_SLUG']}\"\n"
     "  members:\n"
-    f"    - skill: \"@global/{os.environ['ENTRY_SLUG']}\"\n"
+    f"    - skill: \"@semi/{os.environ['ENTRY_SLUG']}\"\n"
     "      package:\n"
     "        path: skills/entry\n"
     "        visibility: PUBLIC\n"
-    f"    - skill: \"@global/{os.environ['REFERENCE_SLUG']}\"\n"
+    f"    - skill: \"@semi/{os.environ['REFERENCE_SLUG']}\"\n"
     "      reference:\n"
     "        version: 1.0.0\n"
   )
@@ -187,7 +187,7 @@ poll_skill_status() {
   local expected="$3"
   local response=""
   for _ in $(seq 1 120); do
-    response="$(curl -fsS -b "$cookie_file" "$BASE_URL/api/web/skills/global/$slug")"
+    response="$(curl -fsS -b "$cookie_file" "$BASE_URL/api/web/skills/semi/$slug")"
     if JSON_INPUT="$response" EXPECTED="$expected" python3 - <<'PY'
 import json
 import os
@@ -224,31 +224,31 @@ poll_operation() {
 
 echo "=== Suite Bundle Release Compose Smoke Test ==="
 echo "Target: $BASE_URL"
-echo "Suite:  @global/$SUITE_SLUG"
+echo "Suite:  @semi/$SUITE_SLUG"
 
 login_admin "$ADMIN_COOKIE"
 ADMIN_CSRF="$(csrf_token "$ADMIN_COOKIE")"
 
 bootstrap_cookie "$USER_COOKIE"
 USER_CSRF="$(csrf_token "$USER_COOKIE")"
-REGISTER_RESPONSE="$(curl -fsS -b "$USER_COOKIE" -c "$USER_COOKIE" \
+USER_LOGIN_RESPONSE="$(curl -fsS -b "$USER_COOKIE" -c "$USER_COOKIE" \
   -H "X-XSRF-TOKEN: $USER_CSRF" -H "Content-Type: application/json" \
-  -X POST "$BASE_URL/api/v1/auth/local/register" \
-  -d "{\"username\":\"$USER_NAME\",\"password\":\"$USER_PASSWORD\",\"email\":\"$USER_NAME@example.test\"}")"
-assert_code "register a non-admin Skill owner" "$REGISTER_RESPONSE"
+  -X POST "$BASE_URL/api/v1/auth/local/login" \
+  -d "{\"username\":\"$USER_NAME\",\"password\":\"$USER_PASSWORD\"}")"
+assert_code "authenticate provisioned non-admin Skill owner" "$USER_LOGIN_RESPONSE"
 USER_CSRF="$(csrf_token "$USER_COOKIE")"
 
 make_skill_zip "$REFERENCE_SLUG" 1.0.0 "$WORK_DIR/reference.zip"
 REFERENCE_PUBLISH="$(curl -fsS -b "$USER_COOKIE" -c "$USER_COOKIE" \
   -H "X-XSRF-TOKEN: $USER_CSRF" \
   -F "file=@$WORK_DIR/reference.zip;type=application/zip" -F "visibility=PUBLIC" \
-  "$BASE_URL/api/web/skills/global/publish")"
+  "$BASE_URL/api/web/skills/semi/publish")"
 assert_code "non-admin publishes reference Skill for review" "$REFERENCE_PUBLISH"
 REFERENCE_SKILL_ID="$(json_field "$REFERENCE_PUBLISH" data.skillId)"
 poll_skill_status "$USER_COOKIE" "$REFERENCE_SLUG" PENDING_REVIEW >/dev/null
 echo "PASS: reference Skill reaches PENDING_REVIEW"
 
-GLOBAL_NAMESPACE="$(curl -fsS -b "$ADMIN_COOKIE" "$BASE_URL/api/web/namespaces/global")"
+GLOBAL_NAMESPACE="$(curl -fsS -b "$ADMIN_COOKIE" "$BASE_URL/api/web/namespaces/semi")"
 GLOBAL_NAMESPACE_ID="$(json_field "$GLOBAL_NAMESPACE" data.id)"
 REVIEWS="$(curl -fsS -b "$ADMIN_COOKIE" "$BASE_URL/api/web/reviews?status=PENDING&namespaceId=$GLOBAL_NAMESPACE_ID")"
 REVIEW_ID="$(JSON_INPUT="$REVIEWS" SLUG="$REFERENCE_SLUG" python3 - <<'PY'
@@ -287,8 +287,8 @@ members = {item["coordinate"]: item for item in data["members"]}
 assert data["confirmable"] is True
 assert data["target"]["mode"] == os.environ["MODE"]
 assert data["target"]["targetVersion"] == os.environ["VERSION"]
-entry = members[f"@global/{os.environ['ENTRY']}"]
-reference = members[f"@global/{os.environ['REFERENCE']}"]
+entry = members[f"@semi/{os.environ['ENTRY']}"]
+reference = members[f"@semi/{os.environ['REFERENCE']}"]
 assert entry["sourceType"] == "PACKAGE"
 assert entry["packagePath"] == "skills/entry"
 assert entry["publishAction"] in {"CREATE_SKILL", "CREATE_VERSION"}
@@ -341,7 +341,7 @@ PY
 }
 
 run_bundle CREATE 1.0.0 ""
-CREATE_DETAIL="$(curl -fsS -b "$ADMIN_COOKIE" "$BASE_URL/api/web/suites/global/$SUITE_SLUG?version=1.0.0")"
+CREATE_DETAIL="$(curl -fsS -b "$ADMIN_COOKIE" "$BASE_URL/api/web/suites/semi/$SUITE_SLUG?version=1.0.0")"
 assert_code "load created Suite draft" "$CREATE_DETAIL"
 SUITE_ID="$(json_field "$CREATE_DETAIL" data.id)"
 SUITE_VERSION_ID="$(json_field "$CREATE_DETAIL" data.versionId)"
@@ -353,12 +353,12 @@ LABEL_CREATE="$(curl -fsS -b "$ADMIN_COOKIE" -H "X-XSRF-TOKEN: $ADMIN_CSRF" \
 assert_code "create Suite smoke label definition" "$LABEL_CREATE"
 LABEL_CREATED=true
 LABEL_ATTACH="$(curl -fsS -b "$ADMIN_COOKIE" -H "X-XSRF-TOKEN: $ADMIN_CSRF" \
-  -X PUT "$BASE_URL/api/web/suites/global/$SUITE_SLUG/labels/$LABEL_SLUG")"
+  -X PUT "$BASE_URL/api/web/suites/semi/$SUITE_SLUG/labels/$LABEL_SLUG")"
 assert_code "attach direct Suite label" "$LABEL_ATTACH"
 
 publish_public_suite "$SUITE_VERSION_ID"
 
-ENTRY_DETAIL="$(curl -fsS -b "$ADMIN_COOKIE" "$BASE_URL/api/web/skills/global/$ENTRY_SLUG")"
+ENTRY_DETAIL="$(curl -fsS -b "$ADMIN_COOKIE" "$BASE_URL/api/web/skills/semi/$ENTRY_SLUG")"
 JSON_INPUT="$ENTRY_DETAIL" SUITE="$SUITE_SLUG" python3 - <<'PY'
 import json
 import os
@@ -369,7 +369,7 @@ assert match["currentSkillEntry"] is True
 PY
 echo "PASS: Entry Skill reverse discovery identifies the published Suite"
 
-REFERENCE_DETAIL="$(curl -fsS -b "$USER_COOKIE" "$BASE_URL/api/web/skills/global/$REFERENCE_SLUG")"
+REFERENCE_DETAIL="$(curl -fsS -b "$USER_COOKIE" "$BASE_URL/api/web/skills/semi/$REFERENCE_SLUG")"
 JSON_INPUT="$REFERENCE_DETAIL" SUITE="$SUITE_SLUG" python3 - <<'PY'
 import json
 import os
@@ -381,7 +381,7 @@ PY
 echo "PASS: non-entry foreign Skill reverse discovery identifies the published Suite"
 
 ENTRY_FILE="$(curl -fsS -b "$ADMIN_COOKIE" \
-  "$BASE_URL/api/web/skills/global/$ENTRY_SLUG/versions/1.0.0/file?path=SKILL.md")"
+  "$BASE_URL/api/web/skills/semi/$ENTRY_SLUG/versions/1.0.0/file?path=SKILL.md")"
 if [[ "$ENTRY_FILE" != *"# Bundle entry"* ]]; then
   echo "FAIL: pinned Entry Skill instructions do not contain the expected content" >&2
   exit 1
@@ -389,12 +389,12 @@ fi
 echo "PASS: read the pinned Entry Skill instructions"
 
 run_bundle UPDATE 1.1.0 1.0.0
-UPDATE_DETAIL="$(curl -fsS -b "$ADMIN_COOKIE" "$BASE_URL/api/web/suites/global/$SUITE_SLUG?version=1.1.0")"
+UPDATE_DETAIL="$(curl -fsS -b "$ADMIN_COOKIE" "$BASE_URL/api/web/suites/semi/$SUITE_SLUG?version=1.1.0")"
 assert_code "load updated Suite draft" "$UPDATE_DETAIL"
 UPDATE_VERSION_ID="$(json_field "$UPDATE_DETAIL" data.versionId)"
 publish_public_suite "$UPDATE_VERSION_ID"
 
-LABELS="$(curl -fsS -b "$ADMIN_COOKIE" "$BASE_URL/api/web/suites/global/$SUITE_SLUG/labels")"
+LABELS="$(curl -fsS -b "$ADMIN_COOKIE" "$BASE_URL/api/web/suites/semi/$SUITE_SLUG/labels")"
 JSON_INPUT="$LABELS" LABEL="$LABEL_SLUG" python3 - <<'PY'
 import json
 import os

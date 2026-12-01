@@ -16,7 +16,7 @@ function expectUsageError(callback: () => unknown): void {
 
 describe('parseSkillName', () => {
   test.each([
-    ['my-skill', { namespace: 'global', slug: 'my-skill' }],
+    ['my-skill', { namespace: 'semi', slug: 'my-skill' }],
     ['team/my-skill', { namespace: 'team', slug: 'my-skill' }],
     ['@team/my-skill', { namespace: 'team', slug: 'my-skill' }],
     ['team--my-skill', { namespace: 'team', slug: 'my-skill' }]
@@ -54,9 +54,14 @@ describe('parseSkillName', () => {
 })
 
 describe('resolveSkillName', () => {
-  test('uses global for a bare slug without an explicit namespace', () => {
+  test.each(['@global/my-skill', 'global/my-skill', 'global--my-skill'])('does not alias the old namespace input %s', (coordinate) => {
+    expect(parseSkillName(coordinate)).toEqual({ namespace: 'global', slug: 'my-skill' })
+    expect(resolveSkillName(coordinate)).toEqual({ namespace: 'global', slug: 'my-skill' })
+  })
+
+  test('uses semi for a bare slug without an explicit namespace', () => {
     expect(resolveSkillName('my-skill')).toEqual({
-      namespace: 'global',
+      namespace: 'semi',
       slug: 'my-skill'
     })
   })

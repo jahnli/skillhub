@@ -24,15 +24,16 @@
 | created_at | datetime | |
 | updated_at | datetime | |
 
-- `GLOBAL` 类型全局唯一（只有一个 `@global`），由平台管理员管理
+- `GLOBAL` 类型全局唯一（只有一个 `@semi`），由平台管理员管理
 - `CATALOG` 为系统管理的来源目录；首个 `@github` 通过迁移创建，普通用户不能修改或删除
 - `@github` 迁移同时创建不可登录的系统 actor `github-sync-publisher`；若 namespace slug 或 actor ID 已被占用，迁移明确失败而不接管已有记录
 - `TEAM` 类型对应部门/团队，可创建多个
 - 技能完整寻址：`@{namespace_slug}/{skill_slug}`
 - slug 唯一约束：`slug`
 - slug 格式校验：`[a-z0-9]([a-z0-9-]*[a-z0-9])?`，长度 2-64，且不得包含连续两个以上的连字符 `--`（为兼容层坐标映射保留）
-- slug 保留词列表（用户创建 namespace 时不可使用）：`admin`, `api`, `dashboard`, `search`, `auth`, `me`, `global`, `github`, `system`, `static`, `assets`, `health`；`github` 仅在 namespace 创建入口保留，不禁止同名 Skill
-- 系统内置 namespace（`@global`）在数据库初始化时由 Flyway 脚本预置，绕过 slug 校验规则。保留词校验仅作用于用户创建 namespace 的接口
+- slug 保留词列表（用户创建 namespace 时不可使用）：`admin`, `api`, `dashboard`, `search`, `auth`, `me`, `semi`, `global`, `github`, `system`, `static`, `assets`, `health`；`semi` 和 `github` 仅在 namespace 创建入口保留，不禁止同名 Skill
+- 系统内置 namespace（`@semi`）由 Flyway 预置，绕过用户输入校验。通用保留词仍由共享 `SlugValidator` 校验；`semi` 和 `github` 的额外保留只作用于 namespace 创建，不禁止同名 Skill
+- 内置空间仅使用 `semi`，旧 `global` 不提供别名解析或跳转；内部类型仍为 `GLOBAL`，旧名称仍为保留词，不能创建同名空间。
 - 状态语义：
   - `ACTIVE`：正常使用
   - `FROZEN`：冻结，只读不可发布新版本，已有技能仍可浏览/下载
@@ -92,7 +93,7 @@
   - namespace ADMIN/OWNER 与平台角色的既有独立治理、审核权限保持不变，不因本条成为内容作者，也不新增全员覆盖能力。
   - 历史提交人不是当前 owner 时，按普通可见性与已有角色判断访问，不获得永久私有内容读取权。
 - `rating_avg` / `rating_count` 冗余字段，避免每次查询聚合
-- `slug`：面向用户的 URL 标识，来自 SKILL.md 的 `name` 字段，首次发布后不可变更。slug 格式校验规则与 namespace slug 相同：`[a-z0-9]([a-z0-9-]*[a-z0-9])?`，同样适用保留词限制，且不得包含连续两个以上的连字符 `--`（为兼容层坐标映射保留）。全局空间（`@global`）下的 skill slug 额外禁止包含 `--`，以避免与兼容层 canonical slug 产生歧义
+- `slug`：面向用户的 URL 标识，来自 SKILL.md 的 `name` 字段，首次发布后不可变更。slug 格式校验规则与 namespace slug 相同：`[a-z0-9]([a-z0-9-]*[a-z0-9])?`，同样适用保留词限制，且不得包含连续两个以上的连字符 `--`（为兼容层坐标映射保留）。全局空间（`@semi`）下的 skill slug 额外禁止包含 `--`，以避免与兼容层 canonical slug 产生歧义
 - `source_skill_id`：仅在"团队技能提升到全局"场景下填充，记录原始团队空间的 skill ID，用于追溯来源
 - 提升关系的唯一事实来源是 `promotion_request` 表。当前有效全局目标由 `request_kind='INITIAL' AND status='APPROVED' AND target_skill_id IS NOT NULL` 的首次提升记录确定；后续更新记录指向同一目标，撤销时解除目标引用并保留快照。
 

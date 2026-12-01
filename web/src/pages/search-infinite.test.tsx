@@ -5,12 +5,12 @@ import { SearchPage } from './search'
 
 const state = vi.hoisted(() => ({
   query: {} as Record<string, unknown>, favorites: [] as Array<Record<string, unknown>>, starredOnly: false,
-  next: vi.fn(), retry: vi.fn(), navigate: vi.fn(), trim: vi.fn(),
+  next: vi.fn(), previous: vi.fn(), retry: vi.fn(), navigate: vi.fn(), trim: vi.fn(),
 }))
 vi.mock('@/api/client', () => ({ fetchJson: vi.fn(), WEB_API_PREFIX: '/api/web' }))
 vi.mock('@tanstack/react-router', () => ({ useNavigate: () => state.navigate, useSearch: () => ({ q: '', source: 'platform', sort: 'newest', starredOnly: state.starredOnly }) }))
 vi.mock('@tanstack/react-query', async original => ({ ...await original<typeof import('@tanstack/react-query')>(), useQueryClient: () => ({ setQueryData: state.trim }) }))
-vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key: string) => key, i18n: { language: 'zh' } }) }))
+vi.mock('react-i18next', async original => ({ ...await original<typeof import('react-i18next')>(), useTranslation: () => ({ t: (key: string) => key, i18n: { language: 'zh' } }) }))
 vi.mock('@/features/auth/use-auth', () => ({ useAuth: () => ({ isAuthenticated: true, user: { userId: 'viewer' }, isLoading: false }) }))
 vi.mock('@/shared/hooks/use-label-queries', () => ({ useVisibleLabels: () => ({ data: [] }) }))
 vi.mock('@/shared/hooks/use-user-queries', () => ({ useMyStars: () => ({ data: state.favorites, isLoading: false, isFetching: false }) }))
@@ -24,7 +24,7 @@ class Observer {
   observe() {}
   disconnect() {}
 }
-function items(count: number) { return Array.from({ length: count }, (_, index) => ({ id: index, displayName: `Skill ${index}`, slug: `skill-${index}`, namespace: 'global', updatedAt: '', downloadCount: 0, starCount: 0, ratingCount: 0 })) }
+function items(count: number) { return Array.from({ length: count }, (_, index) => ({ id: index, displayName: `Skill ${index}`, slug: `skill-${index}`, namespace: 'semi', updatedAt: '', downloadCount: 0, starCount: 0, ratingCount: 0 })) }
 function enterBottom() { act(() => intersect([{ isIntersecting: true } as IntersectionObserverEntry], {} as IntersectionObserver)) }
 
 beforeEach(() => {
@@ -37,6 +37,34 @@ beforeEach(() => {
 afterEach(() => { cleanup(); vi.clearAllMocks(); vi.restoreAllMocks(); vi.unstubAllGlobals() })
 
 describe('market incremental list states', () => {
+  it('loads earlier results for a page link without claiming the whole catalog is displayed', () => {
+    Object.assign(state.query, { hasPreviousPage: true, hasNextPage: false, fetchPreviousPage: state.previous })
+    render(<SearchPage />)
+    expect(screen.queryByRole('status')).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'search.market.loadPrevious' }))
+    expect(state.previous).toHaveBeenCalledWith({ cancelRefetch: false })
+    expect(screen.getAllByRole('article')).toHaveLength(12)
+  })
+
+  it('retries an earlier-page failure without fetching the next page or removing the current results', () => {
+    Object.assign(state.query, { hasPreviousPage: true, isError: true, isFetchPreviousPageError: true, fetchPreviousPage: state.previous })
+    render(<SearchPage />)
+    expect(screen.getAllByRole('article')).toHaveLength(12)
+    expect(screen.getAllByRole('alert')).toHaveLength(1)
+    fireEvent.click(screen.getByRole('button', { name: 'search.source.retry' }))
+    expect(state.previous).toHaveBeenCalledWith({ cancelRefetch: false })
+    expect(state.next).not.toHaveBeenCalled()
+    expect(state.retry).not.toHaveBeenCalled()
+  })
+
+  it('prevents appending while an earlier page is loading', () => {
+    Object.assign(state.query, { hasPreviousPage: true, isFetchingPreviousPage: true, fetchPreviousPage: state.previous })
+    render(<SearchPage />)
+    expect(screen.getByRole('button', { name: 'common.loading' }).hasAttribute('disabled')).toBe(true)
+    expect(screen.getByRole('button', { name: 'search.market.loadMore' }).hasAttribute('disabled')).toBe(true)
+    expect(state.next).not.toHaveBeenCalled()
+  })
+
   it('appends near the bottom without rendering pagination or moving scroll', () => {
     render(<SearchPage />)
     expect(screen.getAllByRole('article')).toHaveLength(12)

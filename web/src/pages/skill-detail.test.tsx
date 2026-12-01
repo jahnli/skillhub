@@ -27,7 +27,7 @@ const submitRevocationMock = vi.fn()
 const directRevocationMock = vi.fn()
 const deleteSkillMock = vi.fn()
 const useRevocationHistoryMock = vi.fn()
-const routeParams = { namespace: 'global', slug: 'demo-skill' }
+const routeParams = { namespace: 'semi', slug: 'demo-skill' }
 const searchMock = vi.hoisted(() => ({ value: { returnTo: '/dashboard/skills', version: undefined as string | undefined } }))
 let authState: {
   user: { userId: string; platformRoles: string[] } | null
@@ -40,7 +40,7 @@ let authState: {
 vi.mock('@tanstack/react-router', () => ({
   useNavigate: () => navigateMock,
   useParams: () => routeParams,
-  useRouterState: () => ({ pathname: '/space/global/demo-skill', searchStr: '', hash: '' }),
+  useRouterState: () => ({ pathname: '/space/semi/demo-skill', searchStr: '', hash: '' }),
   useSearch: () => searchMock.value,
   Link: ({
     to,
@@ -200,7 +200,7 @@ vi.mock('@/features/social/star-button', () => ({
 }))
 
 vi.mock('@/shared/hooks/use-skill-queries', () => ({
-  useSkillDetail: () => useSkillDetailMock(),
+  useSkillDetail: (...args: unknown[]) => useSkillDetailMock(...args),
   useSkillLabels: () => useSkillLabelsMock(),
   useVisibleLabels: () => ({
     data: [{ slug: 'code-generation', type: 'RECOMMENDED', displayName: 'Code Generation' }],
@@ -263,7 +263,7 @@ function createSkill(overrides: Record<string, unknown> = {}) {
     ratingAvg: 4.5,
     ratingCount: 2,
     hidden: false,
-    namespace: 'global',
+    namespace: 'semi',
     canManageLifecycle: true,
     canSubmitPromotion: false,
     canInteract: true,
@@ -290,7 +290,7 @@ describe('SkillDetailPage', () => {
   afterEach(() => cleanup())
 
   beforeEach(() => {
-    routeParams.namespace = 'global'
+    routeParams.namespace = 'semi'
     routeParams.slug = 'demo-skill'
     submitPromotionMock.mockReset()
     submitRevocationMock.mockReset()
@@ -338,6 +338,15 @@ describe('SkillDetailPage', () => {
     useSkillFilesMock.mockReturnValue({ data: [] })
     useSkillReadmeMock.mockReturnValue({ data: '# Demo', error: null })
     useSkillFileMock.mockReturnValue({ data: null, isLoading: false, error: null })
+  })
+
+  it('does not turn an old global route into a semi resource', () => {
+    routeParams.namespace = 'global'
+    useSkillDetailMock.mockReturnValue({ data: null, isLoading: false, error: new Error('Namespace not found') })
+    render(<SkillDetailPage />)
+    expect(useSkillDetailMock).toHaveBeenCalledWith('global', 'demo-skill', true)
+    expect(useSkillDetailMock).not.toHaveBeenCalledWith('semi', 'demo-skill', true)
+    expect(screen.queryByText('@semi/demo-skill')).toBeNull()
   })
 
   it('marks rendered content only after loading/error/missing guards, without treating rerenders as visits', () => {
@@ -394,7 +403,7 @@ describe('SkillDetailPage', () => {
       await waitFor(() => expect(deleteSkillMock).toHaveBeenCalledTimes(attempt))
       expect(within(dialog).getByDisplayValue('demo-skill')).toBeTruthy()
     }
-    expect(deleteSkillMock).toHaveBeenLastCalledWith({ namespace: 'global', slug: 'demo-skill', ownerId: 'owner-1' })
+    expect(deleteSkillMock).toHaveBeenLastCalledWith({ namespace: 'semi', slug: 'demo-skill', ownerId: 'owner-1' })
     expect(toastMocks.success).not.toHaveBeenCalled()
     expect(toastMocks.error).not.toHaveBeenCalled() // The real MutationCache owns feedback, tested separately.
     expect(navigateMock).not.toHaveBeenCalled()
@@ -552,7 +561,7 @@ describe('SkillDetailPage', () => {
   })
 
   it('loads the exact version requested by a Suite member link', () => {
-    searchMock.value = { returnTo: '/suite/global/care-workflow?version=1.0.0', version: '0.9.0' }
+    searchMock.value = { returnTo: '/suite/semi/care-workflow?version=1.0.0', version: '0.9.0' }
     useSkillVersionsMock.mockReturnValue({
       data: [
         {
@@ -580,8 +589,8 @@ describe('SkillDetailPage', () => {
 
     render(<SkillDetailPage />)
 
-    expect(useSkillFilesMock).toHaveBeenCalledWith('global', 'demo-skill', '0.9.0', true)
-    expect(useSkillReadmeMock).toHaveBeenCalledWith('global', 'demo-skill', '0.9.0', null, true)
+    expect(useSkillFilesMock).toHaveBeenCalledWith('semi', 'demo-skill', '0.9.0', true)
+    expect(useSkillReadmeMock).toHaveBeenCalledWith('semi', 'demo-skill', '0.9.0', null, true)
   })
 
   it('shows hard delete action for the skill owner', () => {
@@ -727,7 +736,7 @@ describe('SkillDetailPage', () => {
             },
             {
               suiteId: 9,
-              namespace: 'global',
+              namespace: 'semi',
               slug: 'research-starter',
               displayName: 'Research Starter',
               version: '1.0.0',
@@ -753,7 +762,7 @@ describe('SkillDetailPage', () => {
     expect(html).toContain('Analysis Pack')
     expect(html).toContain('Research Starter')
     expect(html).toContain('@team-ai/analysis-pack@3.0.0')
-    expect(html).toContain('@global/research-starter@1.0.0')
+    expect(html).toContain('@semi/research-starter@1.0.0')
   })
 
   it('renders an unavailable sibling as text instead of a skill link', () => {
@@ -871,7 +880,7 @@ describe('SkillDetailPage', () => {
 
     const html = renderToStaticMarkup(<SkillDetailPage />)
 
-    expect(useSkillVersionsMock).toHaveBeenCalledWith('global', 'demo-skill', false)
+    expect(useSkillVersionsMock).toHaveBeenCalledWith('semi', 'demo-skill', false)
     expect(html).not.toContain('__STAR_WIDGET__')
     expect(html).not.toContain('__RATING_WIDGET__')
   })

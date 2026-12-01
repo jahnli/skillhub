@@ -25,13 +25,10 @@ export interface AuthMethod {
 
 export interface LocalAuthCapabilities {
   passwordLoginEnabled: boolean
-  selfRegistrationEnabled: boolean
-  registrationAvailable: boolean
 }
 
 export interface SystemAuthSettings {
   passwordLoginEnabled: boolean
-  selfRegistrationEnabled: boolean
   version: number
   updatedAt: string
 }
@@ -104,17 +101,9 @@ export interface LocalLoginRequest {
   password: string
 }
 
-export interface LocalRegisterRequest extends LocalLoginRequest {
-  email: string
-}
-
 export interface ChangePasswordRequest {
   currentPassword: string
   newPassword: string
-}
-
-export interface PasswordResetRequest {
-  email: string
 }
 
 export interface PasswordResetConfirmRequest {
@@ -181,19 +170,7 @@ export interface ManagedNamespace extends Namespace {
   canDelete: boolean
 }
 
-export interface AdminNamespacePermissions {
-  currentUserRole?: NamespaceRole
-  platformOverride: boolean
-  immutable: boolean
-  canManageMembers: boolean
-  canGovernNamespace: boolean
-  canPublish: boolean
-  canTransferOwnership: boolean
-  canFreeze: boolean
-  canUnfreeze: boolean
-  canArchive: boolean
-  canRestore: boolean
-}
+export type AdminNamespacePermissions = components['schemas']['AdminNamespacePermissionsResponse']
 
 export interface AdminNamespaceStats {
   memberCount: number
@@ -357,6 +334,7 @@ export type SkillSuiteReference = Omit<
 }
 
 type GeneratedSkillDetail = components['schemas']['SkillDetailResponse']
+export type GithubUpstreamTag = components['schemas']['UpstreamTag']
 export interface GithubSkillSource {
   ownerLogin: string
   repositoryName: string
@@ -365,6 +343,10 @@ export interface GithubSkillSource {
   syncRevision: number
   licenseStatus: string
   licenseDocuments: Array<{ scope: string; path: string; bundled: boolean }>
+  /** Repository-level tag relation captured at sync time; absent from older servers. */
+  upstreamTag?: GithubUpstreamTag
+  /** Version declared in this Skill's own SKILL.md. */
+  declaredVersion?: string | null
 }
 export type SkillDetail = Omit<
   RequiredGenerated<
@@ -652,6 +634,7 @@ export interface ReviewTask {
   avatarRemoval?: boolean
   originType?: 'USER' | 'GITHUB_SYNC'
   decisionMethod?: ReviewDecisionMethod | null
+  scanVerdict?: import('@/features/security-audit/types').SecurityVerdict | null
   decisionScanTaskId?: string | null
   autoPublicationGrantId?: string | null
 }
@@ -916,3 +899,7 @@ export type NamespaceInvitationHistoryPage = Omit<Required<components['schemas']
 
 export type BatchReviewRequest = components['schemas']['BatchReviewRequest']
 export type BatchReviewResponse = components['schemas']['BatchReviewResponse']
+
+/** Web review read models generated from the running Spring application contract. */
+export type GithubReviewGroup = RequiredGenerated<components['schemas']['GithubReviewGroupResponse']>
+export type GithubReviewGroupMember = Omit<RequiredGenerated<components['schemas']['GithubReviewGroupMemberResponse']>, 'review'> & { review: ReviewTask }

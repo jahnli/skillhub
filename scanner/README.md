@@ -4,6 +4,8 @@
 
 开发流程会将 `cisco-ai-skill-scanner` 构建到本地容器中，并在 `http://localhost:8000` 上暴露服务。
 
+Windows 使用 WSL 内的 Docker 时，可在仓库根目录运行 `.\start-scanner.ps1 -Build`，后续运行 `.\start-scanner.ps1`。该入口默认使用 `8002` 避开 Casdoor，提供 WSL 后台保活并验证 Windows 可访问的 JSON 健康接口；后端扫描地址需同步配置。参数与限制见[开发手册](../docs/dev-workflow.md)。
+
 ## 快速开始
 
 ### 环境变量

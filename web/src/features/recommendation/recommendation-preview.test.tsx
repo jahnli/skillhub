@@ -15,7 +15,7 @@ vi.mock('react-i18next', async original => ({ ...await original<typeof import('r
 vi.mock('./recommendation-skill-card', () => ({ RecommendationSkillCard: ({ skill, onClick }: { skill: RecommendedSkill; onClick: () => void }) => <button onClick={onClick}>{skill.displayName}</button> }))
 
 const skill = (id: number, name: string, labels: RecommendedSkill['labels'], summary = ''): RecommendedSkill => ({
-  id, displayName: name, slug: `skill-${id}`, namespace: 'global', summary, labels, downloadCount: 0, starCount: 0, ratingCount: 0, updatedAt: '', canSubmitPromotion: false,
+  id, displayName: name, slug: `skill-${id}`, namespace: 'semi', summary, labels, downloadCount: 0, starCount: 0, ratingCount: 0, updatedAt: '', canSubmitPromotion: false,
 })
 const skills = [
   skill(1, 'Meeting notes', [{ slug: 'work', displayName: 'Office' }], 'Extract decisions and owners'),
@@ -64,7 +64,7 @@ describe('public recommendations', () => {
   it('keeps skill detail routing with the original namespace and slug', () => {
     render(<RecommendationPreview content={content} />)
     fireEvent.click(screen.getByRole('button', { name: 'Meeting notes' }))
-    expect(navigate).toHaveBeenCalledWith({ to: '/space/$namespace/$slug', params: { namespace: 'global', slug: 'skill-1' } })
+    expect(navigate).toHaveBeenCalledWith({ to: '/space/$namespace/$slug', params: { namespace: 'semi', slug: 'skill-1' } })
   })
   it('falls back to all labels if updated content removes the selected label', () => {
     const view = render(<RecommendationPreview content={content} />)

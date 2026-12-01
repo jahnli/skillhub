@@ -72,7 +72,7 @@ class SkillPublishControllerTest {
         ReflectionTestUtils.setField(version, "id", 34L);
 
         given(skillPublishService.publishFromEntries(
-            eq("global"),
+            eq("semi"),
             ArgumentMatchers.<List<PackageEntry>>any(),
             eq("usr_1"),
             eq(SkillVisibility.PUBLIC),
@@ -101,7 +101,7 @@ class SkillPublishControllerTest {
             buildZipBytes()
         );
 
-        mockMvc.perform(multipart("/api/v1/skills/global/publish")
+        mockMvc.perform(multipart("/api/v1/skills/semi/publish")
                 .file(file)
                 .param("visibility", "PUBLIC")
                 .with(authentication(auth))
@@ -111,7 +111,7 @@ class SkillPublishControllerTest {
             .andExpect(jsonPath("$.data.skillId").value(12))
             .andExpect(jsonPath("$.data.slug").value("demo-skill"));
 
-        verify(skillHubMetrics).incrementSkillPublish("global", "PENDING_REVIEW");
+        verify(skillHubMetrics).incrementSkillPublish("semi", "PENDING_REVIEW");
     }
 
     @Test
@@ -123,7 +123,7 @@ class SkillPublishControllerTest {
         ReflectionTestUtils.setField(version, "id", 34L);
 
         given(skillPublishService.publishFromEntries(
-            eq("global"),
+            eq("semi"),
             ArgumentMatchers.<List<PackageEntry>>any(),
             eq("usr_1"),
             eq(SkillVisibility.PUBLIC),
@@ -152,7 +152,7 @@ class SkillPublishControllerTest {
             buildZipBytes()
         );
 
-        mockMvc.perform(multipart("/api/v1/skills/global/publish")
+        mockMvc.perform(multipart("/api/v1/skills/semi/publish")
                 .file(file)
                 .param("visibility", "PUBLIC")
                 .param("confirmWarnings", "true")
@@ -173,7 +173,7 @@ class SkillPublishControllerTest {
             "file", "skill.zip", "application/zip",
             buildZipWithNestedSkillMd());
 
-        mockMvc.perform(multipart("/api/v1/skills/global/publish")
+        mockMvc.perform(multipart("/api/v1/skills/semi/publish")
                 .file(file)
                 .param("visibility", "PUBLIC")
                 .with(authentication(auth))
@@ -183,7 +183,7 @@ class SkillPublishControllerTest {
                 org.hamcrest.Matchers.containsString("stray.txt")));
 
         verify(skillPublishService, never()).publishFromEntries(
-            eq("global"), anyList(), eq("usr_1"),
+            eq("semi"), anyList(), eq("usr_1"),
             eq(SkillVisibility.PUBLIC), eq(Set.of("SUPER_ADMIN")), eq(false));
     }
 
@@ -196,7 +196,7 @@ class SkillPublishControllerTest {
         ReflectionTestUtils.setField(version, "id", 34L);
 
         given(skillPublishService.publishFromEntries(
-            eq("global"), ArgumentMatchers.<List<PackageEntry>>any(),
+            eq("semi"), ArgumentMatchers.<List<PackageEntry>>any(),
             eq("usr_1"), eq(SkillVisibility.PUBLIC),
             eq(Set.of("SUPER_ADMIN")), eq(true)))
             .willReturn(new SkillPublishService.PublishResult(12L, "demo-skill", version));
@@ -210,7 +210,7 @@ class SkillPublishControllerTest {
             "file", "skill.zip", "application/zip",
             buildZipWithNestedSkillMd());
 
-        mockMvc.perform(multipart("/api/v1/skills/global/publish")
+        mockMvc.perform(multipart("/api/v1/skills/semi/publish")
                 .file(file)
                 .param("visibility", "PUBLIC")
                 .param("confirmWarnings", "true")
@@ -224,12 +224,12 @@ class SkillPublishControllerTest {
     void publishPassesExplicitDisplayNameWithoutRewritingPackage() throws Exception {
         SkillVersion version = new SkillVersion(12L, "1.0.0", "usr_1");
         version.setStatus(SkillVersionStatus.PENDING_REVIEW);
-        given(skillPublishService.publishFromEntries(eq("global"), ArgumentMatchers.<List<PackageEntry>>any(),
+        given(skillPublishService.publishFromEntries(eq("semi"), ArgumentMatchers.<List<PackageEntry>>any(),
                 eq("usr_1"), eq(SkillVisibility.PUBLIC), eq(Set.of("SUPER_ADMIN")), eq(false), eq(" 网页标题 ")))
                 .willReturn(new SkillPublishService.PublishResult(12L, "demo-skill", version));
         var principal = new PlatformPrincipal("usr_1", "publisher", "publisher@example.com", "", "local", Set.of("SUPER_ADMIN"));
         var auth = new UsernamePasswordAuthenticationToken(principal, null, List.of(new SimpleGrantedAuthority("ROLE_SUPER_ADMIN")));
-        mockMvc.perform(multipart("/api/v1/skills/global/publish")
+        mockMvc.perform(multipart("/api/v1/skills/semi/publish")
                 .file(new MockMultipartFile("file", "skill.zip", "application/zip", buildZipBytes()))
                 .param("visibility", "PUBLIC").param("displayName", " 网页标题 ")
                 .with(authentication(auth)).with(csrf()))

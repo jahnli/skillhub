@@ -26,15 +26,29 @@ function setup(labelCount = 8) {
 afterEach(() => { cleanup(); vi.unstubAllGlobals() })
 
 describe('market search controls', () => {
+  it('shows repository search and omits skill-only controls in the repository view', () => {
+    const props = setup()
+    cleanup()
+    render(<MarketSearchControls {...props} source="github" repositoryView browseNavigation={<button>repository switch</button>} />)
+    expect(screen.getByRole('textbox', { name: 'githubCatalog.searchRepositories' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'search.source.github' }).getAttribute('aria-pressed')).toBe('true')
+    expect(screen.getByRole('button', { name: 'repository switch' })).toBeTruthy()
+    expect(screen.getByText('githubCatalog.repositoryScopeHint')).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'search.market.onlyFavorites' })).toBeNull()
+    expect(screen.queryByText('search.market.labels')).toBeNull()
+    expect(screen.queryByRole('combobox')).toBeNull()
+    expect(screen.queryByText('search.results')).toBeNull()
+  })
+
   it('keeps search explicit and routes source and favorite selection to the page', () => {
     const props = setup()
     const input = screen.getByRole('textbox', { name: 'search.market.placeholder' })
-    fireEvent.change(input, { target: { value: '@global writer' } })
-    expect(props.onQueryChange).toHaveBeenCalledWith('@global writer')
+    fireEvent.change(input, { target: { value: '@semi writer' } })
+    expect(props.onQueryChange).toHaveBeenCalledWith('@semi writer')
     expect(props.onSearch).not.toHaveBeenCalled()
-    props.updateQuery('@global writer')
+    props.updateQuery('@semi writer')
     fireEvent.submit(input.closest('form')!)
-    expect(props.onSearch).toHaveBeenCalledWith('@global writer')
+    expect(props.onSearch).toHaveBeenCalledWith('@semi writer')
     fireEvent.click(screen.getByRole('button', { name: 'search.source.github' }))
     expect(props.onSourceChange).toHaveBeenCalledWith('github')
     fireEvent.click(screen.getByRole('button', { name: 'search.market.onlyFavorites' }))

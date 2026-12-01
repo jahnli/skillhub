@@ -34,7 +34,7 @@ fs.stat = (path, callback) => stat(path, (error, info) => {
   } else callback(null, info)
 })
 await store.mutateAtomic(inventory => {
-  inventory.items.push({ registry: 'https://registry.example', namespace: 'global', slug: id, targets: [] })
+  inventory.items.push({ registry: 'https://registry.example', namespace: 'semi', slug: id, targets: [] })
 }, async () => {
   await writeFile(join(home, `${id}-entered`), '')
   await waitFor(`${id}-commit`)

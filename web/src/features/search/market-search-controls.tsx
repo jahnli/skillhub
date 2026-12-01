@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import * as Popover from '@radix-ui/react-popover'
 import { Bookmark, Check, ChevronDown, GitBranch, Layers, LayoutGrid, SlidersHorizontal } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
@@ -28,6 +28,8 @@ interface MarketSearchControlsProps {
   onNamespaceClear: () => void
   resultCount: number
   isUpdating: boolean
+  repositoryView?: boolean
+  browseNavigation?: ReactNode
 }
 
 export function MarketSearchControls(props: MarketSearchControlsProps) {
@@ -53,7 +55,7 @@ export function MarketSearchControls(props: MarketSearchControlsProps) {
     <Button size="sm" variant="outline" aria-pressed={props.starredOnly}
       data-analytics-id="search.starred.filter" title={t('search.market.onlyFavorites')} onClick={props.onStarredToggle}
       className={cn(
-        'shrink-0 gap-1.5 rounded-full px-3 font-normal text-[hsl(var(--text-secondary))] hover:bg-accent/50',
+        'shrink-0 gap-1.5 px-3 font-normal text-[hsl(var(--text-secondary))] hover:bg-accent/50',
         mobile ? 'absolute right-0 top-1/2 h-7 w-[84px] -translate-y-1/2 text-xs sm:hidden' : 'ml-auto hidden h-8 w-28 text-[13px] sm:inline-flex',
         props.starredOnly && 'border-primary/15 bg-accent font-medium text-accent-foreground hover:bg-accent',
       )}>
@@ -90,7 +92,7 @@ export function MarketSearchControls(props: MarketSearchControlsProps) {
       <section aria-label={t('search.market.filters')} className="rounded-lg border border-border bg-card p-4 sm:p-6">
         <h1 className="sr-only">{t('nav.marketplace')}</h1>
         <SearchBar variant="market" analyticsId="search.query.submit" value={props.query} onChange={props.onQueryChange} onSearch={props.onSearch}
-          placeholder={t('search.market.placeholder')} isSearching={props.isUpdating} />
+          placeholder={t(props.repositoryView ? 'githubCatalog.searchRepositories' : 'search.market.placeholder')} isSearching={props.isUpdating} />
 
         <div className="mt-7 flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-5">
           {!props.starredOnly ? (
@@ -111,10 +113,10 @@ export function MarketSearchControls(props: MarketSearchControlsProps) {
               </div>
             </>
           ) : <span className="flex min-h-16 items-center text-sm text-muted-foreground sm:min-h-10">{t('search.market.favoriteScope')}</span>}
-          {favoritesToggle(false)}
+          {!props.repositoryView && favoritesToggle(false)}
         </div>
 
-        <div className="mt-3.5 flex flex-col gap-3 border-t border-border pt-2.5 sm:flex-row sm:items-center sm:gap-5">
+        {!props.repositoryView && <div className="mt-3.5 flex flex-col gap-3 border-t border-border pt-2.5 sm:flex-row sm:items-center sm:gap-5">
           <div className="relative flex h-4 items-center justify-between sm:h-auto">
             <span className="text-xs text-muted-foreground">{t('search.market.labels')}</span>
             {favoritesToggle(true)}
@@ -164,16 +166,20 @@ export function MarketSearchControls(props: MarketSearchControlsProps) {
               </Dialog>
             </>}
           </div>
-        </div>
-        {props.namespace && <Button size="sm" variant="soft" className="mt-3 max-w-full" data-analytics-id="search.namespace.clear" onClick={props.onNamespaceClear}><span className="truncate">{t('search.namespaceFilter', { namespace: props.namespace })}</span></Button>}
+        </div>}
+        {props.repositoryView && <p className="mt-3 text-xs text-muted-foreground">{t('githubCatalog.repositoryScopeHint')}</p>}
+        {!props.repositoryView && props.namespace && <Button size="sm" variant="soft" className="mt-3 max-w-full" data-analytics-id="search.namespace.clear" onClick={props.onNamespaceClear}><span className="truncate">{t('search.namespaceFilter', { namespace: props.namespace })}</span></Button>}
       </section>
 
       <div className="flex min-w-0 flex-wrap items-center justify-between gap-3">
         <div className="flex min-w-0 flex-wrap items-center gap-3">
-          <span className="text-base font-semibold">{t('search.results', { count: props.resultCount })}</span>
-          <span className="hidden text-xs text-muted-foreground sm:inline">{props.starredOnly ? t('search.market.favoriteScope') : t('search.market.currentSource', { source: t(`search.source.${props.source}`) })}</span>
+          {props.browseNavigation}
+          {!props.repositoryView && <>
+            <span className="text-base font-semibold">{t('search.results', { count: props.resultCount })}</span>
+            <span className="hidden text-xs text-muted-foreground sm:inline">{props.starredOnly ? t('search.market.favoriteScope') : t('search.market.currentSource', { source: t(`search.source.${props.source}`) })}</span>
+          </>}
         </div>
-        <div className="flex items-center gap-3">
+        {!props.repositoryView && <div className="flex items-center gap-3">
           <span className="text-xs text-muted-foreground">{t('search.market.sort')}</span>
           <Select value={props.sort} onValueChange={props.onSortChange}>
             <SelectTrigger className="h-8 w-32 text-sm" aria-label={t('search.sort.label')}><SelectValue /></SelectTrigger>
@@ -183,7 +189,7 @@ export function MarketSearchControls(props: MarketSearchControlsProps) {
               <SelectItem value="newest" data-analytics-id="search.sort.newest">{t('search.sort.newest')}</SelectItem>
             </SelectContent>
           </Select>
-        </div>
+        </div>}
       </div>
     </div>
   )

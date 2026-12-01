@@ -79,11 +79,11 @@ class SkillSuiteBundleOperationQueryServiceTest {
     void ownerReceivesRedactedOperationAndMemberProgress() {
         SkillSuiteBundleExecutionOperation operation = operation();
         Namespace namespace = mock(Namespace.class);
-        when(namespace.getSlug()).thenReturn("global");
+        when(namespace.getSlug()).thenReturn("semi");
         when(namespace.getId()).thenReturn(1L);
         when(operationRepository.findById("operation-1")).thenReturn(Optional.of(operation));
         when(namespaceRepository.findById(1L)).thenReturn(Optional.of(namespace));
-        when(namespaceRepository.findBySlugIn(List.of("global"))).thenReturn(List.of(namespace));
+        when(namespaceRepository.findBySlugIn(List.of("semi"))).thenReturn(List.of(namespace));
         when(memberRepository.findByOperationIdOrderByPosition("operation-1"))
                 .thenReturn(List.of(member()));
         Skill skill = skill(10L, 1L, "other", SkillVisibility.PUBLIC);
@@ -91,10 +91,10 @@ class SkillSuiteBundleOperationQueryServiceTest {
 
         var response = service.get("operation-1", "actor", Map.of(), Set.of());
 
-        assertThat(response.targetCoordinate()).isEqualTo("@global/suite");
+        assertThat(response.targetCoordinate()).isEqualTo("@semi/suite");
         assertThat(response.targetNamespaceId()).isEqualTo(1L);
         assertThat(response.members()).singleElement().satisfies(member -> {
-            assertThat(member.coordinate()).isEqualTo("@global/member");
+            assertThat(member.coordinate()).isEqualTo("@semi/member");
             assertThat(member.packagePath()).isEqualTo("members/member");
             assertThat(member.version()).isEqualTo("1.0.0");
             assertThat(member.redacted()).isFalse();
@@ -110,7 +110,7 @@ class SkillSuiteBundleOperationQueryServiceTest {
     void namespaceAdminCanReadButUnrelatedCallerCannotProbeOperationId() {
         when(operationRepository.findById("operation-1")).thenReturn(Optional.of(operation()));
         Namespace namespace = mock(Namespace.class);
-        when(namespace.getSlug()).thenReturn("global");
+        when(namespace.getSlug()).thenReturn("semi");
         when(namespaceRepository.findById(1L)).thenReturn(Optional.of(namespace));
 
         assertThat(service.get(
@@ -127,7 +127,7 @@ class SkillSuiteBundleOperationQueryServiceTest {
     @Test
     void redactsPrivateMemberMetadataWhenOperationOwnerLostMemberAccess() {
         Namespace targetNamespace = mock(Namespace.class);
-        when(targetNamespace.getSlug()).thenReturn("global");
+        when(targetNamespace.getSlug()).thenReturn("semi");
         Namespace privateNamespace = mock(Namespace.class);
         when(privateNamespace.getSlug()).thenReturn("private-team");
         when(privateNamespace.getId()).thenReturn(2L);
@@ -165,7 +165,7 @@ class SkillSuiteBundleOperationQueryServiceTest {
         var member = member();
         member.markBlockedRetryable(persistedError, NOW);
         Namespace namespace = mock(Namespace.class);
-        when(namespace.getSlug()).thenReturn("global");
+        when(namespace.getSlug()).thenReturn("semi");
         when(operationRepository.findById("operation-1")).thenReturn(Optional.of(operation()));
         when(namespaceRepository.findById(1L)).thenReturn(Optional.of(namespace));
         when(memberRepository.findByOperationIdOrderByPosition("operation-1")).thenReturn(List.of(member));
@@ -207,7 +207,7 @@ class SkillSuiteBundleOperationQueryServiceTest {
                 1L, "suite", 40L, 50L, "1.1.0", "temporary/archive.zip", "a".repeat(64),
                 Map.of(), "warning-digest", NOW);
         Namespace namespace = mock(Namespace.class);
-        when(namespace.getSlug()).thenReturn("global");
+        when(namespace.getSlug()).thenReturn("semi");
         SkillSuiteVersion baseVersion = mock(SkillSuiteVersion.class);
         when(baseVersion.getVersion()).thenReturn("1.0.0");
         when(operationRepository.findById("operation-update")).thenReturn(Optional.of(operation));
@@ -227,7 +227,7 @@ class SkillSuiteBundleOperationQueryServiceTest {
                 1L, "suite", 40L, null, "1.1.0", "temporary/archive.zip", "a".repeat(64),
                 Map.of(), "warning-digest", NOW);
         Namespace namespace = mock(Namespace.class);
-        when(namespace.getSlug()).thenReturn("global");
+        when(namespace.getSlug()).thenReturn("semi");
         when(operationRepository.findById("operation-update")).thenReturn(Optional.of(operation));
         when(namespaceRepository.findById(1L)).thenReturn(Optional.of(namespace));
         when(memberRepository.findByOperationIdOrderByPosition("operation-update")).thenReturn(List.of());
@@ -235,7 +235,7 @@ class SkillSuiteBundleOperationQueryServiceTest {
         var response = service.get("operation-update", "actor", Map.of(), Set.of());
 
         assertThat(response.mode()).isEqualTo(SkillSuiteBundleMode.UPDATE);
-        assertThat(response.targetCoordinate()).isEqualTo("@global/suite");
+        assertThat(response.targetCoordinate()).isEqualTo("@semi/suite");
         assertThat(response.baseVersion()).isNull();
         verifyNoInteractions(suiteVersionRepository);
     }
@@ -258,7 +258,7 @@ class SkillSuiteBundleOperationQueryServiceTest {
     }
 
     private SkillSuiteBundleMemberResult member() {
-        return member("global", SkillVisibility.PUBLIC);
+        return member("semi", SkillVisibility.PUBLIC);
     }
 
     private SkillSuiteBundleMemberResult member(String namespace, SkillVisibility visibility) {

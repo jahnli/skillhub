@@ -236,7 +236,7 @@ class SkillQueryServiceTest {
 
     @Test
     void getSkillDetailKeepsPublicArchivedSkillDirectlyReadableWithArchivedStatus() throws Exception {
-        Namespace namespace = new Namespace("global", "Global", "owner-1");
+        Namespace namespace = new Namespace("semi", "Global", "owner-1");
         setId(namespace, 1L);
         Skill skill = new Skill(1L, "archived-skill", "owner-1", SkillVisibility.PUBLIC);
         setId(skill, 9L);
@@ -245,14 +245,14 @@ class SkillQueryServiceTest {
         SkillVersion version = new SkillVersion(9L, "1.0.0", "owner-1");
         setId(version, 10L);
         version.setStatus(SkillVersionStatus.PUBLISHED);
-        when(namespaceRepository.findBySlug("global")).thenReturn(Optional.of(namespace));
+        when(namespaceRepository.findBySlug("semi")).thenReturn(Optional.of(namespace));
         when(skillRepository.findByNamespaceIdAndSlug(1L, "archived-skill")).thenReturn(List.of(skill));
         when(skillVersionRepository.findById(10L)).thenReturn(Optional.of(version));
         when(userAccountRepository.findById("owner-1"))
                 .thenReturn(Optional.of(new UserAccount("owner-1", "Owner", null, null)));
 
         SkillQueryService.SkillDetailDTO detail =
-                service.getSkillDetail("global", "archived-skill", "viewer", Map.of());
+                service.getSkillDetail("semi", "archived-skill", "viewer", Map.of());
 
         assertEquals("ARCHIVED", detail.status());
         assertEquals("archived-skill", detail.slug());
@@ -260,12 +260,12 @@ class SkillQueryServiceTest {
 
     @Test
     void namespaceDiscoveryQueriesOnlyActiveSkillsSoArchivedSkillIsAbsent() throws Exception {
-        Namespace namespace = new Namespace("global", "Global", "owner-1");
+        Namespace namespace = new Namespace("semi", "Global", "owner-1");
         setId(namespace, 1L);
-        when(namespaceRepository.findBySlug("global")).thenReturn(Optional.of(namespace));
+        when(namespaceRepository.findBySlug("semi")).thenReturn(Optional.of(namespace));
         when(skillRepository.findByNamespaceIdAndStatus(1L, SkillStatus.ACTIVE)).thenReturn(List.of());
 
-        Page<Skill> result = service.listSkillsByNamespace("global", "viewer", Map.of(), PageRequest.of(0, 20));
+        Page<Skill> result = service.listSkillsByNamespace("semi", "viewer", Map.of(), PageRequest.of(0, 20));
 
         assertTrue(result.isEmpty());
         verify(skillRepository).findByNamespaceIdAndStatus(1L, SkillStatus.ACTIVE);
@@ -313,7 +313,7 @@ class SkillQueryServiceTest {
 
     @Test
     void versionContentRejectsPublicArchivedSkillForNonManager() throws Exception {
-        Namespace namespace = new Namespace("global", "Global", "owner-1");
+        Namespace namespace = new Namespace("semi", "Global", "owner-1");
         setId(namespace, 1L);
         Skill skill = new Skill(1L, "archived-skill", "owner-1", SkillVisibility.PUBLIC);
         setId(skill, 9L);
@@ -322,13 +322,13 @@ class SkillQueryServiceTest {
         SkillVersion version = new SkillVersion(9L, "1.0.0", "owner-1");
         setId(version, 10L);
         version.setStatus(SkillVersionStatus.PUBLISHED);
-        when(namespaceRepository.findBySlug("global")).thenReturn(Optional.of(namespace));
+        when(namespaceRepository.findBySlug("semi")).thenReturn(Optional.of(namespace));
         when(skillRepository.findByNamespaceIdAndSlug(1L, "archived-skill")).thenReturn(List.of(skill));
         lenient().when(skillVersionRepository.findBySkillIdAndVersion(9L, "1.0.0"))
                 .thenReturn(Optional.of(version));
 
         assertThrows(DomainForbiddenException.class, () ->
-                service.listFiles("global", "archived-skill", "1.0.0", "viewer", Map.of()));
+                service.listFiles("semi", "archived-skill", "1.0.0", "viewer", Map.of()));
         verifyNoInteractions(skillFileRepository);
     }
 
@@ -806,7 +806,7 @@ class SkillQueryServiceTest {
 
     @Test
     void testResolveVersion_ShouldEncodeDownloadUrlPathSegments() throws Exception {
-        String namespaceSlug = "global";
+        String namespaceSlug = "semi";
         String skillSlug = "smoke-skill-two";
         Map<Long, NamespaceRole> userNsRoles = Map.of();
 
@@ -839,7 +839,7 @@ class SkillQueryServiceTest {
                 userNsRoles
         );
 
-        assertEquals("/api/v1/skills/global/smoke-skill-two/versions/1.0.0%20beta/download", result.downloadUrl());
+        assertEquals("/api/v1/skills/semi/smoke-skill-two/versions/1.0.0%20beta/download", result.downloadUrl());
     }
 
     @Test
@@ -899,7 +899,7 @@ class SkillQueryServiceTest {
 
     @Test
     void testResolveVersion_ShouldRejectDownloadUnavailableLatestVersion() throws Exception {
-        String namespaceSlug = "global";
+        String namespaceSlug = "semi";
         String skillSlug = "not-ready";
 
         Namespace namespace = new Namespace(namespaceSlug, "Global", "owner-1");
@@ -928,7 +928,7 @@ class SkillQueryServiceTest {
 
     @Test
     void testResolveVersion_ShouldRejectSkillWithoutLatest() throws Exception {
-        String namespaceSlug = "global";
+        String namespaceSlug = "semi";
         String skillSlug = "missing-latest";
 
         Namespace namespace = new Namespace(namespaceSlug, "Global", "owner-1");
@@ -949,7 +949,7 @@ class SkillQueryServiceTest {
 
     @Test
     void testResolveVersion_ShouldRejectYankedLatestVersion() throws Exception {
-        String namespaceSlug = "global";
+        String namespaceSlug = "semi";
         String skillSlug = "yanked-latest";
 
         Namespace namespace = new Namespace(namespaceSlug, "Global", "owner-1");
@@ -979,7 +979,7 @@ class SkillQueryServiceTest {
 
     @Test
     void testResolveVersion_ShouldRejectDownloadUnavailableExplicitVersion() throws Exception {
-        String namespaceSlug = "global";
+        String namespaceSlug = "semi";
         String skillSlug = "explicit-not-ready";
 
         Namespace namespace = new Namespace(namespaceSlug, "Global", "owner-1");
@@ -1007,7 +1007,7 @@ class SkillQueryServiceTest {
 
     @Test
     void testResolveVersion_ShouldRejectDownloadUnavailableTaggedVersion() throws Exception {
-        String namespaceSlug = "global";
+        String namespaceSlug = "semi";
         String skillSlug = "tag-not-ready";
 
         Namespace namespace = new Namespace(namespaceSlug, "Global", "owner-1");
@@ -1037,7 +1037,7 @@ class SkillQueryServiceTest {
 
     @Test
     void testResolveVersion_ShouldRejectAnonymousHiddenPrivateArchivedAndUnpublishedSkills() throws Exception {
-        Namespace activeNamespace = new Namespace("global", "Global", "owner-1");
+        Namespace activeNamespace = new Namespace("semi", "Global", "owner-1");
         setId(activeNamespace, 1L);
         Namespace archivedNamespace = new Namespace("archived", "Archived", "owner-1");
         setId(archivedNamespace, 2L);
@@ -1063,7 +1063,7 @@ class SkillQueryServiceTest {
         setId(unpublishedSkill, 13L);
         unpublishedSkill.setStatus(SkillStatus.ACTIVE);
 
-        when(namespaceRepository.findBySlug("global")).thenReturn(Optional.of(activeNamespace));
+        when(namespaceRepository.findBySlug("semi")).thenReturn(Optional.of(activeNamespace));
         when(namespaceRepository.findBySlug("archived")).thenReturn(Optional.of(archivedNamespace));
         when(skillRepository.findByNamespaceIdAndSlug(1L, "hidden")).thenReturn(List.of(hiddenSkill));
         when(skillRepository.findByNamespaceIdAndSlug(1L, "private")).thenReturn(List.of(privateSkill));
@@ -1071,18 +1071,18 @@ class SkillQueryServiceTest {
         when(skillRepository.findByNamespaceIdAndSlug(1L, "unpublished")).thenReturn(List.of(unpublishedSkill));
 
         assertThrows(DomainBadRequestException.class, () ->
-                service.resolveVersion("global", "hidden", null, null, null, null, Map.of()));
+                service.resolveVersion("semi", "hidden", null, null, null, null, Map.of()));
         assertThrows(DomainForbiddenException.class, () ->
-                service.resolveVersion("global", "private", null, null, null, null, Map.of()));
+                service.resolveVersion("semi", "private", null, null, null, null, Map.of()));
         assertThrows(DomainForbiddenException.class, () ->
                 service.resolveVersion("archived", "archived", null, null, null, null, Map.of()));
         assertThrows(DomainBadRequestException.class, () ->
-                service.resolveVersion("global", "unpublished", null, null, null, null, Map.of()));
+                service.resolveVersion("semi", "unpublished", null, null, null, null, Map.of()));
     }
 
     @Test
     void testResolveVersion_ShouldRejectAnonymousPrivateAndNamespaceOnlyWhenRolesAreMissing() throws Exception {
-        Namespace namespace = new Namespace("global", "Global", "owner-1");
+        Namespace namespace = new Namespace("semi", "Global", "owner-1");
         setId(namespace, 1L);
 
         Skill privateSkill = new Skill(1L, "private", "owner-1", SkillVisibility.PRIVATE);
@@ -1095,14 +1095,14 @@ class SkillQueryServiceTest {
         namespaceOnlySkill.setStatus(SkillStatus.ACTIVE);
         namespaceOnlySkill.setLatestVersionId(102L);
 
-        when(namespaceRepository.findBySlug("global")).thenReturn(Optional.of(namespace));
+        when(namespaceRepository.findBySlug("semi")).thenReturn(Optional.of(namespace));
         when(skillRepository.findByNamespaceIdAndSlug(1L, "private")).thenReturn(List.of(privateSkill));
         when(skillRepository.findByNamespaceIdAndSlug(1L, "team-only")).thenReturn(List.of(namespaceOnlySkill));
 
         assertThrows(DomainForbiddenException.class, () ->
-                service.resolveVersion("global", "private", null, null, null, null, null));
+                service.resolveVersion("semi", "private", null, null, null, null, null));
         assertThrows(DomainForbiddenException.class, () ->
-                service.resolveVersion("global", "team-only", null, null, null, null, null));
+                service.resolveVersion("semi", "team-only", null, null, null, null, null));
     }
 
     @Test

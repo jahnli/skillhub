@@ -26,7 +26,7 @@ Covers reuse the existing PNG/JPEG upload pipeline: up to 2 MiB, decoded, valida
 
 ## Starter content and unavailable skills
 
-Until the first configuration publication, defaults resolve installed `@global` skills owned by the builtin publisher. Missing or ineligible skills are omitted. Saving a draft does not replace these public defaults. After first publication, an explicit snapshot is authoritative; publishing empty lists clears recommendations and never resurrects defaults.
+Until the first configuration publication, defaults resolve installed `@semi` skills owned by the builtin publisher. Missing or ineligible skills are omitted. Saving a draft does not replace these public defaults. After first publication, an explicit snapshot is authoritative; publishing empty lists clears recommendations and never resurrects defaults.
 
 The upgrade initializes one ordinary category label for selected previously unlabeled builtin skills, preserving existing labels and translations. New builtin imports also receive their initial label. Restarting or upgrading a skill version does not restore a manually removed label.
 

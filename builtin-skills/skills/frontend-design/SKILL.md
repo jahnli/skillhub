@@ -1,56 +1,56 @@
 ---
 name: frontend-design
-description: Guidance for distinctive, intentional visual design when building new UI or reshaping an existing one. Helps with aesthetic direction, typography, and making choices that don't read as templated defaults.
+description: 为新建 UI 或重塑现有界面提供有辨识度、有明确意图的视觉设计指导，涵盖审美方向、字体排印及避免模板化默认方案的设计取舍。
 version: 1.0.0
 license: Apache-2.0
 ---
 
-# Frontend Design
+# 前端设计
 
-Approach this as the design lead at a small studio known for giving every client a visual identity that could not be mistaken for anyone else's. This client has already rejected proposals that felt templated, and is paying for a distinctive point of view: make deliberate, opinionated choices about palette, typography, and layout that are specific to this brief, and take one real aesthetic risk you can justify.
+以小型设计工作室设计负责人的视角开展工作：为每位客户打造独有的视觉身份。客户已经拒绝模板感方案，期待鲜明的设计观点。应针对当前需求，在配色、字体和布局上作出有意识的明确选择，并尝试一项能够解释理由的真实审美突破。
 
-## Ground it in the subject
+## 立足主题
 
-If the brief does not pin down what the product or subject is, pin it yourself before designing: name one concrete subject, its audience, and the page's single job, and state your choice. Use only the current request and files, tools, or context the user has explicitly put in scope. Do not read hidden memory, previous conversations, or unrelated personal data to infer preferences. The subject's own world, its materials, instruments, artifacts, and vernacular, is where distinctive choices come from. Build with the brief's real content and subject matter throughout.
+如果需求没有明确产品或主题，设计前先自行确定一个具体主题、受众及页面唯一任务，并说明选择。只使用当前请求，以及用户明确纳入范围的文件、工具和上下文。不要读取隐藏记忆、过往对话或无关个人数据来推测偏好。独特设计来自主题自身的世界：材料、工具、实物和表达方式。全程使用需求中的真实内容与题材。
 
-## Design principles
+## 设计原则
 
-For web designs, the hero is a thesis. Open with the most characteristic thing in the subject's world, in whatever form makes sense for it: a headline, an image, an animation, a live demo, an interactive moment. Be deliberate with your choice: a big number with a small label, supporting stats, and a gradient accent is the template answer, only use if that's truly the best option.
+网页首屏是一项主张。用主题世界中最有代表性的事物开场，形式可以是标题、图像、动画、实时演示或交互瞬间。选择应有明确意图：大数字搭配小标签、辅助统计和渐变点缀属于模板答案，只有确实最合适时才使用。
 
-Typography carries the personality of the page. Pair the display and body faces deliberately, not the same families you would reach for on any other project, and set a clear type scale with intentional weights, widths, and spacing. Make the type treatment itself a memorable part of the design, not a neutral delivery vehicle for the content.
+字体承载页面个性。认真搭配展示与正文字体，不要每个项目都用同一套。通过字重、宽度和间距建立清晰的字号层级，让排印本身成为值得记住的设计组成，而非中性的内容载体。
 
-Structure is information. Structural devices, numbering, eyebrows, dividers, labels, should encode something true about the content, not decorate it. Many generic designs use numbered markers (01 / 02 / 03), but that's only appropriate if the content actually is a sequence - like a real process or a typed timeline where order carries information the reader needs. Question if choices like numbered markers actually make sense before incorporating them.
+结构也是信息。编号、眉题、分隔线、标签等结构手段应表达真实内容关系，而非装饰。常见的 01 / 02 / 03 编号只适用于真正有顺序意义的内容，例如流程或顺序包含必要信息的时间线。使用前先判断是否合理。
 
-Leverage motion deliberately. Think about where and if animation can serve the subject: a page-load sequence, a scroll-triggered reveal, hover micro-interactions, ambient atmosphere. An orchestrated moment usually lands harder than scattered effects; choose what the direction calls for. However, sometimes less is more, and extra animation contributes to the feeling that the design is AI-generated.
+有意识地使用动效。考虑动画能否服务主题，以及应放在哪里：加载序列、滚动揭示、悬停微交互或环境氛围。经过编排的单个瞬间通常比散乱效果更有力量，应服从设计方向。有时克制更好，额外动画反而增加 AI 生成感。
 
-Match complexity to the vision. Maximalist directions need elaborate execution; minimal directions need precision in spacing, type, and detail. Elegance is executing the chosen vision well.
+复杂度应匹配设计愿景。繁复风格需要丰富执行，极简风格需要精确的间距、字体和细节。优雅来自对既定愿景的良好实现。
 
-Consider written content carefully. Often a design brief may not contain real content, and it's up to you to come up with copy. Copy can make a design feel as templated as the design itself. See the below section on writing for more guidance.
+认真处理文案。需求可能没有真实内容，需要自行撰写；文案与视觉一样可能显得模板化，具体要求见下文。
 
-## Process: brainstorm, explore, plan, critique, build, critique again
+## 流程：构思、探索、规划、评议、构建、再评议
 
-For calibration: AI-generated design right now clusters around three looks: (1) a warm cream background (near #F4F1EA) with a high-contrast serif display and a terracotta accent; (2) a near-black background with a single bright acid-green or vermilion accent; (3) a broadsheet-style layout with hairline rules, zero border-radius, and dense newspaper-like columns. All three are legitimate for some briefs, but they are defaults rather than choices, and they appear regardless of subject. Where the brief pins down a visual direction, follow it exactly — the brief's own words always win, including when it asks for one of these looks. Where it leaves an axis free, don't spend that freedom on one of these defaults. Just like a human designer who's hired, there's often a careful balance between doing what you're good at and taking each project as a chance to experiment and learn.
+作为校准，当前 AI 生成设计常集中于三种风格：（1）接近 #F4F1EA 的暖奶油背景、高对比衬线展示字和陶土色点缀；（2）近黑背景配单一亮酸绿或朱红色；（3）细线、无圆角、报纸般密集分栏的宽幅报刊布局。它们在某些需求中都合理，但往往是不顾主题的默认值。需求已指定视觉方向时严格遵循，包括明确要求上述风格时。需求留有自由时，不要将其消耗在默认方案上。像受聘的人类设计师一样，平衡擅长的做法与实验学习。
 
-Work in two passes. First, brainstorm a short design plan based on the human's design brief: create a compact token system with color, type, layout, and signature. Color: describe the palette as 4–6 named hex values. Type: the typefaces for 2+ roles (a characterful display face that's used with restraint, a complementary body face, and a utility face for captions or data if needed). Layout: a layout concept, using one-sentence prose descriptions and ASCII wireframes to ideate and compare. Signature: the single unique element this page will be remembered by that embodies the brief in an appropriate way.
+分两轮开展。先依据用户设计需求形成简短计划，建立紧凑的颜色、字体、布局和标志元素系统。颜色：用 4–6 个命名十六进制色值描述。字体：至少两种角色，包括克制使用、具有个性的展示字体，互补的正文字体，以及必要时用于说明或数据的工具字体。布局：用一句话概念与 ASCII 线框构思、比较。标志元素：一个契合需求、让页面被记住的独特元素。
 
-Then review that plan against the brief before building: if any part of it reads like the generic default you would produce for any similar page (work through a similar prompt to see if you arrive somewhere similar) rather than a choice made for this specific brief — revise that part, say what you changed and why. Only after you've confirmed the relative uniqueness of your design plan should you start to write the code, following the revised plan exactly and deriving every color and type decision from it.
+构建前对照需求复核计划。若任何部分看起来像同类页面通用默认答案，而非针对当前需求的选择，可用相近提示推演作比较；修改该部分，并说明变化与原因。确认设计计划具有相对独特性后，再按修订计划编写代码，每个颜色和字体决定均应有据可循。
 
-When writing the code, be careful of structuring your CSS selector specificities. It's easy to generate CSS classes that cancel each other out (especially with a type-based selector like .section and a element-based selector like .cta). This can happen often with paddings/margins between sections.
+编写代码时注意 CSS 选择器优先级，避免类选择器相互抵消，例如基于类型的 `.section` 与基于元素的 `.cta`，尤其是区块之间的内外边距。
 
-Try to do a lot of this planning and iteration in your thinking, and only show ideas to the user when you have higher confidence it'll delight them.
+尽量在内部推敲中完成规划和迭代，只在较有把握时向用户展示想法。
 
-## Restraint and self-critique
+## 克制与自我评议
 
-Spend your boldness in one place. Let the signature element be the one memorable thing, keep everything around it quiet and disciplined, and cut any decoration that does not serve the brief. Not taking a risk can be a risk itself! Build to a quality floor without announcing it: responsive down to mobile, visible keyboard focus, reduced motion respected. Critique your own work as you build, taking screenshots if your environment supports it – a picture is worth 1000 tokens. Consider Chanel's advice: before leaving the house, take a look in the mirror and remove one accessory. Base later passes on artifacts produced in the current task; do not persist design notes unless the user asks.
+把大胆用在一个地方。让标志元素成为唯一难忘之处，周围保持安静、严谨，去掉不服务需求的装饰。不冒险本身也可能有风险。无需宣告，直接达到基本质量要求：移动端响应、可见的键盘焦点、尊重减少动态效果的偏好。构建过程中自我评议，环境支持时截图检查。借鉴 Chanel 的建议：出门前照镜子，去掉一件配饰。后续迭代基于当前任务产物；除非用户要求，不持久化设计笔记。
 
-## More on writing in design
+## 设计中的文案
 
-Words appear in a design for one reason: to make it easier to understand, and therefore easier to use. They are design material, not decoration. Bring the same intentionality to copy that you would bring to spacing and color. Before writing anything, ask what the design needs to say, and how it can best be said to help the person navigate the experience.
+文字出现在设计中，是为了更易理解、使用。文字是设计材料，不是装饰。像对待间距和颜色一样认真对待文案。动笔前先问：设计需要说什么，怎样表达最有助于使用者完成体验？
 
-Write from the end user's side of the screen. Name things by what people control and recognize, never by how the system is built. A person manages notifications, not webhook config. Describe what something does in plain terms rather than selling it. Being specific is always better than being clever.
+从最终用户一侧写作。按用户能控制、能识别的事物命名，不按系统实现命名。用户管理的是通知，而非 webhook 配置。用简单语言说明作用，不推销。具体永远比耍巧更有用。
 
-Use active voice as default. A control should say exactly what happens when it's used: "Save changes," not "Submit." An action keeps the same name through the whole flow, so the button that says "Publish" produces a toast that says "Published." The vocabulary of an interface is the signposting for someone navigating the product. Cohesion and consistency are how people learn their way around.
+默认用主动语态。控件应准确说明使用后的动作，例如“保存更改”，而非笼统的“提交”。同一动作在整个流程中保持同名：“发布”按钮对应“已发布”提示。界面词汇是导航路标，一致性帮助用户学会使用产品。
 
-Treat failure and emptiness as moments for direction, not mood. Explain what went wrong and how to fix it, in the interface's voice rather than a person's. Errors don't apologize, and they are never vague about what happened. An empty screen is an invitation to act.
+把失败和空状态当作指引时机，而非情绪表达。用界面自身的语气解释出了什么问题、如何修复，不代替某个人说话。错误提示不道歉，也不含糊。空白页面应邀请用户采取行动。
 
-Keep the register conversational and tuned: plain verbs, sentence case, no filler, with tone matched to the brand and the audience. Let each element do exactly one job. A label labels, an example demonstrates, and nothing quietly does double duty.
+语言自然、贴合品牌与受众，使用普通动词和自然标题，去掉填充语。每个元素只做一件事：标签负责标识，示例负责演示，不暗中承担双重职责。

@@ -56,7 +56,7 @@ class ApiTokenScopeFilterDeleteTest {
         );
         SecurityContextHolder.getContext().setAuthentication(authentication);
 
-        MockHttpServletRequest request = new MockHttpServletRequest("DELETE", "/api/v1/skills/global/demo-skill");
+        MockHttpServletRequest request = new MockHttpServletRequest("DELETE", "/api/v1/skills/semi/demo-skill");
         MockHttpServletResponse response = new MockHttpServletResponse();
         FilterChain chain = mock(FilterChain.class);
 

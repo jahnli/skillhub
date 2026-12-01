@@ -20,6 +20,25 @@ function Harness({ page = 0 }: { page?: number }) {
 function mount() { const client = new QueryClient({defaultOptions:{queries:{retry:false},mutations:{retry:false}}}); const view=render(<QueryClientProvider client={client}><Harness /></QueryClientProvider>); return {...view,setPage:(page:number)=>view.rerender(<QueryClientProvider client={client}><Harness page={page} /></QueryClientProvider>)} }
 afterEach(()=>{cleanup();vi.resetAllMocks()})
 describe('batch review flow',()=>{
+  it('restores only IDs that remain authorized and pending after returning from detail', async () => {
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    client.setQueryData(['reviews', 'selection', 'same-filter'], [1, 2])
+    vi.mocked(reviewApi.get).mockImplementation(async id => { if (id === 2) throw { status: 403 }; return task(id) })
+    render(<QueryClientProvider client={client}><Harness /></QueryClientProvider>)
+    await waitFor(() => expect(client.getQueryData(['reviews', 'selection', 'same-filter'])).toEqual([1]))
+    expect(reviewApi.get).toHaveBeenCalledWith(1)
+    expect(reviewApi.get).toHaveBeenCalledWith(2)
+    expect(screen.getByRole('button', { name: '批量通过' })).toBeTruthy()
+  })
+  it('keeps cached IDs on a transient restore failure instead of silently losing selection', async () => {
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    client.setQueryData(['reviews', 'selection', 'same-filter'], [1])
+    vi.mocked(reviewApi.get).mockRejectedValue(new Error('network unavailable'))
+    render(<QueryClientProvider client={client}><Harness /></QueryClientProvider>)
+    expect(await screen.findByRole('alert')).toBeTruthy()
+    expect(client.getQueryData(['reviews', 'selection', 'same-filter'])).toEqual([1])
+    expect(screen.queryByRole('button', { name: '批量通过' })).toBeNull()
+  })
   it('returns focus to the initiating button when a batch is cancelled',async()=>{
     vi.mocked(reviewApi.batchPreview).mockResolvedValue({items:[{id:1,outcome:'READY',reason:'ready',message:'ready'}]})
     mount();fireEvent.click(screen.getByText('select page'))
@@ -76,6 +95,25 @@ describe('batch review flow',()=>{
     expect(await screen.findByText('请填写驳回原因。')).toBeTruthy();expect(reviewApi.batchDecide).not.toHaveBeenCalled()
     expect(document.activeElement).toBe(screen.getByLabelText('驳回原因（必填）'))
   })
+  it('keeps scan warnings actionable in the batch dialog and submits without opening detail', async () => {
+    vi.mocked(reviewApi.batchPreview).mockResolvedValue({ items: [{
+      id: 1, outcome: 'READY', reason: 'review.batch.readyWithScanWarning', message: '扫描尚未完整确认安全，可在此直接人工审核。',
+    }] })
+    vi.mocked(reviewApi.batchDecide).mockResolvedValue({ items: [{ id: 1, outcome: 'APPROVED', reason: 'approved', message: '已通过。' }] })
+    mount()
+    fireEvent.click(screen.getByText('select page'))
+    fireEvent.click(screen.getByRole('button', { name: '批量通过' }))
+
+    const warning = await screen.findByText('扫描尚未完整确认安全，可在此直接人工审核。')
+    expect(warning.closest('li')?.querySelector('.text-warning')).not.toBeNull()
+    const submit = screen.getByRole('button', { name: '通过 1 项' })
+    expect(submit.hasAttribute('disabled')).toBe(false)
+    fireEvent.click(submit)
+
+    expect(await screen.findByText('已通过。')).toBeTruthy()
+    expect(reviewApi.batchDecide).toHaveBeenCalledWith({ ids: [1], action: 'APPROVE', comment: undefined })
+    expect(reviewApi.get).not.toHaveBeenCalled()
+  })
   it('never automatically retries a lost response and offers status reconciliation',async()=>{
     vi.mocked(reviewApi.batchPreview).mockResolvedValue({items:[{id:1,outcome:'READY',reason:'ready',message:'ready'}]})
     vi.mocked(reviewApi.batchDecide).mockRejectedValue(new Error('timeout'))
@@ -87,5 +125,17 @@ describe('batch review flow',()=>{
     mount();fireEvent.click(screen.getByText('select page'));fireEvent.click(screen.getByText('change filter'))
     expect(await screen.findByText('更改筛选条件会清空当前跨页选择。')).toBeTruthy()
     fireEvent.click(screen.getByText('取消'));expect(screen.getByText('已选 20 项')).toBeTruthy()
+  })
+  it('does not change selection context while a batch preview is in flight', async () => {
+    let resolve!: (value: { items: [] }) => void
+    vi.mocked(reviewApi.batchPreview).mockImplementation(() => new Promise(done => { resolve = done }))
+    mount()
+    fireEvent.click(screen.getByText('select page'))
+    fireEvent.click(screen.getByRole('button', { name: '批量通过' }))
+    await screen.findByText(zh.reviewBatch.checking)
+    fireEvent.click(screen.getByText('change filter'))
+    expect(screen.queryByText(zh.reviewBatch.clearWarning)).toBeNull()
+    expect(screen.getByText('已选 20 项')).toBeTruthy()
+    await act(async () => resolve({ items: [] }))
   })
 })

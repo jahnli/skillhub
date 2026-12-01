@@ -74,8 +74,8 @@ describe('inventory resilience', () => {
       token: 'sk_ok',
       user: { handle: 'u', displayName: 'U' },
       skills: [
-        { namespace: 'global', slug: 'one', version: '1.0.0', zipBytes: makeSkillZip() },
-        { namespace: 'global', slug: 'two', version: '1.0.0', zipBytes: makeSkillZip() }
+        { namespace: 'semi', slug: 'one', version: '1.0.0', zipBytes: makeSkillZip() },
+        { namespace: 'semi', slug: 'two', version: '1.0.0', zipBytes: makeSkillZip() }
       ]
     })
 

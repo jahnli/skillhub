@@ -623,7 +623,8 @@ class TeamAutoPublicationPostgresTest {
 
     private com.iflytek.skillhub.service.AdminNamespaceAppService adminConsole() {
         return new com.iflytek.skillhub.service.AdminNamespaceAppService(
-                null, null, null, memberService, members, namespaces, null, new NamespaceAccessPolicy(), users);
+                null, null, null, memberService, members, namespaces, null, new NamespaceAccessPolicy(), users,
+                org.mockito.Mockito.mock(com.iflytek.skillhub.domain.audit.AuditLogService.class));
     }
 
     private void assertHandedOffWithoutPublication(Submitted submitted) {

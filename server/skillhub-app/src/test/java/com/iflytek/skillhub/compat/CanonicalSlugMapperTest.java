@@ -12,7 +12,8 @@ class CanonicalSlugMapperTest {
 
     @ParameterizedTest
     @CsvSource({
-        "global,my-skill,my-skill",
+        "semi,my-skill,my-skill",
+        "global,my-skill,global--my-skill",
         "team-ai,my-skill,team-ai--my-skill",
         "org-name,another-skill,org-name--another-skill"
     })
@@ -23,7 +24,8 @@ class CanonicalSlugMapperTest {
 
     @ParameterizedTest
     @CsvSource({
-        "my-skill,global,my-skill",
+        "my-skill,semi,my-skill",
+        "global--my-skill,global,my-skill",
         "team-ai--my-skill,team-ai,my-skill",
         "org-name--another-skill,org-name,another-skill"
     })
@@ -36,9 +38,9 @@ class CanonicalSlugMapperTest {
     @Test
     void testRoundTrip() {
         // Test global namespace
-        String canonical1 = mapper.toCanonical("global", "my-skill");
+        String canonical1 = mapper.toCanonical("semi", "my-skill");
         SkillCoordinate coord1 = mapper.fromCanonical(canonical1);
-        assertEquals("global", coord1.namespace());
+        assertEquals("semi", coord1.namespace());
         assertEquals("my-skill", coord1.slug());
 
         // Test custom namespace

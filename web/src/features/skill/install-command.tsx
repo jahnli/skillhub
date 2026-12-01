@@ -1,4 +1,5 @@
 import { useMemo } from 'react'
+import { isBuiltinNamespace } from '@/shared/lib/builtin-namespace'
 import { useTranslation } from 'react-i18next'
 import { Check, Copy } from 'lucide-react'
 import { Button } from '@/shared/ui/button'
@@ -16,7 +17,7 @@ interface InstallCommandProps {
 }
 
 export function buildInstallTarget(namespace: string, slug: string): string {
-  return namespace === 'global' ? slug : `${namespace}--${slug}`
+  return isBuiltinNamespace(namespace) ? slug : `${namespace}--${slug}`
 }
 
 export function buildSkillhubCoordinate(namespace: string, slug: string): string {

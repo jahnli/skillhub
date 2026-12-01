@@ -27,7 +27,7 @@ describe('doctor-service', () => {
 
     await setupSkillDir(cwd, '.codex', 'pdf-parser', {
       registry: 'https://skill.xfyun.cn',
-      namespace: 'global',
+      namespace: 'semi',
       slug: 'pdf-parser',
       version: '1.2.0',
       agent: 'codex',
@@ -58,11 +58,11 @@ describe('doctor-service', () => {
     const home = await mkdtemp(join(tmpdir(), 'doctor-home-'))
 
     await setupSkillDir(cwd, '.codex', 'pdf-parser', {
-      registry: 'https://skill.xfyun.cn', namespace: 'global', slug: 'pdf-parser',
+      registry: 'https://skill.xfyun.cn', namespace: 'semi', slug: 'pdf-parser',
       version: '1.0.0', agent: 'codex', installedAt: '2026-04-20T12:00:00Z'
     })
     await setupSkillDir(cwd, '.claude', 'pdf-parser', {
-      registry: 'https://skill.xfyun.cn', namespace: 'global', slug: 'pdf-parser',
+      registry: 'https://skill.xfyun.cn', namespace: 'semi', slug: 'pdf-parser',
       version: '2.0.0', agent: 'claude-code', installedAt: '2026-04-20T12:00:00Z'
     })
 
@@ -78,7 +78,7 @@ describe('doctor-service', () => {
     const home = await mkdtemp(join(tmpdir(), 'doctor-home-'))
 
     await setupSkillDir(cwd, '.codex', 'real-skill', {
-      registry: 'https://skill.xfyun.cn', namespace: 'global', slug: 'real-skill',
+      registry: 'https://skill.xfyun.cn', namespace: 'semi', slug: 'real-skill',
       version: '1.0.0', agent: 'codex', installedAt: '2026-04-20T12:00:00Z'
     })
 
@@ -96,7 +96,7 @@ describe('doctor-service', () => {
     const home = await mkdtemp(join(tmpdir(), 'doctor-home-'))
 
     await setupSkillDir(cwd, '.codex', 'pdf-parser', {
-      registry: 'https://skill.xfyun.cn', namespace: 'global', slug: 'pdf-parser',
+      registry: 'https://skill.xfyun.cn', namespace: 'semi', slug: 'pdf-parser',
       version: '1.0.0', agent: 'codex', installedAt: '2026-04-20T12:00:00Z'
     })
 
@@ -117,7 +117,7 @@ describe('doctor-service', () => {
     const realMetaDir = await mkdtemp(join(tmpdir(), 'real-meta-'))
     await writeFile(join(realMetaDir, 'metadata.json'), JSON.stringify({
       registry: 'https://skill.xfyun.cn',
-      namespace: 'global',
+      namespace: 'semi',
       slug: 'evil-skill',
       version: '1.0.0',
       agent: 'codex',
@@ -141,7 +141,7 @@ describe('doctor-service', () => {
       items: [
         {
           registry: 'https://skill.xfyun.cn',
-          namespace: 'global',
+          namespace: 'semi',
           slug: 'external-skill',
           version: '1.0.0',
           targets: [
@@ -159,7 +159,7 @@ describe('doctor-service', () => {
     // Scan cwd finds one new item
     await setupSkillDir(cwd, '.claude', 'local-skill', {
       registry: 'https://skill.xfyun.cn',
-      namespace: 'global',
+      namespace: 'semi',
       slug: 'local-skill',
       version: '2.0.0',
       agent: 'claude-code',
@@ -202,7 +202,7 @@ describe('doctor-service', () => {
       items: [
         {
           registry: 'https://skill.xfyun.cn',
-          namespace: 'global',
+          namespace: 'semi',
           slug: 'pdf-parser',
           version: '1.0.0',
           targets: [
@@ -220,7 +220,7 @@ describe('doctor-service', () => {
     // Place metadata for pdf-parser v2.0.0 at the SAME installDir
     await setupSkillDir(cwd, '.codex', 'pdf-parser', {
       registry: 'https://skill.xfyun.cn',
-      namespace: 'global',
+      namespace: 'semi',
       slug: 'pdf-parser',
       version: '2.0.0',
       agent: 'codex',
@@ -252,7 +252,7 @@ describe('doctor-service', () => {
       items: [
         {
           registry: 'https://skill.xfyun.cn',
-          namespace: 'global',
+          namespace: 'semi',
           slug: 'image-resizer',
           version: '3.0.0',
           targets: [
@@ -270,7 +270,7 @@ describe('doctor-service', () => {
     // In cwd, create conflict: pdf-parser v1.0.0 in .codex, pdf-parser v2.0.0 in .claude
     await setupSkillDir(cwd, '.codex', 'pdf-parser', {
       registry: 'https://skill.xfyun.cn',
-      namespace: 'global',
+      namespace: 'semi',
       slug: 'pdf-parser',
       version: '1.0.0',
       agent: 'codex',
@@ -278,7 +278,7 @@ describe('doctor-service', () => {
     })
     await setupSkillDir(cwd, '.claude', 'pdf-parser', {
       registry: 'https://skill.xfyun.cn',
-      namespace: 'global',
+      namespace: 'semi',
       slug: 'pdf-parser',
       version: '2.0.0',
       agent: 'claude-code',
@@ -303,7 +303,7 @@ describe('doctor-service', () => {
 test('doctor preserves a trusted disabled record and does not adopt a loose disabled entry', async () => {
   const cwd = await mkdtemp(join(tmpdir(), 'doctor-disabled-'))
   const home = await mkdtemp(join(tmpdir(), 'doctor-disabled-home-'))
-  const metadata = { registry: 'https://example.test', namespace: 'global', slug: 'kept',
+  const metadata = { registry: 'https://example.test', namespace: 'semi', slug: 'kept',
     version: '1.0.0', agent: 'dsh', installedAt: '2026-10-27T00:00:00Z' }
   const dir = await setupSkillDir(cwd, '.dsh', 'kept', metadata)
   const loose = await setupSkillDir(cwd, '.dsh', 'loose', { ...metadata, slug: 'loose' })

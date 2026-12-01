@@ -80,13 +80,13 @@ class CliSkillControllerTest {
     void searchReturnsCompactCliResponse() throws Exception {
         given(cliSkillAppService.search("pdf", 20, null, null)).willReturn(
                 new CliSkillAppService.CliSearchResult(List.of(
-                        new CliSkillAppService.CliSearchItem("global", "pdf-parser", "1.2.0", "Parse PDFs")
+                        new CliSkillAppService.CliSearchItem("semi", "pdf-parser", "1.2.0", "Parse PDFs")
                 ), 1, 20)
         );
 
         mockMvc.perform(get("/api/cli/v1/skills/search").param("q", "pdf").param("limit", "20"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.data.items[0].namespace").value("global"))
+                .andExpect(jsonPath("$.data.items[0].namespace").value("semi"))
                 .andExpect(jsonPath("$.data.items[0].slug").value("pdf-parser"))
                 .andExpect(jsonPath("$.data.items[0].latestVersion").value("1.2.0"));
     }
@@ -166,16 +166,16 @@ class CliSkillControllerTest {
 
     @Test
     void resolveReturnsCliResolveResponse() throws Exception {
-        given(cliSkillAppService.resolve("global", "demo", null, null, null)).willReturn(
+        given(cliSkillAppService.resolve("semi", "demo", null, null, null)).willReturn(
                 new com.iflytek.skillhub.dto.cli.CliResolveResponse(
-                        "global", "demo", "2.0.0", 42L, "abc123",
-                        "/api/v1/skills/global/demo/versions/2.0.0/download"
+                        "semi", "demo", "2.0.0", 42L, "abc123",
+                        "/api/v1/skills/semi/demo/versions/2.0.0/download"
                 )
         );
 
-        mockMvc.perform(get("/api/cli/v1/skills/global/demo/resolve"))
+        mockMvc.perform(get("/api/cli/v1/skills/semi/demo/resolve"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.data.namespace").value("global"))
+                .andExpect(jsonPath("$.data.namespace").value("semi"))
                 .andExpect(jsonPath("$.data.slug").value("demo"))
                 .andExpect(jsonPath("$.data.version").value("2.0.0"))
                 .andExpect(jsonPath("$.data.versionId").value(42))
@@ -185,14 +185,14 @@ class CliSkillControllerTest {
     @Test
     void resolveRejectsInvalidBearerBeforeAnonymousAccess() throws Exception {
         givenInvalidBearerToken();
-        given(cliSkillAppService.resolve("global", "demo", null, null, null)).willReturn(
+        given(cliSkillAppService.resolve("semi", "demo", null, null, null)).willReturn(
                 new com.iflytek.skillhub.dto.cli.CliResolveResponse(
-                        "global", "demo", "2.0.0", 42L, "abc123",
-                        "/api/v1/skills/global/demo/versions/2.0.0/download"
+                        "semi", "demo", "2.0.0", 42L, "abc123",
+                        "/api/v1/skills/semi/demo/versions/2.0.0/download"
                 )
         );
 
-        mockMvc.perform(get("/api/cli/v1/skills/global/demo/resolve")
+        mockMvc.perform(get("/api/cli/v1/skills/semi/demo/resolve")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer unknown-token"))
                 .andExpect(status().isUnauthorized());
 
@@ -204,7 +204,7 @@ class CliSkillControllerTest {
         givenInvalidBearerToken();
         given(cliSkillAppService.downloadLatest(any(), any(), any())).willReturn(downloadResponse());
 
-        mockMvc.perform(get("/api/cli/v1/skills/global/demo/download")
+        mockMvc.perform(get("/api/cli/v1/skills/semi/demo/download")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer unknown-token"))
                 .andExpect(status().isUnauthorized());
 
@@ -216,7 +216,7 @@ class CliSkillControllerTest {
         givenInvalidBearerToken();
         given(cliSkillAppService.downloadVersion(any(), any(), any(), any())).willReturn(downloadResponse());
 
-        mockMvc.perform(get("/api/cli/v1/skills/global/demo/versions/1.0.0/download")
+        mockMvc.perform(get("/api/cli/v1/skills/semi/demo/versions/1.0.0/download")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer unknown-token"))
                 .andExpect(status().isUnauthorized());
 
@@ -226,7 +226,7 @@ class CliSkillControllerTest {
     @Test
     void deleteRequiresAuthentication() throws Exception {
         mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders
-                        .delete("/api/cli/v1/skills/global/demo"))
+                        .delete("/api/cli/v1/skills/semi/demo"))
                 .andExpect(status().isUnauthorized());
     }
 
@@ -239,20 +239,20 @@ class CliSkillControllerTest {
         given(userAccountRepository.findById("user-1")).willReturn(Optional.of(user));
         given(userRoleBindingRepository.findByUserId("user-1")).willReturn(List.of());
         given(cliSkillAppService.deleteRemote(
-                org.mockito.ArgumentMatchers.eq("global"),
+                org.mockito.ArgumentMatchers.eq("semi"),
                 org.mockito.ArgumentMatchers.eq("demo"),
                 org.mockito.ArgumentMatchers.eq("user-1"),
                 org.mockito.ArgumentMatchers.any()
         )).willReturn(new com.iflytek.skillhub.dto.cli.CliDeleteResponse(
-                true, "remote", "delete", "global", "demo"
+                true, "remote", "delete", "semi", "demo"
         ));
 
         mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders
-                        .delete("/api/cli/v1/skills/global/demo")
+                        .delete("/api/cli/v1/skills/semi/demo")
                         .header("Authorization", "Bearer test-token"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.ok").value(true))
-                .andExpect(jsonPath("$.data.namespace").value("global"))
+                .andExpect(jsonPath("$.data.namespace").value("semi"))
                 .andExpect(jsonPath("$.data.slug").value("demo"));
     }
 

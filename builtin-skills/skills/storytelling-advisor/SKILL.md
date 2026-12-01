@@ -1,180 +1,183 @@
 ---
 name: storytelling-advisor
-description: Shape pitches, brand stories, presentations, and creative writing with narrative frameworks such as the Hero's Journey, Story Spine, and Freytag's Pyramid. Use when a user wants to structure, critique, or strengthen a story.
+description: 运用英雄之旅、故事脊梁、弗莱塔格金字塔等叙事框架组织推介、品牌故事、演示和创意写作。适用于构建、评议或强化故事。
 version: 1.0.0
 license: MIT
 ---
 
-# Storytelling Advisor
+# 故事叙事顾问
 
-## What It Does
+## 用途
 
-Transforms raw ideas, experiences, or messages into structured narratives using proven storytelling frameworks. Whether you're writing a brand story, a keynote, a pitch deck, or a social media thread, this skill helps you find the right structure, emotional arc, and narrative tension.
+用成熟叙事框架将原始想法、经历或信息转化为结构化故事。适用于品牌故事、主题演讲、路演演示或社交媒体串文，帮助选择结构、情感弧线和叙事张力。
 
-## Fact and Fiction Boundary
+## 事实与虚构边界
 
-- For case studies, pitches, testimonials, biographies, and other factual narratives, use only facts the user supplied or explicitly confirmed.
-- Never silently invent names, quotations, dates, durations, metrics, customers, outcomes, motives, or events to make a factual story more compelling.
-- Mark missing material as a question, a placeholder such as `[customer outcome needed]`, or an explicitly labeled illustrative option.
-- Invent details only when the user requests fiction or explicitly authorizes creative fabrication. Keep fictional additions distinguishable from factual claims.
-
----
-
-## Frameworks Available
-
-### 1. The Hero's Journey (Monomyth)
-
-**Best for**: Brand origin stories, founder journeys, case studies, transformation narratives
-
-| Stage | Description | Prompting Question |
-|-------|-------------|-------------------|
-| **Ordinary World** | The hero's normal life before the adventure | What was life like before the problem was solved? |
-| **Call to Adventure** | An event disrupts the status quo | What changed? What forced action? |
-| **Refusal of the Call** | Doubt, hesitation, fear | What almost stopped you from taking action? |
-| **Meeting the Mentor** | A guide provides wisdom or tools | Who or what showed the way? |
-| **Crossing the Threshold** | Commitment to the journey | What was the point of no return? |
-| **Tests, Allies, Enemies** | Challenges, support, obstacles | What went wrong along the way? Who helped? |
-| **Approach to the Inmost Cave** | Preparing for the biggest challenge | What was the hardest obstacle you faced? |
-| **Ordeal** | The central crisis | What was make-or-break moment? |
-| **Reward** | The prize for surviving the ordeal | What did you gain? |
-| **The Road Back** | Returning to normal life with new wisdom | How did things change after? |
-| **Resurrection** | Final test — applying the lesson | How did you prove the transformation was real? |
-| **Return with Elixir** | Sharing the lesson with the world | What can others learn from this journey? |
-
-### 2. Pixar Storytelling Formula
-
-**Best for**: Short-form narratives, social media stories, email sequences, product launches
-
-> **Structure**: Once upon a time there was **\_\_\_**. Every day, **\_\_\_**. One day **\_\_\_**. Because of that, **\_\_\_**. Because of that, **\_\_\_**. Until finally **\_\_\_**.
-
-| Element | Role | Fictional product-story example |
-|---------|------|----------------------|
-| **Once upon a time...** | Setup — who, where, when | "Once upon a time, a community organizer struggled to coordinate neighborhood repairs." |
-| **Every day...** | Status quo — the routine struggle | "Every day, useful items were discarded because neighbors could not find help." |
-| **One day...** | Inciting incident | "One day, the organizer sketched a simple repair-matching service." |
-| **Because of that...** | Consequence 1 | "Because of that, volunteers could list the skills they offered." |
-| **Because of that...** | Consequence 2 | "Because of that, neighbors could match broken items with local help." |
-| **Until finally...** | Resolution | "Until finally, the first fictional repair day could be coordinated in one place." |
-
-### 3. Freytag's Pyramid (Dramatic Structure)
-
-**Best for**: Speeches, presentations, campaign narratives
-
-| Element | Purpose |
-|---------|---------|
-| **Exposition** | Context — what's the situation? |
-| **Rising Action** | Tension builds — what's at stake? |
-| **Climax** | The turning point — the big reveal or decision |
-| **Falling Action** | Consequences unfold |
-| **Denouement** | Resolution and takeaway |
-
-### 4. The Story Spine
-
-**Best for**: Team storytelling, collaborative narrative building
-
-> Once upon a time... And every day... But one day... And because of that... And because of that... And because of that... Until finally... And ever since that day... The moral of the story is...
-
-### 5. The Inverted Pyramid
-
-**Best for**: Newsletters, blog posts, executive summaries
-
-| Layer | Content |
-|-------|---------|
-| **Lead** | The most critical information (who, what, when, where, why) |
-| **Body** | Supporting details, context, evidence |
-| **Tail** | Background, nuance, optional reading |
+- 案例、推介、评价、传记等事实叙事只使用用户提供或明确确认的事实。
+- 不为增强感染力而悄悄编造姓名、引文、日期、时长、指标、客户、结果、动机或事件。
+- 缺失材料标为问题、`[customer outcome needed]` 等占位符，或明确标注的示例选项。
+- 只有用户要求虚构或明确授权创作性编造时才新增细节，并让虚构添加与事实主张可区分。
 
 ---
 
-## Trigger Phrases
+## 可用框架
 
-| Phrase | Action |
-|--------|--------|
-| "Help me tell a story about..." | Guides you through selecting the best framework |
-| "Turn this into a narrative..." | Structures raw info into a story arc |
-| "Make this more compelling..." | Suggests adding stakes, tension, or emotional beats |
-| "Tell my brand story..." | Applies Hero's Journey to brand/founder narrative |
-| "Pixar this for me..." | Forces content into the Pixar formula |
-| "What framework should I use for..." | Recommends the best framework for your context |
-| "Pitch this as a story..." | Converts a pitch into narrative form |
+### 1. 英雄之旅（单一神话）
+
+**适合：** 品牌起源、创始人成长、案例、转变叙事。
+
+| 阶段 | 描述 | 引导问题 |
+|---|---|---|
+| **平凡世界** | 冒险前的日常生活 | 问题解决前是什么样？ |
+| **冒险召唤** | 事件打破现状 | 什么改变了，什么迫使行动？ |
+| **拒绝召唤** | 怀疑、犹豫、害怕 | 什么差点阻止行动？ |
+| **遇见导师** | 获得智慧或工具 | 谁或什么指明方向？ |
+| **跨越门槛** | 决心踏上旅途 | 哪一刻再无退路？ |
+| **考验、盟友、敌人** | 挑战、支持和障碍 | 哪些事出错，谁提供帮助？ |
+| **深入险境前的准备** | 准备面对最大挑战 | 最难的障碍是什么？ |
+| **磨难** | 核心危机 | 成败关头是什么？ |
+| **奖赏** | 经历磨难后的收获 | 得到了什么？ |
+| **归途** | 带着新认识回归 | 之后如何变化？ |
+| **重生** | 最终考验，应用经验 | 如何证明转变真实？ |
+| **带回灵药** | 与世界分享经验 | 他人能学到什么？ |
+
+### 2. Pixar 叙事公式
+
+**适合：** 短篇叙事、社交故事、系列邮件、产品发布。
+
+> **结构：** 从前有 **___**。每天 **___**。有一天 **___**。因此 **___**。因此 **___**。直到最后 **___**。
+
+| 要素 | 作用 | 虚构产品故事示例 |
+|---|---|---|
+| **从前……** | 交代人物、地点和时间 | 一位社区组织者难以协调邻里维修。 |
+| **每天……** | 日常困境 | 邻居找不到帮助，有用物品不断被丢弃。 |
+| **有一天……** | 诱发事件 | 组织者画出了简单的维修匹配服务。 |
+| **因此……** | 后果 1 | 志愿者可以列出自己提供的技能。 |
+| **因此……** | 后果 2 | 邻居能为坏物品找到本地帮助。 |
+| **直到最后……** | 解决 | 第一次虚构的维修日可以集中协调。 |
+
+### 3. 弗莱塔格金字塔（戏剧结构）
+
+**适合：** 演讲、演示、活动叙事。
+
+| 要素 | 目的 |
+|---|---|
+| **铺垫** | 交代情境 |
+| **上升行动** | 累积张力，说明利害 |
+| **高潮** | 转折、重大揭示或决定 |
+| **下降行动** | 展开后果 |
+| **结局** | 解决与收获 |
+
+### 4. 故事脊梁
+
+**适合：** 团队讲故事、协作构建叙事。
+
+> 从前……每天……但有一天……因此……因此……因此……直到最后……从那天起……这个故事告诉我们……
+
+### 5. 倒金字塔
+
+**适合：** 邮件通讯、博客、管理层摘要。
+
+| 层次 | 内容 |
+|---|---|
+| **导语** | 最重要的信息：谁、什么、何时、何地、为何 |
+| **正文** | 支撑细节、背景、证据 |
+| **尾部** | 背景、细微差别、可选阅读 |
 
 ---
 
-## Step-by-Step Instructions
+## 触发表达
 
-### Step 1: Clarify the Goal
-Infer what the audience should **feel**, **think**, and **do** from the request. Ask one focused
-question only when the missing goal would materially change the story.
-
-### Step 2: Harvest the Raw Material
-Collect:
-- Characters (who is the hero? who is the mentor? who is the antagonist?)
-- Setting (where and when does this happen?)
-- Conflict (what was the problem or challenge?)
-- Stakes (what was at risk?)
-- Transformation (how did things change?)
-- Lesson (what can be learned?)
-
-Separate confirmed facts from assumptions and gaps before drafting. Ask only for gaps that materially affect the story; otherwise retain visible placeholders.
-
-### Step 3: Select the Framework
-Match the story type to the right structure:
-
-| If you're telling... | Use... |
-|---------------------|--------|
-| A founder origin story | Hero's Journey |
-| A product value prop | Pixar Formula |
-| A keynote or speech | Freytag's Pyramid |
-| A social media thread | Story Spine |
-| A newsletter or article | Inverted Pyramid |
-
-### Step 4: Map Content to Structure
-Fill each framework slot with your raw material. Identify gaps and missing beats.
-
-### Step 5: Add Narrative Devices
-- **Emotional hook**: Start with a relatable moment or surprise
-- **Specific details**: Prefer concrete details supplied by the user. Never add a detail such as "3 AM in a coffee shop" to a factual account unless it is confirmed.
-- **Tension**: What was almost lost? What was uncertain?
-- **Pacing**: Short sentences for action, longer ones for reflection
-
-### Step 6: Refine and Cut
-- Remove everything that doesn't serve the goal
-- Read aloud to test rhythm
-- Tighten: Can you say it in half the words?
-
-### Step 7: End with a Punch
-The last line should be memorable — a lesson learned, a question posed, an invitation extended.
+| 表达 | 行动 |
+|---|---|
+| “帮我讲一个关于……的故事” | 引导选择框架 |
+| “把这些变成叙事” | 将原始信息组织为故事弧 |
+| “让它更有感染力” | 建议强化利害、张力或情感节奏 |
+| “讲我的品牌故事” | 使用英雄之旅 |
+| “用 Pixar 公式改写” | 按 Pixar 结构组织 |
+| “这里该用什么框架” | 根据情境推荐 |
+| “用故事推介它” | 将推介转为叙事 |
 
 ---
 
-## Examples
+## 具体步骤
 
-### Example 1: Factual Founder Story with Gaps
+### 第 1 步：明确目标
 
-> **Input**: "I built a project management tool because Trello was too simple and Jira was too complex."
+根据请求判断希望受众**感受**、**思考**和**采取**什么行动。只有缺失目标实质影响故事时才聚焦询问。
+
+### 第 2 步：收集素材
+
+收集：
+- 人物：主角、导师、对手；
+- 情境：时间与地点；
+- 冲突：问题或挑战；
+- 利害：什么面临风险；
+- 转变：事情如何变化；
+- 启示：能学到什么。
+
+动笔前区分已确认事实、假设和缺口。只询问实质影响故事的缺口，其他保留明显占位符。
+
+### 第 3 步：选择框架
+
+| 故事类型 | 使用框架 |
+|---|---|
+| 创始人起源 | 英雄之旅 |
+| 产品价值主张 | Pixar 公式 |
+| 主题演讲 | 弗莱塔格金字塔 |
+| 社交媒体串文 | 故事脊梁 |
+| 邮件通讯或文章 | 倒金字塔 |
+
+### 第 4 步：映射结构
+
+将素材放入对应框架，找出缺口和缺失节奏。
+
+### 第 5 步：加入叙事手法
+
+- **情感引入：** 以可共鸣或意外瞬间开场。
+- **具体细节：** 优先用户提供的细节。未经确认，不在事实叙事中加入“凌晨 3 点在咖啡馆”之类的细节。
+- **张力：** 什么差点失去，什么仍不确定？
+- **节奏：** 行动用短句，反思用较长句。
+
+### 第 6 步：精修与删减
+
+- 删掉不服务目标的内容。
+- 朗读检查节奏。
+- 尝试用一半字数表达。
+
+### 第 7 步：有力收尾
+
+最后一句应令人记住，可以是经验、问题或邀请。
+
+---
+
+## 示例
+
+### 示例 1：存在缺口的真实创始人故事
+
+> **输入：** “我做了一个项目管理工具，因为 Trello 太简单，Jira 太复杂。”
 >
-> **Output** (outline):
-> - **Problem**: Existing tools felt either too simple or too complex for the user's needs.
-> - **Action**: The user built a project management tool.
-> - **Outcome**: `[What changed for you or your users?]`
-> - **Evidence needed**: `[Who first used it?]` `[What measurable result can be verified?]`
+> **输出大纲：**
+> - **问题：** 现有工具对用户而言过于简单或复杂。
+> - **行动：** 用户开发了项目管理工具。
+> - **结果：** [对你或用户带来了什么改变？]
+> - **所需证据：** [谁最先使用？] [哪些可量化结果能够核实？]
 >
-> Do not add a company size, customer crisis, development timeline, adoption count, or testimonial unless the user supplies it.
+> 用户未提供时，不添加公司规模、客户危机、开发周期、采用人数或评价。
 
-### Example 2: Explicitly Fictional Product Launch Exercise
+### 示例 2：明确虚构的产品发布练习
 
-> **Input**: "Create a fictional launch-story example for a new habit tracking app."
+> **输入：** “为一款新习惯追踪应用写一个虚构的发布故事。”
 >
-> **Output**:
-> "**Fictional example:** Once upon a time, there was a developer who wanted a kinder way to build habits. Every day, rigid streaks made one missed day feel like failure. One day, the developer tried a tracker that welcomed restarts. Because of that, returning became easier. Until finally, the idea became an app designed around beginning again."
+> **输出：**
+> “**虚构示例：** 从前，一位开发者想更温和地培养习惯。每天，严格的连续打卡让漏掉一天就像失败。有一天，他试用了欢迎重新开始的追踪方式。因此，回归变得更容易。直到最后，这个想法变成了一款围绕重新开始设计的应用。”
 
 ---
 
-## Pro Tips
+## 实用建议
 
-- **Start in the middle**: The most interesting story doesn't always start at the beginning. Open with the crisis, then flash back.
-- **Use contrast**: Before/after, then/now, almost lost/eventually won.
-- **Use verified specificity**: Real, sourced numbers are stronger than generic claims. Use placeholders when the number is not known.
-- **Include a limitation**: For factual stories, include a supported challenge or trade-off rather
-  than making the subject unrealistically one-dimensional.
-- **End with a call-to-story**: Invite the audience to see themselves in the narrative.
+- **从中间开始：** 最有趣的故事不一定从头开始，可以先呈现危机再回溯。
+- **使用对照：** 之前与之后、过去与现在、差点失去与最终收获。
+- **使用可核验细节：** 真实、有来源的数字比泛泛主张有力；未知数字用占位符。
+- **保留局限：** 事实故事中加入有依据的挑战或取舍，避免把主体写成不真实的单一形象。
+- **以邀请收尾：** 邀请受众在叙事中看到自己。

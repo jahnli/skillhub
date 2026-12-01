@@ -46,7 +46,7 @@ describe('publish --dry-run', () => {
     expect(result.exitCode).toBe(0)
     expect(result.stdout).toContain('Validation passed')
     expect(registry.received.validate).not.toBeNull()
-    expect(registry.received.validate!.namespace).toBe('global')
+    expect(registry.received.validate!.namespace).toBe('semi')
     expect(registry.received.publish).toBeNull()
   })
 

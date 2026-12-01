@@ -256,6 +256,10 @@ Public API 的可见性规则：
 
 ## 7.3 Authenticated API（需登录）
 
+`GET /api/v1/user/profile` 返回当前用户的个人信息以及既有待审或被拒绝的资料变更记录。为兼容既有响应结构，保留 `fieldPolicies`，各字段的 `editable` 和 `requiresReview` 均为 `false`。个人设置页仅展示资料，不提供编辑；`PATCH /api/v1/user/profile` 已移除，已认证请求携带有效 CSRF 时返回 `405 Method Not Allowed`，不会修改资料、刷新会话或创建审核记录。匿名请求仍受认证保护。历史审核记录及审计日志保留。
+
+安全设置的密码修改和管理员发起的密码重置属于独立流程，沿用各自现有接口。
+
 | 方法 | 路径 | 说明 |
 |------|------|------|
 | PUT | `/api/v1/skills/{skillId}/star` | 收藏 |
@@ -663,3 +667,10 @@ Parts:
 生成两份独立的 OpenAPI spec：
 - `openapi-native.json`：skillhub Native API，用于前端 SDK 生成
 - `openapi-compat-clawhub.json`：ClawHub 兼容层 API，用于兼容性测试和文档
+
+
+### GitHub repository current-version installation plan
+
+`GET /api/cli/v1/github-repositories/{repositoryId}/install-plan` and its Web equivalent `GET /api/web/github-repositories/{repositoryId}/install-plan` return `{repositoryId, owner, name, members}` inside `ApiResponse`. Each member contains `skillId`, `namespace`, `slug`, `displayName`, `version`, `versionId`, `fingerprint` and an application-relative exact-version `downloadUrl`.
+
+The read-only plan selects the current eligible published pointers for the complete repository, independently of catalog pagination, filters or historical snapshots. A repeatable-read transaction fixes membership, version IDs and file hashes for this response. At most 1000 members are supported; an oversized plan is rejected with HTTP 400 rather than truncated. No eligible accessible members yields HTTP 404, without exposing inaccessible or unpublished names/counts. Public content allows anonymous reads; a supplied API Token explicitly requires `skill:read`. Namespace/source visibility, hidden/archived state and published/download-ready/non-yanked version checks still apply. Downloads recheck current authorization and version availability. This endpoint creates no installation task, Suite, installation ledger or database state.

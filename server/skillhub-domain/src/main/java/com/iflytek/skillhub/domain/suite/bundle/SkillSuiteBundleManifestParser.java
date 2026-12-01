@@ -1,5 +1,6 @@
 package com.iflytek.skillhub.domain.suite.bundle;
 
+import com.iflytek.skillhub.domain.namespace.BuiltinNamespaces;
 import com.iflytek.skillhub.domain.namespace.SlugValidator;
 import com.iflytek.skillhub.domain.shared.exception.DomainBadRequestException;
 import com.iflytek.skillhub.domain.skill.SkillVisibility;
@@ -210,7 +211,7 @@ public class SkillSuiteBundleManifestParser {
 
     private SkillSuiteBundleCoordinate coordinate(String namespace, String slug, String location) {
         try {
-            if (!"global".equals(namespace)) {
+            if (!BuiltinNamespaces.isGlobal(namespace)) {
                 SlugValidator.validate(namespace);
             }
             SlugValidator.validate(slug);

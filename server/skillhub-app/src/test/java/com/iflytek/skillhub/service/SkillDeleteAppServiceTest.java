@@ -49,25 +49,25 @@ class SkillDeleteAppServiceTest {
     void deleteSkill_deletesExistingSkillAndSearchDocument() {
         Skill skill = new Skill(1L, "demo-skill", "owner-1", SkillVisibility.PUBLIC);
         setField(skill, "id", 11L);
-        given(skillRepository.findByNamespaceSlugAndSlug("global", "demo-skill")).willReturn(List.of(skill));
+        given(skillRepository.findByNamespaceSlugAndSlug("semi", "demo-skill")).willReturn(List.of(skill));
 
         SkillDeleteAppService.DeleteResult result =
-                service.deleteSkill("global", "demo-skill", null, "super-1", new AuditRequestContext("127.0.0.1", "JUnit"));
+                service.deleteSkill("semi", "demo-skill", null, "super-1", new AuditRequestContext("127.0.0.1", "JUnit"));
 
         assertThat(result.deleted()).isTrue();
         assertThat(result.skillId()).isEqualTo(11L);
         InOrder inOrder = inOrder(searchIndexService, skillHardDeleteService);
         inOrder.verify(searchIndexService).remove(11L);
-        inOrder.verify(skillHardDeleteService).hardDeleteSkill(skill, "global", "super-1", "127.0.0.1", "JUnit");
-        verify(skillHardDeleteService).hardDeleteSkill(skill, "global", "super-1", "127.0.0.1", "JUnit");
+        inOrder.verify(skillHardDeleteService).hardDeleteSkill(skill, "semi", "super-1", "127.0.0.1", "JUnit");
+        verify(skillHardDeleteService).hardDeleteSkill(skill, "semi", "super-1", "127.0.0.1", "JUnit");
     }
 
     @Test
     void deleteSkill_isIdempotentWhenSkillDoesNotExist() {
-        given(skillRepository.findByNamespaceSlugAndSlug("global", "missing-skill")).willReturn(List.of());
+        given(skillRepository.findByNamespaceSlugAndSlug("semi", "missing-skill")).willReturn(List.of());
 
         SkillDeleteAppService.DeleteResult result =
-                service.deleteSkill("global", "missing-skill", null, "super-1", new AuditRequestContext("127.0.0.1", "JUnit"));
+                service.deleteSkill("semi", "missing-skill", null, "super-1", new AuditRequestContext("127.0.0.1", "JUnit"));
 
         assertThat(result.deleted()).isFalse();
         assertThat(result.skillId()).isNull();
@@ -79,10 +79,10 @@ class SkillDeleteAppServiceTest {
     void deleteSkillFromPortal_allowsOwner() {
         Skill skill = new Skill(1L, "demo-skill", "owner-1", SkillVisibility.PUBLIC);
         setField(skill, "id", 11L);
-        given(skillRepository.findByNamespaceSlugAndSlug("global", "demo-skill")).willReturn(List.of(skill));
+        given(skillRepository.findByNamespaceSlugAndSlug("semi", "demo-skill")).willReturn(List.of(skill));
 
         SkillDeleteAppService.DeleteResult result = service.deleteSkillFromPortal(
-                "global",
+                "semi",
                 "demo-skill",
                 null,
                 new PlatformPrincipal("owner-1", "Owner", "owner@example.com", "", "session", java.util.Set.of("USER")),
@@ -92,18 +92,18 @@ class SkillDeleteAppServiceTest {
         assertThat(result.deleted()).isTrue();
         InOrder inOrder = inOrder(searchIndexService, skillHardDeleteService);
         inOrder.verify(searchIndexService).remove(11L);
-        inOrder.verify(skillHardDeleteService).hardDeleteSkill(skill, "global", "owner-1", "127.0.0.1", "JUnit");
-        verify(skillHardDeleteService).hardDeleteSkill(skill, "global", "owner-1", "127.0.0.1", "JUnit");
+        inOrder.verify(skillHardDeleteService).hardDeleteSkill(skill, "semi", "owner-1", "127.0.0.1", "JUnit");
+        verify(skillHardDeleteService).hardDeleteSkill(skill, "semi", "owner-1", "127.0.0.1", "JUnit");
     }
 
     @Test
     void deleteSkillFromPortal_allowsSuperAdmin() {
         Skill skill = new Skill(1L, "demo-skill", "owner-1", SkillVisibility.PUBLIC);
         setField(skill, "id", 11L);
-        given(skillRepository.findByNamespaceSlugAndSlug("global", "demo-skill")).willReturn(List.of(skill));
+        given(skillRepository.findByNamespaceSlugAndSlug("semi", "demo-skill")).willReturn(List.of(skill));
 
         SkillDeleteAppService.DeleteResult result = service.deleteSkillFromPortal(
-                "global",
+                "semi",
                 "demo-skill",
                 null,
                 new PlatformPrincipal("super-1", "Super", "super@example.com", "", "session", java.util.Set.of("SUPER_ADMIN")),
@@ -113,8 +113,8 @@ class SkillDeleteAppServiceTest {
         assertThat(result.deleted()).isTrue();
         InOrder inOrder = inOrder(searchIndexService, skillHardDeleteService);
         inOrder.verify(searchIndexService).remove(11L);
-        inOrder.verify(skillHardDeleteService).hardDeleteSkill(skill, "global", "super-1", "127.0.0.1", "JUnit");
-        verify(skillHardDeleteService).hardDeleteSkill(skill, "global", "super-1", "127.0.0.1", "JUnit");
+        inOrder.verify(skillHardDeleteService).hardDeleteSkill(skill, "semi", "super-1", "127.0.0.1", "JUnit");
+        verify(skillHardDeleteService).hardDeleteSkill(skill, "semi", "super-1", "127.0.0.1", "JUnit");
     }
 
     @Test
@@ -123,11 +123,11 @@ class SkillDeleteAppServiceTest {
         setField(otherOwnersSkill, "id", 12L);
         Skill currentOwnersSkill = new Skill(1L, "demo-skill", "owner-1", SkillVisibility.PUBLIC);
         setField(currentOwnersSkill, "id", 11L);
-        given(skillRepository.findByNamespaceSlugAndSlug("global", "demo-skill"))
+        given(skillRepository.findByNamespaceSlugAndSlug("semi", "demo-skill"))
                 .willReturn(List.of(otherOwnersSkill, currentOwnersSkill));
 
         SkillDeleteAppService.DeleteResult result = service.deleteSkillFromPortal(
-                "global",
+                "semi",
                 "demo-skill",
                 null,
                 new PlatformPrincipal("owner-1", "Owner", "owner@example.com", "", "session", java.util.Set.of("USER")),
@@ -138,17 +138,17 @@ class SkillDeleteAppServiceTest {
         assertThat(result.skillId()).isEqualTo(11L);
         InOrder inOrder = inOrder(searchIndexService, skillHardDeleteService);
         inOrder.verify(searchIndexService).remove(11L);
-        inOrder.verify(skillHardDeleteService).hardDeleteSkill(currentOwnersSkill, "global", "owner-1", "127.0.0.1", "JUnit");
+        inOrder.verify(skillHardDeleteService).hardDeleteSkill(currentOwnersSkill, "semi", "owner-1", "127.0.0.1", "JUnit");
     }
 
     @Test
     void deleteSkillFromPortal_rejectsNonOwnerWithoutSuperAdmin() {
         Skill skill = new Skill(1L, "demo-skill", "owner-1", SkillVisibility.PUBLIC);
         setField(skill, "id", 11L);
-        given(skillRepository.findByNamespaceSlugAndSlug("global", "demo-skill")).willReturn(List.of(skill));
+        given(skillRepository.findByNamespaceSlugAndSlug("semi", "demo-skill")).willReturn(List.of(skill));
 
         assertThatThrownBy(() -> service.deleteSkillFromPortal(
-                "global",
+                "semi",
                 "demo-skill",
                 null,
                 new PlatformPrincipal("user-2", "User", "user@example.com", "", "session", java.util.Set.of("USER")),
@@ -158,10 +158,10 @@ class SkillDeleteAppServiceTest {
 
     @Test
     void deleteSkillFromPortal_isIdempotentWhenSkillDoesNotExist() {
-        given(skillRepository.findByNamespaceSlugAndSlug("global", "missing-skill")).willReturn(List.of());
+        given(skillRepository.findByNamespaceSlugAndSlug("semi", "missing-skill")).willReturn(List.of());
 
         SkillDeleteAppService.DeleteResult result = service.deleteSkillFromPortal(
-                "global",
+                "semi",
                 "missing-skill",
                 null,
                 new PlatformPrincipal("owner-1", "Owner", "owner@example.com", "", "session", java.util.Set.of("USER")),
@@ -177,7 +177,7 @@ class SkillDeleteAppServiceTest {
     void deleteSkillById_deletesExistingSkillAndSearchDocument() {
         Skill skill = new Skill(1L, "demo-skill", "owner-1", SkillVisibility.PUBLIC);
         setField(skill, "id", 11L);
-        Namespace namespace = new Namespace("global", "Global", "system");
+        Namespace namespace = new Namespace("semi", "Global", "system");
         setField(namespace, "id", 1L);
         given(skillRepository.findById(11L)).willReturn(java.util.Optional.of(skill));
         given(namespaceRepository.findById(1L)).willReturn(java.util.Optional.of(namespace));
@@ -187,11 +187,11 @@ class SkillDeleteAppServiceTest {
 
         assertThat(result.deleted()).isTrue();
         assertThat(result.skillId()).isEqualTo(11L);
-        assertThat(result.namespace()).isEqualTo("global");
+        assertThat(result.namespace()).isEqualTo("semi");
         assertThat(result.slug()).isEqualTo("demo-skill");
         InOrder inOrder = inOrder(searchIndexService, skillHardDeleteService);
         inOrder.verify(searchIndexService).remove(11L);
-        inOrder.verify(skillHardDeleteService).hardDeleteSkill(skill, "global", "super-1", "127.0.0.1", "JUnit");
+        inOrder.verify(skillHardDeleteService).hardDeleteSkill(skill, "semi", "super-1", "127.0.0.1", "JUnit");
     }
 
     @Test
@@ -206,7 +206,7 @@ class SkillDeleteAppServiceTest {
     void deleteSkillByIdFromPortal_allowsOwner() {
         Skill skill = new Skill(1L, "demo-skill", "owner-1", SkillVisibility.PUBLIC);
         setField(skill, "id", 11L);
-        Namespace namespace = new Namespace("global", "Global", "system");
+        Namespace namespace = new Namespace("semi", "Global", "system");
         setField(namespace, "id", 1L);
         given(skillRepository.findById(11L)).willReturn(java.util.Optional.of(skill));
         given(namespaceRepository.findById(1L)).willReturn(java.util.Optional.of(namespace));
@@ -219,14 +219,14 @@ class SkillDeleteAppServiceTest {
 
         assertThat(result.deleted()).isTrue();
         assertThat(result.skillId()).isEqualTo(11L);
-        verify(skillHardDeleteService).hardDeleteSkill(skill, "global", "owner-1", "127.0.0.1", "JUnit");
+        verify(skillHardDeleteService).hardDeleteSkill(skill, "semi", "owner-1", "127.0.0.1", "JUnit");
     }
 
     @Test
     void deleteSkillByIdFromPortal_rejectsNonOwnerWithoutSuperAdmin() {
         Skill skill = new Skill(1L, "demo-skill", "owner-1", SkillVisibility.PUBLIC);
         setField(skill, "id", 11L);
-        Namespace namespace = new Namespace("global", "Global", "system");
+        Namespace namespace = new Namespace("semi", "Global", "system");
         setField(namespace, "id", 1L);
         given(skillRepository.findById(11L)).willReturn(java.util.Optional.of(skill));
         given(namespaceRepository.findById(1L)).willReturn(java.util.Optional.of(namespace));

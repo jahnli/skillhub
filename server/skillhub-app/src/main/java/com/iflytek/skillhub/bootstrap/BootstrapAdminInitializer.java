@@ -1,5 +1,6 @@
 package com.iflytek.skillhub.bootstrap;
 
+import com.iflytek.skillhub.domain.namespace.BuiltinNamespaces;
 import com.iflytek.skillhub.auth.entity.Role;
 import com.iflytek.skillhub.auth.entity.UserRoleBinding;
 import com.iflytek.skillhub.auth.local.LocalCredential;
@@ -122,7 +123,7 @@ public class BootstrapAdminInitializer implements ApplicationRunner {
         }
 
         // 4. Ensure global namespace + membership
-        Namespace globalNs = namespaceRepository.findBySlug("global")
+        Namespace globalNs = namespaceRepository.findBySlug(BuiltinNamespaces.GLOBAL)
                 .orElseThrow(() -> new IllegalStateException("Missing built-in global namespace"));
         if (namespaceMemberRepository.findByNamespaceIdAndUserId(globalNs.getId(), admin.getId()).isEmpty()) {
             namespaceMemberRepository.save(new NamespaceMember(globalNs.getId(), admin.getId(), NamespaceRole.OWNER));

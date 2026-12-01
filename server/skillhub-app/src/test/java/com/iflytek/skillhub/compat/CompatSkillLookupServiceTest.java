@@ -44,7 +44,7 @@ class CompatSkillLookupServiceTest {
         Skill publicTeamSkill = skill(12L, 1L, "demo", SkillVisibility.PUBLIC, 120L);
         Skill publicGlobalSkill = skill(13L, 2L, "demo", SkillVisibility.PUBLIC, 130L);
         Namespace teamNamespace = namespace(1L, "team-a", NamespaceType.TEAM);
-        Namespace globalNamespace = namespace(2L, "global", NamespaceType.GLOBAL);
+        Namespace globalNamespace = namespace(2L, "semi", NamespaceType.GLOBAL);
 
         when(skillRepository.findBySlug("demo"))
                 .thenReturn(List.of(privateTeamSkill, publicTeamSkill, publicGlobalSkill));
@@ -53,7 +53,7 @@ class CompatSkillLookupServiceTest {
         CompatSkillLookupService.CompatSkillContext result = service.findByLegacySlug("demo");
 
         assertThat(result.skill().getId()).isEqualTo(13L);
-        assertThat(result.namespace().getSlug()).isEqualTo("global");
+        assertThat(result.namespace().getSlug()).isEqualTo("semi");
     }
 
     @Test
@@ -61,7 +61,7 @@ class CompatSkillLookupServiceTest {
         Skill publicGlobalDraft = skill(21L, 2L, "demo", SkillVisibility.PUBLIC, null);
         Skill publicTeamPublished = skill(22L, 1L, "demo", SkillVisibility.PUBLIC, 220L);
         Namespace teamNamespace = namespace(1L, "team-a", NamespaceType.TEAM);
-        Namespace globalNamespace = namespace(2L, "global", NamespaceType.GLOBAL);
+        Namespace globalNamespace = namespace(2L, "semi", NamespaceType.GLOBAL);
 
         when(skillRepository.findBySlug("demo")).thenReturn(List.of(publicGlobalDraft, publicTeamPublished));
         when(namespaceRepository.findByIdIn(List.of(2L, 1L))).thenReturn(List.of(globalNamespace, teamNamespace));

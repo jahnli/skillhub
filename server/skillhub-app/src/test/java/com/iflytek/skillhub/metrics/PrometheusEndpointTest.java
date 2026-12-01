@@ -38,7 +38,7 @@ class PrometheusEndpointTest {
     void metricsRegistry_stillRecordsCustomMetrics_whenPrometheusEndpointIsDisabled() {
         skillHubMetrics.incrementUserRegister();
         skillHubMetrics.recordLocalLogin(true);
-        skillHubMetrics.incrementSkillPublish("global", "PENDING_REVIEW");
+        skillHubMetrics.incrementSkillPublish("semi", "PENDING_REVIEW");
 
         assertThat(environment.getProperty("management.endpoints.web.exposure.include"))
             .doesNotContain("prometheus")
@@ -50,7 +50,7 @@ class PrometheusEndpointTest {
             .counter()
             .count()).isEqualTo(1.0d);
         assertThat(meterRegistry.get("skillhub.skill.publish")
-            .tag("namespace", "global")
+            .tag("namespace", "semi")
             .tag("status", "PENDING_REVIEW")
             .counter()
             .count()).isEqualTo(1.0d);

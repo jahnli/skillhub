@@ -1,6 +1,6 @@
 ---
 name: orca-replay
-description: Answers questions about a past agent run from its recording rather than from memory, and replays or forks that run. Use when asked why an earlier run did something, or to reproduce a failure.
+description: 依据录制记录而非记忆回答过去 Agent 运行的问题，并重放或分叉运行。适用于解释先前行为或复现故障。
 version: 1.0.0
 license: Apache-2.0
 compatibility: Requires the `orcareplay` npm package (Node 20+) with its MCP server registered as `orca`, and at least one recorded run in the project's .orca/runs directory.
@@ -10,194 +10,120 @@ metadata:
   homepage: https://github.com/Continuum-AI-Corp/OrcaReplay
 ---
 
-# Reading a recorded agent run
+# 阅读已录制的 Agent 运行
 
-A recording is evidence. Your memory of a session is not, and neither is a transcript you were
-handed — both are missing the tool results, the exit codes, and the files that changed without
-anyone mentioning it.
+录制记录才是证据。对会话的记忆或别人交来的文字记录都不是，因为它们缺少工具结果、退出码和未被提及的文件变化。
 
-**The rule: when a question is about something that already happened, read the trace before you
-answer.** Do not reconstruct it. If a recording exists, guessing is the wrong move even when the
-guess would have been right.
+**规则：问题涉及已经发生的事时，先读轨迹再回答。** 不要凭空重建。存在录制时，即使猜对了也不应猜测。
 
-## When to Use This Skill
+## 适用场景
 
-- "Why did you delete/overwrite/move X?"
-- "What changed this file?" / "Which step broke the build?"
-- "Can you reproduce yesterday's failure?"
-- "Does this still reproduce?" (see the limit on that in step 4 — replay cannot tell you
-  whether a *fresh* run would fail again)
-- "Would a different model have got this right?"
+- “为什么删除、覆盖或移动 X？”
+- “什么改了这个文件？”“哪一步破坏了构建？”
+- “能复现昨天的失败吗？”
+- “现在还会复现吗？”（见第 4 步限制，重放不能判断一次全新运行是否仍会失败。）
+- “换个模型能否做对？”
 
-## Workflow
+## 工作流程
 
-### 1. Find the run
+### 1. 找到运行
 
-`orca_list_runs` — newest first, and it names the run each fork came from. Skip this only when the
-user clearly means the most recent one; every other tool defaults to `run: "last"`.
+`orca_list_runs` 按最新优先列出，并标明各分叉的来源。只有用户明确指最近一次时才跳过；其他工具默认 `run: "last"`。
 
-### 2. Narrow to the chain that produced the thing being asked about
+### 2. 缩小到产生目标事件的因果链
 
-`orca_show_run` gives the whole timeline: model turns with token counts and stop reasons, tool
-calls with arguments and results, shell commands with exit codes, and every file the run changed.
-Good for orientation, long for a specific question.
+`orca_show_run` 提供完整时间线：模型轮次及 token 数和停止原因、工具参数与结果、shell 命令与退出码，以及所有变更文件。适合整体定位，回答具体问题时可能过长。
 
-`orca_graph` is usually the better tool. It returns causal edges — which event produced which. Pass
-`to: <event seq>` to get **only** the chain that produced one event. That is the shape of an answer
-to "why did this happen", where the full timeline is the shape of an answer to "what happened".
+通常优先 `orca_graph`，它返回“哪个事件产生哪个事件”的因果边。传 `to: <event seq>` 可仅查看生成某事件的链条。“为何发生”需要因果链，“发生了什么”需要完整时间线。
 
-### 3. Report `recorded` and `inferred` differently
+### 3. 区分 `recorded` 与 `inferred`
 
-Every edge from `orca_graph` is labelled:
+`orca_graph` 的每条边都有标签：
 
-- **`recorded`** — the recorder watched it happen and wrote it into the trace.
-- **`inferred`** — derived just now from a rule the edge names. The trace does not vouch for it.
+- **`recorded`：** 录制器亲眼记录的事件。
+- **`inferred`：** 查询时依据标明的规则推导，轨迹不为其真实性背书。
 
-Carry that distinction into your answer. "The trace shows the `rm` at step 14 removed it" and "this
-looks like the `rm` at step 14, going by timing" are different claims, and flattening them into one
-confident sentence is the specific failure this tool exists to prevent. Name the rule when you lean
-on an inferred edge.
+回答中保留区别。“轨迹显示第 14 步的 `rm` 删除了它”和“依据时间，看起来是第 14 步的 `rm`”是不同主张，不能合成一句确定结论。依赖推断边时，注明规则。
 
-### 4. Reproduce it before explaining it
+### 4. 解释前先复现
 
-`orca_replay` re-runs the recording and reports what could not be reproduced — divergences, and
-requests the recording could not serve.
+`orca_replay` 重新执行录制，报告无法复现的分歧和录制无法提供的请求。
 
-**What "offline" covers, and what it does not.** Every model response comes from the trace and the
-proxy forwards nothing upstream, so no provider is contacted and no tokens are spent. An unmatched
-request halts the replay rather than falling through to the network, unless `--loose` was asked for.
+**离线覆盖什么、不覆盖什么。** 所有模型响应来自轨迹，代理不向上游转发，因此不联系提供商、不花费 token。未匹配请求会停止重放，不回退网络，除非明确要求 `--loose`。
 
-That covers the model traffic. It does not cover the agent's own subprocesses: unless the recording
-used `--tls-intercept` — in which case replay re-establishes interception for the hosts it recorded
-— a `curl`, `npm install`, `git push` or database call inside a recorded shell command goes
-straight out. Replay is not a sandbox; only a network-isolated container makes it one.
+这只覆盖模型流量，不覆盖 Agent 子进程。除非录制使用了 `--tls-intercept`，重放会对已录制主机重新建立拦截，否则录制 shell 命令中的 `curl`、`npm install`、`git push` 或数据库调用会直接联网。重放不是沙箱，只有网络隔离容器才提供相应隔离。
 
-**What a matching replay proves, and what it does not.** It shows the recorded decisions reproduce
-against today's environment. It cannot show the failure is deterministic, because the model is not
-being asked again — the same recorded responses are served back. If the user wants to know whether a
-fresh run would fail the same way, say that replay cannot answer it; that needs real runs.
+**匹配重放能证明什么。** 它说明录制的决策可在当前环境重现，不能证明失败具有确定性，因为模型没有被重新询问，只是复用相同响应。用户想知道全新运行是否仍失败时，应说明重放无法回答，需要真实运行。
 
-**Replay re-executes the agent, not just its model traffic.** The recorded model responses are
-served from the trace, but the agent process runs again for real — so every shell command it issued
-runs again too. `worktree: true` isolates repository files and nothing else. Anything the run
-touched outside the tree — `/tmp`, Docker, a local database, a package manager, another host — is
-mutated a second time.
+**重放重新执行整个 Agent，不只是模型流量。** 模型响应取自轨迹，但 Agent 进程真实运行，所以原有 shell 命令也会再执行。`worktree: true` 只隔离仓库文件。原运行触及树外的 `/tmp`、Docker、本地数据库、包管理器或其他主机时，这些对象会再次被修改。
 
-**Hard gate before every replay.** Before calling `orca_replay`, the agent MUST use `orca_show_run` (or an equivalent trace view) to enumerate the complete shell-command list, including commands that may touch `/tmp`, Docker, databases, package managers, or remote hosts. It MUST show that list to the user and obtain explicit approval for the exact replay. If any command reaches outside the worktree, approval MUST name those external effects or the replay MUST run inside a genuinely isolated container. `worktree: true` protects repository files only; it does not authorize external side effects. Do not infer approval from silence, a previous approval, or the fact that the original run was recorded. A run that only read files and edited the repository is free and repeatable, but it still requires this preview-and-confirm gate.
+**每次重放前的硬性条件。** 调用 `orca_replay` 前，必须用 `orca_show_run` 或等效视图枚举完整 shell 命令，包含可能触及 `/tmp`、Docker、数据库、包管理器或远程主机的命令。必须向用户展示清单，并获得针对本次具体重放的明确批准。任何命令触及工作树外时，批准必须点明外部影响，否则重放必须在真正隔离的容器内运行。`worktree: true` 只保护仓库文件，不授权外部副作用。不能将沉默、以前的批准或已经录制过视作本次同意。只读文件并编辑仓库的运行虽然免费且可重复，仍需预览确认。
 
-**Pass `worktree: true`.** It replays into a scratch copy and leaves the working tree alone.
+**传入 `worktree: true`。** 在临时副本重放，保留工作树。
 
-Without it, replay is destructive for as long as it runs: it restores the recorded filesystem over
-the working tree and puts the tree back when the replay ends. Uncommitted work is absent in the
-meantime, and stays absent if the replay is interrupted before it can restore. Run an in-place
-replay only when the user has been told that and has agreed to it. "They do not appear to be
-typing" is not consent.
+否则运行期间会把录制文件系统覆盖到工作树，结束后才恢复。未提交工作期间不可见，中断导致未能恢复时会继续缺失。只有用户已知并同意时才原地重放。“看起来没在输入”不等于同意。
 
-A replay reporting `reused=3/5` on an interactive recording is not a partial failure. Harnesses make
-calls for themselves — a quota probe, a session-naming request — and a replay does not repeat them.
+交互录制重放出现 `reused=3/5` 不代表部分失败。运行框架自身会做配额探测、会话命名等调用，重放不会重复这些调用。
 
-### 5. Only then consider comparing models
+### 5. 此后再考虑比较模型
 
-`orca_compare` forks one run onto several models from the same checkpoint: same files, same
-conversation prefix, so the model is the only variable. Pick the fork point with `orca_checkpoints`
-and pass it as `from`.
+`orca_compare` 从同一检查点将运行分叉给多个模型：文件、对话前缀相同，只有模型不同。用 `orca_checkpoints` 选择分叉点并通过 `from` 传入。
 
-Grade with `verify` — a shell command whose exit code is the verdict. Use something the repository
-already declares (`"npm test"`, `"npm run typecheck"`) or an explicitly local binary
-(`"./node_modules/.bin/tsc --noEmit"`), not `npx <tool>`: with no local install, npx runs whatever
-the registry has under that name, and `npx tsc` resolves a package deprecated in 2016 that is not
-TypeScript.
+用 `verify` 评分，其 shell 命令退出码就是结论。使用仓库已有命令（`"npm test"`、`"npm run typecheck"`）或明确本地二进制（`"./node_modules/.bin/tsc --noEmit"`），不要用 `npx <tool>`：没有本地安装时 npx 会从注册中心执行同名包，`npx tsc` 解析到的是 2016 年弃用的包，不是 TypeScript。
 
-**`orca_compare` uploads the recording to other people's models, and spends real money doing it.**
-Each model named receives the same files and conversation prefix the original run had — so whatever
-that run touched (source, prompts, configuration, anything a credential was pasted into) is sent to
-every provider behind those model ids.
+**`orca_compare` 会将录制上传给其他模型并产生真实费用。** 各模型收到与原运行相同的文件和对话前缀；源码、提示、配置及粘贴过凭证的内容等，都可能发送给模型 ID 背后的每个提供商。
 
-**And each fork is a live agent, not a replay.** From the fork point onward the model is really
-being asked, and whatever it decides to do, it does — its shell commands execute for real, and so
-does the `verify` command you pass. Each fork gets its own worktree, so repository files are
-isolated per model; nothing outside the tree is. A fork can also take actions the original run never
-took, because it is a different model making fresh decisions.
+**每个分叉都是实时 Agent，不是重放。** 分叉点后会真正询问模型并执行其决定，shell 命令和传入的 `verify` 都真实运行。各分叉有独立工作树，树外不隔离。新模型还可能执行原运行从未执行的动作。
 
-So the approval has three parts, and they are not the same question:
+因此授权分为三个不同方面：
 
-1. **Disclosure** — what context is uploaded, and to which providers. Approving a bill is not
-   approving a disclosure, and the two need separate answers when the recording is from a private
-   codebase. `orca scrub` is for when the comparison is worth running but the trace is not safe to
-   send as-is.
-2. **Side effects** — what the recorded run did outside its worktree, since each fork may repeat it
-   and may go further. Same check as step 4, `orca_show_run`, and the same answer if it reached
-   Docker, a database, a deployment or another host: get approval for that specifically, or run the
-   comparison in an isolated environment.
-3. **Cost** — how many models times how many forks.
+1. **披露：** 上传哪些上下文、给哪些提供商。批准费用不等于批准披露，私有代码库需分别确认。值得比较但轨迹不能原样发送时，先用 `orca scrub`。
+2. **副作用：** 原运行在工作树外做了什么，分叉可能重复甚至扩大。按第 4 步用 `orca_show_run` 检查；涉及 Docker、数据库、部署或其他主机时，取得具体批准，或在隔离环境中比较。
+3. **费用：** 模型数量乘以各模型的分叉数量。
 
-Never run it to satisfy curiosity the user did not express.
+不得为了用户未表达的好奇心而运行比较。
 
-## If there is no recording yet
+## 尚无录制时
 
-Say so plainly rather than falling back to guessing, and offer to start one.
+直接说明，不猜测，并提议开始录制。
 
-If `orca` is already installed:
+已安装 `orca` 时：
 
 ```console
 orca record claude           # or codex, opencode, openclaw, grok
 ```
 
-If it is not installed, stop and ask the user to install it separately. Do not install packages, change global state, or use a package-manager command as part of this Skill.
+未安装时，停止并请用户单独安装。不得作为本技能的一部分安装软件包、修改全局状态或使用包管理器命令。
 
-`orca record <agent>` runs the agent unmodified behind a local proxy. Nothing about the agent
-changes; two environment variables get set. Recording a session now is what makes the next "why did
-it do that" answerable.
+`orca record <agent>` 在本地代理后运行未修改的 Agent，只设置两个环境变量。现在录制，才使下次的“为何这样做”可被回答。
 
-For a run started with a prompt in argv — `orca record claude -- -p "…"` — the replay is exact. A
-session someone typed into replays approximately, because the prompts were never on the wire and
-are recovered from the harness's own transcript; `orca replay` says which is which rather than
-papering over it.
+提示通过 argv 传入（`orca record claude -- -p "…"`）时精确重放。终端手工输入的会话只能近似重放，因为提示未在线上传输，只能从运行框架转录中恢复；`orca replay` 会明确区分。
 
-## Sharing a run with someone else
+## 与他人分享运行
 
-`orca export last -o run.html` writes one self-contained file. A trace holds whatever the run held,
-so run `orca scrub` before sending one anywhere.
+`orca export last -o run.html` 生成单个独立文件。轨迹包含运行所涉及的内容，发送前先运行 `orca scrub`。
 
-Scrubbing is best-effort, not a guarantee. It matches known key shapes and high-entropy strings; it
-cannot know that a particular internal hostname, customer name, or unreleased feature is
-confidential to this user. So scrub, then have the user look at what is actually going out, and get
-their agreement — do not describe a scrubbed trace as safe on the strength of the scrubber alone.
+清洗只是尽力而为，不是保证。它匹配已知密钥形态和高熵字符串，不知道哪些内部主机名、客户名或未发布功能属于机密。因此清洗后还要让用户检查实际待发送内容并取得同意，不能仅凭清洗就称其安全。
 
-## Limitations
+## 局限
 
-- **It only sees what was recorded.** Runs started without `orca record` leave no trace, and
-  nothing here recovers them. The answer to "why did it do that" in an unrecorded session is
-  honestly "there is no recording", not a reconstruction.
-- **A typed session replays approximately, not exactly.** Prompts entered at a terminal were never
-  on the wire; orca recovers them from the harness's own transcript. Only a run started with the
-  prompt in argv (`orca record claude -- -p "…"`) replays byte-for-byte.
-- **Some turns are not repeated.** A harness makes calls for itself — a quota probe, a
-  session-naming request — and a replay steps over them. Tools that need a person
-  (`AskUserQuestion`, plan mode) are absent when the same agent runs without one, which can make a
-  replayed request differ from the recorded one by enough to halt.
-- **`inferred` edges are not evidence.** They are derived from a named rule at query time. Treat
-  them as a reading of the trace, never as something the recorder witnessed.
-- **Not every harness is recordable.** Agents that read no base-URL variable and pin their own
-  origin need `--tls-intercept`, and some cannot be reached at all. A recording that came back
-  empty means the harness was not captured, not that nothing happened.
-- **Replay is not a time machine, and not a sandbox.** It reproduces the agent's side of the run
-  against today's world. External state the run depended on — a database row, a remote branch, the
-  clock — is whatever it is now, and the run's own shell commands reach it for real.
-- **A matching replay is not a determinism result.** The model is not re-asked; its recorded
-  responses are served back. Whether a fresh run would fail the same way is a different question
-  that replay cannot answer.
+- **只能看到录制内容。** 未用 `orca record` 启动的运行没有轨迹，无法恢复。没有录制就诚实说明，不能重建。
+- **终端输入会话只能近似重放。** 提示从框架转录恢复，只有 argv 提示运行（`orca record claude -- -p "…"`）才逐字节重放。
+- **部分轮次不重复。** 配额探测、会话命名等框架调用会跳过。无人运行时，`AskUserQuestion`、计划模式等需要人的工具缺失，可能导致请求差异而停止。
+- **`inferred` 边不是目击证据。** 它们由查询时的命名规则推导，只能当作对轨迹的解释。
+- **并非所有框架都能录制。** 不读取 base-URL 变量、固定来源的 Agent 需要 `--tls-intercept`，有的仍无法捕获。空录制表示未捕获框架，不表示无事发生。
+- **重放不是时光机，也不是沙箱。** 它在当前世界复现 Agent 行为，数据库行、远程分支、时钟等外部状态都是现在的，shell 命令会真实触及它们。
+- **重放匹配不证明确定性。** 模型没有被重新询问，不能据此判断全新运行是否同样失败。
 
-## Tools
+## 工具
 
-| tool | arguments | notes |
+| 工具 | 参数 | 说明 |
 |---|---|---|
-| `orca_list_runs` | — | newest first, names the parent of each fork |
-| `orca_show_run` | `run` | the full timeline |
-| `orca_checkpoints` | `run` | where a fork can start |
-| `orca_graph` | `run`, `to` | causal edges; `to` narrows to one chain |
-| `orca_replay` | `run`, `worktree` | offline, free, repeatable |
-| `orca_compare` | `run`, `models`*, `from`, `verify` | **spends real tokens** |
+| `orca_list_runs` | — | 最新优先，列明各分叉来源 |
+| `orca_show_run` | `run` | 完整时间线 |
+| `orca_checkpoints` | `run` | 可用分叉点 |
+| `orca_graph` | `run`, `to` | 因果边；`to` 限定一条链 |
+| `orca_replay` | `run`, `worktree` | 离线、免费、可重复；仍受上述授权与副作用边界约束 |
+| `orca_compare` | `run`, `models`*, `from`, `verify` | **花费真实 token** |
 
-`run` accepts a run id or `"last"`, and defaults to `"last"`. Replay traces are skipped when
-resolving `"last"`, so it means the newest run you actually recorded.
+`run` 接受运行 ID 或 `"last"`，默认 `"last"`。解析 `"last"` 时跳过重放轨迹，指向最新的真实录制运行。

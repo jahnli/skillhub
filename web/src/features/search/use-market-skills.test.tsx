@@ -6,6 +6,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { fetchJson } from '@/api/client'
 import type { PagedResponse, SkillSummary } from '@/api/types'
 import { flattenMarketSkills, useMarketSkills } from './use-market-skills'
+import { legacyGithubMarketSearch } from './market-route-search'
 
 vi.mock('@/api/client', () => ({ fetchJson: vi.fn(), WEB_API_PREFIX: '/api/web' }))
 const clients: QueryClient[] = []
@@ -18,7 +19,7 @@ function setup() {
   return { client, wrapper }
 }
 function page(ids: number[], index = 0, total = 4): PagedResponse<SkillSummary> {
-  return { items: ids.map(id => ({ id, slug: `skill-${id}`, namespace: 'global', displayName: `Skill ${id}`, updatedAt: '', downloadCount: 0, starCount: 0, ratingCount: 0, canSubmitPromotion: false })), page: index, size: 2, total }
+  return { items: ids.map(id => ({ id, slug: `skill-${id}`, namespace: 'semi', displayName: `Skill ${id}`, updatedAt: '', downloadCount: 0, starCount: 0, ratingCount: 0, canSubmitPromotion: false })), page: index, size: 2, total }
 }
 function deferred<T>() {
   let resolve!: (value: T) => void
@@ -28,6 +29,51 @@ function deferred<T>() {
 const params = { q: '', source: 'platform' as const, sort: 'newest', size: 2 }
 
 describe('incremental market discovery', () => {
+  it('opens the requested legacy page, can load earlier results and keeps page-zero caches separate', async () => {
+    const legacy = legacyGithubMarketSearch({ q: 'agent', page: 2 })
+    const legacyParams = { ...params, q: legacy.q, namespace: legacy.namespace, source: legacy.source, page: legacy.page }
+    vi.mocked(fetchJson).mockResolvedValueOnce(page([5, 6], 2, 8))
+      .mockResolvedValueOnce(page([3, 4], 1, 8)).mockResolvedValueOnce(page([7, 8], 3, 8))
+      .mockResolvedValueOnce(page([1, 2], 0, 8)).mockResolvedValueOnce(page([1, 2], 0, 8))
+    const { wrapper } = setup()
+    const hook = renderHook(({ page: initialPage }: { page: number | undefined }) => useMarketSkills({ ...legacyParams, page: initialPage }, null, 'en', true), {
+      wrapper, initialProps: { page: legacy.page as number | undefined },
+    })
+    await waitFor(() => expect(hook.result.current.isSuccess).toBe(true))
+    expect(vi.mocked(fetchJson).mock.calls[0][0]).toContain('page=2')
+    expect(vi.mocked(fetchJson).mock.calls[0][0]).toContain('namespace=github')
+    expect(flattenMarketSkills(hook.result.current.data?.pages).map(skill => skill.id)).toEqual([5, 6])
+    expect(hook.result.current.hasPreviousPage).toBe(true)
+    await act(async () => { await hook.result.current.fetchPreviousPage() })
+    await act(async () => { await hook.result.current.fetchNextPage() })
+    await act(async () => { await hook.result.current.fetchPreviousPage() })
+    await waitFor(() => expect(hook.result.current.data?.pageParams).toEqual([0, 1, 2, 3]))
+    expect(flattenMarketSkills(hook.result.current.data?.pages).map(skill => skill.id)).toEqual([1, 2, 3, 4, 5, 6, 7, 8])
+    expect(hook.result.current.hasPreviousPage).toBe(false)
+    expect(hook.result.current.hasNextPage).toBe(false)
+    hook.rerender({ page: undefined })
+    await waitFor(() => expect(fetchJson).toHaveBeenCalledTimes(5))
+    await waitFor(() => expect(flattenMarketSkills(hook.result.current.data?.pages).map(skill => skill.id)).toEqual([1, 2]))
+    hook.rerender({ page: legacy.page })
+    expect(hook.result.current.data?.pageParams).toEqual([0, 1, 2, 3])
+    expect(fetchJson).toHaveBeenCalledTimes(5)
+  })
+
+  it('keeps the current legacy page after an earlier-page failure and retries that page', async () => {
+    vi.mocked(fetchJson).mockResolvedValueOnce(page([3, 4], 1))
+      .mockRejectedValueOnce(new Error('offline')).mockResolvedValueOnce(page([1, 2]))
+    const { wrapper } = setup()
+    const hook = renderHook(() => useMarketSkills({ ...params, page: 1 }, null, 'en', true), { wrapper })
+    await waitFor(() => expect(hook.result.current.isSuccess).toBe(true))
+    await act(async () => { await hook.result.current.fetchPreviousPage() })
+    await waitFor(() => expect(hook.result.current.isFetchPreviousPageError).toBe(true))
+    expect(flattenMarketSkills(hook.result.current.data?.pages).map(skill => skill.id)).toEqual([3, 4])
+    await act(async () => { await hook.result.current.fetchPreviousPage() })
+    await waitFor(() => expect(hook.result.current.hasPreviousPage).toBe(false))
+    expect(flattenMarketSkills(hook.result.current.data?.pages).map(skill => skill.id)).toEqual([1, 2, 3, 4])
+    expect(vi.mocked(fetchJson).mock.calls.slice(1).every(([url]) => String(url).includes('page=0'))).toBe(true)
+  })
+
   it('starts at zero, coalesces concurrent append calls, deduplicates ids and stops at the end', async () => {
     const second = deferred<PagedResponse<SkillSummary>>()
     vi.mocked(fetchJson).mockResolvedValueOnce(page([1, 2])).mockReturnValueOnce(second.promise)

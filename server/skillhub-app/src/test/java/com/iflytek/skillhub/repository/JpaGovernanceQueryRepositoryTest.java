@@ -165,7 +165,7 @@ class JpaGovernanceQueryRepositoryTest {
         setField(skill, "id", 201L);
         Namespace sourceNamespace = new Namespace("team-a", "Team A", "submitter");
         setField(sourceNamespace, "id", 11L);
-        Namespace targetNamespace = new Namespace("global", "Global", "submitter");
+        Namespace targetNamespace = new Namespace("semi", "Global", "submitter");
         setField(targetNamespace, "id", 12L);
         UserAccount submitter = new UserAccount("submitter", "Submitter", "submitter@example.com", null);
         UserAccount reviewer = new UserAccount("reviewer", "Reviewer", "reviewer@example.com", null);
@@ -182,7 +182,7 @@ class JpaGovernanceQueryRepositoryTest {
 
         assertThat(responses).hasSize(1);
         assertThat(responses.get(0).sourceNamespace()).isEqualTo("team-a");
-        assertThat(responses.get(0).targetNamespace()).isEqualTo("global");
+        assertThat(responses.get(0).targetNamespace()).isEqualTo("semi");
         assertThat(responses.get(0).sourceSkillSlug()).isEqualTo("skill-a");
         assertThat(responses.get(0).submittedByName()).isEqualTo("Submitter");
         assertThat(responses.get(0).reviewedByName()).isEqualTo("Reviewer");

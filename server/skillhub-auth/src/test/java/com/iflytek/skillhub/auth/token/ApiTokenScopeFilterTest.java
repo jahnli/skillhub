@@ -134,7 +134,7 @@ class ApiTokenScopeFilterTest {
         );
         SecurityContextHolder.getContext().setAuthentication(authentication);
 
-        MockHttpServletRequest request = new MockHttpServletRequest("POST", "/api/web/skills/global/publish");
+        MockHttpServletRequest request = new MockHttpServletRequest("POST", "/api/web/skills/semi/publish");
         MockHttpServletResponse response = new MockHttpServletResponse();
         FilterChain chain = mock(FilterChain.class);
 
@@ -170,7 +170,7 @@ class ApiTokenScopeFilterTest {
         );
         SecurityContextHolder.getContext().setAuthentication(authentication);
 
-        MockHttpServletRequest request = new MockHttpServletRequest("POST", "/api/cli/v1/skills/global/publish/validate");
+        MockHttpServletRequest request = new MockHttpServletRequest("POST", "/api/cli/v1/skills/semi/publish/validate");
         MockHttpServletResponse response = new MockHttpServletResponse();
         FilterChain chain = mock(FilterChain.class);
 
@@ -206,10 +206,10 @@ class ApiTokenScopeFilterTest {
 
         MockHttpServletRequest request = new MockHttpServletRequest(
             "GET",
-            "/skillhub/api/cli/v1/namespaces/global/skills"
+            "/skillhub/api/cli/v1/namespaces/semi/skills"
         );
         request.setContextPath("/skillhub");
-        request.setServletPath("/api/cli/v1/namespaces/global/skills");
+        request.setServletPath("/api/cli/v1/namespaces/semi/skills");
         MockHttpServletResponse response = new MockHttpServletResponse();
         FilterChain chain = mock(FilterChain.class);
 

@@ -83,7 +83,7 @@ import { Download, Star, FileText } from 'lucide-react'
 
 ```text
 // Do
-删除后不可恢复，确认删除「@global/my-skill」？
+删除后不可恢复，确认删除「@semi/my-skill」？
 
 // Don't
 开启全新智能体验，一键焕新你的技能库！

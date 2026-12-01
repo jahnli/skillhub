@@ -6,7 +6,8 @@ import { APP_SHELL_PAGE_CLASS_NAME } from '@/app/page-shell-style'
 import { DashboardPageHeader } from '@/shared/components/dashboard-page-header'
 import {
   Star, Heart, Package, Boxes, Key, Shield, Flag, Globe,
-  UserCog, Lock, Bell, Clock, ChevronDown, ChevronRight, Github,
+  UserCog, Lock, Bell, Clock, ChevronDown, ChevronRight, Github, Building2,
+  Users, Tags, Settings, ScrollText,
 } from 'lucide-react'
 
 /**
@@ -25,6 +26,8 @@ interface SidebarItem {
   review?: boolean
   admin?: boolean
   superAdmin?: boolean
+  userAdmin?: boolean
+  auditor?: boolean
   passwordCapability?: boolean
   badge?: string
 }
@@ -49,6 +52,7 @@ export const SIDEBAR_GROUPS: SidebarGroup[] = [
       { key: 'skills', icon: Package, label: 'sidebar.mySkills', to: '/dashboard/skills', analyticsId: 'navigation.owned.skills' },
       { key: 'suites', icon: Boxes, label: 'sidebar.mySuites', to: '/dashboard/suites', analyticsId: 'navigation.owned.suites' },
       { key: 'namespaces', icon: Globe, label: 'sidebar.namespaces', to: '/dashboard/namespaces', analyticsId: 'namespace.list.open' },
+      { key: 'organizations', icon: Building2, label: 'sidebar.organizations', to: '/dashboard/organizations' },
       { key: 'stars', icon: Star, label: 'sidebar.stars', to: '/dashboard/stars', analyticsId: 'navigation.starred.open' },
       { key: 'subscriptions', icon: Heart, label: 'sidebar.subscriptions', to: '/dashboard/subscriptions', analyticsId: 'navigation.subscriptions.open' },
       { key: 'tokens', icon: Key, label: 'sidebar.tokens', to: '/dashboard/tokens', analyticsId: 'account.tokens.open' },
@@ -61,6 +65,11 @@ export const SIDEBAR_GROUPS: SidebarGroup[] = [
       { key: 'reviewCenter', icon: Shield, label: 'reviewCenter.title', to: '/dashboard/reviews', analyticsId: 'review.queue.open', review: true },
       { key: 'governance', icon: Flag, label: 'sidebar.governance', to: '/dashboard/governance', analyticsId: 'governance.center.open', admin: true },
       { key: 'githubSync', icon: Github, label: 'sidebar.githubSync', to: '/dashboard/github-sync', analyticsId: 'github.sync.open', superAdmin: true },
+      { key: 'adminUsers', icon: Users, label: 'user.menu.users', to: '/admin/users', analyticsId: 'admin.users.open', userAdmin: true },
+      { key: 'adminLabels', icon: Tags, label: 'user.menu.labels', to: '/admin/labels', analyticsId: 'admin.labels.open', superAdmin: true },
+      { key: 'systemConfig', icon: Settings, label: 'user.menu.systemConfig', to: '/admin/system-config', analyticsId: 'admin.settings.open', superAdmin: true },
+      { key: 'adminNamespaces', icon: Globe, label: 'user.menu.namespacesAdmin', to: '/admin/namespaces', analyticsId: 'admin.namespaces.open', superAdmin: true },
+      { key: 'auditLog', icon: ScrollText, label: 'user.menu.auditLog', to: '/admin/audit-log', analyticsId: 'admin.audit.open', auditor: true },
     ],
   },
 ]
@@ -68,7 +77,7 @@ export const SIDEBAR_GROUPS: SidebarGroup[] = [
 // Flatten for backward compatibility with layout.tsx
 const SIDEBAR_NAV_ITEMS = SIDEBAR_GROUPS.flatMap((g) => g.items)
 
-export const SIDEBAR_NAV = SIDEBAR_NAV_ITEMS.map(({ key, icon, label, to, review, admin, superAdmin, passwordCapability }) => ({
+export const SIDEBAR_NAV = SIDEBAR_NAV_ITEMS.map(({ key, icon, label, to, review, admin, superAdmin, userAdmin, auditor, passwordCapability }) => ({
   key,
   icon,
   label,
@@ -76,6 +85,8 @@ export const SIDEBAR_NAV = SIDEBAR_NAV_ITEMS.map(({ key, icon, label, to, review
   review,
   admin,
   superAdmin,
+  userAdmin,
+  auditor,
   passwordCapability,
   exact: false,
 }))
@@ -150,7 +161,7 @@ export function DashboardSidebar({
     .find(item => pathname === item.to || pathname.startsWith(item.to))
 
   return (
-    <aside className="w-full lg:w-56 flex-shrink-0">
+    <aside className="w-full max-h-[50%] overflow-y-auto overscroll-contain lg:max-h-none lg:w-56 flex-shrink-0">
       <div className="rounded-lg border bg-background lg:hidden">
         <button data-analytics-id="navigation.dashboard.toggle"
           type="button"
@@ -173,7 +184,7 @@ export function DashboardSidebar({
                 <Link data-analytics-id={item.analyticsId}
                   key={item.key}
                   to={item.to}
-                  className={`flex items-center gap-2 rounded-md px-2.5 py-2 text-xs font-medium ${isActive ? 'bg-accent text-foreground' : 'text-muted-foreground hover:bg-accent'}`}
+                  className={`flex items-center gap-2 rounded-md px-2.5 py-2 text-xs font-medium ${isActive ? 'bg-accent text-primary' : 'text-muted-foreground hover:bg-accent'}`}
                   onClick={() => setMobileOpen(false)}
                 >
                   <Icon className="h-3.5 w-3.5 shrink-0" />
@@ -185,7 +196,7 @@ export function DashboardSidebar({
         ) : null}
       </div>
 
-      <div className="hidden lg:sticky lg:top-[68px] lg:block">
+      <div className="hidden lg:block">
       {/* User summary */}
       <div className="flex items-center gap-3 px-3 py-2 mb-4">
         {user?.avatarUrl ? (
@@ -227,7 +238,7 @@ export function DashboardSidebar({
                   className={`flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-medium transition-colors duration-150 ${
                     isActive ? 'bg-accent' : 'hover:bg-accent'
                   }`}
-                  style={{ color: isActive ? 'hsl(var(--foreground))' : 'hsl(var(--text-secondary))' }}
+                  style={{ color: isActive ? 'hsl(var(--primary))' : 'hsl(var(--text-secondary))' }}
                 >
                   <Icon className="w-4 h-4 flex-shrink-0" />
                   <span>{t(item.label)}</span>

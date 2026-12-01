@@ -46,7 +46,7 @@ describe('version upgrade flow', () => {
 
     // --- Stage 1: install v1 ----------------------------------------------
     const skill = {
-      namespace: 'global',
+      namespace: 'semi',
       slug: 'pdf-parser',
       version: '1.0.0',
       versionId: 1,
@@ -102,7 +102,7 @@ describe('version upgrade flow', () => {
     const inventory = JSON.parse(await readFile(inventoryPath, 'utf-8')) as {
       records: Array<{ namespace: string; slug: string; version: string; targets: Array<{ installDir: string; version: string }> }>
     }
-    const matching = inventory.records.filter(i => i.namespace === 'global' && i.slug === 'pdf-parser')
+    const matching = inventory.records.filter(i => i.namespace === 'semi' && i.slug === 'pdf-parser')
     expect(matching).toHaveLength(1) // no duplicate v1 entry
     expect(matching[0]?.targets[0]?.version).toBe('2.0.0')
   })
@@ -119,7 +119,7 @@ describe('version upgrade flow', () => {
       token: 'sk_ok',
       user: { handle: 'u1', displayName: 'User One' },
       skills: [{
-        namespace: 'global',
+        namespace: 'semi',
         slug: 'pdf-parser',
         version: '1.5.0',
         zipBytes: makeSkillZipWithBody('# pinned')
@@ -142,7 +142,7 @@ describe('version upgrade flow', () => {
     )
 
     expect(result.exitCode).toBe(0)
-    expect(registry.received.resolve?.namespace).toBe('global')
+    expect(registry.received.resolve?.namespace).toBe('semi')
     expect(registry.received.resolve?.slug).toBe('pdf-parser')
     expect(registry.received.resolve?.version).toBe('1.5.0')
 

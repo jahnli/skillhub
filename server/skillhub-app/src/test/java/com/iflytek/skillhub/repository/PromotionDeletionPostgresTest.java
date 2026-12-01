@@ -99,7 +99,7 @@ class PromotionDeletionPostgresTest {
     void rejectedUpdateDoesNotRemoveThePublishedPromotion() {
         Graph graph = fixture(ReviewTaskStatus.REJECTED);
         assertDeletionBlocked(graph.source(), graph.teamSlug(), graph.owner());
-        assertDeletionBlocked(graph.target(), "global", graph.owner());
+        assertDeletionBlocked(graph.target(), "semi", graph.owner());
         assertThat(promotions.findActiveInitialBySourceSkillId(graph.source().getId())).isPresent();
         assertThat(skills.existsById(graph.target().getId())).isTrue();
         assertThat(jdbc.queryForObject("SELECT count(*) FROM audit_log WHERE action = 'DELETE_SKILL_HARD' AND target_id IN (?, ?)",
@@ -111,7 +111,7 @@ class PromotionDeletionPostgresTest {
         Graph graph = fixture(ReviewTaskStatus.PENDING);
         var request = revocations.submit(graph.source().getId(), graph.owner(), Map.of(), Set.of(), "Remove global listing");
         assertDeletionBlocked(graph.source(), graph.teamSlug(), graph.owner());
-        assertDeletionBlocked(graph.target(), "global", graph.owner());
+        assertDeletionBlocked(graph.target(), "semi", graph.owner());
         revocations.approve(request.getId(), graph.reviewer(), Set.of("SUPER_ADMIN"), "Approved", null, null);
         assertThat(skills.existsById(graph.target().getId())).isFalse();
         assertThat(skills.existsById(graph.source().getId())).isTrue();
@@ -149,8 +149,8 @@ class PromotionDeletionPostgresTest {
             Namespace team = namespaces.saveAndFlush(new Namespace("delete-" + suffix, "Deletion team", owner));
             members.saveAndFlush(new com.iflytek.skillhub.domain.namespace.NamespaceMember(
                     team.getId(), owner, com.iflytek.skillhub.domain.namespace.NamespaceRole.OWNER));
-            Namespace global = namespaces.findBySlug("global").orElseGet(() -> {
-                Namespace created = new Namespace("global", "Global", reviewer);
+            Namespace global = namespaces.findBySlug("semi").orElseGet(() -> {
+                Namespace created = new Namespace("semi", "Global", reviewer);
                 created.setType(NamespaceType.GLOBAL);
                 return namespaces.saveAndFlush(created);
             });

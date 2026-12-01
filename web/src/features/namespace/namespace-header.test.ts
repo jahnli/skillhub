@@ -41,11 +41,12 @@ describe('NamespaceHeader', () => {
   it('renders the GLOBAL namespace header with avatar, description, slug and immutable hint', () => {
     const html = renderHeader(baseNamespace)
 
-    expect(html).toContain('SkillHub')
+    expect(html).toContain('myNamespaces.globalDisplayName')
     expect(html).toContain('img')
     expect(html).toContain('src="https://example.com/avatar.png"')
-    expect(html).toContain('alt="SkillHub"')
-    expect(html).toContain('Shared namespace for all skills')
+    expect(html).toContain('alt="myNamespaces.globalDisplayName"')
+    expect(html).toContain('myNamespaces.globalDescription')
+    expect(html).not.toContain('Shared namespace for all skills')
     expect(html).toContain('@skillhub')
     expect(html).toContain('myNamespaces.typeGlobal')
     expect(html).toContain('namespaceStatus.active')

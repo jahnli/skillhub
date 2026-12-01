@@ -37,6 +37,7 @@ describe('getAppMainContentLayout', () => {
     '/dashboard/namespaces', '/dashboard/suites', '/dashboard/reviews', '/dashboard/governance',
     '/settings/profile', '/settings/security', '/settings/notifications', '/settings/accounts',
     '/dashboard/reviews/42', '/dashboard/namespaces/team/reviews/42',
+    '/admin/users', '/admin/labels', '/admin/system-config', '/admin/namespaces', '/admin/audit-log',
   ])('shares the same console frame and sidebar gutters on %s', (pathname) => {
     expect(getAppMainContentLayout(pathname)).toEqual({
       mainClassName: CONSOLE_MAIN_CLASS_NAME,
@@ -44,7 +45,6 @@ describe('getAppMainContentLayout', () => {
       sidebarRowClassName: CONSOLE_SIDEBAR_ROW_CLASS_NAME,
       sidebarContentClassName: CONSOLE_SIDEBAR_CONTENT_CLASS_NAME,
     })
-    expect(getAppMainContentLayout(pathname).contentClassName).toContain(APP_FRAME_CLASS_NAME)
   })
 
   it('uses one responsive gutter instead of adding a second set around console content', () => {
@@ -54,7 +54,7 @@ describe('getAppMainContentLayout', () => {
     expect(CONSOLE_SIDEBAR_CONTENT_CLASS_NAME).toContain('lg:pl-10')
   })
 
-  it.each(['/login', '/register'])('preserves the separate split-auth composition on %s', (pathname) => {
+  it.each(['/login'])('preserves the separate split-auth composition on %s', (pathname) => {
     expect(getAppMainContentLayout(pathname)).toEqual({
       mainClassName: SPLIT_AUTH_MAIN_CLASS_NAME,
       contentClassName: '',

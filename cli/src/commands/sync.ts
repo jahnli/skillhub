@@ -14,7 +14,7 @@ import {
   type SyncStatusEntry
 } from '../services/sync-service'
 import { CliError } from '../shared/errors'
-import { EXIT } from '../shared/constants'
+import { DEFAULT_NAMESPACE, EXIT } from '../shared/constants'
 import { computeStrictIsTTY } from '../shared/tty'
 
 export interface SyncCommonOptions {
@@ -175,8 +175,8 @@ export function requireSyncNamespace(value: string | undefined): string {
   if (!namespace) {
     throw new CliError('--namespace is required for namespace sync', EXIT.usage)
   }
-  if (namespace.toLowerCase() === 'global') {
-    throw new CliError('global does not support namespace sync; choose a team namespace', EXIT.usage)
+  if ([DEFAULT_NAMESPACE, 'global'].includes(namespace.toLowerCase())) {
+    throw new CliError('semi does not support namespace sync; choose a team namespace', EXIT.usage)
   }
   return namespace
 }

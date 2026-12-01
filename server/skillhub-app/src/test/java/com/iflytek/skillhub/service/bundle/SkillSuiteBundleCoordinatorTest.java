@@ -72,7 +72,7 @@ class SkillSuiteBundleCoordinatorTest {
     @Test
     void frozenNamespaceKeepsTheOperationRetryable() {
         when(executionService.executeNext("operation"))
-                .thenThrow(new DomainBadRequestException("error.namespace.frozen", "global"));
+                .thenThrow(new DomainBadRequestException("error.namespace.frozen", "semi"));
 
         coordinator.advance("operation");
 
@@ -99,7 +99,7 @@ class SkillSuiteBundleCoordinatorTest {
     void removedNamespaceMemberKeepsTheOperationRetryable() {
         when(executionService.executeNext("operation"))
                 .thenThrow(new DomainBadRequestException(
-                        "error.skill.publish.publisher.notMember", "global"));
+                        "error.skill.publish.publisher.notMember", "semi"));
 
         coordinator.advance("operation");
 

@@ -291,7 +291,7 @@
       for (var step = 0; step < items.length; step++) {
         var item = items[(start + step) % items.length];
         var raw = optionText(item).toLowerCase();
-        /* `@global` should be reachable by typing `g`, not only `@`. */
+        /* `@semi` should be reachable by typing `s`, not only `@`. */
         var norm = raw.replace(/^[^a-z0-9\u4e00-\u9fa5]+/, '');
         if (raw.indexOf(typeBuffer) === 0 || norm.indexOf(typeBuffer) === 0) {
           setActive(item);

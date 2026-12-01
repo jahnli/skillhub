@@ -149,7 +149,7 @@ class SkillSuiteBundleControllerTest {
     void authenticatedCallerCanReadRedactedOperationStatus() throws Exception {
         SkillSuiteBundleOperationDetailResponse response = new SkillSuiteBundleOperationDetailResponse(
                 "operation-1", SkillSuiteBundleOperationStatus.RUNNING, SkillSuiteBundleMode.UPDATE,
-                "@global/suite", 1L, 10L, "1.1.0", "1.0.0", null, null, null,
+                "@semi/suite", 1L, 10L, "1.1.0", "1.0.0", null, null, null,
                 Instant.parse("2026-09-11T08:00:00Z"), Instant.parse("2026-09-11T08:00:00Z"),
                 null, List.of());
         when(operationQueryService.get("operation-1", "actor", Map.of(), Set.of()))
@@ -159,7 +159,7 @@ class SkillSuiteBundleControllerTest {
                         .with(authentication(authToken("actor"))))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.operationId").value("operation-1"))
-                .andExpect(jsonPath("$.data.targetCoordinate").value("@global/suite"))
+                .andExpect(jsonPath("$.data.targetCoordinate").value("@semi/suite"))
                 .andExpect(jsonPath("$.data.baseVersion").value("1.0.0"))
                 .andExpect(jsonPath("$.data.actorId").doesNotExist())
                 .andExpect(jsonPath("$.data.archiveObjectKey").doesNotExist())
@@ -170,7 +170,7 @@ class SkillSuiteBundleControllerTest {
     void authenticatedCallerCanListTheirActiveOperations() throws Exception {
         when(operationQueryService.listActive("actor", 0, 12)).thenReturn(new PageResponse<>(List.of(
                 new SkillSuiteBundleOperationSummaryResponse(
-                        "operation-1", SkillSuiteBundleMode.CREATE, "@global/suite", "1.0.0",
+                        "operation-1", SkillSuiteBundleMode.CREATE, "@semi/suite", "1.0.0",
                         SkillSuiteBundleOperationStatus.WAITING_FOR_MEMBERS, null,
                         null, 2, 1, 1, Instant.parse("2026-09-11T08:00:00Z"))), 1, 0, 12));
 
@@ -178,7 +178,7 @@ class SkillSuiteBundleControllerTest {
                         .with(authentication(authToken("actor"))))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.items[0].operationId").value("operation-1"))
-                .andExpect(jsonPath("$.data.items[0].targetCoordinate").value("@global/suite"))
+                .andExpect(jsonPath("$.data.items[0].targetCoordinate").value("@semi/suite"))
                 .andExpect(jsonPath("$.data.items[0].completedMembers").value(1))
                 .andExpect(jsonPath("$.data.total").value(1));
     }
@@ -187,7 +187,7 @@ class SkillSuiteBundleControllerTest {
     void authenticatedCallerCanListTheirOperationHistory() throws Exception {
         when(operationQueryService.listMine("actor", 0, 12)).thenReturn(new SkillSuiteBundleOperationPageResponse(List.of(
                 new SkillSuiteBundleOperationSummaryResponse(
-                        "operation-cancelled", SkillSuiteBundleMode.CREATE, "@global/suite", "1.0.0",
+                        "operation-cancelled", SkillSuiteBundleMode.CREATE, "@semi/suite", "1.0.0",
                         SkillSuiteBundleOperationStatus.CANCELLED, null,
                         null, 2, 1, 0, Instant.parse("2026-09-11T08:00:00Z"))), 1, 0, 12, true));
 

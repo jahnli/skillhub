@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Link, useLocation, useNavigate } from '@tanstack/react-router'
 import { ArrowLeft, ArrowRight, ArrowUpRight, Clock3, GitCommitHorizontal, Github, History, Layers, Search, Package } from 'lucide-react'
@@ -15,9 +15,11 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/shared/ui/tabs'
 import { ApiError } from '@/shared/lib/api-error'
 import { MAX_SEARCH_QUERY_LENGTH } from '@/shared/lib/search-query'
 import { GithubSnapshotDownload } from './github-snapshot-download'
+import { GithubRepositoryInstall } from './github-repository-install'
 
 interface Props {
-  navigation?: ReactNode
+  namespace?: string
+  label?: string
   repositoryId?: string
   repositoryPage?: number
   memberQuery?: string
@@ -29,7 +31,7 @@ interface Props {
   size: number
 }
 
-export function GithubRepositoryResults({ repositoryId, repositoryPage, memberQuery, snapshotId, repositoryTab, q, sort, page, size, navigation }: Props) {
+export function GithubRepositoryResults({ repositoryId, repositoryPage, memberQuery, snapshotId, repositoryTab, q, sort, page, size, namespace, label }: Props) {
   const { t, i18n } = useTranslation()
   const navigate = useNavigate()
   const { pathname, searchStr } = useLocation()
@@ -63,10 +65,10 @@ export function GithubRepositoryResults({ repositoryId, repositoryPage, memberQu
   const members = detail.isSuccess ? detail.data.items : []
   const total = query.data?.total ?? 0
   const notFound = query.error instanceof ApiError && query.error.status === 404
-  const listSearch = { q, sort, view: 'repositories' as const, page: repositoryPage ?? 0 }
+  const listSearch = { q, sort, namespace, label, source: 'github' as const, starredOnly: false, view: 'repositories' as const, page: repositoryPage ?? 0 }
   const currentSearch = { ...listSearch, repositoryId, repositoryPage, memberQuery, snapshotId, repositoryTab, page }
   const submitSearch = (text: string) => void navigate({
-    to: '/github',
+    to: '/search',
     search: {
       ...currentSearch,
       q: repositoryId ? q : text,
@@ -88,7 +90,7 @@ export function GithubRepositoryResults({ repositoryId, repositoryPage, memberQu
   </form>
 
   return <div className="space-y-4">
-    {repositoryId ? <Link to="/github" search={listSearch} className={buttonVariants({ variant: 'ghost', size: 'sm', className: '-ml-2.5' })}>
+    {repositoryId ? <Link to="/search" search={listSearch} className={buttonVariants({ variant: 'ghost', size: 'sm', className: '-ml-2.5' })}>
       <ArrowLeft className="size-4" aria-hidden="true" />{t('githubCatalog.backToRepositories')}
     </Link> : null}
     {repository && <header className="flex flex-wrap items-end justify-between gap-3 pb-3">
@@ -115,7 +117,7 @@ export function GithubRepositoryResults({ repositoryId, repositoryPage, memberQu
       {!notFound && <Button variant="outline" size="sm" onClick={() => void query.refetch()}>{t('githubCatalog.repositoryRetry')}</Button>}
     </Card> : null}
     {!repositoryId && <div className="flex flex-wrap items-center gap-4 border-t border-border pt-4">
-      {navigation}{query.isSuccess && <span className="text-xs text-muted-foreground">{t('githubCatalog.repositoryCount', { count: total })}</span>}
+      {query.isSuccess && <span className="text-xs text-muted-foreground">{t('githubCatalog.repositoryCount', { count: total })}</span>}
     </div>}
     {!repositoryId && query.isSuccess ? <>
       {repositories.length ? <ul className="grid gap-4 md:grid-cols-2">
@@ -139,7 +141,7 @@ export function GithubRepositoryResults({ repositoryId, repositoryPage, memberQu
             </div>
             <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3">
               <span className="text-xs text-muted-foreground">{t('githubCatalog.repositoryMemberCount', { count: item.memberCount })}</span>
-              <Link to="/github" search={{ ...listSearch, repositoryId: item.repositoryId, repositoryPage: page || undefined, page: 0 }}
+              <Link to="/search" search={{ ...listSearch, repositoryId: item.repositoryId, repositoryPage: page || undefined, page: 0 }}
                 className={buttonVariants({ variant: 'ghost', size: 'sm' })} aria-label={`${t('githubCatalog.viewRepository')} ${item.owner}/${item.name}`}>
                 {t('githubCatalog.viewRepository')} <ArrowRight className="size-4" aria-hidden="true" />
               </Link>
@@ -148,8 +150,9 @@ export function GithubRepositoryResults({ repositoryId, repositoryPage, memberQu
         </li>)}
       </ul> : null}
     </> : null}
+    {repository ? <GithubRepositoryInstall key={repository.repositoryId} repositoryId={repository.repositoryId} /> : null}
     {repository ? <Tabs value={repositoryTab ?? 'members'} className="github-repository-layout" onValueChange={tab => {
-      void navigate({ to: '/github', search: { ...currentSearch, repositoryTab: tab === 'history' ? 'history' : undefined } })
+      void navigate({ to: '/search', search: { ...currentSearch, repositoryTab: tab === 'history' ? 'history' : undefined } })
     }}>
       <aside className="github-repository-sidebar space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-card p-5">
@@ -179,11 +182,11 @@ export function GithubRepositoryResults({ repositoryId, repositoryPage, memberQu
             </p> : null}
           </div>
         </div>
-        {latest.id !== selected?.id ? <Link to="/github"
+        {latest.id !== selected?.id ? <Link to="/search"
           search={{ ...currentSearch, snapshotId: latest.id, repositoryTab: undefined, memberQuery: undefined, page: 0 }}
           className={buttonVariants({ variant: 'ghost', size: 'sm' })}>
           {t('githubCatalog.repositorySnapshotView')} <ArrowRight className="size-4" aria-hidden="true" />
-        </Link> : snapshots.some(item => item.status === 'AVAILABLE') ? <Link to="/github"
+        </Link> : snapshots.some(item => item.status === 'AVAILABLE') ? <Link to="/search"
           search={{ ...currentSearch, snapshotId: undefined, repositoryTab: undefined, memberQuery: undefined, page: 0 }}
           className={buttonVariants({ variant: 'outline', size: 'sm' })}>
           {t('githubCatalog.repositorySnapshotReturn')}
@@ -209,7 +212,7 @@ export function GithubRepositoryResults({ repositoryId, repositoryPage, memberQu
               </div>
               <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
                 {t(`githubCatalog.repositorySnapshotStatus.${item.status}`)}
-                <Link to="/github" search={{ ...currentSearch, snapshotId: item.id, repositoryTab: undefined, memberQuery: undefined, page: 0 }}
+                <Link to="/search" search={{ ...currentSearch, snapshotId: item.id, repositoryTab: undefined, memberQuery: undefined, page: 0 }}
                   className={buttonVariants({ variant: 'outline', size: 'sm' })}>
                   {t('githubCatalog.repositorySnapshotView')} <ArrowRight className="size-4" aria-hidden="true" />
                 </Link>
@@ -278,10 +281,10 @@ export function GithubRepositoryResults({ repositoryId, repositoryPage, memberQu
       {activeQuery && <Button variant="outline" size="sm" onClick={() => submitSearch('')}>{t('githubCatalog.clearRepositorySearch')}</Button>}
     </Card> : null}
     {!repositoryTab && query.isSuccess && page > 0 && page >= Math.ceil(total / size) ? <Link
-      to="/github" search={{ ...currentSearch, page: 0 }} className={buttonVariants({ variant: 'outline', size: 'sm' })}>
+      to="/search" search={{ ...currentSearch, page: 0 }} className={buttonVariants({ variant: 'outline', size: 'sm' })}>
       {t('githubCatalog.repositoryFirstPage')}
     </Link> : null}
     {!repositoryTab && query.isSuccess && total > size && page < Math.ceil(total / size) ? <Pagination page={page} totalPages={Math.ceil(total / size)}
-      mobileCompact onPageChange={next => void navigate({ to: '/github', search: { ...currentSearch, page: next } })} /> : null}
+      mobileCompact onPageChange={next => void navigate({ to: '/search', search: { ...currentSearch, page: next } })} /> : null}
   </div>
 }

@@ -81,18 +81,18 @@ class SkillLifecycleControllerTest {
 
     @Test
     void archiveSkill_returnsUnifiedEnvelope() throws Exception {
-        Namespace namespace = new Namespace("global", "Global", "owner");
+        Namespace namespace = new Namespace("semi", "Global", "owner");
         setNamespaceId(namespace, 1L);
         Skill skill = new Skill(1L, "demo-skill", "owner", SkillVisibility.PUBLIC);
         setSkillId(skill, 1L);
 
-        given(namespaceRepository.findBySlug("global")).willReturn(java.util.Optional.of(namespace));
+        given(namespaceRepository.findBySlug("semi")).willReturn(java.util.Optional.of(namespace));
         given(skillSlugResolutionService.resolve(1L, "demo-skill", "usr_1", SkillSlugResolutionService.Preference.CURRENT_USER))
                 .willReturn(skill);
         given(skillGovernanceService.archiveSkill(eq(1L), eq("usr_1"), anyMap(), nullable(String.class), nullable(String.class), eq("cleanup"), org.mockito.ArgumentMatchers.anySet()))
                 .willReturn(skillWithStatus(skill, com.iflytek.skillhub.domain.skill.SkillStatus.ARCHIVED));
 
-        mockMvc.perform(post("/api/web/skills/global/demo-skill/archive")
+        mockMvc.perform(post("/api/web/skills/semi/demo-skill/archive")
                         .requestAttr("userId", "usr_1")
                         .requestAttr("userNsRoles", java.util.Map.of(1L, NamespaceRole.ADMIN))
                         .contentType(MediaType.APPLICATION_JSON)
@@ -108,19 +108,19 @@ class SkillLifecycleControllerTest {
 
     @Test
     void unarchiveSkill_returnsUnifiedEnvelope() throws Exception {
-        Namespace namespace = new Namespace("global", "Global", "owner");
+        Namespace namespace = new Namespace("semi", "Global", "owner");
         setNamespaceId(namespace, 1L);
         Skill skill = new Skill(1L, "demo-skill", "owner", SkillVisibility.PUBLIC);
         setSkillId(skill, 1L);
         skill.setStatus(com.iflytek.skillhub.domain.skill.SkillStatus.ARCHIVED);
 
-        given(namespaceRepository.findBySlug("global")).willReturn(java.util.Optional.of(namespace));
+        given(namespaceRepository.findBySlug("semi")).willReturn(java.util.Optional.of(namespace));
         given(skillSlugResolutionService.resolve(1L, "demo-skill", "usr_1", SkillSlugResolutionService.Preference.CURRENT_USER))
                 .willReturn(skill);
         given(skillGovernanceService.unarchiveSkill(eq(1L), eq("usr_1"), anyMap(), nullable(String.class), nullable(String.class), org.mockito.ArgumentMatchers.anySet()))
                 .willReturn(skillWithStatus(skill, com.iflytek.skillhub.domain.skill.SkillStatus.ACTIVE));
 
-        mockMvc.perform(post("/api/web/skills/global/demo-skill/unarchive")
+        mockMvc.perform(post("/api/web/skills/semi/demo-skill/unarchive")
                         .requestAttr("userId", "usr_1")
                         .requestAttr("userNsRoles", java.util.Map.of(1L, NamespaceRole.ADMIN))
                         .with(user("usr_1"))
@@ -134,7 +134,7 @@ class SkillLifecycleControllerTest {
 
     @Test
     void deleteVersion_returnsUnifiedEnvelope() throws Exception {
-        Namespace namespace = new Namespace("global", "Global", "owner");
+        Namespace namespace = new Namespace("semi", "Global", "owner");
         setNamespaceId(namespace, 1L);
         Skill skill = new Skill(1L, "demo-skill", "owner", SkillVisibility.PUBLIC);
         setSkillId(skill, 1L);
@@ -142,13 +142,13 @@ class SkillLifecycleControllerTest {
         setSkillVersionId(version, 2L);
         version.setStatus(SkillVersionStatus.DRAFT);
 
-        given(namespaceRepository.findBySlug("global")).willReturn(java.util.Optional.of(namespace));
+        given(namespaceRepository.findBySlug("semi")).willReturn(java.util.Optional.of(namespace));
         given(skillSlugResolutionService.resolve(1L, "demo-skill", "usr_1", SkillSlugResolutionService.Preference.CURRENT_USER))
                 .willReturn(skill);
         given(skillVersionRepository.findBySkillIdForUpdate(1L))
                 .willReturn(java.util.List.of(version));
 
-        mockMvc.perform(delete("/api/web/skills/global/demo-skill/versions/1.0.0")
+        mockMvc.perform(delete("/api/web/skills/semi/demo-skill/versions/1.0.0")
                         .requestAttr("userId", "usr_1")
                         .requestAttr("userNsRoles", java.util.Map.of(1L, NamespaceRole.ADMIN))
                         .with(user("usr_1"))
@@ -163,7 +163,7 @@ class SkillLifecycleControllerTest {
 
     @Test
     void yankVersion_returnsUnifiedEnvelope() throws Exception {
-        Namespace namespace = new Namespace("global", "Global", "owner");
+        Namespace namespace = new Namespace("semi", "Global", "owner");
         setNamespaceId(namespace, 1L);
         Skill skill = new Skill(1L, "demo-skill", "owner", SkillVisibility.PUBLIC);
         setSkillId(skill, 1L);
@@ -174,7 +174,7 @@ class SkillLifecycleControllerTest {
         setSkillVersionId(yanked, 2L);
         yanked.setStatus(SkillVersionStatus.YANKED);
 
-        given(namespaceRepository.findBySlug("global")).willReturn(java.util.Optional.of(namespace));
+        given(namespaceRepository.findBySlug("semi")).willReturn(java.util.Optional.of(namespace));
         given(skillSlugResolutionService.resolve(1L, "demo-skill", "usr_1", SkillSlugResolutionService.Preference.CURRENT_USER))
                 .willReturn(skill);
         given(skillVersionRepository.findBySkillIdForUpdate(1L)).willReturn(java.util.List.of(version));
@@ -182,7 +182,7 @@ class SkillLifecycleControllerTest {
                 eq(skill), eq(version), eq("usr_1"), anyMap(), nullable(String.class), nullable(String.class), eq("broken"), org.mockito.ArgumentMatchers.anySet()))
                 .willReturn(yanked);
 
-        mockMvc.perform(post("/api/web/skills/global/demo-skill/versions/1.2.3/yank")
+        mockMvc.perform(post("/api/web/skills/semi/demo-skill/versions/1.2.3/yank")
                         .requestAttr("userId", "usr_1")
                         .requestAttr("userNsRoles", java.util.Map.of(1L, NamespaceRole.ADMIN))
                         .contentType(MediaType.APPLICATION_JSON)
@@ -202,7 +202,7 @@ class SkillLifecycleControllerTest {
 
     @Test
     void yankVersion_acceptsMissingBodyAndPassesNullReason() throws Exception {
-        Namespace namespace = new Namespace("global", "Global", "owner");
+        Namespace namespace = new Namespace("semi", "Global", "owner");
         setNamespaceId(namespace, 1L);
         Skill skill = new Skill(1L, "demo-skill", "owner", SkillVisibility.PUBLIC);
         setSkillId(skill, 1L);
@@ -213,7 +213,7 @@ class SkillLifecycleControllerTest {
         setSkillVersionId(yanked, 2L);
         yanked.setStatus(SkillVersionStatus.YANKED);
 
-        given(namespaceRepository.findBySlug("global")).willReturn(java.util.Optional.of(namespace));
+        given(namespaceRepository.findBySlug("semi")).willReturn(java.util.Optional.of(namespace));
         given(skillSlugResolutionService.resolve(1L, "demo-skill", "usr_1", SkillSlugResolutionService.Preference.CURRENT_USER))
                 .willReturn(skill);
         given(skillVersionRepository.findBySkillIdForUpdate(1L)).willReturn(java.util.List.of(version));
@@ -221,7 +221,7 @@ class SkillLifecycleControllerTest {
                 eq(skill), eq(version), eq("usr_1"), anyMap(), nullable(String.class), nullable(String.class), isNull(), org.mockito.ArgumentMatchers.anySet()))
                 .willReturn(yanked);
 
-        mockMvc.perform(post("/api/v1/skills/global/demo-skill/versions/1.2.3/yank")
+        mockMvc.perform(post("/api/v1/skills/semi/demo-skill/versions/1.2.3/yank")
                         .requestAttr("userId", "usr_1")
                         .with(user("usr_1"))
                         .with(csrf()))
@@ -233,7 +233,7 @@ class SkillLifecycleControllerTest {
 
     @Test
     void withdrawReview_returnsUnifiedEnvelope() throws Exception {
-        Namespace namespace = new Namespace("global", "Global", "owner");
+        Namespace namespace = new Namespace("semi", "Global", "owner");
         setNamespaceId(namespace, 1L);
         Skill skill = new Skill(1L, "demo-skill", "owner", SkillVisibility.PUBLIC);
         setSkillId(skill, 1L);
@@ -241,7 +241,7 @@ class SkillLifecycleControllerTest {
         setSkillVersionId(version, 2L);
         version.setStatus(SkillVersionStatus.PENDING_REVIEW);
 
-        given(namespaceRepository.findBySlug("global")).willReturn(java.util.Optional.of(namespace));
+        given(namespaceRepository.findBySlug("semi")).willReturn(java.util.Optional.of(namespace));
         given(skillSlugResolutionService.resolve(1L, "demo-skill", "usr_1", SkillSlugResolutionService.Preference.CURRENT_USER))
                 .willReturn(skill);
         given(skillVersionRepository.findBySkillIdAndVersion(1L, "1.0.0")).willReturn(java.util.Optional.of(version));
@@ -250,7 +250,7 @@ class SkillLifecycleControllerTest {
         withdrawn.setStatus(SkillVersionStatus.DRAFT);
         given(reviewService.withdrawReview(eq(2L), eq("usr_1"), org.mockito.ArgumentMatchers.anySet())).willReturn(withdrawn);
 
-        mockMvc.perform(post("/api/web/skills/global/demo-skill/versions/1.0.0/withdraw-review")
+        mockMvc.perform(post("/api/web/skills/semi/demo-skill/versions/1.0.0/withdraw-review")
                         .requestAttr("userId", "usr_1")
                         .with(user("usr_1"))
                         .with(csrf()))
@@ -264,7 +264,7 @@ class SkillLifecycleControllerTest {
 
     @Test
     void rereleaseVersion_returnsUnifiedEnvelope() throws Exception {
-        Namespace namespace = new Namespace("global", "Global", "owner");
+        Namespace namespace = new Namespace("semi", "Global", "owner");
         setNamespaceId(namespace, 1L);
         Skill skill = new Skill(1L, "demo-skill", "owner", SkillVisibility.PUBLIC);
         setSkillId(skill, 1L);
@@ -272,7 +272,7 @@ class SkillLifecycleControllerTest {
         setSkillVersionId(newVersion, 3L);
         newVersion.setStatus(SkillVersionStatus.PUBLISHED);
 
-        given(namespaceRepository.findBySlug("global")).willReturn(java.util.Optional.of(namespace));
+        given(namespaceRepository.findBySlug("semi")).willReturn(java.util.Optional.of(namespace));
         given(skillSlugResolutionService.resolve(1L, "demo-skill", "usr_1", SkillSlugResolutionService.Preference.CURRENT_USER))
                 .willReturn(skill);
         SkillVersion sourceVersion = new SkillVersion(1L, "1.2.3", "owner");
@@ -288,7 +288,7 @@ class SkillLifecycleControllerTest {
                 eq(false), org.mockito.ArgumentMatchers.anySet(), org.mockito.ArgumentMatchers.isNull()))
                 .willReturn(new SkillPublishService.PublishResult(1L, "demo-skill", newVersion));
 
-        mockMvc.perform(post("/api/web/skills/global/demo-skill/versions/1.2.3/rerelease")
+        mockMvc.perform(post("/api/web/skills/semi/demo-skill/versions/1.2.3/rerelease")
                         .requestAttr("userId", "usr_1")
                         .requestAttr("userNsRoles", java.util.Map.of(1L, NamespaceRole.ADMIN))
                         .contentType(MediaType.APPLICATION_JSON)
@@ -305,18 +305,18 @@ class SkillLifecycleControllerTest {
 
     @Test
     void archiveSkill_acceptsAtPrefixedNamespaceSlug() throws Exception {
-        Namespace namespace = new Namespace("global", "Global", "owner");
+        Namespace namespace = new Namespace("semi", "Global", "owner");
         setNamespaceId(namespace, 1L);
         Skill skill = new Skill(1L, "demo-skill", "owner", SkillVisibility.PUBLIC);
         setSkillId(skill, 1L);
 
-        given(namespaceRepository.findBySlug("global")).willReturn(java.util.Optional.of(namespace));
+        given(namespaceRepository.findBySlug("semi")).willReturn(java.util.Optional.of(namespace));
         given(skillSlugResolutionService.resolve(1L, "demo-skill", "usr_1", SkillSlugResolutionService.Preference.CURRENT_USER))
                 .willReturn(skill);
         given(skillGovernanceService.archiveSkill(eq(1L), eq("usr_1"), anyMap(), nullable(String.class), nullable(String.class), eq("cleanup"), org.mockito.ArgumentMatchers.anySet()))
                 .willReturn(skillWithStatus(skill, com.iflytek.skillhub.domain.skill.SkillStatus.ARCHIVED));
 
-        mockMvc.perform(post("/api/web/skills/@global/demo-skill/archive")
+        mockMvc.perform(post("/api/web/skills/@semi/demo-skill/archive")
                         .requestAttr("userId", "usr_1")
                         .requestAttr("userNsRoles", java.util.Map.of(1L, NamespaceRole.ADMIN))
                         .contentType(MediaType.APPLICATION_JSON)
@@ -332,7 +332,7 @@ class SkillLifecycleControllerTest {
 
     @Test
     void rereleaseVersion_trimsTargetVersionBeforeDelegating() throws Exception {
-        Namespace namespace = new Namespace("global", "Global", "owner");
+        Namespace namespace = new Namespace("semi", "Global", "owner");
         setNamespaceId(namespace, 1L);
         Skill skill = new Skill(1L, "demo-skill", "owner", SkillVisibility.PUBLIC);
         setSkillId(skill, 1L);
@@ -340,7 +340,7 @@ class SkillLifecycleControllerTest {
         setSkillVersionId(newVersion, 3L);
         newVersion.setStatus(SkillVersionStatus.PUBLISHED);
 
-        given(namespaceRepository.findBySlug("global")).willReturn(java.util.Optional.of(namespace));
+        given(namespaceRepository.findBySlug("semi")).willReturn(java.util.Optional.of(namespace));
         given(skillSlugResolutionService.resolve(1L, "demo-skill", "usr_1", SkillSlugResolutionService.Preference.CURRENT_USER))
                 .willReturn(skill);
         SkillVersion sourceVersion = new SkillVersion(1L, "1.2.3", "owner");
@@ -356,7 +356,7 @@ class SkillLifecycleControllerTest {
                 eq(false), org.mockito.ArgumentMatchers.anySet(), org.mockito.ArgumentMatchers.isNull()))
                 .willReturn(new SkillPublishService.PublishResult(1L, "demo-skill", newVersion));
 
-        mockMvc.perform(post("/api/web/skills/global/demo-skill/versions/1.2.3/rerelease")
+        mockMvc.perform(post("/api/web/skills/semi/demo-skill/versions/1.2.3/rerelease")
                         .requestAttr("userId", "usr_1")
                         .requestAttr("userNsRoles", java.util.Map.of(1L, NamespaceRole.ADMIN))
                         .contentType(MediaType.APPLICATION_JSON)
@@ -379,7 +379,7 @@ class SkillLifecycleControllerTest {
 
     @Test
     void rereleaseVersion_passesConfirmWarningsToService() throws Exception {
-        Namespace namespace = new Namespace("global", "Global", "owner");
+        Namespace namespace = new Namespace("semi", "Global", "owner");
         setNamespaceId(namespace, 1L);
         Skill skill = new Skill(1L, "demo-skill", "owner", SkillVisibility.PUBLIC);
         setSkillId(skill, 1L);
@@ -387,7 +387,7 @@ class SkillLifecycleControllerTest {
         setSkillVersionId(newVersion, 3L);
         newVersion.setStatus(SkillVersionStatus.PUBLISHED);
 
-        given(namespaceRepository.findBySlug("global")).willReturn(java.util.Optional.of(namespace));
+        given(namespaceRepository.findBySlug("semi")).willReturn(java.util.Optional.of(namespace));
         given(skillSlugResolutionService.resolve(1L, "demo-skill", "usr_1", SkillSlugResolutionService.Preference.CURRENT_USER))
                 .willReturn(skill);
         SkillVersion sourceVersion = new SkillVersion(1L, "1.2.3", "owner");
@@ -399,7 +399,7 @@ class SkillLifecycleControllerTest {
                 org.mockito.ArgumentMatchers.anySet(), org.mockito.ArgumentMatchers.isNull()))
                 .willReturn(new SkillPublishService.PublishResult(1L, "demo-skill", newVersion));
 
-        mockMvc.perform(post("/api/web/skills/global/demo-skill/versions/1.2.3/rerelease")
+        mockMvc.perform(post("/api/web/skills/semi/demo-skill/versions/1.2.3/rerelease")
                         .requestAttr("userId", "usr_1")
                         .requestAttr("userNsRoles", java.util.Map.of(1L, NamespaceRole.ADMIN))
                         .contentType(MediaType.APPLICATION_JSON)

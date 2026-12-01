@@ -952,7 +952,7 @@
           },
           {
             "name": "handle",
-            "whySelected": "@global / @团队命名空间标识",
+            "whySelected": "@semi / @团队命名空间标识",
             "traits": [
               "bg #e2f5fd",
               "text #156f99",
@@ -3169,7 +3169,7 @@
         "representativeVariants": [
           {
             "name": "3 级 / current",
-            "whySelected": "技能市场 → @global → 中文办公助手",
+            "whySelected": "技能市场 → @semi → 中文办公助手",
             "traits": [
               "13px",
               "--sh-text-secondary",

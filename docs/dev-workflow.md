@@ -27,6 +27,37 @@ This starts:
 
 SkillHub now pins a shared Docker Compose project name for local development, so multiple git worktrees can reuse the same dependency containers instead of fighting over `5432`, `6379`, and `9000`.
 
+On Windows, run the PowerShell launcher from the repository root:
+
+```powershell
+.\start-dev.ps1
+```
+
+The launcher requires Windows Terminal, Windows PowerShell, Java and Node.js/pnpm as listed above. It opens `SkillHub Backend` and `SkillHub Frontend` tabs in the shared `local-dev` window used by the AI Gateway/Casdoor launchers. Repeated launches reuse registered running tabs. The backend packages the Maven modules before running the jar with `--spring.profiles.active=local --spring.config.additional-location=file:../.env.local.properties` from `server/`. Prepare `.env.local.properties` in the repository root with your dependency connections and local settings; the launcher does not start Docker or set scanner/business-log environment overrides. The frontend installs dependencies when missing or when the lockfile is newer, then runs Vite with a strict port on `127.0.0.1` (override with `DEV_WEB_HOST`).
+
+To use a different local backend port, set `server.port=8001` in the root `.env.local.properties` and `SKILLHUB_DEV_API_TARGET=http://localhost:8001` in `web/.env.local`. The Windows launcher's port check reads `server.port`; Vite uses `SKILLHUB_DEV_API_TARGET` for API and OAuth proxies, falling back to `http://localhost:8080` when unset. Restart the backend and frontend after changing these settings.
+
+To avoid a frontend port conflict, set `SKILLHUB_DEV_WEB_PORT=3002` in `web/.env.local`. Vite defaults to `3000` when unset and fails if the selected port is occupied. For a shared machine, reserve AI Gateway's backend/frontend ports `3000`/`5173`, Casdoor's `8000`/`7001`, and use `8001`/`3002` for SkillHub; `3001` is already used by the optional Grafana configuration. With Make-based development, also pass `DEV_WEB_URL=http://localhost:3002` for readiness checks. To run Playwright against that running frontend, pass `PLAYWRIGHT_BASE_URL=http://127.0.0.1:3002`; its managed test server explicitly uses `3000`. Register the selected frontend origin and `/api/v1/auth/login/callback` path with your local identity provider when using OIDC login.
+
+The scanner's Compose host port defaults to `8000`. To reserve that port for Casdoor, set `SKILLHUB_SCANNER_PORT=8002` in the root `.env`, recreate only `skill-scanner` with the same Compose files, and set `skillhub.security.scanner.base-url=http://127.0.0.1:8002` in `.env.local.properties`. The scanner still listens on `8000` inside its container. For Make-based development, also pass `DEV_SCANNER_URL=http://localhost:8002`.
+
+For Docker running inside WSL, use the dedicated Windows launcher when bridge port publishing cannot be reached from Windows:
+
+```powershell
+# First start: build the Scanner image in WSL (Debian by default).
+.\start-scanner.ps1 -Build
+# Later starts reuse the local image and an existing WSL keepalive process.
+.\start-scanner.ps1
+```
+
+This starts only Scanner using `docker-compose.yml` and `compose.scanner.windows.yml`. The override uses WSL host networking and binds Scanner to `127.0.0.1:8002` directly; the command and healthcheck both use `SKILLHUB_SCANNER_PORT` from the process environment, then root `.env`, then `8002`. Other Compose modes keep their existing ports. Set the backend's `skillhub.security.scanner.base-url` to that same address and `skillhub.security.scanner.mode=upload` in `.env.local.properties`; restart an already running backend to load changes. The launcher prints these settings but does not overwrite your local configuration.
+
+Use `-Distribution <name>` and `-ProjectName <name>` for another WSL distribution or Compose project. Ordinary starts reuse the image of that project's existing Scanner container; `-Image <local-image>` selects another image and `-Build` rebuilds from the current checkout. No image is pulled on ordinary starts. Docker must already be installed and running in that WSL distribution; Compose must support `!reset` (2.24.4 or later). The launcher runs Docker as WSL root, keeps a hidden `wsl.exe ... sleep infinity` client alive, records its PID and start time in ignored `.dev/wsl-keeper.json`, and checks the actual JSON health response from Windows. Startup does not touch Postgres, Redis, other applications or global network settings. It adds no Windows login auto-start; run it again after reboot. To stop Scanner explicitly, use `wsl -d Debian -u root -- docker compose -p skillhub -f docker-compose.yml -f compose.scanner.windows.yml stop skill-scanner` from the repository root; stop the recorded keeper only after verifying its PID and start time if it is no longer needed.
+
+SkillHub tabs are placed after all other registered projects, including AI Gateway and Casdoor, with `SkillHub Backend` followed by `SkillHub Frontend`. Other projects keep their relative order. Repeated launches also apply this ordering to existing registered tabs.
+
+Manage dependency services separately. Application build/runtime errors remain visible in their tabs; the launcher does not wait for application health. Before building the backend, it checks the configured port and reuses a Java process running this checkout's packaged jar; a different process on that port causes an error. A reused backend keeps running independently when the launcher's tab closes. Stop it in its original terminal before rebuilding. The launcher tracks terminal sessions separately from `make dev-all`, so stop any existing frontend before switching launchers. For applications started in the launcher's tabs, press Ctrl+C in the application's tab, close that tab, then rerun `.\start-dev.ps1` to stop or rebuild. Close a failed application's tab before retrying as well; open idle tabs remain registered so tab ordering stays consistent.
+
 ### Backend restarts
 
 **Frontend:** Vite HMR is enabled by default. Save a file and the browser updates instantly.
@@ -130,7 +161,13 @@ This will:
 4. Run smoke tests against the API
 5. Print pass/fail summary
 
-`scripts/smoke-test.sh` separates bootstrap creation from smoke credentials.
+`scripts/smoke-test.sh` verifies that the retired self-registration endpoint returns 404.
+For authenticated user checks, supply an already provisioned test account through
+`SMOKE_USERNAME` and `SMOKE_PASSWORD`; without both, that group is reported as skipped.
+Password mutation runs only when `SMOKE_NEW_PASSWORD` is explicitly set; use a disposable
+account because the script leaves that new password in effect. Suite Bundle smoke
+requires these non-admin account credentials as well as administrator credentials.
+Bootstrap creation remains independent of smoke credentials.
 Admin smoke checks run only when `SMOKE_ADMIN_USERNAME` and
 `SMOKE_ADMIN_PASSWORD` are provided. Use `SMOKE_ADMIN_CHECKS=false` when testing
 a persistent environment where the current admin password is not part of the

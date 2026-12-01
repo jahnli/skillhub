@@ -152,7 +152,7 @@ class SkillDownloadServiceTest {
 
     @Test
     void testDownloadLatest_ShouldRejectSkillWithoutLatest() throws Exception {
-        String namespaceSlug = "global";
+        String namespaceSlug = "semi";
         String skillSlug = "missing-latest";
 
         Namespace namespace = new Namespace(namespaceSlug, "Global", "owner-1");
@@ -176,7 +176,7 @@ class SkillDownloadServiceTest {
 
     @Test
     void testDownloadLatest_ShouldRejectYankedLatestVersion() throws Exception {
-        String namespaceSlug = "global";
+        String namespaceSlug = "semi";
         String skillSlug = "yanked-latest";
 
         Namespace namespace = new Namespace(namespaceSlug, "Global", "owner-1");
@@ -247,17 +247,17 @@ class SkillDownloadServiceTest {
 
     @Test
     void downloadRejectsPublicArchivedSkillEvenThoughItsMetadataRemainsReadable() throws Exception {
-        Namespace namespace = new Namespace("global", "Global", "owner-1");
+        Namespace namespace = new Namespace("semi", "Global", "owner-1");
         setId(namespace, 1L);
         Skill skill = new Skill(1L, "archived-skill", "owner-1", SkillVisibility.PUBLIC);
         setId(skill, 9L);
         skill.setStatus(SkillStatus.ARCHIVED);
         skill.setLatestVersionId(10L);
-        when(namespaceRepository.findBySlug("global")).thenReturn(Optional.of(namespace));
+        when(namespaceRepository.findBySlug("semi")).thenReturn(Optional.of(namespace));
         when(skillRepository.findByNamespaceIdAndSlug(1L, "archived-skill")).thenReturn(List.of(skill));
 
         assertThrows(com.iflytek.skillhub.domain.shared.exception.DomainForbiddenException.class, () ->
-                service.downloadLatest("global", "archived-skill", "viewer", Map.of()));
+                service.downloadLatest("semi", "archived-skill", "viewer", Map.of()));
 
         verify(skillRepository, never()).incrementDownloadCount(anyLong());
         verify(skillVersionStatsRepository, never()).incrementDownloadCount(anyLong(), anyLong());
@@ -266,7 +266,7 @@ class SkillDownloadServiceTest {
 
     @Test
     void testDownloadLatest_ShouldRejectAnonymousHiddenPrivateAndUnpublishedSkills() throws Exception {
-        Namespace namespace = new Namespace("global", "Global", "owner-1");
+        Namespace namespace = new Namespace("semi", "Global", "owner-1");
         setId(namespace, 1L);
 
         Skill hiddenSkill = new Skill(1L, "hidden", "owner-1", SkillVisibility.PUBLIC);
@@ -284,17 +284,17 @@ class SkillDownloadServiceTest {
         setId(unpublishedSkill, 13L);
         unpublishedSkill.setStatus(SkillStatus.ACTIVE);
 
-        when(namespaceRepository.findBySlug("global")).thenReturn(Optional.of(namespace));
+        when(namespaceRepository.findBySlug("semi")).thenReturn(Optional.of(namespace));
         when(skillRepository.findByNamespaceIdAndSlug(1L, "hidden")).thenReturn(List.of(hiddenSkill));
         when(skillRepository.findByNamespaceIdAndSlug(1L, "private")).thenReturn(List.of(privateSkill));
         when(skillRepository.findByNamespaceIdAndSlug(1L, "unpublished")).thenReturn(List.of(unpublishedSkill));
 
         assertThrows(DomainBadRequestException.class, () ->
-                service.downloadLatest("global", "hidden", null, Map.of()));
+                service.downloadLatest("semi", "hidden", null, Map.of()));
         assertThrows(com.iflytek.skillhub.domain.shared.exception.DomainForbiddenException.class, () ->
-                service.downloadLatest("global", "private", null, Map.of()));
+                service.downloadLatest("semi", "private", null, Map.of()));
         assertThrows(DomainBadRequestException.class, () ->
-                service.downloadLatest("global", "unpublished", null, Map.of()));
+                service.downloadLatest("semi", "unpublished", null, Map.of()));
         verify(skillRepository, never()).incrementDownloadCount(anyLong());
         verify(skillVersionStatsRepository, never()).incrementDownloadCount(anyLong(), anyLong());
         verify(eventPublisher, never()).publishEvent(any(SkillDownloadedEvent.class));
@@ -537,7 +537,7 @@ class SkillDownloadServiceTest {
 
     @Test
     void testDownloadVersion_AllowsAnonymousForGlobalPublicSkill() throws Exception {
-        Namespace namespace = new Namespace("global", "Global", "system");
+        Namespace namespace = new Namespace("semi", "Global", "system");
         setId(namespace, 1L);
         namespace.setType(NamespaceType.GLOBAL);
 
@@ -552,7 +552,7 @@ class SkillDownloadServiceTest {
         version.setStatus(SkillVersionStatus.PUBLISHED);
         version.setDownloadReady(true);
 
-        when(namespaceRepository.findBySlug("global")).thenReturn(Optional.of(namespace));
+        when(namespaceRepository.findBySlug("semi")).thenReturn(Optional.of(namespace));
         when(skillRepository.findByNamespaceIdAndSlug(1L, "demo-skill")).thenReturn(List.of(skill));
         when(visibilityChecker.canAccess(skill, null, Map.of())).thenReturn(true);
         when(skillVersionRepository.findBySkillIdAndVersion(1L, "1.0.0")).thenReturn(Optional.of(version));
@@ -562,7 +562,7 @@ class SkillDownloadServiceTest {
         when(objectStorageService.exists("skills/1/10/SKILL.md")).thenReturn(true);
         when(objectStorageService.getObject("skills/1/10/SKILL.md")).thenReturn(new ByteArrayInputStream("test".getBytes()));
 
-        SkillDownloadService.DownloadResult result = service.downloadVersion("global", "demo-skill", "1.0.0", null, Map.of());
+        SkillDownloadService.DownloadResult result = service.downloadVersion("semi", "demo-skill", "1.0.0", null, Map.of());
 
         assertNotNull(result);
         assertEquals("Demo Skill-1.0.0.zip", result.filename());
@@ -609,7 +609,7 @@ class SkillDownloadServiceTest {
 
     @Test
     void testDownloadVersion_RejectsAnonymousPendingReviewPublicSkill() throws Exception {
-        Namespace namespace = new Namespace("global", "Global", "system");
+        Namespace namespace = new Namespace("semi", "Global", "system");
         setId(namespace, 1L);
         namespace.setType(NamespaceType.GLOBAL);
 
@@ -622,13 +622,13 @@ class SkillDownloadServiceTest {
         setId(version, 11L);
         version.setStatus(SkillVersionStatus.PENDING_REVIEW);
 
-        when(namespaceRepository.findBySlug("global")).thenReturn(Optional.of(namespace));
+        when(namespaceRepository.findBySlug("semi")).thenReturn(Optional.of(namespace));
         when(skillRepository.findByNamespaceIdAndSlug(1L, "demo-skill")).thenReturn(List.of(skill));
         when(visibilityChecker.canAccess(skill, null, Map.of())).thenReturn(true);
         when(skillVersionRepository.findBySkillIdAndVersion(1L, "1.1.0")).thenReturn(Optional.of(version));
 
         assertThrows(DomainForbiddenException.class, () ->
-                service.downloadVersion("global", "demo-skill", "1.1.0", null, Map.of()));
+                service.downloadVersion("semi", "demo-skill", "1.1.0", null, Map.of()));
         verify(skillRepository, never()).incrementDownloadCount(anyLong());
         verify(skillVersionStatsRepository, never()).incrementDownloadCount(anyLong(), anyLong());
         verify(eventPublisher, never()).publishEvent(any(SkillDownloadedEvent.class));

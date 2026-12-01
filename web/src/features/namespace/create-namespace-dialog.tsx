@@ -36,6 +36,7 @@ const RESERVED_SLUGS = new Set([
   'auth',
   'me',
   'global',
+  'semi',
   'system',
   'static',
   'assets',

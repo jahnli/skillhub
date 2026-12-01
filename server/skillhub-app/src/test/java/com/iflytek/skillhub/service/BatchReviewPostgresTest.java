@@ -27,6 +27,9 @@ import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.RepeatedTest;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
+import org.junit.jupiter.params.provider.NullSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.jdbc.AutoConfigureTestDatabase;
 import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
@@ -116,6 +119,43 @@ class BatchReviewPostgresTest {
         return new BatchReviewRequest(java.util.Arrays.stream(fixtures).map(Fixture::reviewId).toList(),BatchReviewRequest.Action.APPROVE,"Reviewed");
     }
     String status(String table,long id) { return jdbc.queryForObject("SELECT status FROM "+table+" WHERE id=?",String.class,id); }
+
+    @ParameterizedTest
+    @NullSource
+    @EnumSource(SecurityVerdict.class)
+    void approvalWithScanWarningsPreservesScanAndCommitsAudit(SecurityVerdict verdict) {
+        var fixture = fixture();
+        new TransactionTemplate(manager).executeWithoutResult(tx -> {
+            if (verdict == null) {
+                jdbc.update("DELETE FROM security_audit WHERE skill_version_id=?", fixture.versionId());
+            } else {
+                jdbc.update("UPDATE security_audit SET verdict=?,is_safe=? WHERE skill_version_id=?",
+                        verdict.name(), verdict == SecurityVerdict.SAFE, fixture.versionId());
+            }
+        });
+        var request = new BatchReviewRequest(List.of(fixture.reviewId()), BatchReviewRequest.Action.APPROVE, null);
+        var preview = batch.process(request, actor, null, true).items().getFirst();
+        assertThat(preview.outcome()).isEqualTo("READY");
+        assertThat(preview.reason()).isEqualTo(verdict == SecurityVerdict.SAFE
+                ? "review.batch.ready" : "review.batch.readyWithScanWarning");
+
+        assertThat(batch.process(request, actor, null, false).items().getFirst().outcome()).isEqualTo("APPROVED");
+        assertThat(status("review_task", fixture.reviewId())).isEqualTo("APPROVED");
+        assertThat(status("skill_version", fixture.versionId())).isEqualTo("PUBLISHED");
+        assertThat(jdbc.queryForObject("SELECT latest_version_id FROM skill WHERE id=?", Long.class, fixture.skillId()))
+                .isEqualTo(fixture.versionId());
+        assertThat(jdbc.queryForObject("SELECT reviewed_by FROM review_task WHERE id=?", String.class, fixture.reviewId()))
+                .isEqualTo(actor);
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM audit_log WHERE target_id=? AND action='REVIEW_APPROVE'",
+                Integer.class, fixture.reviewId())).isEqualTo(1);
+        if (verdict == null) {
+            assertThat(jdbc.queryForObject("SELECT count(*) FROM security_audit WHERE skill_version_id=?",
+                    Integer.class, fixture.versionId())).isZero();
+        } else {
+            assertThat(jdbc.queryForObject("SELECT verdict FROM security_audit WHERE skill_version_id=?",
+                    String.class, fixture.versionId())).isEqualTo(verdict.name());
+        }
+    }
 
     @Test void rollsBackDecisionVersionPointerNotificationsAndAuditWhenOneItemFails() {
         var first=fixture();var second=fixture();

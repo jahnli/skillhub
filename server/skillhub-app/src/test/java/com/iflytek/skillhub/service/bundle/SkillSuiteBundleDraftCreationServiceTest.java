@@ -143,7 +143,7 @@ class SkillSuiteBundleDraftCreationServiceTest {
 
     private SkillSuiteBundleMemberResult member(boolean completed) {
         SkillSuiteBundleMemberResult member = new SkillSuiteBundleMemberResult(
-                "operation", 0, new SkillSuiteBundleCoordinate("global", "member"),
+                "operation", 0, new SkillSuiteBundleCoordinate("semi", "member"),
                 SkillSuiteBundleMemberSourceType.REFERENCE, null, SkillVisibility.PUBLIC, "1.0.0",
                 SkillSuiteBundleRelationshipChange.ADDED, SkillSuiteBundlePublishAction.REFERENCE_VERSION,
                 "sha256:fingerprint", 11L, 12L, List.of(), List.of(), NOW.minusSeconds(1));
@@ -155,8 +155,8 @@ class SkillSuiteBundleDraftCreationServiceTest {
     }
 
     private SkillSuiteBundleManifest manifest() {
-        SkillSuiteBundleCoordinate suite = new SkillSuiteBundleCoordinate("global", "suite");
-        SkillSuiteBundleCoordinate entry = new SkillSuiteBundleCoordinate("global", "member");
+        SkillSuiteBundleCoordinate suite = new SkillSuiteBundleCoordinate("semi", "suite");
+        SkillSuiteBundleCoordinate entry = new SkillSuiteBundleCoordinate("semi", "member");
         return new SkillSuiteBundleManifest(
                 SkillSuiteBundleManifest.API_VERSION, SkillSuiteBundleManifest.KIND,
                 new SkillSuiteBundleManifest.Metadata(suite),
@@ -169,7 +169,7 @@ class SkillSuiteBundleDraftCreationServiceTest {
 
     private SkillSuiteBundlePreviewPlanner.PreviewPlan plan() {
         return new SkillSuiteBundlePreviewPlanner.PreviewPlan(
-                SkillSuiteBundleMode.CREATE, new SkillSuiteBundleCoordinate("global", "suite"),
+                SkillSuiteBundleMode.CREATE, new SkillSuiteBundleCoordinate("semi", "suite"),
                 1L, null, null, "1.0.0", "Suite", "Summary", "Overview",
                 SkillVisibility.PUBLIC, List.of(), List.of(), List.of(), List.of(), "digest");
     }

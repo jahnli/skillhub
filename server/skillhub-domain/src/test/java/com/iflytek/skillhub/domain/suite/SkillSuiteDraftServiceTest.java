@@ -62,9 +62,9 @@ class SkillSuiteDraftServiceTest {
         when(memberRepository.saveAll(any())).thenAnswer(invocation -> invocation.getArgument(0));
 
         SkillSuiteMemberSelection member = new SkillSuiteMemberSelection(
-                30L, 40L, "global", "writer", "1.0.0", "sha256:abc");
+                30L, 40L, "semi", "writer", "1.0.0", "sha256:abc");
         SkillSuiteMemberSelection supportingMember = new SkillSuiteMemberSelection(
-                31L, 41L, "global", "editor", "1.0.0", "sha256:def");
+                31L, 41L, "semi", "editor", "1.0.0", "sha256:def");
         SkillSuiteDraftService.CreatedDraft result = service.create(
                 new CreateSkillSuiteDraftCommand(
                         1L, "writers", "Writers", "Writing tools", "## Start here", "1.0.0",
@@ -108,7 +108,7 @@ class SkillSuiteDraftServiceTest {
         when(memberRepository.saveAll(any())).thenAnswer(invocation -> invocation.getArgument(0));
 
         SkillSuiteMemberSelection member = new SkillSuiteMemberSelection(
-                30L, 40L, "global", "writer", "1.0.0", "sha256:abc");
+                30L, 40L, "semi", "writer", "1.0.0", "sha256:abc");
         SkillSuiteDraftService.CreatedDraft result = service.create(
                 new CreateSkillSuiteDraftCommand(
                         1L, "writers", "Writers", null, null, "1.0.0",
@@ -140,7 +140,7 @@ class SkillSuiteDraftServiceTest {
         when(memberRepository.saveAll(any())).thenAnswer(invocation -> invocation.getArgument(0));
 
         SkillSuiteMemberSelection replacement = new SkillSuiteMemberSelection(
-                31L, 41L, "global", "editor", "2.1.0", "sha256:def");
+                31L, 41L, "semi", "editor", "2.1.0", "sha256:def");
         SkillSuiteDraftService.CreatedDraft result = service.updateDraft(
                 10L,
                 20L,
@@ -186,7 +186,7 @@ class SkillSuiteDraftServiceTest {
                     1L, "writers", "Writers", "Summary", null, version,
                     SkillVisibility.PUBLIC, null, 40L,
                     List.of(new SkillSuiteMemberSelection(
-                            30L, 40L, "global", "writer", "1.0.0", "sha256:abc")));
+                            30L, 40L, "semi", "writer", "1.0.0", "sha256:abc")));
 
             assertThatThrownBy(() -> service.create(command, context))
                     .isInstanceOf(DomainBadRequestException.class)

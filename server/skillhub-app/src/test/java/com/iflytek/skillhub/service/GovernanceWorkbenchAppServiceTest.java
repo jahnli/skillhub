@@ -131,7 +131,7 @@ class GovernanceWorkbenchAppServiceTest {
                         "PROMOTION",
                         2L,
                         "team-a/skill-a@1.0.0",
-                        "Promote to @global",
+                        "Promote to @semi",
                         "2026-03-16T02:00:00Z",
                         "team-a",
                         "skill-a"

@@ -84,7 +84,7 @@ describe('recommendation transaction editor', () => {
     expect(onApply.mock.calls[0][0].topics).toEqual(initial.topics)
   })
   it('picker cancel restores selection while retaining unsaved topic fields', async () => {
-    vi.mocked(recommendationApi.candidates).mockResolvedValue({ items: [{ id: 2, slug: 'second', namespace: 'global', displayName: 'Second' }], total: 1 })
+    vi.mocked(recommendationApi.candidates).mockResolvedValue({ items: [{ id: 2, slug: 'second', namespace: 'semi', displayName: 'Second' }], total: 1 })
     const { onApply } = setup()
     fireEvent.click(screen.getByRole('button', { name: 'recommendations.editNamed:Meeting' }))
     fireEvent.change(screen.getByLabelText('recommendations.topicTitle *'), { target: { value: 'Retained' } })
@@ -97,7 +97,7 @@ describe('recommendation transaction editor', () => {
     expect(onApply.mock.calls[0][0].topics[0]).toMatchObject({ title: 'Retained', skillIds: [1] })
   })
   it('nested completed selection is still discarded when the topic is canceled', async () => {
-    vi.mocked(recommendationApi.candidates).mockResolvedValue({ items: [{ id: 2, slug: 'second', namespace: 'global', displayName: 'Second' }], total: 1 })
+    vi.mocked(recommendationApi.candidates).mockResolvedValue({ items: [{ id: 2, slug: 'second', namespace: 'semi', displayName: 'Second' }], total: 1 })
     const { onApply } = setup()
     fireEvent.click(screen.getByRole('button', { name: 'recommendations.editNamed:Meeting' }))
     fireEvent.click(screen.getByRole('button', { name: 'recommendations.chooseSkills' }))
@@ -108,7 +108,7 @@ describe('recommendation transaction editor', () => {
     expect(onApply.mock.calls[0][0].topics[0].skillIds).toEqual([1])
   })
   it('updates the live cover from the current topic title and selected skills', async () => {
-    vi.mocked(recommendationApi.candidates).mockResolvedValue({ items: [{ id: 2, slug: 'second', namespace: 'global', displayName: 'Second' }], total: 1 })
+    vi.mocked(recommendationApi.candidates).mockResolvedValue({ items: [{ id: 2, slug: 'second', namespace: 'semi', displayName: 'Second' }], total: 1 })
     setup()
     fireEvent.click(screen.getByRole('button', { name: 'recommendations.editNamed:Meeting' }))
     fireEvent.change(screen.getByLabelText('recommendations.topicTitle *'), { target: { value: 'New title' } })
@@ -140,7 +140,7 @@ describe('recommendation transaction editor', () => {
     expect(onClose).not.toHaveBeenCalled()
   })
   it('keeps a visible 24 limit and disables additional candidates', async () => {
-    vi.mocked(recommendationApi.candidates).mockResolvedValue({ items: [{ id: 25, slug: 'extra', namespace: 'global', displayName: 'Extra' }], total: 1 })
+    vi.mocked(recommendationApi.candidates).mockResolvedValue({ items: [{ id: 25, slug: 'extra', namespace: 'semi', displayName: 'Extra' }], total: 1 })
     setup({ ...initial, topics: [{ ...initial.topics[0], skillIds: Array.from({ length: 24 }, (_, index) => index + 1) }] })
     fireEvent.click(screen.getByRole('button', { name: 'recommendations.editNamed:Meeting' }))
     fireEvent.click(screen.getByRole('button', { name: 'recommendations.chooseSkills' }))

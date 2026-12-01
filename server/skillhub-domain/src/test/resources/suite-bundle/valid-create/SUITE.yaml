@@ -1,7 +1,7 @@
 apiVersion: skillhub.iflytek.com/v1alpha1
 kind: SkillSuiteBundle
 metadata:
-  namespace: global
+  namespace: semi
   slug: clinical-workflow
 spec:
   mode: CREATE
@@ -14,12 +14,12 @@ spec:
     按顺序运行成员技能。
   visibility: PUBLIC
   changelog: 首次发布
-  entry: "@global/intake"
+  entry: "@semi/intake"
   members:
-    - skill: "@global/intake"
+    - skill: "@semi/intake"
       package:
         path: skills/intake
         visibility: PUBLIC
-    - skill: "@global/shared-dictionary"
+    - skill: "@semi/shared-dictionary"
       reference:
         version: 2.3.1

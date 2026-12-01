@@ -1,3 +1,4 @@
+import { isBuiltinNamespace } from '@/shared/lib/builtin-namespace'
 import { useMemo } from 'react'
 import { AlertTriangle, Boxes, CheckCircle2, Copy, Download } from 'lucide-react'
 import { useNavigate, useParams, useSearch } from '@tanstack/react-router'
@@ -71,7 +72,7 @@ export function SuiteDetailPage() {
         <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
           <div className="min-w-0 max-w-3xl space-y-3">
             <div className="flex flex-wrap items-center gap-2">
-              <NamespaceBadge type={suite.namespace === 'global' ? 'GLOBAL' : 'TEAM'} name={suite.namespace} />
+              <NamespaceBadge type={isBuiltinNamespace(suite.namespace) ? 'GLOBAL' : 'TEAM'} name={suite.namespace} />
               <span className="badge-soft badge-soft-blue inline-flex items-center gap-1.5">
                 <Boxes className="h-3.5 w-3.5" aria-hidden="true" />
                 {t('suite.resourceTypeSuite')}
@@ -87,7 +88,7 @@ export function SuiteDetailPage() {
             {suiteLabels?.length ? (
               <div className="flex flex-wrap gap-2" aria-label={t('suite.assignedLabels')}>
                 {suiteLabels.map(label => (
-                  <span key={label.slug} className="rounded-md border border-indigo-500/20 bg-indigo-500/10 px-2 py-1 text-xs text-indigo-700 dark:text-indigo-300">
+                  <span key={label.slug} className="rounded-md border border-primary/20 bg-primary/10 px-2 py-1 text-xs text-primary">
                     {label.displayName}
                   </span>
                 ))}

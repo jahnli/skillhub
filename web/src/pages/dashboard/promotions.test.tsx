@@ -35,7 +35,7 @@ const mocks = vi.hoisted(() => ({
     'promotions.reject': 'Reject',
     'promotions.rejectRevocation': 'Reject revocation',
     'promotions.revocationConfirmTitle': 'Confirm revocation approval',
-    'promotions.revocationConfirmDescription': 'Approval deletes @global/{{slug}}.',
+    'promotions.revocationConfirmDescription': 'Approval deletes @semi/{{slug}}.',
     'promotions.revocationIds': 'Source skill #{{source}} · Global skill #{{target}}',
     'promotions.revocationReason': 'Reason: {{reason}}',
     'promotions.revocationActors': 'Requested by {{submitter}} · Reviewed by {{reviewer}}',
@@ -122,7 +122,7 @@ function createPromotion(overrides: Partial<PromotionTask> = {}): PromotionTask 
     sourceVersionTotalSize: 1_843_200,
     sourceSkillDownloadCount: 18,
     sourceSkillStarCount: 5,
-    targetNamespace: 'global',
+    targetNamespace: 'semi',
     targetSkillId: null,
     status: 'PENDING',
     submittedBy: 'owner-1',
@@ -237,7 +237,7 @@ describe('PromotionsPage', () => {
 
     expect(screen.getByRole('heading', { name: 'Promotion Review' })).toBeTruthy()
     expect(screen.getByText('Knowledge Helper')).toBeTruthy()
-    expect(screen.getByText('@team-ai/knowledge-helper -> @global')).toBeTruthy()
+    expect(screen.getByText('@team-ai/knowledge-helper -> @semi')).toBeTruthy()
     expect(screen.getByText('Summary for Knowledge Helper')).toBeTruthy()
     expect(screen.getByText('v1.3.0')).toBeTruthy()
     expect(screen.getByText('Submitter Owner One')).toBeTruthy()
@@ -257,7 +257,7 @@ describe('PromotionsPage', () => {
     render(<PromotionsPage />)
 
     fireEvent.click(screen.getByRole('tab', { name: 'Revocations to review' }))
-    expect(screen.getByText('@global/knowledge-helper')).toBeTruthy()
+    expect(screen.getByText('@semi/knowledge-helper')).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'Approve revocation' }))
     expect(mocks.approveRevocation).not.toHaveBeenCalled()
     const dialog = screen.getByRole('dialog', { name: 'Confirm revocation approval' })
@@ -274,7 +274,7 @@ describe('PromotionsPage', () => {
     render(<PromotionsPage />)
     fireEvent.click(screen.getByRole('tab', { name: 'Revocation history' }))
     expect(mocks.revocationHistory).toHaveBeenCalledWith(0, 20)
-    expect(screen.getByText('@global/knowledge-helper')).toBeTruthy()
+    expect(screen.getByText('@semi/knowledge-helper')).toBeTruthy()
     expect(screen.getByText(/Revoked/)).toBeTruthy()
   })
 

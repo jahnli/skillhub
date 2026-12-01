@@ -99,7 +99,7 @@ describe('publish command — P0', () => {
     expect(result.stderr).toContain('zip')
   })
 
-  test('directory happy path: exit 0, default namespace=global, fileName ends in .zip, visibility=PUBLIC', async () => {
+  test('directory happy path: exit 0, default namespace=semi, fileName ends in .zip, visibility=PUBLIC', async () => {
     const env = await createTempHome()
     registry = await startFakeRegistry({ token: 'sk_ok' })
     await login(env, registry.url)
@@ -112,7 +112,7 @@ describe('publish command — P0', () => {
 
     expect(result.exitCode).toBe(0)
     expect(registry.received.publish).not.toBeNull()
-    expect(registry.received.publish!.namespace).toBe('global')
+    expect(registry.received.publish!.namespace).toBe('semi')
     expect(registry.received.publish!.fileName).toMatch(/\.zip$/)
     expect(registry.received.publish!.visibility).toBe('PUBLIC')
   })
@@ -234,13 +234,13 @@ describe('publish command — P1', () => {
     const json = JSON.parse(result.stdout)
     expect(json.ok).toBe(true)
     expect(json.action).toBe('submitted')
-    expect(json.namespace).toBe('global')
+    expect(json.namespace).toBe('semi')
     expect(typeof json.slug).toBe('string')
     expect(typeof json.version).toBe('string')
     expect(typeof json.visibility).toBe('string')
     expect(json.status).toBe('PENDING_REVIEW')
     expect(json.detailUrl).toContain(registry.url)
-    expect(json.detailUrl).toContain('global')
+    expect(json.detailUrl).toContain('semi')
     expect(json.detailUrl).toContain(encodeURIComponent(json.slug))
   })
 
@@ -357,7 +357,7 @@ describe('publish command — content shape', () => {
           }
           return Response.json({
             code: 0,
-            data: { namespace: 'global', slug: 'captured', version: '1.0.0', visibility: 'PUBLIC' }
+            data: { namespace: 'semi', slug: 'captured', version: '1.0.0', visibility: 'PUBLIC' }
           })
         }
         return Response.json({ code: 404, message: 'not found' }, { status: 404 })

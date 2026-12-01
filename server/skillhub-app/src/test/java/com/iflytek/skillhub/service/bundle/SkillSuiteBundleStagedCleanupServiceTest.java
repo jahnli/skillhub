@@ -152,14 +152,14 @@ class SkillSuiteBundleStagedCleanupServiceTest {
                 "SKILL.md", 12, "text/markdown", "b".repeat(64),
                 "temporary/suite-bundles/staging/skills/member/SKILL.md");
         var member = new SkillSuiteBundlePreviewPlanner.MemberPlan(
-                new SkillSuiteBundleCoordinate("global", "member"),
+                new SkillSuiteBundleCoordinate("semi", "member"),
                 SkillSuiteBundleMemberSourceType.PACKAGE,
                 SkillSuiteBundleRelationshipChange.ADDED,
                 SkillSuiteBundlePublishAction.CREATE_SKILL,
                 null, null, SkillVisibility.PRIVATE, "1.0.0", "sha256:fingerprint",
                 List.of(file), List.of(), List.of());
         return new SkillSuiteBundlePreviewPlanner.PreviewPlan(
-                SkillSuiteBundleMode.CREATE, new SkillSuiteBundleCoordinate("global", "suite"),
+                SkillSuiteBundleMode.CREATE, new SkillSuiteBundleCoordinate("semi", "suite"),
                 1L, null, null, "1.0.0", "Suite", "Summary", "Overview",
                 SkillVisibility.PRIVATE, List.of(member), List.of(), List.of(), List.of(), "digest");
     }

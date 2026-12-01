@@ -4,14 +4,14 @@ export const LANDING_MAIN_CLASS_NAME = 'flex-1 relative z-10'
 export const SPLIT_AUTH_MAIN_CLASS_NAME = 'flex-1 relative z-10'
 export const DEFAULT_MAIN_CLASS_NAME = 'flex-1 relative z-10'
 export const DEFAULT_CONTENT_CLASS_NAME = `${APP_FRAME_CLASS_NAME} py-8 lg:py-10`
-export const CONSOLE_MAIN_CLASS_NAME = 'flex-1 relative z-10 bg-background'
-export const CONSOLE_CONTENT_CLASS_NAME = `${APP_FRAME_CLASS_NAME} min-h-[calc(100vh-11rem)]`
-export const CONSOLE_SIDEBAR_ROW_CLASS_NAME = 'flex flex-col lg:flex-row gap-0 [&>aside]:py-4 lg:[&>aside]:pr-5 lg:[&>aside]:pt-8 lg:[&>aside]:pb-6 lg:[&>aside]:border-r lg:[&>aside]:border-border/40'
-export const CONSOLE_SIDEBAR_CONTENT_CLASS_NAME = 'flex-1 min-w-0 pb-7 pt-[18px] lg:pl-10 lg:pt-9'
+export const CONSOLE_MAIN_CLASS_NAME = 'flex min-h-0 flex-1 relative z-10 overflow-hidden bg-background'
+export const CONSOLE_CONTENT_CLASS_NAME = 'w-full px-3 flex min-h-0 flex-1'
+export const CONSOLE_SIDEBAR_ROW_CLASS_NAME = 'flex min-h-0 min-w-0 flex-1 flex-col lg:flex-row gap-0 [&>aside]:py-4 lg:[&>aside]:pr-5 lg:[&>aside]:pt-8 lg:[&>aside]:pb-6 lg:[&>aside]:border-r lg:[&>aside]:border-border/40'
+export const CONSOLE_SIDEBAR_CONTENT_CLASS_NAME = 'flex-1 min-h-0 min-w-0 overflow-y-auto overscroll-contain pb-7 pt-[18px] lg:pl-10 lg:pt-9'
 
 export const DASHBOARD_PATH_PREFIXES = ['/dashboard', '/settings/'] as const
-export const AUTH_ENTRY_PATHS = ['/login', '/register', '/reset-password'] as const
-export const SPLIT_AUTH_PATHS = ['/login', '/register'] as const
+export const AUTH_ENTRY_PATHS = ['/login', '/reset-password'] as const
+export const SPLIT_AUTH_PATHS = ['/login'] as const
 
 interface AppMainContentLayout {
   mainClassName: string
@@ -39,7 +39,7 @@ export function getAppMainContentLayout(pathname: string): AppMainContentLayout 
   }
 
   if (pathname !== '/dashboard/publish' && (
-    pathname === '/dashboard' || pathname.startsWith('/dashboard/') || pathname.startsWith('/settings/')
+    pathname === '/dashboard' || pathname.startsWith('/dashboard/') || pathname.startsWith('/settings/') || pathname.startsWith('/admin/')
   )) {
     return {
       mainClassName: CONSOLE_MAIN_CLASS_NAME,

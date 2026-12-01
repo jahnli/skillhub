@@ -48,7 +48,7 @@ assert_suite_availability() {
   local response
   response="$(curl -sS -b "$COOKIE_FILE" -c "$COOKIE_FILE" \
     "${AUTH_HEADERS[@]}" \
-    "$BASE_URL/api/web/suites/global/$SUITE_SLUG?version=1.0.0")"
+    "$BASE_URL/api/web/suites/semi/$SUITE_SLUG?version=1.0.0")"
   assert_code "$description" "$response" 0
   JSON_INPUT="$response" EXPECTED_AVAILABLE="$expected_available" EXPECTED_REASON="$expected_reason" \
     python3 - <<'PY'
@@ -74,7 +74,7 @@ assert_install_plan_rejected() {
   status="$(curl -sS -o "$WORK_DIR/blocked-plan.json" -w '%{http_code}' \
     -b "$COOKIE_FILE" -c "$COOKIE_FILE" "${AUTH_HEADERS[@]}" \
     -H "X-XSRF-TOKEN: $CSRF_TOKEN" -H "Idempotency-Key: $key" -X POST \
-    "$BASE_URL/api/web/suites/global/$SUITE_SLUG/install-plan?version=1.0.0")"
+    "$BASE_URL/api/web/suites/semi/$SUITE_SLUG/install-plan?version=1.0.0")"
   if [[ "$status" != "400" ]]; then
     echo "FAIL: $description should return HTTP 400, got $status"
     exit 1
@@ -89,7 +89,7 @@ assert_install_plan_available() {
   response="$(curl -sS -b "$COOKIE_FILE" -c "$COOKIE_FILE" \
     "${AUTH_HEADERS[@]}" -H "X-XSRF-TOKEN: $CSRF_TOKEN" \
     -H "Idempotency-Key: $key" -X POST \
-    "$BASE_URL/api/web/suites/global/$SUITE_SLUG/install-plan?version=1.0.0")"
+    "$BASE_URL/api/web/suites/semi/$SUITE_SLUG/install-plan?version=1.0.0")"
   assert_code "$description" "$response" 0
 }
 
@@ -112,7 +112,7 @@ trap cleanup EXIT
 
 echo "=== Skill Suite Smoke Test ==="
 echo "Target: $BASE_URL"
-echo "Suite:  @global/$SUITE_SLUG"
+echo "Suite:  @semi/$SUITE_SLUG"
 
 if [[ -n "$SMOKE_ADMIN_USERNAME" || -n "$SMOKE_ADMIN_PASSWORD" ]]; then
   if [[ -z "$SMOKE_ADMIN_USERNAME" || -z "$SMOKE_ADMIN_PASSWORD" ]]; then
@@ -178,7 +178,7 @@ PY
 PUBLISH_RESPONSE="$(curl -sS -b "$COOKIE_FILE" -c "$COOKIE_FILE" \
   "${AUTH_HEADERS[@]}" -H "X-XSRF-TOKEN: $CSRF_TOKEN" \
   -F "file=@$WORK_DIR/member.zip;type=application/zip" -F "visibility=PUBLIC" \
-  "$BASE_URL/api/web/skills/global/publish")"
+  "$BASE_URL/api/web/skills/semi/publish")"
 assert_code "publish the temporary member Skill" "$PUBLISH_RESPONSE" 0
 SKILL_ID="$(json_field "$PUBLISH_RESPONSE" data.skillId)"
 SKILL_SLUG="$(json_field "$PUBLISH_RESPONSE" data.slug)"
@@ -186,7 +186,7 @@ SKILL_SLUG="$(json_field "$PUBLISH_RESPONSE" data.slug)"
 SKILL_DETAIL=""
 for _ in $(seq 1 60); do
   SKILL_DETAIL="$(curl -sS -b "$COOKIE_FILE" -c "$COOKIE_FILE" \
-    "${AUTH_HEADERS[@]}" "$BASE_URL/api/web/skills/global/$SKILL_SLUG")"
+    "${AUTH_HEADERS[@]}" "$BASE_URL/api/web/skills/semi/$SKILL_SLUG")"
   SKILL_VERSION_ID="$(JSON_INPUT="$SKILL_DETAIL" python3 - <<'PY'
 import json
 import os
@@ -210,9 +210,9 @@ SUITE_PAYLOAD="$(python3 - "$SUITE_SLUG" "$SKILL_SLUG" "$SKILL_VERSION_ID" <<'PY
 import json
 import sys
 
-member = {"skillVersionId": int(sys.argv[3]), "namespace": "global", "slug": sys.argv[2], "version": "1.0.0"}
+member = {"skillVersionId": int(sys.argv[3]), "namespace": "semi", "slug": sys.argv[2], "version": "1.0.0"}
 print(json.dumps({
-    "namespace": "global",
+    "namespace": "semi",
     "slug": sys.argv[1],
     "displayName": "Suite smoke test",
     "summary": "Temporary private Suite",
@@ -267,7 +267,7 @@ INCOMPLETE_PUBLISH_RESPONSE="$(curl -sS -b "$COOKIE_FILE" -c "$COOKIE_FILE" \
 assert_code "reject publishing a Suite draft without an overview" "$INCOMPLETE_PUBLISH_RESPONSE" 400
 
 INCOMPLETE_DETAIL="$(curl -sS -b "$COOKIE_FILE" -c "$COOKIE_FILE" \
-  "${AUTH_HEADERS[@]}" "$BASE_URL/api/web/suites/global/$SUITE_SLUG?version=1.0.0")"
+  "${AUTH_HEADERS[@]}" "$BASE_URL/api/web/suites/semi/$SUITE_SLUG?version=1.0.0")"
 assert_code "reload the incomplete Suite draft" "$INCOMPLETE_DETAIL" 0
 if [[ "$(json_field "$INCOMPLETE_DETAIL" data.status)" != "DRAFT" ]]; then
   echo "FAIL: incomplete Suite should remain DRAFT"
@@ -304,7 +304,7 @@ IDEMPOTENCY_KEY="suite-smoke-$TOKEN"
 PLAN_ONE="$(curl -sS -b "$COOKIE_FILE" -c "$COOKIE_FILE" \
   "${AUTH_HEADERS[@]}" -H "X-XSRF-TOKEN: $CSRF_TOKEN" \
   -H "Idempotency-Key: $IDEMPOTENCY_KEY" -X POST \
-  "$BASE_URL/api/web/suites/global/$SUITE_SLUG/install-plan?version=1.0.0")"
+  "$BASE_URL/api/web/suites/semi/$SUITE_SLUG/install-plan?version=1.0.0")"
 assert_code "issue an exact-member install plan" "$PLAN_ONE" 0
 if [[ "$(json_field "$PLAN_ONE" data.members.0.entry)" != "True" ]]; then
   echo "FAIL: the install plan did not preserve the Entry Skill role"
@@ -314,7 +314,7 @@ echo "PASS: install plan marks the exact Entry Skill"
 PLAN_TWO="$(curl -sS -b "$COOKIE_FILE" -c "$COOKIE_FILE" \
   "${AUTH_HEADERS[@]}" -H "X-XSRF-TOKEN: $CSRF_TOKEN" \
   -H "Idempotency-Key: $IDEMPOTENCY_KEY" -X POST \
-  "$BASE_URL/api/web/suites/global/$SUITE_SLUG/install-plan?version=1.0.0")"
+  "$BASE_URL/api/web/suites/semi/$SUITE_SLUG/install-plan?version=1.0.0")"
 assert_code "safely replay the install plan" "$PLAN_TWO" 0
 if [[ "$(json_field "$PLAN_ONE" data.operationId)" != "$(json_field "$PLAN_TWO" data.operationId)" ]]; then
   echo "FAIL: replayed plan returned a different operation ID"
@@ -335,7 +335,7 @@ PY
 echo "PASS: typed discovery still returns the ordinary Skill"
 
 ENTRY_DETAIL="$(curl -sS -b "$COOKIE_FILE" -c "$COOKIE_FILE" \
-  "${AUTH_HEADERS[@]}" "$BASE_URL/api/web/skills/global/$SKILL_SLUG")"
+  "${AUTH_HEADERS[@]}" "$BASE_URL/api/web/skills/semi/$SKILL_SLUG")"
 assert_code "load the Entry Skill detail" "$ENTRY_DETAIL" 0
 JSON_INPUT="$ENTRY_DETAIL" python3 - "$SUITE_SLUG" <<'PY'
 import json
@@ -365,14 +365,14 @@ assert_install_plan_available "restored hidden member allows a new install plan"
 ARCHIVE_RESPONSE="$(curl -sS -b "$COOKIE_FILE" -c "$COOKIE_FILE" \
   "${AUTH_HEADERS[@]}" -H "X-XSRF-TOKEN: $CSRF_TOKEN" \
   -H "Content-Type: application/json" -X POST \
-  "$BASE_URL/api/web/skills/global/$SKILL_SLUG/archive" -d '{"reason":"suite smoke"}')"
+  "$BASE_URL/api/web/skills/semi/$SKILL_SLUG/archive" -d '{"reason":"suite smoke"}')"
 assert_code "archive the member Skill" "$ARCHIVE_RESPONSE" 0
 assert_suite_availability "load the Suite after its member is archived" false SKILL_ARCHIVED
 assert_install_plan_rejected "archived member blocks a new install plan" "archived-$TOKEN"
 
 UNARCHIVE_RESPONSE="$(curl -sS -b "$COOKIE_FILE" -c "$COOKIE_FILE" \
   "${AUTH_HEADERS[@]}" -H "X-XSRF-TOKEN: $CSRF_TOKEN" -X POST \
-  "$BASE_URL/api/web/skills/global/$SKILL_SLUG/unarchive")"
+  "$BASE_URL/api/web/skills/semi/$SKILL_SLUG/unarchive")"
 assert_code "restore the archived member Skill" "$UNARCHIVE_RESPONSE" 0
 assert_suite_availability "load the Suite after its archived member is restored" true
 assert_install_plan_available "restored archived member allows a new install plan" "unarchived-$TOKEN"

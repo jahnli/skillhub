@@ -36,10 +36,10 @@ class GlobalNamespaceMembershipServiceTest {
 
     @Test
     void ensureMember_createsGlobalMembershipWhenMissing() throws Exception {
-        Namespace global = new Namespace("global", "Global", "system");
+        Namespace global = new Namespace("semi", "Global", "system");
         setNamespaceId(global, 1L);
 
-        when(namespaceRepository.findIdBySlug("global")).thenReturn(Optional.of(1L));
+        when(namespaceRepository.findIdBySlug("semi")).thenReturn(Optional.of(1L));
         when(namespaceMemberRepository.findByNamespaceIdAndUserId(1L, "usr_1")).thenReturn(Optional.empty());
 
         service.ensureMember("usr_1");
@@ -53,11 +53,11 @@ class GlobalNamespaceMembershipServiceTest {
 
     @Test
     void ensureMember_keepsExistingGlobalMembership() throws Exception {
-        Namespace global = new Namespace("global", "Global", "system");
+        Namespace global = new Namespace("semi", "Global", "system");
         setNamespaceId(global, 1L);
         NamespaceMember existing = new NamespaceMember(1L, "usr_1", NamespaceRole.ADMIN);
 
-        when(namespaceRepository.findIdBySlug("global")).thenReturn(Optional.of(1L));
+        when(namespaceRepository.findIdBySlug("semi")).thenReturn(Optional.of(1L));
         when(namespaceMemberRepository.findByNamespaceIdAndUserId(1L, "usr_1")).thenReturn(Optional.of(existing));
 
         service.ensureMember("usr_1");

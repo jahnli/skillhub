@@ -3,7 +3,6 @@ import type { ReactNode } from 'react'
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import type { SitePresentationSettings } from '@/api/site-presentation'
 import { defaultSitePresentation } from '@/shared/hooks/use-site-presentation'
-import { PRESENTATION_CONTENT } from '@/shared/lib/presentation-content'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 let presentationSettings: SitePresentationSettings | undefined
@@ -34,30 +33,36 @@ vi.mock('@/shared/components/user-menu', () => ({ UserMenu: () => null }))
 vi.mock('@/features/notification/notification-bell', () => ({ NotificationBell: () => null }))
 
 import { APP_FRAME_CLASS_NAME } from '@/shared/lib/layout-frame'
+import { APP_HEADER_CONTENT_CLASS_NAME } from './layout-header-style'
+import { CONSOLE_CONTENT_CLASS_NAME } from './layout-main-content'
 import { Layout } from './layout'
 
 beforeEach(() => { presentationSettings = undefined; pathname = '/dashboard'; resolvedPathname = pathname; roles = []; canChangePassword = false; namespaceRole = undefined })
 afterEach(cleanup)
 
 describe('shared console layout composition', () => {
-  it('binds footer copy and hides groups without empty desktop columns', () => {
-    presentationSettings = defaultSitePresentation()
-    for (const slot of Object.keys(PRESENTATION_CONTENT.footer)) presentationSettings.sections.footer.texts[slot] = { en: `footer-${slot}` }
-    presentationSettings.links.repository = 'https://team.example/source'
-    const view = render(<Layout />)
-    const footer = screen.getByRole('contentinfo')
-    for (const slot of Object.keys(PRESENTATION_CONTENT.footer)) expect(footer.textContent).toContain(`footer-${slot}`)
-    expect(within(footer).getByRole('link', { name: 'footer-repositoryLabel' }).getAttribute('href')).toBe('https://team.example/source')
-    presentationSettings = { ...presentationSettings, sections: { ...presentationSettings.sections, footer: { ...presentationSettings.sections.footer, items: { developers: false, project: false, resources: false } } } }
-    view.rerender(<Layout />)
-    expect(within(footer).queryByText('footer-developersTitle')).toBeNull()
-    expect(footer.querySelector('.md\\:grid-cols-2')).toBeTruthy()
-    presentationSettings.sections.footer.enabled = false
-    view.rerender(<Layout />)
-    expect(screen.queryByRole('contentinfo')).toBeNull()
+  it('keeps a single market entry in desktop and expanded mobile navigation', () => {
+    pathname = '/search'
+    resolvedPathname = pathname
+    render(<Layout />)
+    expect(screen.getByRole('link', { name: 'nav.marketplace' }).getAttribute('href')).toBe('/search')
+    expect(screen.queryByRole('link', { name: 'nav.githubSkills' })).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'layout.openNavigation' }))
+    expect(screen.getAllByRole('link', { name: 'nav.marketplace' })).toHaveLength(2)
+    expect(screen.queryByRole('link', { name: 'nav.githubSkills' })).toBeNull()
   })
 
-  it.each(['/dashboard', '/dashboard/skills', '/dashboard/tokens', '/settings/profile'])('renders exactly one sidebar beside the content on %s', (path) => {
+  it.each(['/', '/search', '/dashboard'])('omits the global footer on %s even when legacy settings enable it', (path) => {
+    pathname = path
+    resolvedPathname = path
+    presentationSettings = defaultSitePresentation()
+    presentationSettings.sections.footer.enabled = true
+    render(<Layout />)
+    expect(screen.queryByRole('contentinfo')).toBeNull()
+    expect(screen.getByRole('main').contains(screen.getByTestId('outlet'))).toBe(true)
+  })
+
+  it.each(['/dashboard', '/dashboard/skills', '/dashboard/tokens', '/settings/profile', '/admin/users', '/admin/labels', '/admin/system-config', '/admin/namespaces', '/admin/audit-log'])('renders exactly one sidebar beside the content on %s', (path) => {
     pathname = path
     resolvedPathname = path
     render(<Layout />)
@@ -73,18 +78,19 @@ describe('shared console layout composition', () => {
     expect(screen.queryByRole('complementary')).toBeNull()
   })
 
-  it.each(['/search', '/github', '/suites', '/settings/profile', '/dashboard/reviews/42', '/dashboard/publish'])('aligns the header, main frame and footer on %s', (path) => {
+  it.each(['/search', '/github', '/suites', '/settings/profile', '/dashboard/reviews/42', '/dashboard/publish'])('keeps the header full width and preserves the main frame on %s', (path) => {
     pathname = path
     resolvedPathname = path
     render(<Layout />)
-    for (const frame of [
-      screen.getByRole('banner').firstElementChild,
-      screen.getByRole('main').firstElementChild,
-      screen.getByRole('contentinfo').firstElementChild,
-    ]) {
-      for (const token of APP_FRAME_CLASS_NAME.split(' ')) {
-        expect(frame?.classList.contains(token)).toBe(true)
-      }
+    const headerFrame = screen.getByRole('banner').firstElementChild
+    for (const token of APP_HEADER_CONTENT_CLASS_NAME.split(' ')) {
+      expect(headerFrame?.classList.contains(token)).toBe(true)
+    }
+    const contentClassName = path.startsWith('/settings/') || path === '/dashboard/reviews/42'
+      ? CONSOLE_CONTENT_CLASS_NAME
+      : APP_FRAME_CLASS_NAME
+    for (const token of contentClassName.split(' ')) {
+      expect(screen.getByRole('main').firstElementChild?.classList.contains(token)).toBe(true)
     }
     expect(screen.getByRole('banner').classList.contains('max-w-[1440px]')).toBe(false)
   })
@@ -127,6 +133,7 @@ describe('shared console layout composition', () => {
     expect(within(sidebar).queryByText('sidebar.governance')).toBeNull()
     expect(within(sidebar).queryByText('sidebar.githubSync')).toBeNull()
     expect(within(sidebar).queryByText('sidebar.security')).toBeNull()
+    expect(within(sidebar).getByRole('link', { name: 'sidebar.profile' }).getAttribute('href')).toBe('/settings/profile')
     roles = ['SKILL_ADMIN']
     canChangePassword = true
     view.rerender(<Layout />)
@@ -150,16 +157,64 @@ describe('shared console layout composition', () => {
     expect(within(sidebar).queryByRole('link', { name: 'reviewCenter.title' })).toBeNull()
   })
 
+  it.each([
+    { platformRoles: [], visible: [] },
+    { platformRoles: ['USER'], visible: [] },
+    { platformRoles: ['SKILL_ADMIN'], visible: [] },
+    { platformRoles: ['NAMESPACE_ADMIN'], visible: [] },
+    { platformRoles: ['USER_ADMIN'], visible: ['/admin/users'] },
+    { platformRoles: ['AUDITOR'], visible: ['/admin/audit-log'] },
+    { platformRoles: ['USER_ADMIN', 'AUDITOR'], visible: ['/admin/users', '/admin/audit-log'] },
+    { platformRoles: ['SUPER_ADMIN'], visible: ['/admin/users', '/admin/labels', '/admin/system-config', '/admin/namespaces', '/admin/audit-log'] },
+  ])('preserves the moved admin links for $platformRoles on desktop and mobile', ({ platformRoles, visible }) => {
+    roles = platformRoles
+    namespaceRole = 'OWNER'
+    render(<Layout />)
+    const sidebar = screen.getByRole('complementary')
+    const destinations = [
+      { label: 'user.menu.users', path: '/admin/users', analyticsId: 'admin.users.open' },
+      { label: 'user.menu.labels', path: '/admin/labels', analyticsId: 'admin.labels.open' },
+      { label: 'user.menu.systemConfig', path: '/admin/system-config', analyticsId: 'admin.settings.open' },
+      { label: 'user.menu.namespacesAdmin', path: '/admin/namespaces', analyticsId: 'admin.namespaces.open' },
+      { label: 'user.menu.auditLog', path: '/admin/audit-log', analyticsId: 'admin.audit.open' },
+    ]
+
+    const checkLinks = (expectedCount: number) => {
+      for (const { label, path, analyticsId } of destinations) {
+        const links = within(sidebar).queryAllByRole('link', { name: label })
+        expect(links).toHaveLength(visible.includes(path) ? expectedCount : 0)
+        for (const link of links) {
+          expect(link.getAttribute('href')).toBe(path)
+          expect(link.getAttribute('data-analytics-id')).toBe(analyticsId)
+        }
+      }
+    }
+
+    checkLinks(1)
+    fireEvent.click(within(sidebar).getByRole('button', { name: 'dashboard.navigation' }))
+    checkLinks(2)
+  })
+
+  it('highlights the current admin page in the sidebar', () => {
+    roles = ['SUPER_ADMIN']
+    pathname = '/admin/namespaces'
+    resolvedPathname = pathname
+    render(<Layout />)
+    const sidebar = screen.getByRole('complementary')
+    expect(within(sidebar).getByRole('link', { name: 'user.menu.namespacesAdmin' }).classList.contains('bg-accent')).toBe(true)
+    expect(within(sidebar).getByRole('link', { name: 'sidebar.namespaces' }).classList.contains('bg-accent')).toBe(false)
+  })
+
   it('keeps a single frame while settings-to-dashboard navigation resolves', () => {
     pathname = '/dashboard/skills'
     resolvedPathname = '/settings/profile'
     const view = render(<Layout />)
     const main = screen.getByRole('main')
-    expect(main.firstElementChild?.classList.contains('max-w-[1440px]')).toBe(true)
+    expect(main.firstElementChild?.className).toBe(CONSOLE_CONTENT_CLASS_NAME)
     expect(within(screen.getByRole('complementary')).getByRole('link', { name: 'sidebar.profile' }).classList.contains('bg-accent')).toBe(true)
     resolvedPathname = pathname
     view.rerender(<Layout />)
-    expect(main.firstElementChild?.classList.contains('max-w-[1440px]')).toBe(true)
+    expect(main.firstElementChild?.className).toBe(CONSOLE_CONTENT_CLASS_NAME)
     expect(screen.getAllByRole('complementary')).toHaveLength(1)
   })
 

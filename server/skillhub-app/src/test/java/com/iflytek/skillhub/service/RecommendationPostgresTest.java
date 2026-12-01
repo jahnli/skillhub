@@ -71,7 +71,7 @@ class RecommendationPostgresTest {
     @Transactional(propagation = Propagation.NOT_SUPPORTED)
     void publicReadKeepsEligibilityAndProjectionInOneSnapshotDuringVisibilityChange() throws Exception {
         jdbc.update("INSERT INTO user_account(id,display_name) VALUES ('rec-rr-owner','Owner')");
-        Long namespace = jdbc.queryForObject("SELECT id FROM namespace WHERE slug='global'", Long.class);
+        Long namespace = jdbc.queryForObject("SELECT id FROM namespace WHERE slug='semi'", Long.class);
         Long skill = jdbc.queryForObject("INSERT INTO skill(namespace_id,slug,display_name,owner_id) VALUES (?, 'rec-rr','Public name','rec-rr-owner') RETURNING id", Long.class, namespace);
         Long version = jdbc.queryForObject("INSERT INTO skill_version(skill_id,version,status,download_ready) VALUES (?, '1.0.0','PUBLISHED',TRUE) RETURNING id", Long.class, skill);
         jdbc.update("UPDATE skill SET latest_version_id=? WHERE id=?", version, skill);
@@ -92,7 +92,7 @@ class RecommendationPostgresTest {
             assertThat(writerDone.await(10, TimeUnit.SECONDS)).isTrue();
             String name = jdbc.queryForObject("SELECT display_name FROM skill WHERE id=?", String.class, skill);
             return List.of(new SkillSummaryResponse(skill, "rec-rr", name, "Summary", "PUBLIC", "ACTIVE",
-                    0L, 0, BigDecimal.ZERO, 0, "global", Instant.now(), false, null, null, null, "PUBLISHED", null));
+                    0L, 0, BigDecimal.ZERO, 0, "semi", Instant.now(), false, null, null, null, "PUBLISHED", null));
         });
         try (var validators = Validation.buildDefaultValidatorFactory(); var executor = Executors.newSingleThreadExecutor()) {
             var target = new RecommendationService(settings, new ObjectMapper(), validators.getValidator(),
@@ -146,7 +146,7 @@ class RecommendationPostgresTest {
     @Test
     void candidateLabelFilterKeepsEligibilityPagingAndTotalAligned() {
         jdbc.update("INSERT INTO user_account(id,display_name) VALUES ('rec-label-owner','Owner')");
-        Long namespace = jdbc.queryForObject("SELECT id FROM namespace WHERE slug='global'", Long.class);
+        Long namespace = jdbc.queryForObject("SELECT id FROM namespace WHERE slug='semi'", Long.class);
         Long label = jdbc.queryForObject("INSERT INTO label_definition(slug,type) VALUES ('rec-candidate-label','RECOMMENDED') RETURNING id", Long.class);
         var ids = new java.util.ArrayList<Long>();
         for (int i = 0; i < 4; i++) {
@@ -179,9 +179,9 @@ class RecommendationPostgresTest {
             statement.executeUpdate("UPDATE system_setting SET value_json='{\"siteName\":\"Existing brand\"}'::jsonb WHERE setting_key='site.presentation'");
             statement.executeUpdate("INSERT INTO user_account(id,display_name) VALUES ('builtin-skill-publisher','Builtin'),('other-owner','Other')");
             statement.executeUpdate("INSERT INTO label_definition(slug,type) VALUES ('manual-label','RECOMMENDED')");
-            statement.executeUpdate("INSERT INTO skill(namespace_id,slug,display_name,owner_id) SELECT id,'meeting-note-summarizer','Meeting','builtin-skill-publisher' FROM namespace WHERE slug='global'");
-            statement.executeUpdate("INSERT INTO skill(namespace_id,slug,display_name,owner_id) SELECT id,'frontend-design','Design','builtin-skill-publisher' FROM namespace WHERE slug='global'");
-            statement.executeUpdate("INSERT INTO skill(namespace_id,slug,display_name,owner_id) SELECT id,'meeting-note-summarizer','Other','other-owner' FROM namespace WHERE slug='global'");
+            statement.executeUpdate("INSERT INTO skill(namespace_id,slug,display_name,owner_id) SELECT id,'meeting-note-summarizer','Meeting','builtin-skill-publisher' FROM namespace WHERE slug='semi'");
+            statement.executeUpdate("INSERT INTO skill(namespace_id,slug,display_name,owner_id) SELECT id,'frontend-design','Design','builtin-skill-publisher' FROM namespace WHERE slug='semi'");
+            statement.executeUpdate("INSERT INTO skill(namespace_id,slug,display_name,owner_id) SELECT id,'meeting-note-summarizer','Other','other-owner' FROM namespace WHERE slug='semi'");
             statement.executeUpdate("INSERT INTO skill_label(skill_id,label_id) SELECT s.id,l.id FROM skill s,label_definition l WHERE s.slug='frontend-design' AND l.slug='manual-label'");
             var upgrade = Flyway.configure().dataSource(POSTGRES.getJdbcUrl(), POSTGRES.getUsername(), POSTGRES.getPassword())
                     .schemas(schema).defaultSchema(schema).locations("classpath:db/migration").target("123").load();

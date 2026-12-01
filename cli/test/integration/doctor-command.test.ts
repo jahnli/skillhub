@@ -76,7 +76,7 @@ describe('doctor command', () => {
       slug: 'pdf-parser',
       metadata: {
         registry: 'https://skill.xfyun.cn',
-        namespace: 'global',
+        namespace: 'semi',
         slug: 'pdf-parser',
         version: '1.2.0',
         agent: 'codex',
@@ -103,7 +103,7 @@ describe('doctor command', () => {
     expect(inventory.records).toHaveLength(1)
     expect(inventory.records[0]).toMatchObject({
       registry: 'https://skill.xfyun.cn',
-      namespace: 'global',
+      namespace: 'semi',
       slug: 'pdf-parser',
       targets: [expect.objectContaining({ version: '1.2.0' })]
     })
@@ -117,7 +117,7 @@ describe('doctor command', () => {
       slug: 'image-resizer',
       metadata: {
         registry: 'https://skill.xfyun.cn',
-        namespace: 'global',
+        namespace: 'semi',
         slug: 'image-resizer',
         version: '2.0.0',
         agent: 'claude-code',
@@ -150,13 +150,13 @@ describe('doctor command', () => {
   test('doctor preserves distinct target versions across two agent directories', async () => {
     const { home, cwd } = await createTempHome()
 
-    // Two installs of the same global/pdf-parser with mismatched versions.
+    // Two installs of the same semi/pdf-parser with mismatched versions.
     await seedSkill(cwd, {
       agentDir: '.codex',
       slug: 'pdf-parser',
       metadata: {
         registry: 'https://skill.xfyun.cn',
-        namespace: 'global',
+        namespace: 'semi',
         slug: 'pdf-parser',
         version: '1.0.0',
         agent: 'codex',
@@ -168,7 +168,7 @@ describe('doctor command', () => {
       slug: 'pdf-parser',
       metadata: {
         registry: 'https://skill.xfyun.cn',
-        namespace: 'global',
+        namespace: 'semi',
         slug: 'pdf-parser',
         version: '2.0.0',
         agent: 'claude-code',
@@ -222,7 +222,7 @@ describe('doctor command', () => {
       join(incompleteDir, 'metadata.json'),
       JSON.stringify({
         registry: 'https://skill.xfyun.cn',
-        namespace: 'global',
+        namespace: 'semi',
         slug: 'incomplete',
         // version intentionally missing
         agent: 'claude-code',
@@ -237,7 +237,7 @@ describe('doctor command', () => {
       slug: 'good-skill',
       metadata: {
         registry: 'https://skill.xfyun.cn',
-        namespace: 'global',
+        namespace: 'semi',
         slug: 'good-skill',
         version: '1.0.0',
         agent: 'codex',
@@ -308,7 +308,7 @@ describe('doctor command', () => {
       items: [
         {
           registry: 'https://skill.xfyun.cn',
-          namespace: 'global',
+          namespace: 'semi',
           slug: 'external-skill',
           version: '1.0.0',
           targets: [
@@ -328,7 +328,7 @@ describe('doctor command', () => {
       slug: 'local-skill',
       metadata: {
         registry: 'https://skill.xfyun.cn',
-        namespace: 'global',
+        namespace: 'semi',
         slug: 'local-skill',
         version: '2.0.0',
         agent: 'claude-code',
@@ -372,7 +372,7 @@ describe('doctor command', () => {
     const realRoot = join(cwd, '__real__', '.codex', 'skills', 'pdf-parser', '.skillhub')
     await mkdirP(realRoot, { recursive: true })
     await writeFile(join(realRoot, 'metadata.json'), JSON.stringify({
-      registry: 'https://skill.xfyun.cn', namespace: 'global', slug: 'pdf-parser',
+      registry: 'https://skill.xfyun.cn', namespace: 'semi', slug: 'pdf-parser',
       version: '1.0.0', agent: 'codex', installedAt: '2026-04-20T12:00:00Z'
     }))
 
@@ -402,7 +402,7 @@ describe('doctor command', () => {
     const realSkillhub = join(realSlug, '.skillhub')
     await mkdirP(realSkillhub, { recursive: true })
     await writeFile(join(realSkillhub, 'metadata.json'), JSON.stringify({
-      registry: 'https://skill.xfyun.cn', namespace: 'global', slug: 'pdf-parser',
+      registry: 'https://skill.xfyun.cn', namespace: 'semi', slug: 'pdf-parser',
       version: '1.0.0', agent: 'codex', installedAt: '2026-04-20T12:00:00Z'
     }))
 
@@ -435,7 +435,7 @@ describe('doctor command', () => {
     const realSkillhub = join(cwd, '__real_meta__')
     await mkdirP(realSkillhub, { recursive: true })
     await writeFile(join(realSkillhub, 'metadata.json'), JSON.stringify({
-      registry: 'https://skill.xfyun.cn', namespace: 'global', slug: 'pdf-parser',
+      registry: 'https://skill.xfyun.cn', namespace: 'semi', slug: 'pdf-parser',
       version: '1.0.0', agent: 'codex', installedAt: '2026-04-20T12:00:00Z'
     }))
 

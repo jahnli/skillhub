@@ -52,20 +52,20 @@ class SkillLifecycleAppServiceTest {
 
     @Test
     void archiveSkill_resolvesNamespaceAndDelegatesLifecycleMutation() {
-        Namespace namespace = new Namespace("global", "Global", "owner-1");
+        Namespace namespace = new Namespace("semi", "Global", "owner-1");
         ReflectionTestUtils.setField(namespace, "id", 7L);
         Skill skill = new Skill(7L, "demo-skill", "owner-1", SkillVisibility.PUBLIC);
         ReflectionTestUtils.setField(skill, "id", 11L);
         skill.setStatus(com.iflytek.skillhub.domain.skill.SkillStatus.ARCHIVED);
 
-        when(namespaceRepository.findBySlug("global")).thenReturn(Optional.of(namespace));
+        when(namespaceRepository.findBySlug("semi")).thenReturn(Optional.of(namespace));
         when(skillSlugResolutionService.resolve(7L, "demo-skill", "owner-1", SkillSlugResolutionService.Preference.CURRENT_USER))
                 .thenReturn(skill);
         when(skillGovernanceService.archiveSkill(eq(11L), eq("owner-1"), anyMap(), nullable(String.class), nullable(String.class), eq("cleanup"), org.mockito.ArgumentMatchers.anySet()))
                 .thenReturn(skill);
 
         var response = service.archiveSkill(
-                "global",
+                "semi",
                 "demo-skill",
                 new AdminSkillActionRequest("cleanup"),
                 "owner-1",
@@ -81,7 +81,7 @@ class SkillLifecycleAppServiceTest {
 
     @Test
     void deleteVersion_locksAllSkillVersionsBeforeDelegatingLifecycleMutation() {
-        Namespace namespace = new Namespace("global", "Global", "owner-1");
+        Namespace namespace = new Namespace("semi", "Global", "owner-1");
         ReflectionTestUtils.setField(namespace, "id", 7L);
         Skill skill = new Skill(7L, "demo-skill", "owner-1", SkillVisibility.PUBLIC);
         ReflectionTestUtils.setField(skill, "id", 11L);
@@ -92,7 +92,7 @@ class SkillLifecycleAppServiceTest {
         ReflectionTestUtils.setField(retainedVersion, "id", 14L);
         retainedVersion.setStatus(SkillVersionStatus.UPLOADED);
 
-        when(namespaceRepository.findBySlug("global")).thenReturn(Optional.of(namespace));
+        when(namespaceRepository.findBySlug("semi")).thenReturn(Optional.of(namespace));
         when(skillSlugResolutionService.resolve(
                 7L,
                 "demo-skill",
@@ -103,7 +103,7 @@ class SkillLifecycleAppServiceTest {
                 .thenReturn(java.util.List.of(version, retainedVersion));
 
         var response = service.deleteVersion(
-                "global",
+                "semi",
                 "demo-skill",
                 "1.0.0",
                 "owner-1",
@@ -121,13 +121,13 @@ class SkillLifecycleAppServiceTest {
                 Map.of(7L, NamespaceRole.OWNER),
                 "127.0.0.1",
                 "JUnit",
-                "global", java.util.Set.of()
+                "semi", java.util.Set.of()
         );
     }
 
     @Test
     void yankVersion_locksAllSkillVersionsBeforeDelegatingLifecycleMutation() {
-        Namespace namespace = new Namespace("global", "Global", "owner-1");
+        Namespace namespace = new Namespace("semi", "Global", "owner-1");
         ReflectionTestUtils.setField(namespace, "id", 7L);
         Skill skill = new Skill(7L, "demo-skill", "owner-1", SkillVisibility.PUBLIC);
         ReflectionTestUtils.setField(skill, "id", 11L);
@@ -135,7 +135,7 @@ class SkillLifecycleAppServiceTest {
         ReflectionTestUtils.setField(version, "id", 13L);
         version.setStatus(SkillVersionStatus.PUBLISHED);
 
-        when(namespaceRepository.findBySlug("global")).thenReturn(Optional.of(namespace));
+        when(namespaceRepository.findBySlug("semi")).thenReturn(Optional.of(namespace));
         when(skillSlugResolutionService.resolve(
                 7L,
                 "demo-skill",
@@ -155,7 +155,7 @@ class SkillLifecycleAppServiceTest {
         )).thenReturn(version);
 
         var response = service.yankVersion(
-                "global",
+                "semi",
                 "demo-skill",
                 "1.0.0",
                 new AdminSkillActionRequest("broken"),

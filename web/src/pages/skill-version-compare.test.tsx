@@ -10,7 +10,7 @@ const navigateMock = vi.fn()
 
 vi.mock('@tanstack/react-router', () => ({
   useNavigate: () => navigateMock,
-  useParams: () => ({ namespace: 'global', slug: 'demo-skill' }),
+  useParams: () => ({ namespace: 'semi', slug: 'demo-skill' }),
   useSearch: () => ({ from: '1.0.0', to: '1.1.0' }),
 }))
 

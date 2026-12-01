@@ -17,7 +17,8 @@ public record AdminNamespacePermissionsResponse(
         boolean canFreeze,
         boolean canUnfreeze,
         boolean canArchive,
-        boolean canRestore
+        boolean canRestore,
+        boolean canDelete
 ) {
     public static AdminNamespacePermissionsResponse forSuperAdmin(Namespace namespace,
                                                                   NamespaceRole currentUserRole,
@@ -34,7 +35,8 @@ public record AdminNamespacePermissionsResponse(
                 mutableTeam && namespace.getStatus() == NamespaceStatus.ACTIVE,
                 mutableTeam && namespace.getStatus() == NamespaceStatus.FROZEN,
                 mutableTeam && namespace.getStatus() != NamespaceStatus.ARCHIVED,
-                mutableTeam && namespace.getStatus() == NamespaceStatus.ARCHIVED
+                mutableTeam && namespace.getStatus() == NamespaceStatus.ARCHIVED,
+                mutableTeam && !accessPolicy.isImmutable(namespace)
         );
     }
 }

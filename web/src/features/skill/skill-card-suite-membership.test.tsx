@@ -58,7 +58,9 @@ describe('SkillCard Suite membership hint', () => {
     expect(onClick).toHaveBeenCalledTimes(3)
     fireEvent.keyDown(card, { key: 'ArrowDown' })
     expect(onClick).toHaveBeenCalledTimes(3)
-    expect(card.querySelectorAll('a, button')).toHaveLength(0)
+    expect(card.querySelectorAll('a')).toHaveLength(0)
+    expect(card.querySelectorAll('button')).toHaveLength(1)
+    expect(screen.getByRole('button', { name: 'skillDetail.copyCoordinate: @team-a/workflow-helper' })).toBeDefined()
   })
 
   it('retains long names and namespaces with a secondary wrapping hint', () => {
@@ -85,7 +87,7 @@ describe('market skill cards', () => {
       displayName: '技能'.repeat(80),
       namespace: 'team-'.repeat(25),
       source: 'platform',
-      ownerDisplayName: 'Former card owner row',
+      ownerDisplayName: '张三 / Skill Publisher',
       labels: [{ slug: 'writing', displayName: 'Writing' }],
       hasVisibleSuites: true,
     }
@@ -96,13 +98,15 @@ describe('market skill cards', () => {
     expect(screen.getByRole('list').textContent).toBe('Writing')
     expect(screen.getByText('skillCard.source.platform')).toBeDefined()
     expect(screen.getByText('skillCard.relatedSuites')).toBeDefined()
-    expect(screen.queryByText(skill.ownerDisplayName)).toBeNull()
+    expect(screen.getByTitle(skill.ownerDisplayName).textContent).toBe(skill.ownerDisplayName)
     expect(screen.getByTitle(new Date(skill.updatedAt).toLocaleString('en'))).toBeDefined()
     fireEvent.click(screen.getByText('Writing'))
     fireEvent.keyDown(screen.getByRole('link'), { key: 'Enter' })
     fireEvent.keyDown(screen.getByRole('link'), { key: ' ' })
     expect(onClick).toHaveBeenCalledTimes(3)
-    expect(screen.getByRole('link').querySelectorAll('button, a')).toHaveLength(0)
+    expect(screen.getByRole('link').querySelectorAll('a')).toHaveLength(0)
+    expect(screen.getByRole('link').querySelectorAll('button')).toHaveLength(1)
+    expect(screen.getByRole('button', { name: `skillDetail.copyCoordinate: @${skill.namespace}/${skill.slug}` })).toBeDefined()
   })
 
   it.each(['platform', 'github'])('shows the %s source alongside the update metadata', (source) => {

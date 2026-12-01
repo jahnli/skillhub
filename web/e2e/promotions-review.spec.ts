@@ -16,7 +16,7 @@ function promotion(id: number, status: PromotionStatus, name: string, reviewedAt
     sourceVersionTotalSize: 1_843_200,
     sourceSkillDownloadCount: 18,
     sourceSkillStarCount: 5,
-    targetNamespace: 'global',
+    targetNamespace: 'semi',
     targetSkillId: status === 'PENDING' ? undefined : id + 200,
     status,
     submittedBy: 'owner-1',
@@ -258,7 +258,7 @@ test.describe('Promotion review dashboard', () => {
 
     await expect(page.getByRole('heading', { name: 'Promotion Review' })).toBeVisible()
     await expect(page.getByRole('heading', { name: 'Knowledge Helper' })).toBeVisible()
-    await expect(page.getByText('@team-ai/knowledge-helper -> @global')).toBeVisible()
+    await expect(page.getByText('@team-ai/knowledge-helper -> @semi')).toBeVisible()
     await expect(page.getByText('Summary for Knowledge Helper')).toBeVisible()
     await expect(page.getByText(/Jun 18, 2026/)).toBeVisible()
     await expect(page.getByText('v1.3.0')).toBeVisible()

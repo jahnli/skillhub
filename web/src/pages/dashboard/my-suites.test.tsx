@@ -16,7 +16,7 @@ vi.mock('@/shared/hooks/use-suite-queries', () => ({ useMySuiteWorkspace: (...ar
 } }))
 
 function row(state = 'DRAFT') {
-  return { suiteId: 7, namespace: 'global', slug: 'care-suite', displayName: 'Care', version: '1.1.0',
+  return { suiteId: 7, namespace: 'semi', slug: 'care-suite', displayName: 'Care', version: '1.1.0',
     suiteVersion: '1.0.0', state, updatedAt: '2026-09-15T04:00:00Z' }
 }
 describe('MySuites owner workbench', () => {
@@ -28,14 +28,14 @@ describe('MySuites owner workbench', () => {
     expect(screen.getByRole('button', { name: 'suite.workspace.attention 3' })).not.toBeNull()
     expect(mocks.hook).toHaveBeenCalledWith('', 'ALL', 0, 12)
     fireEvent.click(screen.getByRole('button', { name: 'suite.view' }))
-    expect(mocks.navigate).toHaveBeenCalledWith({ to: '/dashboard/suites/global/care-suite', search: { version: '1.0.0' } })
+    expect(mocks.navigate).toHaveBeenCalledWith({ to: '/dashboard/suites/semi/care-suite', search: { version: '1.0.0' } })
   })
   it('opens the Suite workbench for a Suite under review', () => {
     mocks.data.items = [row('PENDING_REVIEW')]; mocks.data.total = 1
     render(<MySuitesPage />)
     fireEvent.click(screen.getByRole('button', { name: 'suite.view' }))
     expect(mocks.navigate).toHaveBeenCalledWith({
-      to: '/dashboard/suites/global/care-suite',
+      to: '/dashboard/suites/semi/care-suite',
       search: { version: '1.0.0' },
     })
   })
@@ -45,7 +45,7 @@ describe('MySuites owner workbench', () => {
     render(<MySuitesPage />)
     fireEvent.click(screen.getByRole('button', { name: 'suite.view' }))
     expect(mocks.navigate).toHaveBeenCalledWith({
-      to: '/dashboard/suites/global/care-suite',
+      to: '/dashboard/suites/semi/care-suite',
       search: { version: '1.0.0', tab: 'publishing' },
     })
   })

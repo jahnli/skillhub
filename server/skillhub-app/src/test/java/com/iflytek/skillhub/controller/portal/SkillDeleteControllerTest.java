@@ -46,12 +46,12 @@ class SkillDeleteControllerTest {
     @Test
     void deleteSkill_allowsSuperAdminAndReturnsDeletedResponse() throws Exception {
         given(skillDeleteAppService.deleteSkill(
-                org.mockito.ArgumentMatchers.eq("global"),
+                org.mockito.ArgumentMatchers.eq("semi"),
                 org.mockito.ArgumentMatchers.eq("demo-skill"),
                 org.mockito.ArgumentMatchers.any(),
                 org.mockito.ArgumentMatchers.eq("super-1"),
                 org.mockito.ArgumentMatchers.any()))
-                .willReturn(new SkillDeleteAppService.DeleteResult(11L, "global", "demo-skill", true));
+                .willReturn(new SkillDeleteAppService.DeleteResult(11L, "semi", "demo-skill", true));
 
         PlatformPrincipal principal = new PlatformPrincipal(
                 "super-1", "Super", "super@example.com", "", "api_token", Set.of("SUPER_ADMIN"));
@@ -63,14 +63,14 @@ class SkillDeleteControllerTest {
                         new SimpleGrantedAuthority("SCOPE_skill:delete")
                 ));
 
-        mockMvc.perform(delete("/api/v1/skills/global/demo-skill")
+        mockMvc.perform(delete("/api/v1/skills/semi/demo-skill")
                         .with(authentication(auth))
                         .with(csrf()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.code").value(0))
                 .andExpect(jsonPath("$.data.deleted").value(true))
                 .andExpect(jsonPath("$.data.skillId").value(11))
-                .andExpect(jsonPath("$.data.namespace").value("global"))
+                .andExpect(jsonPath("$.data.namespace").value("semi"))
                 .andExpect(jsonPath("$.data.slug").value("demo-skill"));
     }
 
@@ -86,7 +86,7 @@ class SkillDeleteControllerTest {
                         new SimpleGrantedAuthority("SCOPE_skill:delete")
                 ));
 
-        mockMvc.perform(delete("/api/v1/skills/global/demo-skill")
+        mockMvc.perform(delete("/api/v1/skills/semi/demo-skill")
                         .with(authentication(auth))
                         .with(csrf()))
                 .andExpect(status().isForbidden())
@@ -99,7 +99,7 @@ class SkillDeleteControllerTest {
                 org.mockito.ArgumentMatchers.eq(11L),
                 org.mockito.ArgumentMatchers.eq("super-1"),
                 org.mockito.ArgumentMatchers.any()))
-                .willReturn(new SkillDeleteAppService.DeleteResult(11L, "global", "demo-skill", true));
+                .willReturn(new SkillDeleteAppService.DeleteResult(11L, "semi", "demo-skill", true));
 
         PlatformPrincipal principal = new PlatformPrincipal(
                 "super-1", "Super", "super@example.com", "", "api_token", Set.of("SUPER_ADMIN"));
@@ -118,7 +118,7 @@ class SkillDeleteControllerTest {
                 .andExpect(jsonPath("$.code").value(0))
                 .andExpect(jsonPath("$.data.deleted").value(true))
                 .andExpect(jsonPath("$.data.skillId").value(11))
-                .andExpect(jsonPath("$.data.namespace").value("global"))
+                .andExpect(jsonPath("$.data.namespace").value("semi"))
                 .andExpect(jsonPath("$.data.slug").value("demo-skill"));
     }
 }

@@ -86,7 +86,7 @@ describe('cross-command — local lifecycle', () => {
     registry = await startFakeRegistry({
       token: 'sk_ok',
       user: { handle: 'u', displayName: 'U' },
-      skills: [{ namespace: 'global', slug: 'pdf-parser', version: '1.0.0', zipBytes: makeSkillZip() }]
+      skills: [{ namespace: 'semi', slug: 'pdf-parser', version: '1.0.0', zipBytes: makeSkillZip() }]
     })
     await runCli(['login', '--registry', registry.url, '--token', 'sk_ok'], { HOME: env.home, USERPROFILE: env.home })
 
@@ -121,7 +121,7 @@ describe('cross-command — local lifecycle', () => {
     registry = await startFakeRegistry({
       token: 'sk_ok',
       user: { handle: 'u', displayName: 'U' },
-      skills: [{ namespace: 'global', slug: 'pdf-parser', version: '1.0.0', zipBytes: makeSkillZip() }]
+      skills: [{ namespace: 'semi', slug: 'pdf-parser', version: '1.0.0', zipBytes: makeSkillZip() }]
     })
     await runCli(['login', '--registry', registry.url, '--token', 'sk_ok'], { HOME: env.home, USERPROFILE: env.home })
 
@@ -160,8 +160,8 @@ describe('cross-command — local lifecycle', () => {
       token: 'sk_ok',
       user: { handle: 'u', displayName: 'U' },
       skills: [
-        { namespace: 'global', slug: 'a-skill', version: '1.0.0', zipBytes: makeSkillZip() },
-        { namespace: 'global', slug: 'b-skill', version: '1.0.0', zipBytes: makeSkillZip() }
+        { namespace: 'semi', slug: 'a-skill', version: '1.0.0', zipBytes: makeSkillZip() },
+        { namespace: 'semi', slug: 'b-skill', version: '1.0.0', zipBytes: makeSkillZip() }
       ]
     })
     await runCli(['login', '--registry', registry.url, '--token', 'sk_ok'], { HOME: env.home, USERPROFILE: env.home })
@@ -191,7 +191,7 @@ describe('cross-command — local lifecycle', () => {
     registry = await startFakeRegistry({
       token: 'sk_ok',
       user: { handle: 'u', displayName: 'U' },
-      skills: [{ namespace: 'global', slug: 'pdf-parser', version: '1.0.0', zipBytes: makeSkillZip() }]
+      skills: [{ namespace: 'semi', slug: 'pdf-parser', version: '1.0.0', zipBytes: makeSkillZip() }]
     })
     await runCli(['login', '--registry', registry.url, '--token', 'sk_ok'], { HOME: env.home, USERPROFILE: env.home })
 
@@ -221,7 +221,7 @@ describe('cross-command — filesystem drift', () => {
     registry = await startFakeRegistry({
       token: 'sk_ok',
       user: { handle: 'u', displayName: 'U' },
-      skills: [{ namespace: 'global', slug: 'pdf-parser', version: '1.0.0', zipBytes: makeSkillZip() }]
+      skills: [{ namespace: 'semi', slug: 'pdf-parser', version: '1.0.0', zipBytes: makeSkillZip() }]
     })
     await runCli(['login', '--registry', registry.url, '--token', 'sk_ok'], { HOME: env.home, USERPROFILE: env.home })
 
@@ -255,7 +255,7 @@ describe('cross-command — filesystem drift', () => {
     registry = await startFakeRegistry({
       token: 'sk_ok',
       user: { handle: 'u', displayName: 'U' },
-      skills: [{ namespace: 'global', slug: 'pdf-parser', version: '1.0.0', zipBytes: makeSkillZip() }]
+      skills: [{ namespace: 'semi', slug: 'pdf-parser', version: '1.0.0', zipBytes: makeSkillZip() }]
     })
     await runCli(['login', '--registry', registry.url, '--token', 'sk_ok'], { HOME: env.home, USERPROFILE: env.home })
 
@@ -304,7 +304,7 @@ describe('cross-command — doctor idempotence', () => {
     await mkdir(metaDir, { recursive: true })
     await writeFile(join(metaDir, 'metadata.json'), JSON.stringify({
       registry: 'https://skill.xfyun.cn',
-      namespace: 'global',
+      namespace: 'semi',
       slug: 'pdf-parser',
       version: '1.0.0',
       agent: 'codex',
@@ -358,12 +358,12 @@ describe('cross-command — cross-registry isolation', () => {
     registry = await startFakeRegistry({
       token: 'sk_a',
       user: { handle: 'a', displayName: 'A' },
-      skills: [{ namespace: 'global', slug: 'a-only', version: '1.0.0', zipBytes: makeSkillZip() }]
+      skills: [{ namespace: 'semi', slug: 'a-only', version: '1.0.0', zipBytes: makeSkillZip() }]
     })
     registryB = await startFakeRegistry({
       token: 'sk_b',
       user: { handle: 'b', displayName: 'B' },
-      skills: [{ namespace: 'global', slug: 'b-only', version: '1.0.0', zipBytes: makeSkillZip() }]
+      skills: [{ namespace: 'semi', slug: 'b-only', version: '1.0.0', zipBytes: makeSkillZip() }]
     })
 
     await runCli(['login', '--registry', registry.url, '--token', 'sk_a'], { HOME: env.home, USERPROFILE: env.home })
@@ -397,7 +397,7 @@ describe('cross-command — auto-detect + list', () => {
     registry = await startFakeRegistry({
       token: 'sk_ok',
       user: { handle: 'u', displayName: 'U' },
-      skills: [{ namespace: 'global', slug: 'pdf-parser', version: '1.0.0', zipBytes: makeSkillZip() }]
+      skills: [{ namespace: 'semi', slug: 'pdf-parser', version: '1.0.0', zipBytes: makeSkillZip() }]
     })
     await runCli(['login', '--registry', registry.url, '--token', 'sk_ok'], { HOME: env.home, USERPROFILE: env.home })
 
@@ -431,7 +431,7 @@ describe('cross-command — metadata.json drift', () => {
     registry = await startFakeRegistry({
       token: 'sk_ok',
       user: { handle: 'u', displayName: 'U' },
-      skills: [{ namespace: 'global', slug: 'pdf-parser', version: '1.0.0', zipBytes: makeSkillZip() }]
+      skills: [{ namespace: 'semi', slug: 'pdf-parser', version: '1.0.0', zipBytes: makeSkillZip() }]
     })
     await runCli(['login', '--registry', registry.url, '--token', 'sk_ok'], { HOME: env.home, USERPROFILE: env.home })
 
@@ -468,10 +468,10 @@ describe('cross-command — metadata.json drift', () => {
 describe('cross-command — registry priority end-to-end', () => {
   test('search uses --registry over SKILLHUB_REGISTRY env over default', async () => {
     registry = await startFakeRegistry({
-      searchItems: [{ namespace: 'global', slug: 'wins', latestVersion: '1.0.0', summary: 'right one' }]
+      searchItems: [{ namespace: 'semi', slug: 'wins', latestVersion: '1.0.0', summary: 'right one' }]
     })
     registryB = await startFakeRegistry({
-      searchItems: [{ namespace: 'global', slug: 'loses', latestVersion: '1.0.0', summary: 'wrong one' }]
+      searchItems: [{ namespace: 'semi', slug: 'loses', latestVersion: '1.0.0', summary: 'wrong one' }]
     })
 
     const result = await runCli(

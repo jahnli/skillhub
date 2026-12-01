@@ -107,8 +107,8 @@ class CliTokenLifecycleSecurityIntegrationTest {
                 .willReturn(new CliSkillAppService.CliSearchResult(List.of(), 0, 20));
         given(cliSkillAppService.resolve(anyString(), anyString(), any(), any(), any()))
                 .willReturn(new CliResolveResponse(
-                        "global", "demo", "1.0.0", 1L, "sha256:empty",
-                        "/api/v1/skills/global/demo/versions/1.0.0/download"));
+                        "semi", "demo", "1.0.0", 1L, "sha256:empty",
+                        "/api/v1/skills/semi/demo/versions/1.0.0/download"));
         given(cliSkillAppService.downloadLatest(anyString(), anyString(), any()))
                 .willAnswer(ignored -> downloadResponse());
         given(cliSkillAppService.downloadVersion(anyString(), anyString(), anyString(), any()))
@@ -206,14 +206,14 @@ class CliTokenLifecycleSecurityIntegrationTest {
 
     @Test
     void resolveWithoutAuthorizationReturns200() throws Exception {
-        mockMvc.perform(get("/api/cli/v1/skills/global/demo/resolve"))
+        mockMvc.perform(get("/api/cli/v1/skills/semi/demo/resolve"))
                 .andExpect(status().isOk());
     }
 
     @Test
     void resolveWithValidPersistedTokenReturns200() throws Exception {
         String token = createActiveToken();
-        mockMvc.perform(withBearer(get("/api/cli/v1/skills/global/demo/resolve"), token))
+        mockMvc.perform(withBearer(get("/api/cli/v1/skills/semi/demo/resolve"), token))
                 .andExpect(status().isOk());
     }
 
@@ -222,20 +222,20 @@ class CliTokenLifecycleSecurityIntegrationTest {
     void resolveRejectsInvalidBearer(InvalidCredentialState state) throws Exception {
         clearInvocations(cliSkillAppService);
         assertUnauthorizedEnvelope(withInvalidBearer(
-                get("/api/cli/v1/skills/global/demo/resolve"), state));
+                get("/api/cli/v1/skills/semi/demo/resolve"), state));
         verifyNoInteractions(cliSkillAppService);
     }
 
     @Test
     void latestDownloadWithoutAuthorizationReturns200() throws Exception {
-        mockMvc.perform(get("/api/cli/v1/skills/global/demo/download"))
+        mockMvc.perform(get("/api/cli/v1/skills/semi/demo/download"))
                 .andExpect(status().isOk());
     }
 
     @Test
     void latestDownloadWithValidPersistedTokenReturns200() throws Exception {
         String token = createActiveToken();
-        mockMvc.perform(withBearer(get("/api/cli/v1/skills/global/demo/download"), token))
+        mockMvc.perform(withBearer(get("/api/cli/v1/skills/semi/demo/download"), token))
                 .andExpect(status().isOk())
                 .andExpect(content().contentType("application/zip"));
     }
@@ -245,13 +245,13 @@ class CliTokenLifecycleSecurityIntegrationTest {
     void latestDownloadRejectsInvalidBearer(InvalidCredentialState state) throws Exception {
         clearInvocations(cliSkillAppService);
         assertUnauthorizedEnvelope(withInvalidBearer(
-                get("/api/cli/v1/skills/global/demo/download"), state));
+                get("/api/cli/v1/skills/semi/demo/download"), state));
         verifyNoInteractions(cliSkillAppService);
     }
 
     @Test
     void versionedDownloadWithoutAuthorizationReturns200() throws Exception {
-        mockMvc.perform(get("/api/cli/v1/skills/global/demo/versions/1.0.0/download"))
+        mockMvc.perform(get("/api/cli/v1/skills/semi/demo/versions/1.0.0/download"))
                 .andExpect(status().isOk());
     }
 
@@ -259,7 +259,7 @@ class CliTokenLifecycleSecurityIntegrationTest {
     void versionedDownloadWithValidPersistedTokenReturns200() throws Exception {
         String token = createActiveToken();
         mockMvc.perform(withBearer(
-                        get("/api/cli/v1/skills/global/demo/versions/1.0.0/download"), token))
+                        get("/api/cli/v1/skills/semi/demo/versions/1.0.0/download"), token))
                 .andExpect(status().isOk())
                 .andExpect(content().contentType("application/zip"));
     }
@@ -269,7 +269,7 @@ class CliTokenLifecycleSecurityIntegrationTest {
     void versionedDownloadRejectsInvalidBearer(InvalidCredentialState state) throws Exception {
         clearInvocations(cliSkillAppService);
         assertUnauthorizedEnvelope(withInvalidBearer(
-                get("/api/cli/v1/skills/global/demo/versions/1.0.0/download"), state));
+                get("/api/cli/v1/skills/semi/demo/versions/1.0.0/download"), state));
         verifyNoInteractions(cliSkillAppService);
     }
 
@@ -284,13 +284,13 @@ class CliTokenLifecycleSecurityIntegrationTest {
                 get("/api/cli/v1/skills/search").param("q", "demo").param("limit", "20"),
                 rawToken));
         assertSuccessEnvelope(withBearer(
-                get("/api/cli/v1/skills/global/demo/resolve"), rawToken));
+                get("/api/cli/v1/skills/semi/demo/resolve"), rawToken));
         mockMvc.perform(withBearer(
-                        get("/api/cli/v1/skills/global/demo/download"), rawToken))
+                        get("/api/cli/v1/skills/semi/demo/download"), rawToken))
                 .andExpect(status().isOk())
                 .andExpect(content().contentType("application/zip"));
         mockMvc.perform(withBearer(
-                        get("/api/cli/v1/skills/global/demo/versions/1.0.0/download"), rawToken))
+                        get("/api/cli/v1/skills/semi/demo/versions/1.0.0/download"), rawToken))
                 .andExpect(status().isOk())
                 .andExpect(content().contentType("application/zip"));
 
@@ -302,11 +302,11 @@ class CliTokenLifecycleSecurityIntegrationTest {
                 get("/api/cli/v1/skills/search").param("q", "demo").param("limit", "20"),
                 rawToken));
         assertUnauthorizedEnvelope(withBearer(
-                get("/api/cli/v1/skills/global/demo/resolve"), rawToken));
+                get("/api/cli/v1/skills/semi/demo/resolve"), rawToken));
         assertUnauthorizedEnvelope(withBearer(
-                get("/api/cli/v1/skills/global/demo/download"), rawToken));
+                get("/api/cli/v1/skills/semi/demo/download"), rawToken));
         assertUnauthorizedEnvelope(withBearer(
-                get("/api/cli/v1/skills/global/demo/versions/1.0.0/download"), rawToken));
+                get("/api/cli/v1/skills/semi/demo/versions/1.0.0/download"), rawToken));
         verifyNoInteractions(cliSkillAppService);
     }
 
@@ -352,10 +352,10 @@ class CliTokenLifecycleSecurityIntegrationTest {
             case SEARCH -> get("/api/cli/v1/skills/search")
                     .param("q", "demo")
                     .param("limit", "20");
-            case RESOLVE -> get("/api/cli/v1/skills/global/demo/resolve");
-            case LATEST_DOWNLOAD -> get("/api/cli/v1/skills/global/demo/download");
+            case RESOLVE -> get("/api/cli/v1/skills/semi/demo/resolve");
+            case LATEST_DOWNLOAD -> get("/api/cli/v1/skills/semi/demo/download");
             case VERSIONED_DOWNLOAD ->
-                    get("/api/cli/v1/skills/global/demo/versions/1.0.0/download");
+                    get("/api/cli/v1/skills/semi/demo/versions/1.0.0/download");
         };
     }
 

@@ -108,7 +108,7 @@ export function MyNamespacesPage() {
                   <div className="flex min-w-0 flex-1 flex-col">
                     <div className="mb-3 flex flex-wrap items-center gap-2">
                       <h3 className="font-semibold font-heading text-lg leading-tight group-hover:text-primary transition-colors">
-                        {namespace.displayName}
+                        {namespace.type === 'GLOBAL' ? t('myNamespaces.globalDisplayName') : namespace.displayName}
                       </h3>
                       <NamespaceBadge
                         type={namespace.type}
@@ -119,7 +119,7 @@ export function MyNamespacesPage() {
                       </span>
                     </div>
                     <p className="mb-3 min-h-10 text-sm leading-relaxed text-muted-foreground">
-                      {namespace.description ?? ''}
+                      {namespace.type === 'GLOBAL' ? t('myNamespaces.globalDescription') : namespace.description ?? ''}
                     </p>
                     <div className="text-sm font-mono text-muted-foreground">@{namespace.slug}</div>
                     <div className="mt-4 rounded-lg border border-border/50 bg-secondary/40 px-3 py-2.5 text-sm leading-relaxed text-muted-foreground">

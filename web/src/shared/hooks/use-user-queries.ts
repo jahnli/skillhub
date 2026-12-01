@@ -1,3 +1,4 @@
+import { BUILTIN_NAMESPACE } from '@/shared/lib/builtin-namespace'
 import { useQuery, useMutation, useQueryClient, keepPreviousData } from '@tanstack/react-query'
 import type { SkillSummary, PagedResponse } from '@/api/types'
 import { meApi, promotionApi, namespaceApi } from '@/api/client'
@@ -23,7 +24,7 @@ async function getMySubscriptionsPage(params: { page?: number; size?: number } =
 }
 
 async function submitPromotion(params: { sourceSkillId: number; sourceVersionId: number }): Promise<void> {
-  const globalNamespace = await namespaceApi.getDetail('global')
+  const globalNamespace = await namespaceApi.getDetail(BUILTIN_NAMESPACE)
   await promotionApi.submit({
     sourceSkillId: params.sourceSkillId,
     sourceVersionId: params.sourceVersionId,

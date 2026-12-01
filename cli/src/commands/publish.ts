@@ -5,7 +5,7 @@ import { CredentialsStore } from '../stores/credentials-store'
 import { SkillHubClient } from '../clients/skillhub-client'
 import { resolveRegistry, resolveToken } from '../services/registry-service'
 import { CliError } from '../shared/errors'
-import { EXIT } from '../shared/constants'
+import { DEFAULT_NAMESPACE, EXIT } from '../shared/constants'
 import { createZip, isZipFile } from '../platform/archive'
 import { inspectPackagedExamples, examplesPreflightLine } from '../services/skill-examples-preflight'
 
@@ -31,7 +31,7 @@ export async function publishCommand(path: string, options: PublishCommandOption
   const credentialsStore = new CredentialsStore()
   const registry = resolveRegistry(options, process.env, await configStore.read())
   const token = resolveToken(options, process.env, await credentialsStore.getToken(registry))
-  const namespace = options.namespace ?? 'global'
+  const namespace = options.namespace ?? DEFAULT_NAMESPACE
   const visibility = options.visibility ?? 'public'
 
   if (!token) {

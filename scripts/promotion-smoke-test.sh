@@ -90,7 +90,7 @@ if [[ -z "$USER_CSRF" || -z "$ADMIN_CSRF" ]]; then
 fi
 
 GLOBAL_RESPONSE="$(curl -sS -H "X-Mock-User-Id: local-admin" -b "$ADMIN_COOKIE" -c "$ADMIN_COOKIE" \
-  "$BASE_URL/api/web/namespaces/global")"
+  "$BASE_URL/api/web/namespaces/semi")"
 assert_code "Global namespace detail is available" "$GLOBAL_RESPONSE" "0"
 GLOBAL_NAMESPACE_ID="$(json_field "$GLOBAL_RESPONSE" "data.id")"
 
@@ -323,7 +323,7 @@ else
 fi
 
 GLOBAL_VERSIONS_RESPONSE="$(curl -sS \
-  "$BASE_URL/api/web/skills/global/$SKILL_SLUG/versions")"
+  "$BASE_URL/api/web/skills/semi/$SKILL_SLUG/versions")"
 assert_code "Promoted global skill versions are visible" "$GLOBAL_VERSIONS_RESPONSE" "0"
 if JSON_INPUT="$GLOBAL_VERSIONS_RESPONSE" python3 - <<'PY'
 import json
@@ -345,7 +345,7 @@ fi
 
 GLOBAL_BUNDLE="$WORK_DIR/global-skill.zip"
 GLOBAL_DOWNLOAD_STATUS="$(curl -sS -L -o "$GLOBAL_BUNDLE" -w '%{http_code}' \
-  "$BASE_URL/api/web/skills/global/$SKILL_SLUG/versions/1.0.0/download")"
+  "$BASE_URL/api/web/skills/semi/$SKILL_SLUG/versions/1.0.0/download")"
 if [[ "$GLOBAL_DOWNLOAD_STATUS" == "200" ]]; then
   pass "Promoted global version download returns HTTP 200"
 else
@@ -489,7 +489,7 @@ APPROVE_UPDATE_RESPONSE="$(curl -sS -H "X-Mock-User-Id: local-admin" -b "$ADMIN_
   -d '{"comment":"approved global update"}')"
 assert_code "Admin approves update to existing global skill" "$APPROVE_UPDATE_RESPONSE" "0"
 
-GLOBAL_VERSIONS_RESPONSE="$(curl -sS "$BASE_URL/api/web/skills/global/$SKILL_SLUG/versions")"
+GLOBAL_VERSIONS_RESPONSE="$(curl -sS "$BASE_URL/api/web/skills/semi/$SKILL_SLUG/versions")"
 if JSON_INPUT="$GLOBAL_VERSIONS_RESPONSE" python3 - <<'PY'
 import json
 import os
@@ -524,7 +524,7 @@ APPROVE_REVOCATION_RESPONSE="$(curl -sS -H "X-Mock-User-Id: local-admin" -b "$AD
 assert_code "Admin approves global revocation" "$APPROVE_REVOCATION_RESPONSE" "0"
 
 REVOKED_GLOBAL_STATUS="$(curl -sS -o "$WORK_DIR/revoked-global.json" -w '%{http_code}' \
-  "$BASE_URL/api/web/skills/global/$SKILL_SLUG")"
+  "$BASE_URL/api/web/skills/semi/$SKILL_SLUG")"
 if [[ "$REVOKED_GLOBAL_STATUS" == "400" || "$REVOKED_GLOBAL_STATUS" == "404" ]] \
     && JSON_INPUT="$(cat "$WORK_DIR/revoked-global.json")" python3 - <<'PY'
 import json

@@ -86,7 +86,7 @@ class SkillSuiteMembershipProjectionServiceTest {
 
     private SkillSummaryResponse summary(Long id) {
         return new SkillSummaryResponse(id, "skill-" + id, "Skill", "Summary", "PUBLIC", "ACTIVE",
-                0L, 0, BigDecimal.ZERO, 0, "global", Instant.EPOCH, false,
+                0L, 0, BigDecimal.ZERO, 0, "semi", Instant.EPOCH, false,
                 null, null, null, "PUBLISHED", null);
     }
 }

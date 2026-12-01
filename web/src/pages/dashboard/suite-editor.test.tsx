@@ -49,7 +49,7 @@ vi.mock('@/features/suite/suite-bundle-import', async (importOriginal) => {
 })
 vi.mock('@/shared/hooks/use-debounce', () => ({ useDebounce: (value: string) => value }))
 vi.mock('@/shared/hooks/use-namespace-queries', () => ({
-  useMyNamespaces: () => ({ data: [{ id: 1, slug: 'global' }] }),
+  useMyNamespaces: () => ({ data: [{ id: 1, slug: 'semi' }] }),
 }))
 vi.mock('@/shared/hooks/use-suite-queries', () => ({
   useCreateSuite: () => mocks.create,
@@ -70,7 +70,7 @@ function sourceSuite(allowedActions: SkillSuite['allowedActions']): SkillSuite {
   return {
     id: 7,
     versionId: 70,
-    namespace: 'global',
+    namespace: 'semi',
     slug: 'starter',
     displayName: 'Starter suite',
     createdBy: 'owner-1',
@@ -87,7 +87,7 @@ function sourceSuite(allowedActions: SkillSuite['allowedActions']): SkillSuite {
     members: [{
       skillId: 9,
       skillVersionId: 90,
-      namespace: 'global',
+      namespace: 'semi',
       slug: 'weather',
       version: '1.0.0',
       fingerprint: 'sha256:weather',
@@ -110,7 +110,7 @@ describe('SuiteEditor', () => {
   it('shows a source error instead of submitting with a zero Suite id', () => {
     mocks.detail = { data: undefined, isLoading: false, error: new Error('not found') }
 
-    render(<SuiteEditor namespace="global" slug="starter" version="1.0.0" mode="new-version" />)
+    render(<SuiteEditor namespace="semi" slug="starter" version="1.0.0" mode="new-version" />)
 
     expect(screen.getByText('suite.sourceLoadFailed')).not.toBeNull()
     expect(screen.queryByRole('button', { name: 'suite.saveDraft' })).toBeNull()
@@ -119,7 +119,7 @@ describe('SuiteEditor', () => {
   it('blocks a directly opened edit route without the EDIT capability', () => {
     mocks.detail = { data: sourceSuite([]), isLoading: false, error: null }
 
-    render(<SuiteEditor namespace="global" slug="starter" version="1.0.0" mode="edit" />)
+    render(<SuiteEditor namespace="semi" slug="starter" version="1.0.0" mode="edit" />)
 
     expect(screen.getByText('suite.editorAccessDenied')).not.toBeNull()
     expect(screen.queryByRole('button', { name: 'suite.saveDraft' })).toBeNull()
@@ -128,7 +128,7 @@ describe('SuiteEditor', () => {
   it('blocks a directly opened new-version route without CREATE_VERSION', () => {
     mocks.detail = { data: sourceSuite(['EDIT']), isLoading: false, error: null }
 
-    render(<SuiteEditor namespace="global" slug="starter" version="1.0.0" mode="new-version" />)
+    render(<SuiteEditor namespace="semi" slug="starter" version="1.0.0" mode="new-version" />)
 
     expect(screen.getByText('suite.editorAccessDenied')).not.toBeNull()
   })
@@ -136,7 +136,7 @@ describe('SuiteEditor', () => {
   it('prefills the immutable source snapshot and creates a new exact version', async () => {
     mocks.detail = { data: sourceSuite(['CREATE_VERSION']), isLoading: false, error: null }
     mocks.createVersion.mutateAsync.mockResolvedValue(sourceSuite(['CREATE_VERSION']))
-    render(<SuiteEditor namespace="global" slug="starter" version="1.0.0" mode="new-version" />)
+    render(<SuiteEditor namespace="semi" slug="starter" version="1.0.0" mode="new-version" />)
 
     await waitFor(() => expect((screen.getByLabelText('suite.name') as HTMLInputElement).value)
       .toBe('Starter suite'))
@@ -155,7 +155,7 @@ describe('SuiteEditor', () => {
     fireEvent.click(screen.getByRole('button', { name: 'suite.saveDraft' }))
 
     await waitFor(() => expect(mocks.createVersion.mutateAsync).toHaveBeenCalledWith({
-      namespace: 'global',
+      namespace: 'semi',
       slug: 'starter',
       displayName: 'Starter suite',
       summary: 'Pinned tools',
@@ -163,17 +163,17 @@ describe('SuiteEditor', () => {
       version: '2.0.0',
       visibility: 'PUBLIC',
       changelog: undefined,
-      entrySkill: { skillVersionId: 90, namespace: 'global', slug: 'weather', version: '1.0.0' },
-      members: [{ skillVersionId: 90, namespace: 'global', slug: 'weather', version: '1.0.0' }],
+      entrySkill: { skillVersionId: 90, namespace: 'semi', slug: 'weather', version: '1.0.0' },
+      members: [{ skillVersionId: 90, namespace: 'semi', slug: 'weather', version: '1.0.0' }],
     }))
   })
 
   it('reports a missing new version number without claiming the prefilled member is missing', async () => {
     mocks.detail = { data: sourceSuite(['CREATE_VERSION']), isLoading: false, error: null }
 
-    render(<SuiteEditor namespace="global" slug="starter" version="1.0.0" mode="new-version" />)
+    render(<SuiteEditor namespace="semi" slug="starter" version="1.0.0" mode="new-version" />)
 
-    await waitFor(() => expect(screen.getByText('@global/weather@1.0.0')).not.toBeNull())
+    await waitFor(() => expect(screen.getByText('@semi/weather@1.0.0')).not.toBeNull())
     fireEvent.click(screen.getByRole('button', { name: 'suite.saveDraft' }))
 
     expect(mocks.toast.error).toHaveBeenCalledWith('suite.versionRequired')
@@ -186,7 +186,7 @@ describe('SuiteEditor', () => {
     mocks.candidates = [{
       skillId: 21,
       skillVersionId: 210,
-      namespace: 'global',
+      namespace: 'semi',
       slug: 'browser',
       displayName: 'Browser',
       version: '1.0.0',
@@ -211,7 +211,7 @@ describe('SuiteEditor', () => {
     mocks.candidates = [{
       skillId: 21,
       skillVersionId: 210,
-      namespace: 'global',
+      namespace: 'semi',
       slug: 'browser',
       displayName: 'Browser',
       version: '1.0.0',
@@ -235,7 +235,7 @@ describe('SuiteEditor', () => {
     fireEvent.click(screen.getByRole('button', { name: 'suite.saveDraft' }))
 
     await waitFor(() => expect(mocks.create.mutateAsync).toHaveBeenCalledWith({
-      namespace: 'global',
+      namespace: 'semi',
       slug: 'browser-suite',
       displayName: 'Browser suite',
       summary: undefined,
@@ -243,8 +243,8 @@ describe('SuiteEditor', () => {
       version: '1.0.0',
       visibility: 'PUBLIC',
       changelog: undefined,
-      entrySkill: { skillVersionId: 210, namespace: 'global', slug: 'browser', version: '1.0.0' },
-      members: [{ skillVersionId: 210, namespace: 'global', slug: 'browser', version: '1.0.0' }],
+      entrySkill: { skillVersionId: 210, namespace: 'semi', slug: 'browser', version: '1.0.0' },
+      members: [{ skillVersionId: 210, namespace: 'semi', slug: 'browser', version: '1.0.0' }],
     }))
   })
 
@@ -253,7 +253,7 @@ describe('SuiteEditor', () => {
     suite.members[0].entry = false
     mocks.detail = { data: suite, isLoading: false, error: null }
 
-    render(<SuiteEditor namespace="global" slug="starter" version="1.0.0" mode="edit" />)
+    render(<SuiteEditor namespace="semi" slug="starter" version="1.0.0" mode="edit" />)
     await waitFor(() => expect((screen.getByLabelText('suite.name') as HTMLInputElement).value)
       .toBe('Starter suite'))
     fireEvent.click(screen.getByRole('button', { name: 'suite.saveDraft' }))
@@ -267,7 +267,7 @@ describe('SuiteEditor', () => {
     mocks.candidates = [{
       skillId: 9,
       skillVersionId: 91,
-      namespace: 'global',
+      namespace: 'semi',
       slug: 'weather',
       displayName: 'Weather',
       version: '2.0.0',
@@ -275,16 +275,16 @@ describe('SuiteEditor', () => {
       recommended: true,
     }]
 
-    render(<SuiteEditor namespace="global" slug="starter" version="1.0.0" mode="edit" />)
-    await waitFor(() => expect(screen.getByText('@global/weather@1.0.0')).not.toBeNull())
+    render(<SuiteEditor namespace="semi" slug="starter" version="1.0.0" mode="edit" />)
+    await waitFor(() => expect(screen.getByText('@semi/weather@1.0.0')).not.toBeNull())
     fireEvent.click(screen.getByRole('button', { name: 'suite.search' }))
     fireEvent.click(screen.getByText('suite.updatePinnedVersion').closest('button')!)
 
     expect(screen.getByRole('dialog', { name: 'suite.confirmVersionUpdateTitle' })).not.toBeNull()
-    expect(screen.getByText('@global/weather@1.0.0')).not.toBeNull()
+    expect(screen.getByText('@semi/weather@1.0.0')).not.toBeNull()
     fireEvent.click(screen.getByRole('button', { name: 'suite.confirmVersionUpdate' }))
 
-    await waitFor(() => expect(screen.getByText('@global/weather@2.0.0')).not.toBeNull())
+    await waitFor(() => expect(screen.getByText('@semi/weather@2.0.0')).not.toBeNull())
   })
 
   it('offers local Bundle import for create and binds update imports to the current Suite', async () => {
@@ -294,23 +294,23 @@ describe('SuiteEditor', () => {
     unmount()
 
     mocks.detail = { data: sourceSuite(['CREATE_VERSION']), isLoading: false, error: null }
-    render(<SuiteEditor namespace="global" slug="starter" version="1.0.0" mode="new-version" />)
+    render(<SuiteEditor namespace="semi" slug="starter" version="1.0.0" mode="new-version" />)
     await waitFor(() => expect(screen.getByRole('tab', { name: 'suite.localImport' })).not.toBeNull())
     fireEvent.click(screen.getByRole('tab', { name: 'suite.localImport' }))
-    const updateImport = screen.getByText('bundle-import:UPDATE:@global/starter')
+    const updateImport = screen.getByText('bundle-import:UPDATE:@semi/starter')
     expect(updateImport).not.toBeNull()
     expect(updateImport.getAttribute('data-return-to')).toBe('global/starter@1.0.0')
   })
 
   it('uses a deterministic Suite return target instead of browser history', async () => {
     mocks.detail = { data: sourceSuite(['CREATE_VERSION']), isLoading: false, error: null }
-    render(<SuiteEditor namespace="global" slug="starter" version="1.0.0" mode="new-version" />)
+    render(<SuiteEditor namespace="semi" slug="starter" version="1.0.0" mode="new-version" />)
 
     await waitFor(() => expect(screen.getByRole('button', { name: 'suite.cancel' })).not.toBeNull())
     fireEvent.click(screen.getByRole('button', { name: 'suite.cancel' }))
 
     expect(mocks.navigate).toHaveBeenCalledWith({
-      to: '/dashboard/suites/global/starter',
+      to: '/dashboard/suites/semi/starter',
       search: { version: '1.0.0' },
     })
   })
@@ -326,18 +326,18 @@ describe('SuiteEditor', () => {
 
   it('reopens the matching UPDATE import without using another Suite operation', async () => {
     window.sessionStorage.setItem(
-      'skillhub:suite-bundle-operation:UPDATE:@global/starter',
+      'skillhub:suite-bundle-operation:UPDATE:@semi/starter',
       'operation-update',
     )
     window.sessionStorage.setItem(
-      'skillhub:suite-bundle-operation:UPDATE:@global/another',
+      'skillhub:suite-bundle-operation:UPDATE:@semi/another',
       'operation-other',
     )
     mocks.detail = { data: sourceSuite(['CREATE_VERSION']), isLoading: false, error: null }
 
-    render(<SuiteEditor namespace="global" slug="starter" version="1.0.0" mode="new-version" />)
+    render(<SuiteEditor namespace="semi" slug="starter" version="1.0.0" mode="new-version" />)
 
-    await waitFor(() => expect(screen.getByText('bundle-import:UPDATE:@global/starter')).not.toBeNull())
+    await waitFor(() => expect(screen.getByText('bundle-import:UPDATE:@semi/starter')).not.toBeNull())
     expect(screen.getByRole('tab', { name: 'suite.localImport' }).getAttribute('aria-selected')).toBe('true')
   })
 })

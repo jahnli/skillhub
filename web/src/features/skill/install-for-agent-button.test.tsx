@@ -27,8 +27,8 @@ describe('install-for-agent-button', () => {
   })
 
   it('builds a prompt for a global skill using the instance guide', () => {
-    expect(buildAgentInstallPrompt('global', 'my-skill', '1.2.3', 'https://skill.example.com', formatPrompt)).toBe(
-      'Connect with https://skill.example.com/registry/skill.md; install @global/my-skill version 1.2.3.',
+    expect(buildAgentInstallPrompt('semi', 'my-skill', '1.2.3', 'https://skill.example.com', formatPrompt)).toBe(
+      'Connect with https://skill.example.com/registry/skill.md; install @semi/my-skill version 1.2.3.',
     )
   })
 
@@ -40,7 +40,7 @@ describe('install-for-agent-button', () => {
 
   it('renders an accessible copy button', () => {
     const html = renderToStaticMarkup(createElement(InstallForAgentButton, {
-      namespace: 'global',
+      namespace: 'semi',
       slug: 'my-skill',
       version: '1.2.3',
     }))
@@ -52,7 +52,7 @@ describe('install-for-agent-button', () => {
 
   it('can be disabled when the selected skill version is not installable', () => {
     const html = renderToStaticMarkup(createElement(InstallForAgentButton, {
-      namespace: 'global',
+      namespace: 'semi',
       slug: 'my-skill',
       version: '1.2.3',
       disabled: true,
@@ -63,7 +63,7 @@ describe('install-for-agent-button', () => {
 
   it('is disabled for a version that cannot be copied safely across shells', () => {
     const html = renderToStaticMarkup(createElement(InstallForAgentButton, {
-      namespace: 'global',
+      namespace: 'semi',
       slug: 'my-skill',
       version: '1.0.0&echo INJECTED',
     }))

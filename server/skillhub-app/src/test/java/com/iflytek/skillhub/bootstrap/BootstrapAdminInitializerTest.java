@@ -85,7 +85,7 @@ class BootstrapAdminInitializerTest {
     @Test
     void shouldSeedBootstrapAdminWithCredentialRoleAndMembership() throws Exception {
         bootstrapAdminProperties.setEnabled(true);
-        Namespace global = new Namespace("global", "Global", "system");
+        Namespace global = new Namespace("semi", "Global", "system");
         setField(global, "id", 1L);
 
         Role superAdminRole = new Role();
@@ -96,7 +96,7 @@ class BootstrapAdminInitializerTest {
         when(passwordEncoder.encode("ChangeMe!2026")).thenReturn("encoded-password");
         when(roleRepository.findByCode("SUPER_ADMIN")).thenReturn(Optional.of(superAdminRole));
         when(userRoleBindingRepository.findByUserId("docker-admin")).thenReturn(List.of());
-        when(namespaceRepository.findBySlug("global")).thenReturn(Optional.of(global));
+        when(namespaceRepository.findBySlug("semi")).thenReturn(Optional.of(global));
         when(namespaceMemberRepository.findByNamespaceIdAndUserId(1L, "docker-admin")).thenReturn(Optional.empty());
 
         initializer.run(new DefaultApplicationArguments(new String[0]));
@@ -142,7 +142,7 @@ class BootstrapAdminInitializerTest {
     @Test
     void shouldStillEnsureRoleAndMembershipWhenBootstrapCredentialExistsForConfiguredUser() throws Exception {
         bootstrapAdminProperties.setEnabled(true);
-        Namespace global = new Namespace("global", "Global", "system");
+        Namespace global = new Namespace("semi", "Global", "system");
         setField(global, "id", 1L);
 
         Role superAdminRole = new Role();
@@ -155,7 +155,7 @@ class BootstrapAdminInitializerTest {
         when(userAccountRepository.findLockedFreshById("docker-admin")).thenReturn(Optional.empty());
         when(roleRepository.findByCode("SUPER_ADMIN")).thenReturn(Optional.of(superAdminRole));
         when(userRoleBindingRepository.findByUserId("docker-admin")).thenReturn(List.of());
-        when(namespaceRepository.findBySlug("global")).thenReturn(Optional.of(global));
+        when(namespaceRepository.findBySlug("semi")).thenReturn(Optional.of(global));
         when(namespaceMemberRepository.findByNamespaceIdAndUserId(1L, "docker-admin")).thenReturn(Optional.empty());
 
         initializer.run(new DefaultApplicationArguments(new String[0]));
@@ -168,7 +168,7 @@ class BootstrapAdminInitializerTest {
     @Test
     void shouldPreserveExistingUserProfileWhenBackfillingRoleAndMembership() throws Exception {
         bootstrapAdminProperties.setEnabled(true);
-        Namespace global = new Namespace("global", "Global", "system");
+        Namespace global = new Namespace("semi", "Global", "system");
         setField(global, "id", 1L);
 
         Role superAdminRole = new Role();
@@ -182,7 +182,7 @@ class BootstrapAdminInitializerTest {
         when(userAccountRepository.findLockedFreshById("docker-admin")).thenReturn(Optional.of(existingUser));
         when(roleRepository.findByCode("SUPER_ADMIN")).thenReturn(Optional.of(superAdminRole));
         when(userRoleBindingRepository.findByUserId("docker-admin")).thenReturn(List.of());
-        when(namespaceRepository.findBySlug("global")).thenReturn(Optional.of(global));
+        when(namespaceRepository.findBySlug("semi")).thenReturn(Optional.of(global));
         when(namespaceMemberRepository.findByNamespaceIdAndUserId(1L, "docker-admin")).thenReturn(Optional.empty());
 
         initializer.run(new DefaultApplicationArguments(new String[0]));

@@ -13,8 +13,8 @@ class SkillAvatarUrlsTest {
         assertThat(SkillAvatarUrls.current(1L, SkillVisibility.NAMESPACE_ONLY, SkillVisibility.PUBLIC,
                 "team", "foo")).isNull();
         assertThat(SkillAvatarUrls.current(1L, SkillVisibility.PUBLIC, SkillVisibility.PUBLIC,
-                "global", "foo")).isEqualTo("/api/v1/skills/global/foo/avatar");
+                "semi", "foo")).isEqualTo("/api/v1/skills/semi/foo/avatar");
         assertThat(SkillAvatarUrls.current(null, SkillVisibility.PUBLIC, SkillVisibility.PUBLIC,
-                "global", "foo")).isNull();
+                "semi", "foo")).isNull();
     }
 }

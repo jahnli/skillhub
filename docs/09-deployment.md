@@ -320,6 +320,12 @@ docker compose --env-file .env.release -f compose.release.yml up -d --force-recr
 6. 同时发布多架构 manifest：`server` / `web` 覆盖 `linux/amd64`、`linux/arm64` 与
    `linux/riscv64`，`scanner` 与 `github-sync` 覆盖 `linux/amd64`、`linux/arm64`
 
+### 手动发布到 Docker Hub
+
+在仓库的 Actions secrets 中配置 `DOCKER_USERNAME`（Docker Hub 用户名）和 `DOCKER_TOKEN`（有镜像推送权限的访问令牌）。将 `.github/workflows/docker-publish.yml` 合入 GitHub 默认分支后，进入 **Actions → Docker Publish → Run workflow**，选择要发布的分支，可选填写发布原因。
+
+该流程构建 `linux/amd64` 和 `linux/arm64` 两种架构，在该用户的 Docker Hub 命名空间下发布 `skillhub-server`、`skillhub-web`、`skillhub-scanner` 和 `skillhub-github-sync`。每个成功发布的镜像都会更新 `latest`，并写入 `git describe --tags --always` 生成的版本标签。四个镜像共用同一个版本；发布完成以四项构建全部成功为准。
+
 ## 7 配置管理
 
 ### 7.1 请求限流配置
@@ -653,6 +659,24 @@ override 或部署平台环境变量把上述 `SPRING_SECURITY_*` 变量注入 `
 容器。Kubernetes 部署同理，将这些变量放入 `backend-deployment.yaml` 的
 `server` 容器环境变量或统一的配置管理系统中。
 
+### 8.1 企业 OIDC 登录连接管理
+
+企业登录连接从组织管理页面配置。启用前，为所有后端实例从部署环境的密钥管理系统注入一套相同的加密配置：
+
+| 环境变量 | 用途 |
+|---|---|
+| `SKILLHUB_ENTERPRISE_OIDC_ENABLED` | 默认 `false`。设为 `true` 后，授权的组织管理员可以配置和测试连接。 |
+| `SKILLHUB_ENTERPRISE_SECRET_ENVELOPE_ACTIVE_KEY_ID` | 写入新密钥时使用的加密密钥标识。 |
+| `SKILLHUB_ENTERPRISE_SECRET_ENVELOPE_KEYS` | 逗号分隔的 `id:Base64` 项，每个值解码后必须为 32 字节。保留仍有关联密文的旧密钥。 |
+| `SKILLHUB_ENTERPRISE_OIDC_PRIVATE_HOST_ALLOWLIST` | 逗号分隔的私有身份源确切主机名。默认空，使用标准 TLS 校验。 |
+
+Compose 使用 override 注入这些后端环境变量。Kubernetes 可通过 Secret 引用注入加密密钥。
+管理开关开启后仍需通过一次密钥录入确认加密配置有效。配置缺失或格式无效时，服务拒绝写入密钥。
+
+组织所有者可以委派身份管理员和密钥管理员角色。身份管理员创建草稿，密钥管理员核对发行方（issuer）和客户端 ID 后录入客户端密钥。测试通过后，身份管理员可以激活该版本。连接探测校验 OIDC 元数据和 JWKS，凭据是否可用于授权码交换由后续员工登录验收确认。
+
+这一阶段的激活仅选定连接版本。匿名企业登录入口仍需后续登录功能启用。关闭管理开关会停止连接写入和探测，保留组织功能和已保存的版本。
+
 ## 9 裸金属上线清单
 
 推荐顺序：
@@ -844,6 +868,23 @@ Flyway 仍是唯一 schema 变更入口：
 - 路径：`server/skillhub-app/src/main/resources/db/migration/`
 - 命名：`V{version}__{description}.sql`
 - 启动策略：应用容器启动时自动执行迁移
+
+V130 将唯一内置 `GLOBAL` 空间从 `global` 原地改为 `semi`，保留空间 ID、成员、权限、技能及版本。搜索投影、套件成员命名空间快照和 Bundle 结构化坐标同步迁移为 `semi`；对象存储键、包内容、成员内容指纹与审计记录不改写。若其他空间占用 `semi` 或 `global`，或内置空间状态不符合预期，迁移失败并回滚。
+
+V131 仅更新历史通知 `body_json` 顶层的命名空间字段，使旧通知打开 `semi`。其他字段、通知 ID、已读状态与时间保留；无效 JSON、非对象和其他空间不变。V130 已执行时不要改写旧迁移或使用 Flyway repair；正常执行新增 V131。
+
+命名空间清理最初批准了一个限定的内置包维护例外，修正 `skillhub-hello@1.0.0` 和 `skillhub-cli@2.0.2` 中四个文件的旧坐标。`skillhub-hello` 现已退出内置清单，其修正规则也已移除；当前仅保留 `skillhub-cli@2.0.2` 两个文件的修正。它会改变该版本的内容指纹；普通发布仍不得覆盖已发布版本。`builtin-skills/semi-package-corrections.json` 固定原始 CDN ZIP、修改前文件与修改后文件的 SHA-256。新初始化在验证原始 ZIP 后执行这些精确修正，然后通过标准发布链路生成元数据、文件与下载包；不会重新引入旧坐标。
+
+存量数据使用 `scripts/repair-semi-builtin-content.py`（Python 3、psycopg 3、S3 配置）。先执行只读预检，再明确执行维护；备份目录应位于受保护、未纳入 Git 的位置：
+
+```powershell
+python scripts/repair-semi-builtin-content.py --properties .env.local.properties
+python scripts/repair-semi-builtin-content.py --properties .env.local.properties --apply --backup .trellis/tasks/semi-content-backup
+```
+
+脚本拒绝其他所有者、未知文件哈希、文件/下载包不一致、已有 Suite/Bundle 版本指纹绑定或预检后的并发变更；这些场景需先处理绑定或冲突。备份保存原版本行、文件行、相关通知和六个对象的原始字节，不保存配置密钥。写入阶段短暂锁定技能相关表，同步对象、正文元数据、manifest、大小、逐文件哈希，并写入维护审计。对象写入失败会回滚数据库并尝试恢复原对象；`journal.json` 记录结果，恢复失败须先依据快照恢复对象。若数据库 COMMIT 的结果未知，日志为 `COMMIT_OUTCOME_REQUIRES_VERIFICATION`，必须先核对数据库与对象指纹再决定恢复，不能盲目恢复单侧。恢复时需同时恢复快照中的版本/文件字段与全部对象，并保留维护审计；仅回退应用或正文不足以恢复一致性。重复预检无待修改版本表示修正已完成，不会重复生成审计。既有客户端须按新指纹重新安装。
+
+升级前备份数据库和对象存储，停止旧应用写入，在隔离副本检查迁移、新 `@semi/...` 读取、下载、发布与权限，并确认旧 `@global/...` 请求不能解析到新空间。后端、Web 与 CLI 应使用本次配套版本。旧名称不保留别名、路由跳转或旧套件坐标哈希；套件指纹随坐标改变，成员内容指纹保留。改名前尚未确认且受影响的 Bundle 预览会过期，必须重新预览；已确认任务的 manifest、plan 和成员坐标一起迁移，保留原确认记录及内容绑定。已有本地 CLI 文件不自动修改，旧安装需用新坐标重新安装才能继续从 semi 更新。迁移后不能只回退旧镜像；需要同时恢复升级前数据库与对应应用版本。本文不代表迁移已执行。
 
 GitHub 同步的 V76 迁移会创建系统管理的 `@github` 目录和 `github-sync-publisher` 系统账户。若升级前已有同名 namespace 或账户，迁移会明确失败并回滚，不会接管或改写原数据。部署前应检查这两个标识是否被占用；遇到冲突时先处理现有数据的归属，再重新启动迁移。
 

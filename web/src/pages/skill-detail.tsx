@@ -1,8 +1,9 @@
+import { isBuiltinNamespace } from '@/shared/lib/builtin-namespace'
 import { startTransition, useCallback, useEffect, useRef, useState, type MouseEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useParams, useNavigate, useRouterState, useSearch } from '@tanstack/react-router'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { ArrowLeft, ArrowUpCircle, Boxes, ChevronDown, ChevronUp, Clock, Folder, Globe, Lock, RefreshCw, ShieldCheck, Terminal, User, Users } from 'lucide-react'
+import { ArrowUpCircle, Boxes, ChevronDown, ChevronUp, Clock, Folder, Globe, Lock, RefreshCw, ShieldCheck, Terminal, User, Users } from 'lucide-react'
 import { SkillInstructions } from '@/features/skill/skill-instructions'
 import { MarkdownRenderer } from '@/features/skill/markdown-renderer'
 import { SkillVisibilityDialog } from '@/features/skill/skill-visibility-dialog'
@@ -42,7 +43,7 @@ import { useSubmitSkillReport } from '@/features/report/use-skill-reports'
 import { SecurityAuditSummary } from '@/features/security-audit/security-audit-summary'
 import { formatLocalDateTime } from '@/shared/lib/date-time'
 import { incrementSkillDownloadCount } from '@/shared/lib/skill-download-cache'
-import { getSkillLabelSearch, getSkillSquareSearch, normalizeSkillDetailReturnTo } from '@/shared/lib/skill-navigation'
+import { getSkillLabelSearch } from '@/shared/lib/skill-navigation'
 import { formatCompactCount } from '@/shared/lib/number-format'
 import { resolveDocumentationFilePath } from '@/shared/lib/skill-documentation'
 import { getHeadlineVersion, getOwnerPreviewVersion, getPublishedVersion } from '@/shared/lib/skill-lifecycle'
@@ -184,11 +185,11 @@ export function SkillDetailPage() {
   const { data: versions } = useSkillVersions(qns, qslug, skillReady)
   const { data: promotionState, isLoading: isLoadingPromotionState, error: promotionStateError } = usePromotionSourceState(
     skill?.id ?? 0,
-    skillReady && Boolean(user) && namespace !== 'global' && Boolean(skill?.canManageLifecycle || skill?.canSubmitPromotion || isPromotionAdmin),
+    skillReady && Boolean(user) && !isBuiltinNamespace(namespace) && Boolean(skill?.canManageLifecycle || skill?.canSubmitPromotion || isPromotionAdmin),
   )
   const { data: revocationHistory, isLoading: isLoadingRevocationHistory, error: revocationHistoryError } = usePromotionRevocationHistory(
     skill?.id ?? 0,
-    skillReady && Boolean(user) && namespace !== 'global' && Boolean(skill?.canManageLifecycle || skill?.canSubmitPromotion || isPromotionAdmin),
+    skillReady && Boolean(user) && !isBuiltinNamespace(namespace) && Boolean(skill?.canManageLifecycle || skill?.canSubmitPromotion || isPromotionAdmin),
   )
   const pendingRevocation = revocationHistory?.find((request) => request.status === 'PENDING')
   const headlineVersion = skill ? getHeadlineVersion(skill) : null
@@ -430,7 +431,7 @@ export function SkillDetailPage() {
 
   // Download a single file from the skill version
   const handleDownloadFile = () => {
-    const isAnonymousAllowed = namespace === 'global' && skill?.visibility === 'PUBLIC'
+    const isAnonymousAllowed = isBuiltinNamespace(namespace) && skill?.visibility === 'PUBLIC'
     if (!user && !isAnonymousAllowed) {
       requireLogin()
       return
@@ -450,7 +451,7 @@ export function SkillDetailPage() {
   }
 
   const handleDownload = async () => {
-    const isAnonymousAllowed = namespace === 'global' && skill?.visibility === 'PUBLIC'
+    const isAnonymousAllowed = isBuiltinNamespace(namespace) && skill?.visibility === 'PUBLIC'
     if (!user && !isAnonymousAllowed) {
       requireLogin()
       return
@@ -510,15 +511,6 @@ export function SkillDetailPage() {
     } catch (error) {
       toast.error(t(resolveSkillActionErrorTitle('report')), error instanceof Error ? error.message : '')
     }
-  }
-
-  const handleBack = () => {
-    const returnTo = normalizeSkillDetailReturnTo(search.returnTo)
-    if (returnTo) {
-      navigate({ to: returnTo })
-      return
-    }
-    navigate({ to: '/search', search: getSkillSquareSearch() })
   }
 
   const resolveSkillStatusLabel = (status?: string) => {
@@ -918,15 +910,6 @@ export function SkillDetailPage() {
       <div className="flex-1 min-w-0 space-y-8">
         {skill.ownerReadOnly && <p role="status" className="rounded-lg border bg-muted/20 p-3 text-sm text-muted-foreground">{t('mySkills.ownerReadOnly')}</p>}
         <div className="space-y-3">
-          <Button data-analytics-id="skill.detail.back"
-            variant="ghost"
-            size="sm"
-            className="gap-2 px-0 text-muted-foreground hover:text-foreground"
-            onClick={handleBack}
-          >
-            <ArrowLeft className="h-4 w-4" />
-            {t('skillDetail.back')}
-          </Button>
           <div className="flex items-center gap-3 mb-1">
             <NamespaceBadge type="GLOBAL" name={namespace} />
             {skill.status && (
@@ -971,7 +954,7 @@ export function SkillDetailPage() {
             <code className="min-w-0 break-all text-sm text-muted-foreground">@{skill.namespace}/{skill.slug}</code>
             <CopyButton analyticsId="skill.coordinate.copy" text={`@${skill.namespace}/${skill.slug}`} ariaLabel={t('skillDetail.copyCoordinate')} className="shrink-0" />
           </div>
-          {skill.avatarUrl && user?.userId !== skill.ownerId && (namespace === 'global'
+          {skill.avatarUrl && user?.userId !== skill.ownerId && (isBuiltinNamespace(namespace)
             ? isPromotionAdmin
             : myNamespaces?.some((item) => item.slug === namespace && (item.currentUserRole === 'OWNER' || item.currentUserRole === 'ADMIN')))
             && <SkillAvatarTakedown namespace={namespace} slug={slug} />}
@@ -1070,7 +1053,7 @@ export function SkillDetailPage() {
                         type="button"
                         variant="outline"
                         size="sm"
-                        className="gap-2 rounded-full border-border/70 bg-background/90 px-5 shadow-sm backdrop-blur-sm"
+                        className="gap-2 border-border/70 bg-background/90 px-5 shadow-sm backdrop-blur-sm"
                         aria-expanded={isOverviewExpanded}
                         onClick={handleToggleOverview}
                       >
@@ -1590,7 +1573,7 @@ export function SkillDetailPage() {
           </Card>
         )}
 
-        {namespace !== 'global' && (skill.canManageLifecycle || skill.canSubmitPromotion || isPromotionAdmin)
+        {!isBuiltinNamespace(namespace) && (skill.canManageLifecycle || skill.canSubmitPromotion || isPromotionAdmin)
           && (publishedVersions.length > 0 || Boolean(promotionState?.targetSkillId) || Boolean(revocationHistory?.length)) && (
           <Card className="p-5 space-y-3">
             <div className="flex items-center gap-2">

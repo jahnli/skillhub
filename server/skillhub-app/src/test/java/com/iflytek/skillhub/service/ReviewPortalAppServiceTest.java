@@ -63,6 +63,24 @@ class ReviewPortalAppServiceTest {
     }
 
     @Test
+    void approveGithubSyncWithoutCommentStillRecordsAudit() {
+        ReviewTask task = ReviewTask.forGithubSyncSkillVersion(
+                31L, 21L, 7L, "1.0.0", "github-sync-publisher", java.util.UUID.randomUUID());
+        setField(task, "id", 91L);
+        when(reviewTaskRepository.findById(91L)).thenReturn(Optional.of(task));
+        when(rbacService.getUserRoleCodes("reviewer")).thenReturn(Set.of("SKILL_ADMIN"));
+        when(requestIdAccessor.current()).thenReturn("request-1");
+        when(reviewService.approveReview(91L, "reviewer", null, Map.of(), Set.of("SKILL_ADMIN")))
+                .thenReturn(task);
+
+        service.approveReview(91L, null, "reviewer", Map.of(), new AuditRequestContext("127.0.0.1", "test"));
+
+        verify(reviewService).approveReview(91L, "reviewer", null, Map.of(), Set.of("SKILL_ADMIN"));
+        verify(auditLogService).record("reviewer", "REVIEW_APPROVE", "REVIEW_TASK", 91L,
+                "request-1", "127.0.0.1", "test", null);
+    }
+
+    @Test
     void approveReviewDispatchesSuiteSubjectsToSuiteLifecycle() {
         ReviewTask task = suiteTask(91L);
         ReviewTaskResponse response = response(91L);
@@ -114,7 +132,7 @@ class ReviewPortalAppServiceTest {
     @Test
     void userAdminDoesNotReceiveSkillReviewQueuePermission() {
         when(rbacService.getUserRoleCodes("user-admin")).thenReturn(Set.of("USER_ADMIN"));
-        assertThatThrownBy(() -> service.listReviewQueue("PENDING", null, "", null, null,
+        assertThatThrownBy(() -> service.listReviewQueue("PENDING", null, "", null, null, null,
                 0, 20, "DESC", "user-admin", Map.of()))
                 .isInstanceOf(com.iflytek.skillhub.domain.shared.exception.DomainForbiddenException.class);
         verify(reviewQueueQueryRepository, never()).list(org.mockito.ArgumentMatchers.any(),
@@ -129,10 +147,10 @@ class ReviewPortalAppServiceTest {
                 org.mockito.ArgumentMatchers.eq(false), org.mockito.ArgumentMatchers.eq(Set.of(7L, 9L)),
                 org.mockito.ArgumentMatchers.any())).thenReturn(org.springframework.data.domain.Page.empty());
         when(governanceQueryRepository.getReviewTaskResponses(java.util.List.of())).thenReturn(java.util.List.of());
-        service.listReviewQueue("ALL", null, "name", "ALL", "ALL", 0, 20, "ASC", "team-admin",
+        service.listReviewQueue("ALL", null, "name", "ALL", "ALL", "dangerous", 0, 20, "ASC", "team-admin",
                 Map.of(7L, NamespaceRole.OWNER, 9L, NamespaceRole.ADMIN, 11L, NamespaceRole.MEMBER));
         verify(reviewQueueQueryRepository).list(
-                new com.iflytek.skillhub.repository.ReviewQueueQueryRepository.Filter(null, null, "name", null, null),
+                new com.iflytek.skillhub.repository.ReviewQueueQueryRepository.Filter(null, null, "name", null, null, "DANGEROUS"),
                 false, Set.of(7L, 9L), org.springframework.data.domain.PageRequest.of(0, 20,
                         org.springframework.data.domain.Sort.by(org.springframework.data.domain.Sort.Direction.ASC, "submittedAt")
                                 .and(org.springframework.data.domain.Sort.by(org.springframework.data.domain.Sort.Direction.ASC, "id"))));
@@ -160,11 +178,11 @@ class ReviewPortalAppServiceTest {
     void platformReviewScopesIncludeNamespacesWithoutMembershipAndAreSorted() {
         when(rbacService.getUserRoleCodes("platform")).thenReturn(Set.of("SKILL_ADMIN"));
         var team = new com.iflytek.skillhub.domain.namespace.Namespace("z-team", "Team", "owner");
-        var global = new com.iflytek.skillhub.domain.namespace.Namespace("global", "Global", "owner");
+        var global = new com.iflytek.skillhub.domain.namespace.Namespace("semi", "Global", "owner");
         global.setType(com.iflytek.skillhub.domain.namespace.NamespaceType.GLOBAL);
         when(namespaceRepository.findAll()).thenReturn(java.util.List.of(team, global));
         assertThat(service.listReviewScopes("platform", Map.of())).extracting("slug")
-                .containsExactly("global", "z-team");
+                .containsExactly("semi", "z-team");
     }
 
     @Test

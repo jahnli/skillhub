@@ -215,7 +215,7 @@ class SkillSuiteVersionOptimisticLockingTest {
     private SkillSuiteVersionMember member(Long suiteVersionId, String slug) {
         return new SkillSuiteVersionMember(
                 suiteVersionId,
-                new SkillSuiteMemberSelection(null, null, "global", slug, "1.0.0", "sha256:" + slug),
+                new SkillSuiteMemberSelection(null, null, "semi", slug, "1.0.0", "sha256:" + slug),
                 0,
                 true);
     }

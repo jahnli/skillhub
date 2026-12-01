@@ -50,6 +50,17 @@ class NamespaceServiceTest {
     private NamespaceService namespaceService;
 
     @Test
+    void createNamespace_rejectsBothBuiltInNamesWithoutWriting() {
+        for (String slug : new String[]{"semi", "global"}) {
+            assertThrows(DomainBadRequestException.class,
+                    () -> namespaceService.createNamespace(slug, "Team", null, "user-1"));
+        }
+        verify(namespaceRepository, never()).save(any());
+        // The namespace reservation must not prevent a skill from being named semi.
+        assertDoesNotThrow(() -> SlugValidator.validate("semi"));
+    }
+
+    @Test
     void createNamespace_shouldCreateNamespaceAndOwnerMember() {
         String slug = "test-namespace";
         String displayName = "Test Namespace";
@@ -159,7 +170,7 @@ class NamespaceServiceTest {
     void updateNamespace_shouldRejectGlobalNamespaceMutation() {
         Long namespaceId = 1L;
         String operatorUserId = "user-1";
-        Namespace namespace = new Namespace("global", "Global", "system");
+        Namespace namespace = new Namespace("semi", "semi", "system");
         namespace.setType(NamespaceType.GLOBAL);
         when(namespaceRepository.findById(namespaceId)).thenReturn(Optional.of(namespace));
         when(namespaceAccessPolicy.isImmutable(namespace)).thenReturn(true);
@@ -172,7 +183,7 @@ class NamespaceServiceTest {
     void updateNamespace_shouldRejectGlobalNamespaceMutationBeforeMembershipChecks() {
         Long namespaceId = 1L;
         String operatorUserId = "user-404";
-        Namespace namespace = new Namespace("global", "Global", "system");
+        Namespace namespace = new Namespace("semi", "semi", "system");
         namespace.setType(NamespaceType.GLOBAL);
         when(namespaceRepository.findById(namespaceId)).thenReturn(Optional.of(namespace));
         when(namespaceAccessPolicy.isImmutable(namespace)).thenReturn(true);
@@ -322,6 +333,52 @@ class NamespaceServiceTest {
         assertEquals("error.namespace.delete.hasDependencies", exception.messageCode());
         verify(namespaceMemberRepository, never()).deleteByNamespaceId(namespaceId);
         verify(namespaceRepository, never()).delete(any());
+    }
+
+    @org.junit.jupiter.params.ParameterizedTest
+    @org.junit.jupiter.params.provider.EnumSource(NamespaceStatus.class)
+    void platformAdminDeletesEmptyTeamWithoutMembershipInAnyState(NamespaceStatus status) {
+        Namespace namespace = new Namespace("team-a", "Team A", "owner-1");
+        setField(namespace, "id", 1L);
+        namespace.setStatus(status);
+        when(namespaceRepository.findLockedById(1L)).thenReturn(Optional.of(namespace));
+
+        assertSame(namespace, namespaceService.deleteNamespaceByPlatformAdmin(1L));
+
+        verify(namespaceMemberRepository).deleteByNamespaceId(1L);
+        verify(namespaceRepository).delete(namespace);
+        verify(namespaceMemberRepository, never()).findByNamespaceIdAndUserId(any(), any());
+    }
+
+    @org.junit.jupiter.params.ParameterizedTest
+    @org.junit.jupiter.params.provider.ValueSource(strings = {"skill", "review", "promotion", "draft"})
+    void platformAdminCannotDeleteNamespaceWithDependencies(String dependency) {
+        Namespace namespace = new Namespace("team-a", "Team A", "owner-1");
+        when(namespaceRepository.findLockedById(1L)).thenReturn(Optional.of(namespace));
+        switch (dependency) {
+            case "skill" -> when(skillRepository.existsByNamespaceId(1L)).thenReturn(true);
+            case "review" -> when(reviewTaskRepository.existsByNamespaceId(1L)).thenReturn(true);
+            case "promotion" -> when(promotionRequestRepository.existsByTargetNamespaceId(1L)).thenReturn(true);
+            case "draft" -> when(skillDraftRepository.existsByNamespaceId(1L)).thenReturn(true);
+            default -> throw new IllegalArgumentException(dependency);
+        }
+
+        DomainBadRequestException error = assertThrows(DomainBadRequestException.class,
+                () -> namespaceService.deleteNamespaceByPlatformAdmin(1L));
+        assertEquals("error.namespace.delete.hasDependencies", error.messageCode());
+        verify(namespaceMemberRepository, never()).deleteByNamespaceId(any());
+        verify(namespaceRepository, never()).delete(any());
+    }
+
+    @Test
+    void platformAdminCannotDeleteImmutableNamespace() {
+        Namespace namespace = new Namespace("semi", "semi", "system");
+        when(namespaceRepository.findLockedById(1L)).thenReturn(Optional.of(namespace));
+        when(namespaceAccessPolicy.isImmutable(namespace)).thenReturn(true);
+
+        assertThrows(DomainBadRequestException.class, () -> namespaceService.deleteNamespaceByPlatformAdmin(1L));
+        verify(namespaceRepository, never()).delete(any());
+        verifyNoInteractions(skillRepository);
     }
 
     private void setField(Object target, String fieldName, Object value) {

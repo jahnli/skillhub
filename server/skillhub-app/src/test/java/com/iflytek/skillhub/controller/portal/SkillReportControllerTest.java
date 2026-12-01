@@ -60,20 +60,20 @@ class SkillReportControllerTest {
 
     @Test
     void submitReport_returnsCreatedEnvelope() throws Exception {
-        Namespace namespace = new Namespace("global", "Global", "owner");
+        Namespace namespace = new Namespace("semi", "Global", "owner");
         ReflectionTestUtils.setField(namespace, "id", 1L);
         Skill skill = new Skill(1L, "demo-skill", "owner", SkillVisibility.PUBLIC);
         ReflectionTestUtils.setField(skill, "id", 10L);
         SkillReport report = new SkillReport(10L, 1L, "user-1", "Spam", "details");
         ReflectionTestUtils.setField(report, "id", 99L);
 
-        given(namespaceRepository.findBySlug("global")).willReturn(java.util.Optional.of(namespace));
+        given(namespaceRepository.findBySlug("semi")).willReturn(java.util.Optional.of(namespace));
         given(skillSlugResolutionService.resolve(1L, "demo-skill", "user-1", SkillSlugResolutionService.Preference.PUBLISHED))
                 .willReturn(skill);
         given(skillReportService.submitReport(eq(10L), eq("user-1"), eq("Spam"), eq("details"), nullable(String.class), nullable(String.class)))
                 .willReturn(report);
 
-        mockMvc.perform(post("/api/web/skills/global/demo-skill/reports")
+        mockMvc.perform(post("/api/web/skills/semi/demo-skill/reports")
                         .requestAttr("userId", "user-1")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"reason\":\"Spam\",\"details\":\"details\"}")

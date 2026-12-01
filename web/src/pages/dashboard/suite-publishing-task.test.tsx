@@ -27,13 +27,13 @@ describe('SuitePublishingTaskPage', () => {
   })
 
   it('returns to the Suite publishing tab when opened from a Suite', () => {
-    mocks.search = { suiteNamespace: 'global', suiteSlug: 'starter', suiteVersion: '1.0.0' }
+    mocks.search = { suiteNamespace: 'semi', suiteSlug: 'starter', suiteVersion: '1.0.0' }
     render(<SuitePublishingTaskPage />)
 
     fireEvent.click(screen.getByRole('button', { name: 'suite.bundle.backToSuite' }))
 
     expect(mocks.navigate).toHaveBeenCalledWith({
-      to: '/dashboard/suites/global/starter',
+      to: '/dashboard/suites/semi/starter',
       search: { version: '1.0.0', tab: 'publishing' },
     })
   })
