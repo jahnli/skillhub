@@ -12,5 +12,18 @@ public record OAuthClaims(
     String email,
     boolean emailVerified,
     String providerLogin,
-    Map<String, Object> extra
-) {}
+    Map<String, Object> extra,
+    Map<String, Object> profileAttributes,
+    String oidcUsername
+) {
+    public OAuthClaims(String provider, String subject, String email, boolean emailVerified,
+                       String providerLogin, Map<String, Object> extra) {
+        this(provider, subject, email, emailVerified, providerLogin, extra, extra);
+    }
+
+    public OAuthClaims(String provider, String subject, String email, boolean emailVerified,
+                       String providerLogin, Map<String, Object> extra, Map<String, Object> profileAttributes) {
+        this(provider, subject, email, emailVerified, providerLogin, extra, profileAttributes,
+                extra.get("preferred_username") instanceof String username ? username : null);
+    }
+}

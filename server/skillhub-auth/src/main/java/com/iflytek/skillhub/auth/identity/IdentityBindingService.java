@@ -4,6 +4,7 @@ import com.iflytek.skillhub.auth.entity.IdentityBinding;
 import com.iflytek.skillhub.auth.oauth.AccountDisabledException;
 import com.iflytek.skillhub.auth.oauth.AccountMergedException;
 import com.iflytek.skillhub.auth.oauth.AccountPendingException;
+import com.iflytek.skillhub.auth.oauth.CasdoorProfileClaims;
 import com.iflytek.skillhub.auth.oauth.CasdoorRegistration;
 import com.iflytek.skillhub.auth.oauth.OAuthClaims;
 import com.iflytek.skillhub.auth.oauth.SystemAccountLoginException;
@@ -20,14 +21,17 @@ import com.iflytek.skillhub.domain.user.UserStatus;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.security.oauth2.core.OAuth2AuthenticationException;
+import org.springframework.security.oauth2.core.OAuth2Error;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.TransactionDefinition;
 import org.springframework.transaction.support.TransactionOperations;
 import org.springframework.transaction.support.TransactionTemplate;
-import java.util.UUID;
-import java.util.Map;
+import java.util.Locale;
 import java.util.Set;
+import java.util.UUID;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 /**
@@ -36,6 +40,11 @@ import java.util.stream.Collectors;
  */
 @Service
 public class IdentityBindingService {
+    private static final Pattern CASDOOR_USERNAME = Pattern.compile("[A-Za-z0-9][A-Za-z0-9._@+-]{0,127}");
+    private static final Pattern LEGACY_USER_ID = Pattern.compile(
+            "usr_[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}");
+    private static final Set<String> RESERVED_IDS = Set.of(
+            "local-admin", "local-user", "docker-admin", "builtin-skill-publisher", "github-sync-publisher");
 
     private final IdentityBindingRepository bindingRepo;
     private final UserAccountRepository userRepo;
@@ -86,7 +95,7 @@ public class IdentityBindingService {
             if (winner != null) {
                 return winner;
             }
-            throw conflict;
+            throw accountCreationFailure(claims, conflict);
         }
     }
 
@@ -103,17 +112,9 @@ public class IdentityBindingService {
             updateReturningProfile(user, claims);
             user = userRepo.save(user);
         } else {
-            user = new UserAccount(
-                "usr_" + UUID.randomUUID(),
-                claims.providerLogin(),
-                trustedEmail(claims),
-                (String) claims.extra().get("avatar_url")
-            );
-            user.setStatus(initialStatus);
-            updateCasdoorProfile(user, claims);
-            user = userRepo.save(user);
+            user = createUser(claims, initialStatus);
 
-            binding = new IdentityBinding(user.getId(), claims.provider(), claims.subject(), claims.providerLogin());
+            binding = newBinding(user, claims);
             // Force the unique identity coordinate to be checked before membership or events run.
             bindingRepo.saveAndFlush(binding);
             if (initialStatus == UserStatus.ACTIVE) {
@@ -141,8 +142,8 @@ public class IdentityBindingService {
         try {
             transactions.executeWithoutResult(status -> createPendingUserInTransaction(claims));
         } catch (DataIntegrityViolationException conflict) {
-            transactions.executeWithoutResult(status -> handleConcurrentPendingWinner(claims, conflict));
-            throw conflict;
+            transactions.executeWithoutResult(status -> handleConcurrentPendingWinner(claims));
+            throw accountCreationFailure(claims, conflict);
         }
     }
 
@@ -157,17 +158,50 @@ public class IdentityBindingService {
             throw new AccountPendingException();
         }
 
-        UserAccount user = new UserAccount(
-            "usr_" + UUID.randomUUID(),
-            claims.providerLogin(),
-            trustedEmail(claims),
-            (String) claims.extra().get("avatar_url")
-        );
-        user.setStatus(UserStatus.PENDING);
-        user = userRepo.save(user);
+        UserAccount user = createUser(claims, UserStatus.PENDING);
 
-        IdentityBinding binding = new IdentityBinding(user.getId(), claims.provider(), claims.subject(), claims.providerLogin());
+        IdentityBinding binding = newBinding(user, claims);
         bindingRepo.saveAndFlush(binding);
+    }
+
+    private IdentityBinding newBinding(UserAccount user, OAuthClaims claims) {
+        String login = casdoorRegistration.matches(claims.provider()) ? user.getId() : claims.providerLogin();
+        return new IdentityBinding(user.getId(), claims.provider(), claims.subject(), login);
+    }
+
+    private UserAccount createUser(OAuthClaims claims, UserStatus status) {
+        boolean casdoor = casdoorRegistration.matches(claims.provider());
+        String id = casdoor ? casdoorUsername(claims) : "usr_" + UUID.randomUUID();
+        UserAccount user = new UserAccount(id, claims.providerLogin(), profileEmail(claims),
+                (String) claims.extra().get("avatar_url"));
+        user.setStatus(status);
+        if (casdoor) {
+            if (status == UserStatus.ACTIVE) {
+                updateCasdoorProfile(user, claims);
+            }
+            userRepo.insert(user);
+            return user;
+        }
+        return userRepo.save(user);
+    }
+
+    private static String casdoorUsername(OAuthClaims claims) {
+        String username = claims.oidcUsername();
+        if (username == null || !CASDOOR_USERNAME.matcher(username).matches()) {
+            throw new OAuth2AuthenticationException(new OAuth2Error("invalid_casdoor_username"));
+        }
+        String lower = username.toLowerCase(Locale.ROOT);
+        if (RESERVED_IDS.contains(lower) || LEGACY_USER_ID.matcher(lower).matches()) {
+            throw new OAuth2AuthenticationException(new OAuth2Error("casdoor_username_unavailable"));
+        }
+        return username;
+    }
+
+    private RuntimeException accountCreationFailure(OAuthClaims claims, DataIntegrityViolationException conflict) {
+        if (casdoorRegistration.matches(claims.provider()) && userRepo.findById(casdoorUsername(claims)).isPresent()) {
+            return new OAuth2AuthenticationException(new OAuth2Error("casdoor_username_unavailable"), conflict);
+        }
+        return conflict;
     }
 
     private PlatformPrincipal resolveConcurrentWinner(OAuthClaims claims) {
@@ -195,10 +229,13 @@ public class IdentityBindingService {
         );
     }
 
-    private void handleConcurrentPendingWinner(OAuthClaims claims, DataIntegrityViolationException conflict) {
+    private void handleConcurrentPendingWinner(OAuthClaims claims) {
         IdentityBinding binding = bindingRepo
                 .findByProviderCodeAndSubject(claims.provider(), claims.subject())
-                .orElseThrow(() -> conflict);
+                .orElse(null);
+        if (binding == null) {
+            return;
+        }
         UserAccount user = userRepo.findById(binding.getUserId())
                 .orElseThrow(() -> new IllegalStateException("User not found for binding"));
         ensureExternalLoginAllowed(user);
@@ -212,7 +249,8 @@ public class IdentityBindingService {
     }
 
     private void updateReturningProfile(UserAccount user, OAuthClaims claims) {
-        if (trustedEmail(claims) != null) user.setEmail(claims.email());
+        String email = profileEmail(claims);
+        if (email != null) user.setEmail(email);
         if (casdoorRegistration.matches(claims.provider())) {
             updateCasdoorProfile(user, claims);
         } else {
@@ -225,23 +263,15 @@ public class IdentityBindingService {
 
     private void updateCasdoorProfile(UserAccount user, OAuthClaims claims) {
         if (!casdoorRegistration.matches(claims.provider())) return;
-        var attributes = claims.extra();
-        var properties = attributes.get("properties") instanceof Map<?, ?> nested ? nested : Map.of();
-        String name = text(attributes.get("displayName"));
-        if (name == null) name = text(attributes.get("name"));
-        if (name != null) user.setDisplayName(name);
-        String avatar = text(attributes.get("avatar"));
-        if (avatar == null) avatar = text(attributes.get("avatar_url"));
-        if (avatar != null) user.setAvatarUrl(avatar);
-        user.updateEmployeeProfile(text(attributes.get("affiliation")), text(properties.get("department")),
-                text(properties.get("job_number")), text(properties.get("job_type")), text(attributes.get("phone")));
+        CasdoorProfileClaims.applyTo(user, claims.profileAttributes());
     }
 
-    private static String text(Object value) {
-        return value instanceof String s && !s.isBlank() ? s.strip() : null;
-    }
-
-    private String trustedEmail(OAuthClaims claims) {
+    private String profileEmail(OAuthClaims claims) {
+        if (casdoorRegistration.matches(claims.provider())
+                && claims.profileAttributes().get("email") instanceof String address) {
+            String email = UserAccount.normalizeEmail(address.strip());
+            if (email != null && email.codePointCount(0, email.length()) <= 256) return email;
+        }
         return claims.emailVerified() ? claims.email() : null;
     }
 

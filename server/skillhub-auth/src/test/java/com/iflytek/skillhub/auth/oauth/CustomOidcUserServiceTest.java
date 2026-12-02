@@ -71,6 +71,7 @@ class CustomOidcUserServiceTest {
         assertThat(claims.email()).isEqualTo("user@example.com");
         assertThat(claims.emailVerified()).isTrue();
         assertThat(claims.providerLogin()).isEqualTo("preferred-user");
+        assertThat(claims.oidcUsername()).isEqualTo("preferred-user");
         assertThat(claims.extra()).containsEntry("avatar_url", "https://idp.example/avatar.png");
 
         assertThat((Object) loadedUser.getAttribute("platformPrincipal")).isEqualTo(platformPrincipal);
@@ -79,6 +80,19 @@ class CustomOidcUserServiceTest {
         assertThat(loadedUser.getAuthorities())
                 .extracting(GrantedAuthority::getAuthority)
                 .contains("ROLE_USER", "ROLE_SUPER_ADMIN");
+    }
+
+    @Test
+    void userInfoRefreshesProfileWithoutDiscardingTokenOnlyPropertiesOrChangingIdentityClaims() {
+        var token = oidcUser(Map.of("sub", "subject", "name", "example.login", "displayName", "Old Name",
+                "properties", Map.of("job_number", "007", "job_level", "L1"))).getIdToken();
+        var info = new OidcUserInfo(Map.of("sub", "subject", "name", "New Name", "properties", Map.of("job_level", "L2", "job_number", " ")));
+        var user = new DefaultOidcUser(List.of(new SimpleGrantedAuthority("OIDC_USER")), token, info);
+        var claims = CustomOidcUserService.toOAuthClaims(oidcRequest(), user);
+        assertThat(claims.oidcUsername()).isEqualTo("example.login");
+        assertThat(claims.profileAttributes()).containsEntry("properties", Map.of("job_number", "007", "job_level", "L2"))
+                .containsEntry("displayName", "New Name").containsEntry("preferred_username", "example.login");
+        assertThat(claims.subject()).isEqualTo("subject");
     }
 
     @Test
@@ -117,6 +131,7 @@ class CustomOidcUserServiceTest {
         assertThat(claims.email()).isNull();
         assertThat(claims.emailVerified()).isFalse();
         assertThat(claims.providerLogin()).isEqualTo("unverified-user");
+        assertThat(claims.profileAttributes()).containsEntry("email", "unverified@example.com");
     }
 
     @Test

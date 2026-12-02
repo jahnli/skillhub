@@ -5,6 +5,33 @@ import { useAuth } from '@/features/auth/use-auth'
 import { Card, CardContent } from '@/shared/ui/card'
 import { DashboardPageHeader } from '@/shared/components/dashboard-page-header'
 
+const casdoorFields = [
+  'jobLevel', 'hireDate', 'jobDescription', 'externalUserId', 'openId',
+  'bio', 'gender', 'birthday', 'ethnicity', 'id',
+] as const
+
+function departmentName(entry: unknown): string {
+  if (!entry || typeof entry !== 'object') return ''
+  if ('department_name' in entry && typeof entry.department_name === 'string' && entry.department_name.trim()) {
+    return entry.department_name.trim()
+  }
+  return 'name' in entry && typeof entry.name === 'string' ? entry.name.trim() : ''
+}
+
+function departmentPaths(value: unknown): string[] {
+  const paths = new Set<string>()
+  for (const department of Array.isArray(value) ? value : [value]) {
+    if (!department || typeof department !== 'object') continue
+    const ancestors: string[] = Array.isArray(department.department_path_infos)
+      ? department.department_path_infos.map(departmentName).filter(Boolean)
+      : []
+    const name = departmentName(department)
+    if (name && ancestors[ancestors.length - 1] !== name) ancestors.push(name)
+    if (ancestors.length) paths.add(ancestors.join(' / '))
+  }
+  return [...paths]
+}
+
 export function ProfileSettingsPage() {
   const { t } = useTranslation()
   const { user } = useAuth()
@@ -19,6 +46,7 @@ export function ProfileSettingsPage() {
   const pendingChanges = profileData?.pendingChanges
   const effectiveDisplayName = profileData?.displayName ?? user?.displayName ?? ''
   const effectiveAvatarUrl = profileData?.avatarUrl ?? user?.avatarUrl ?? null
+  const department = departmentPaths(profileData?.casdoorProfile?.departmentValue).join('\n') || profileData?.department
   const effectiveEmail = profileData?.email ?? user?.email ?? ''
 
   return (
@@ -43,11 +71,11 @@ export function ProfileSettingsPage() {
           </dl>
 
           {(['company', 'department', 'employeeNumber', 'jobTitle', 'phone'] as const).map((field) => {
-            const value = profileData?.[field]
+            const value = field === 'department' ? department : profileData?.[field]
             return value ? (
               <dl key={field} className="space-y-2">
                 <dt className="text-sm font-medium">{t(`profile.${field}`)}</dt>
-                <dd className="text-sm text-muted-foreground">{value}</dd>
+                <dd className="whitespace-pre-line break-words text-sm text-muted-foreground">{value}</dd>
               </dl>
             ) : null
           })}
@@ -63,6 +91,18 @@ export function ProfileSettingsPage() {
               </div>
             ))}
           </dl>
+
+          {casdoorFields.map((field) => {
+            const value = profileData?.casdoorProfile?.[field]
+            if (typeof value !== 'string' || !value) return null
+            const label = t(`profile.casdoor.${field}`)
+            return (
+              <dl key={field} className="space-y-2">
+                <dt className="text-sm font-medium">{label}</dt>
+                <dd className="whitespace-pre-wrap break-words text-sm text-muted-foreground">{value}</dd>
+              </dl>
+            )
+          })}
 
           {/* Review status banner */}
           {pendingChanges?.status === 'PENDING' ? (

@@ -1,40 +1,64 @@
 package com.iflytek.skillhub.auth.oauth;
 
-import com.iflytek.skillhub.domain.user.EmployeeProfile;
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.DeserializationFeature;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.iflytek.skillhub.domain.user.UserAccount;
+import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
-import org.springframework.security.oauth2.core.oidc.user.OidcUser;
 
-/** The employee claims released for the authenticated user by the configured Casdoor app. */
-record CasdoorProfileClaims(String displayName, String avatarUrl, EmployeeProfile employeeProfile) {
-    static CasdoorProfileClaims from(OidcUser user) {
-        Map<String, Object> userInfo = user.getUserInfo() == null ? Map.of() : user.getUserInfo().getClaims();
-        Map<String, Object> idToken = user.getIdToken().getClaims();
-        return new CasdoorProfileClaims(
-                read(userInfo, idToken, 128, "displayName", "name"),
-                read(userInfo, idToken, 512, "picture", "avatar", "avatar_url"),
-                new EmployeeProfile(
-                        read(userInfo, idToken, 256, "company", "properties.company", "affiliation"),
-                        read(userInfo, idToken, 256, "department", "properties.department"),
-                        read(userInfo, idToken, 128, "employee_number", "employeeNumber", "properties.employeeNumber", "properties.no"),
-                        read(userInfo, idToken, 256, "job_title", "jobTitle", "properties.jobTitle", "title"),
-                        read(userInfo, idToken, 64, "phone_number", "phone")));
+/** Only employee profile fields released by Casdoor may be copied to the self profile. */
+public final class CasdoorProfileClaims {
+    private static final ObjectMapper JSON = new ObjectMapper().enable(DeserializationFeature.FAIL_ON_TRAILING_TOKENS);
+
+    private CasdoorProfileClaims() {}
+
+    public static void applyTo(UserAccount user, Map<String, Object> claims) {
+        Map<?, ?> properties = claims.get("properties") instanceof Map<?, ?> nested ? nested : Map.of();
+        String displayName = text(claims, "displayName", "name");
+        if (displayName != null) user.setDisplayName(displayName);
+        String avatar = text(claims, "avatar", "picture", "avatar_url");
+        if (avatar != null) user.setAvatarUrl(avatar);
+        user.updateEmployeeProfile(text(claims, "affiliation"), text(properties, "department"),
+                text(properties, "job_number"), text(properties, "job_type"), text(claims, "phone", "phone_number"));
+
+        Map<String, Object> fields = new LinkedHashMap<>();
+        fields.put("departmentValue", departmentValue(properties.get("department_value")));
+        fields.put("jobLevel", text(properties, "job_level"));
+        fields.put("hireDate", text(properties, "job_date"));
+        fields.put("jobDescription", text(properties, "job_description"));
+        fields.put("ethnicity", text(properties, "ethnicity"));
+        fields.put("externalUserId", externalId(properties, claims, "user_id", "userId"));
+        fields.put("openId", externalId(properties, claims, "open_id", "openId"));
+        fields.put("birthday", text(claims, "birthday", "birthdate"));
+        fields.put("bio", text(claims, "bio"));
+        fields.put("gender", text(claims, "gender"));
+        fields.put("id", text(claims, "id"));
+        fields.values().removeIf(java.util.Objects::isNull);
+        user.updateCasdoorProfile(fields);
     }
 
-    private static String read(Map<String, Object> userInfo, Map<String, Object> idToken,
-                               int maxLength, String... keys) {
-        String current = read(userInfo, maxLength, keys);
-        return current == null ? read(idToken, maxLength, keys) : current;
+    private static String externalId(Map<?, ?> properties, Map<?, ?> claims, String... keys) {
+        String id = text(properties, keys);
+        return id != null ? id : text(claims, keys);
     }
 
-    private static String read(Map<String, Object> claims, int maxLength, String... keys) {
+    private static Object departmentValue(Object value) {
+        if (value instanceof String json) {
+            try {
+                value = JSON.readValue(json, Object.class);
+            } catch (JsonProcessingException ignored) {
+                // A malformed optional field must not prevent login or erase the previous hierarchy.
+                return null;
+            }
+        }
+        return value instanceof Map<?, ?> || value instanceof List<?> ? value : null;
+    }
+
+    private static String text(Map<?, ?> source, String... keys) {
         for (String key : keys) {
-            Object value = claims.get(key);
-            if (key.startsWith("properties.") && claims.get("properties") instanceof Map<?, ?> properties) {
-                value = properties.get(key.substring("properties.".length()));
-            }
-            if (value instanceof String text && text.strip().length() <= maxLength && text.indexOf(0) < 0) {
-                return text.strip();
-            }
+            if (source.get(key) instanceof String value && !value.isBlank()) return value.strip();
         }
         return null;
     }

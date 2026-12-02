@@ -106,6 +106,28 @@ spring.security.oauth2.client.registration.oidc.redirect-uri=http://localhost:30
 
 若数据库曾在 `v1-linqiang` 上执行员工资料迁移 `V127__employee_profile.sql`，其 Flyway 历史会与 `v1` 的 `V127__github_sync_ingestion_source_tag.sql` 冲突。切换到 `v1` 前，请备份并在数据库副本上核对迁移历史、验证升级方案。
 
+### 升级到 Casdoor 用户名 ID（Flyway V135）
+
+V132–V134 保留已发布的 Casdoor 扩展员工资料迁移。已执行这三条迁移的数据库会先校验原脚本，再执行待应用的 V135。
+
+新注册的 Casdoor 用户以 Casdoor 用户管理页的 **名称（Name）** 为 SkillHub 用户 ID。标准 OIDC 令牌使用 `preferred_username`，原始 Casdoor 令牌使用账号 `name`。新绑定的 `login_name` 同样保存账号用户名。UserInfo 中用于展示的 `name` 只用于员工资料。已绑定账号继续用身份提供方的注册名和稳定的 `sub` 登录，Casdoor 后续改名时，已分配的 SkillHub ID 保持原值。SkillHub ID 最多为 128 个字符，并用作管理 API 的 URL 路径参数，因此百分号等无法安全用于现有路径的字符、保留账号 ID 和 `usr_<uuid>` 格式不接受为 Casdoor 用户 ID。
+
+V135 只迁移有 Casdoor 绑定的历史 `usr_<uuid>` 用户。此分支部署历史使用了 `oidc` 和 `casdoor` 两个注册名，执行前确认这两个注册名的历史绑定都来自公司 Casdoor。迁移以 `identity_binding.login_name` 为目标 ID。旧登录在缺少 `preferred_username` 时可能回退到显示名称、邮箱或 `sub`，并且绑定保存的是创建时的值。升级前按 `provider_code + subject` 在 Casdoor 核对历史绑定，把其中与真实 **名称（Name）** 不一致的 `login_name` 修正为确认后的名称。
+
+```sql
+SELECT binding.user_id, binding.provider_code, binding.subject, binding.login_name
+FROM identity_binding binding
+JOIN user_account account ON account.id = binding.user_id
+WHERE binding.provider_code IN ('casdoor', 'oidc')
+  AND NOT account.system_account
+  AND binding.user_id ~ '^usr_[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
+ORDER BY binding.user_id, binding.provider_code, binding.subject;
+```
+
+停掉仍在写入该数据库的 SkillHub 实例并备份 PostgreSQL，再启动新版，由 Flyway 在同一个事务中迁移账号主键和登录绑定、权限、所有权、审计等引用。V135 在一条 SQL 语句里更新主键和外键引用，迁移账号需要相关表的读写权限，外键在迁移期间继续生效。发现目标 ID 已占用或映射存在歧义时，迁移回滚。上线后已有 Casdoor 浏览器会话需要重新登录，已签发的 SkillHub API Token 保留原令牌并关联到新 ID。
+
+V136 将仍在使用的 11 个员工资料列对齐到当前实体命名，例如 `casdoor_job_level` 改为 `job_level`，`casdoor_id` 改为 `oidc_id`。迁移需要对 `user_account` 执行 `ALTER TABLE` 的权限。已手工改名的列可直接沿用。新旧列并存时补齐新列的空值，非空值冲突时回滚 V136 并报告列名。历史遗留列保留。若数据库曾执行其他内容的 V135、V136 或 V137，升级前请在备份副本上核对 Flyway 版本和校验和，单独处理迁移历史差异。
+
 ## 7. 测试与验收
 
 本次实现增加/更新了以下测试：

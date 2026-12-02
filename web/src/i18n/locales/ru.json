@@ -1960,6 +1960,18 @@
   "profile": {
     "company": "Компания",
     "department": "Отдел",
+    "casdoor": {
+      "jobLevel": "Уровень должности",
+      "hireDate": "Дата приёма на работу",
+      "jobDescription": "Описание должности",
+      "externalUserId": "Внешний User ID",
+      "openId": "Внешний Open ID",
+      "bio": "О себе",
+      "gender": "Пол",
+      "birthday": "Дата рождения",
+      "ethnicity": "Этническая принадлежность",
+      "id": "Идентификатор Casdoor"
+    },
     "employeeNumber": "Табельный номер",
     "jobTitle": "Должность",
     "phone": "Номер телефона",

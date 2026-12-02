@@ -18,4 +18,7 @@ public interface UserAccountRepository {
     Page<UserAccount> search(String keyword, UserStatus status, Pageable pageable);
     List<UserAccount> searchNonMembers(Long namespaceId, String keyword, Pageable pageable);
     UserAccount save(UserAccount user);
+
+    /** Inserts a new account without updating an account that already owns the ID. */
+    void insert(UserAccount user);
 }

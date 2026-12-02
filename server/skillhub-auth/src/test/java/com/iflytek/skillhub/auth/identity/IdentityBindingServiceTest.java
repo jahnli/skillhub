@@ -40,6 +40,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.security.oauth2.core.OAuth2AuthenticationException;
 import org.springframework.transaction.support.TransactionCallback;
 import org.springframework.transaction.support.TransactionOperations;
 import org.springframework.test.util.ReflectionTestUtils;
@@ -83,7 +84,9 @@ class IdentityBindingServiceTest {
         when(userRepo.findLockedFreshById("usr_1")).thenReturn(Optional.of(employee));
         when(userRepo.save(employee)).thenReturn(employee);
         service.bindOrCreate(new OAuthClaims("github", "sub", null, false, "alice",
-                Map.of("affiliation", "Other", "properties", Map.of("department", "Other"))), UserStatus.ACTIVE);
+                Map.of("email", "unverified@example.test", "affiliation", "Other", "properties", Map.of("department", "Other", "open_id", "other-id"))), UserStatus.ACTIVE);
+        assertThat(employee.getCasdoorProfile()).isEmpty();
+        assertThat(employee.getEmail()).isNull();
         assertThat(employee.getCompany()).isEqualTo("Example");
         assertThat(employee.getDepartment()).isEqualTo("Research");
     }
@@ -91,35 +94,137 @@ class IdentityBindingServiceTest {
     @Test
     void casdoorImportsEmployeeProfileAndRefreshesSameUserOnNextLogin() {
         OAuthClaims first = new OAuthClaims("oidc", "subject-1", "user@example.test", true, "login-id",
-                Map.of("name", "Employee One", "affiliation", "Example", "phone", "+86-123",
+                Map.of("preferred_username", "employee.one", "displayName", "Employee One", "affiliation", "Example", "phone", "+86-123",
+                        "bio", "Example bio", "gender", "Female", "birthday", "1990-01-01", "originalToken", "ignored",
                         "avatar", "https://example.test/one.png", "properties", Map.of(
-                                "department", "Research", "job_number", "00123", "job_type", "Engineer")));
-        when(userRepo.save(any(UserAccount.class))).thenAnswer(invocation -> invocation.getArgument(0));
+                                "department", "Research", "job_number", "00123", "job_type", "Engineer",
+                                "job_level", "L1", "job_date", "2025/04/01", "job_description", "Testing",
+                                "department_value", "[{\"department_id\":\"dep1\"}]", "user_id", "0007", "open_id", "open-1",
+                                "ethnicity", "Example ethnicity")));
         PlatformPrincipal principal = service.bindOrCreate(first, UserStatus.ACTIVE);
+        assertThat(principal.userId()).isEqualTo("employee.one");
         var captured = ArgumentCaptor.forClass(UserAccount.class);
-        verify(userRepo).save(captured.capture());
+        verify(userRepo).insert(captured.capture());
         UserAccount employee = captured.getValue();
         assertThat(employee.getCompany()).isEqualTo("Example");
         assertThat(employee.getDepartment()).isEqualTo("Research");
         assertThat(employee.getEmployeeNumber()).isEqualTo("00123");
         assertThat(employee.getJobTitle()).isEqualTo("Engineer");
         assertThat(employee.getPhone()).isEqualTo("+86-123");
+        assertThat(employee.getCasdoorProfile()).containsExactlyInAnyOrderEntriesOf(Map.ofEntries(
+                Map.entry("bio", "Example bio"), Map.entry("gender", "Female"), Map.entry("birthday", "1990-01-01"),
+                Map.entry("ethnicity", "Example ethnicity"), Map.entry("jobLevel", "L1"),
+                Map.entry("hireDate", "2025/04/01"), Map.entry("jobDescription", "Testing"), Map.entry("externalUserId", "0007"),
+                Map.entry("openId", "open-1"), Map.entry("departmentValue", List.of(Map.of("department_id", "dep1")))));
         assertThat(principal.displayName()).isEqualTo("Employee One");
         assertThat(principal.avatarUrl()).isEqualTo("https://example.test/one.png");
 
         when(bindingRepo.findByProviderCodeAndSubject("oidc", "subject-1"))
                 .thenReturn(Optional.of(new IdentityBinding(principal.userId(), "oidc", "subject-1", "login-id")));
         when(userRepo.findLockedFreshById(principal.userId())).thenReturn(Optional.of(employee));
+        when(userRepo.save(employee)).thenReturn(employee);
         OAuthClaims next = new OAuthClaims("oidc", "subject-1", null, false, "login-id",
-                Map.of("phone", " ", "properties", Map.of("department", "Operations")));
+                Map.of("phone", " ", "preferred_username", "employee.two", "properties", Map.of("department", "Operations",
+                        "job_level", "L2", "open_id", " ", "department_value", List.of(Map.of("department_id", "dep2",
+                                "department_path_infos", List.of(Map.of("department_id", "root")))))));
         PlatformPrincipal updated = service.bindOrCreate(next, UserStatus.ACTIVE);
         assertThat(updated.userId()).isEqualTo(principal.userId());
         assertThat(updated.displayName()).isEqualTo("Employee One");
         assertThat(updated.email()).isEqualTo("user@example.test");
         assertThat(employee.getDepartment()).isEqualTo("Operations");
+        assertThat(employee.getCasdoorProfile()).doesNotContainKey("username").containsEntry("jobLevel", "L2")
+                .containsEntry("openId", "open-1").containsEntry("externalUserId", "0007").containsEntry("departmentValue",
+                        List.of(Map.of("department_id", "dep2", "department_path_infos", List.of(Map.of("department_id", "root")))));
         assertThat(employee.getEmployeeNumber()).isEqualTo("00123");
         assertThat(employee.getPhone()).isEqualTo("+86-123");
-        verify(bindingRepo).saveAndFlush(any(IdentityBinding.class));
+        var binding = ArgumentCaptor.forClass(IdentityBinding.class);
+        verify(bindingRepo).saveAndFlush(binding.capture());
+        assertThat(binding.getValue().getLoginName()).isEqualTo(principal.userId());
+    }
+
+    @Test
+    void casdoorIgnoresUnusedProfileClaims() {
+        UserAccount employee = new UserAccount("usr_1", "Alice", null, null);
+        when(bindingRepo.findByProviderCodeAndSubject("oidc", "sub"))
+                .thenReturn(Optional.of(new IdentityBinding("usr_1", "oidc", "sub", "alice")));
+        when(userRepo.findLockedFreshById("usr_1")).thenReturn(Optional.of(employee));
+        when(userRepo.save(employee)).thenReturn(employee);
+        var claims = new OAuthClaims("oidc", "sub", null, false, "alice", Map.ofEntries(
+                Map.entry("groups", List.of("staff")), Map.entry("tag", "employee"), Map.entry("type", "normal-user"),
+                Map.entry("registerSource", "portal"), Map.entry("signupApplication", "directory"),
+                Map.entry("language", "en"), Map.entry("locale", "en-US"), Map.entry("education", "degree"),
+                Map.entry("lastName", "Smith"), Map.entry("family_name", "Smith"),
+                Map.entry("firstName", "Alice"), Map.entry("given_name", "Alice"),
+                Map.entry("title", "Title"), Map.entry("avatarCover", "cover.png"),
+                Map.entry("homepage", "https://example.test/home"), Map.entry("website", "https://example.test/site"),
+                Map.entry("registerType", "SSO")));
+
+        service.bindOrCreate(claims, UserStatus.ACTIVE);
+
+        assertThat(employee.getCasdoorProfile()).isEmpty();
+    }
+
+    @Test
+    void casdoorDirectoryEmailIsImportedAndRefreshedInTheAccountColumn() {
+        when(userRepo.save(any(UserAccount.class))).thenAnswer(invocation -> invocation.getArgument(0));
+        OAuthClaims first = new OAuthClaims("oidc", "subject", null, false, "alice",
+                Map.of("preferred_username", "alice", "email", "  Old@Example.test  "));
+        PlatformPrincipal principal = service.bindOrCreate(first, UserStatus.ACTIVE);
+        var saved = ArgumentCaptor.forClass(UserAccount.class);
+        verify(userRepo).insert(saved.capture());
+        UserAccount employee = saved.getValue();
+        assertThat(employee.getCasdoorProfile()).doesNotContainKey("companyEmail");
+        assertThat(employee.getEmail()).isEqualTo("old@example.test");
+        assertThat(principal.email()).isEqualTo(employee.getEmail());
+        when(bindingRepo.findByProviderCodeAndSubject("oidc", "subject"))
+                .thenReturn(Optional.of(new IdentityBinding(principal.userId(), "oidc", "subject", "alice")));
+        when(userRepo.findLockedFreshById(principal.userId())).thenReturn(Optional.of(employee));
+        OAuthClaims next = new OAuthClaims("oidc", "subject", null, false, "alice",
+                Map.of("email", "new@example.test", "email_verified", false));
+        assertThat(service.bindOrCreate(next, UserStatus.ACTIVE).email()).isEqualTo("new@example.test");
+        assertThat(employee.getEmail()).isEqualTo("new@example.test");
+        assertThat(employee.getCasdoorProfile()).doesNotContainKey("companyEmail");
+        assertThat(employee.getEmailRevision()).isOne();
+        service.bindOrCreate(new OAuthClaims("oidc", "subject", null, false, "alice", Map.of("email", " ")), UserStatus.ACTIVE);
+        assertThat(employee.getEmail()).isEqualTo("new@example.test");
+        assertThat(employee.getEmailRevision()).isOne();
+    }
+
+    @Test
+    void pendingCasdoorAccountUsesUsername() {
+        OAuthClaims claims = new OAuthClaims("oidc", "subject-1", null, false, "Alice",
+                Map.of("preferred_username", "Alice"));
+
+        service.createPendingUserIfAbsent(claims);
+
+        var account = ArgumentCaptor.forClass(UserAccount.class);
+        verify(userRepo).insert(account.capture());
+        assertThat(account.getValue().getId()).isEqualTo("Alice");
+        assertThat(account.getValue().getStatus()).isEqualTo(UserStatus.PENDING);
+    }
+
+    @Test
+    void newCasdoorAccountRequiresUsernameClaim() {
+        OAuthClaims claims = new OAuthClaims("oidc", "subject-1", null, false, "Fallback", Map.of());
+
+        assertThatThrownBy(() -> service.bindOrCreate(claims, UserStatus.ACTIVE))
+                .isInstanceOfSatisfying(OAuth2AuthenticationException.class,
+                        ex -> assertThat(ex.getError().getErrorCode()).isEqualTo("invalid_casdoor_username"));
+        verify(userRepo, never()).insert(any());
+    }
+
+    @Test
+    void casdoorUsernameCollisionCannotBindAnotherAccount() {
+        OAuthClaims claims = new OAuthClaims("oidc", "another-subject", null, false, "alice",
+                Map.of("preferred_username", "alice"));
+        doAnswer(invocation -> { throw new DataIntegrityViolationException("duplicate account ID"); })
+                .when(userRepo).insert(any());
+        when(userRepo.findById("alice")).thenReturn(Optional.of(new UserAccount("alice", "Alice", null, null)));
+
+        assertThatThrownBy(() -> service.bindOrCreate(claims, UserStatus.ACTIVE))
+                .isInstanceOfSatisfying(OAuth2AuthenticationException.class,
+                        ex -> assertThat(ex.getError().getErrorCode()).isEqualTo("casdoor_username_unavailable"));
+        verify(bindingRepo, never()).saveAndFlush(any());
     }
 
     @Test

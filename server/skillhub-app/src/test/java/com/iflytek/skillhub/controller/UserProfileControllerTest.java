@@ -27,6 +27,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 
@@ -140,6 +141,7 @@ class UserProfileControllerTest {
         assertThat(profile.has("get")).isTrue();
         assertThat(profile.has("patch")).isFalse();
         var schemas = document.path("components").path("schemas");
+        assertThat(schemas.at("/UserProfileResponse/properties/casdoorProfile/additionalProperties").asBoolean()).isTrue();
         for (String name : List.of("UpdateProfileRequest", "UpdateProfileResponse", "ProfileUpdateStatus")) {
             assertThat(schemas.has(name)).as(name).isFalse();
         }
@@ -171,6 +173,7 @@ class UserProfileControllerTest {
         var user = new UserAccount("user-1", "CurrentName", "user@example.com", "https://example.com/avatar.png");
 
         user.updateEmployeeProfile("Example", "Research", "00123", "Engineer", "+86-123");
+        user.updateCasdoorProfile(Map.of("bio", "Example bio", "jobLevel", "L2", "departmentValue", List.of(Map.of("department_id", "dept"))));
         given(userAccountRepository.findById("user-1")).willReturn(Optional.of(user));
         given(changeRequestRepository.findFirstByUserIdAndStatusInOrderByCreatedAtDesc(
                 "user-1",
@@ -188,6 +191,9 @@ class UserProfileControllerTest {
                 .andExpect(jsonPath("$.data.employeeNumber").value("00123"))
                 .andExpect(jsonPath("$.data.jobTitle").value("Engineer"))
                 .andExpect(jsonPath("$.data.phone").value("+86-123"))
+                .andExpect(jsonPath("$.data.casdoorProfile.bio").value("Example bio"))
+                .andExpect(jsonPath("$.data.casdoorProfile.jobLevel").value("L2"))
+                .andExpect(jsonPath("$.data.casdoorProfile.departmentValue[0].department_id").value("dept"))
                 .andExpect(jsonPath("$.data.fieldPolicies.displayName.editable").value(false))
                 .andExpect(jsonPath("$.data.fieldPolicies.displayName.requiresReview").value(false))
                 .andExpect(jsonPath("$.data.pendingChanges").isEmpty());

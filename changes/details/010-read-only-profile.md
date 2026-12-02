@@ -1,10 +1,12 @@
 # 个人资料仅支持查看
 
-日期：2026-11-29
+日期：2026-12-01
 
 ## 个人设置
 
-`/settings/profile` 仅展示当前用户的头像、用户 ID、昵称、邮箱及已提供的公司、部门、工号、岗位和手机号。移除编辑、保存、取消和该页的密码重置入口，相关翻译与操作埋点同步清理。历史昵称变更的待审核或拒绝提示继续显示。
+`/settings/profile` 以只读方式展示当前用户的头像、用户 ID、昵称、邮箱及已提供的公司、部门、工号、岗位和手机号。部门优先显示 Casdoor 提供的完整路径，多条路径去重并分行展示；无法提取路径时沿用资料中的部门文本。移除编辑、保存、取消和该页的密码重置入口，相关翻译与操作埋点同步清理。历史昵称变更的待审核或拒绝提示继续显示。
+
+Casdoor 扩展资料按需展示职级、入职日期、岗位说明、外部用户 ID、Open ID、个人简介、性别、生日、民族及 Casdoor 标识符。登录同步与资料接口均限定扩展字段范围。即使旧响应包含 Casdoor 用户名、姓氏、名字、群组、教育、语言、标题、主页、封面、注册应用、注册类型、注册来源、用户类型或标签，页面也会忽略这些字段。
 
 ## 接口与兼容
 
@@ -16,6 +18,7 @@
 
 ## 主要相关文件
 
+- `server/skillhub-auth/src/main/java/com/iflytek/skillhub/auth/oauth/CasdoorProfileClaims.java`、`server/skillhub-domain/src/main/java/com/iflytek/skillhub/domain/user/CasdoorEmployeeProfile.java`：Casdoor 登录同步、员工扩展资料的持久化映射与返回字段。
 - `web/src/pages/settings/profile.tsx`、`web/src/pages/settings/profile.test.ts`、`web/e2e/settings-pages.spec.ts`：只读页面及相关断言。
 - `server/skillhub-app/src/main/java/com/iflytek/skillhub/controller/UserProfileController.java`、`server/skillhub-app/src/main/java/com/iflytek/skillhub/dto/UserProfileResponse.java`：保留查询与历史审核提示，返回只读字段策略。
 - `server/skillhub-app/src/main/java/com/iflytek/skillhub/dto/UpdateProfileRequest.java`、`UpdateProfileResponse.java`、`ProfileUpdateStatus.java`：移除的更新契约文件。

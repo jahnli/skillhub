@@ -1897,6 +1897,18 @@
   "profile": {
     "company": "公司",
     "department": "部门",
+    "casdoor": {
+      "jobLevel": "职级",
+      "hireDate": "入职日期",
+      "jobDescription": "岗位说明",
+      "externalUserId": "外部 User ID",
+      "openId": "外部 Open ID",
+      "bio": "自我介绍",
+      "gender": "性别",
+      "birthday": "生日",
+      "ethnicity": "民族",
+      "id": "Casdoor 标识符"
+    },
     "employeeNumber": "工号",
     "jobTitle": "岗位",
     "phone": "手机号",

@@ -12588,6 +12588,9 @@ export interface components {
             employeeNumber?: string | null;
             jobTitle?: string | null;
             phone?: string | null;
+            casdoorProfile?: {
+                [key: string]: unknown;
+            };
             pendingChanges?: components["schemas"]["PendingChangesResponse"];
             fieldPolicies?: {
                 [key: string]: components["schemas"]["FieldPolicyResponse"];

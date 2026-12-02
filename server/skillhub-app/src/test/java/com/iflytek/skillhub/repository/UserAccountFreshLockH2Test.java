@@ -5,14 +5,19 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.iflytek.skillhub.domain.user.UserAccount;
 import com.iflytek.skillhub.domain.user.UserAccountRepository;
 import jakarta.persistence.EntityManager;
+import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
+import org.springframework.boot.test.autoconfigure.jdbc.AutoConfigureTestDatabase;
+import org.springframework.data.repository.config.BootstrapMode;
 import org.springframework.test.context.ActiveProfiles;
 
 /** The real H2 test database must execute the fresh-lock adapter under existing test configuration. */
-@DataJpaTest
+@DataJpaTest(bootstrapMode = BootstrapMode.LAZY, properties = "spring.jpa.properties.hibernate.dialect=org.hibernate.dialect.H2Dialect")
+@AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
 @ActiveProfiles("test")
 class UserAccountFreshLockH2Test {
     @Autowired UserAccountRepository users;
@@ -31,6 +36,9 @@ class UserAccountFreshLockH2Test {
         assertThat(locked.getEmailRevision()).isZero();
         locked.setEmail("b@example.test");
         locked.updateEmployeeProfile("Example", "Research", "00123", "Engineer", "+86-123");
+        assertThat(locked.getCasdoorProfile()).isEmpty();
+        var departments = List.of(Map.of("department_id", "sample", "department_path_infos", List.of("root")));
+        locked.updateCasdoorProfile(Map.of("departmentValue", departments, "jobLevel", "L1", "externalUserId", "00123", "id", "oidc-42"));
         users.save(locked);
         em.flush();
         em.clear();
@@ -39,5 +47,15 @@ class UserAccountFreshLockH2Test {
         assertThat(reloaded.getEmployeeNumber()).isEqualTo("00123");
         assertThat(reloaded.getDepartment()).isEqualTo("Research");
         assertThat(reloaded.getEmailRevision()).isEqualTo(1);
+        Object[] columns = (Object[]) em.createNativeQuery("""
+                SELECT id, oidc_id, job_level, external_user_id
+                FROM user_account WHERE id = :id
+                """).setParameter("id", id).getSingleResult();
+        assertThat(columns).containsExactly(id, "oidc-42", "L1", "00123");
+        reloaded.updateCasdoorProfile(Map.of("jobLevel", "L2"));
+        em.flush();
+        em.clear();
+        assertThat(users.findById(id).orElseThrow().getCasdoorProfile()).containsExactlyInAnyOrderEntriesOf(
+                Map.of("departmentValue", departments, "jobLevel", "L2", "externalUserId", "00123", "id", "oidc-42"));
     }
 }
