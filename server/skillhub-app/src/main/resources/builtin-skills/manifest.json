@@ -25,22 +25,10 @@
       "sha256": "67b2f34163874e56ba43a0a9ed3d1012d752615a1a80f0c26608a702d9fe394e"
     },
     {
-      "slug": "meal-and-grocery-planner",
-      "version": "1.0.0",
-      "url": "https://bjcdn.openstorage.cn/open_res/xfyundoc/2026-11-27/8dc9ac66-8a25-46b2-bf4f-fead6d4dafd7/1795771465947/684f303612cad87bfa5aef7f48a58d5833d48a2d793e658bc1c338c061009406.zip",
-      "sha256": "684f303612cad87bfa5aef7f48a58d5833d48a2d793e658bc1c338c061009406"
-    },
-    {
       "slug": "orca-replay",
       "version": "1.0.0",
       "url": "https://bjcdn.openstorage.cn/aicontest/2026-09-22/2c7f87a4-b339-47f5-9a8e-f0ad1caad2c6.zip",
       "sha256": "9184ae8bafab208fe468c9f6b5053ca76dd9e594a96ea57ff66cb370196dbd4b"
-    },
-    {
-      "slug": "packing-checklist",
-      "version": "1.0.0",
-      "url": "https://bjcdn.openstorage.cn/open_res/xfyundoc/2026-11-27/dfcab3f5-aaff-46b4-9b9d-d4edffeff1a0/1795771611577/a6a7e679d803d0ef6aba807c2d644b250f8646f5d291427dd5b764a193b0e8d4.zip",
-      "sha256": "a6a7e679d803d0ef6aba807c2d644b250f8646f5d291427dd5b764a193b0e8d4"
     },
     {
       "slug": "plugin-scanner",
@@ -65,12 +53,6 @@
       "version": "1.0.0",
       "url": "https://bjcdn.openstorage.cn/open_res/xfyundoc/2026-07-31/12e1eaea-cffc-4d67-b452-5383868475d2/skillhub-builtin-skills/storytelling-advisor/1.0.0/c44427e0a45e3a63dc47fb2a58e9b40f9db7a6d29715fc38a2d6162e89cd4be3.zip",
       "sha256": "c44427e0a45e3a63dc47fb2a58e9b40f9db7a6d29715fc38a2d6162e89cd4be3"
-    },
-    {
-      "slug": "trip-planning-brief",
-      "version": "1.0.0",
-      "url": "https://bjcdn.openstorage.cn/open_res/xfyundoc/2026-11-27/ca7c3738-d636-4d88-a554-d917ce89e6b5/1795771623773/ed01ccae948954674b2014bb9d4e0bda30988d1aac08f61f7f9634b81032955c.zip",
-      "sha256": "ed01ccae948954674b2014bb9d4e0bda30988d1aac08f61f7f9634b81032955c"
     }
   ]
 }
