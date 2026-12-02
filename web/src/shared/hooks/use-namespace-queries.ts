@@ -6,7 +6,11 @@ import { replaceNamespaceMemberRole } from '@/shared/lib/namespace-member-cache'
 import { shouldEnableNamespaceMemberCandidates } from './skill-query-helpers'
 
 async function getMyNamespaces(): Promise<ManagedNamespace[]> {
-  return namespaceApi.listMine()
+  return prioritizeGlobalNamespace(await namespaceApi.listMine())
+}
+
+function prioritizeGlobalNamespace(namespaces: ManagedNamespace[]): ManagedNamespace[] {
+  return [...namespaces].sort((left, right) => Number(right.type === 'GLOBAL') - Number(left.type === 'GLOBAL'))
 }
 
 export function shouldFallbackToLegacyNamespaceList(error: unknown): boolean {
@@ -15,14 +19,15 @@ export function shouldFallbackToLegacyNamespaceList(error: unknown): boolean {
 
 async function getMyNamespacesPage(params: { page?: number; size?: number } = {}): Promise<PagedResponse<ManagedNamespace>> {
   try {
-    return await namespaceApi.listMinePage(params)
+    const result = await namespaceApi.listMinePage(params)
+    return { ...result, items: prioritizeGlobalNamespace(result.items) }
   } catch (error) {
     if (!shouldFallbackToLegacyNamespaceList(error)) {
       throw error
     }
     // Local development may still be backed by an older server image without the paginated endpoint.
     // Fall back to the legacy list endpoint and slice client-side so the page remains usable.
-    const namespaces = await namespaceApi.listMine()
+    const namespaces = await getMyNamespaces()
     const page = params.page ?? 0
     const size = params.size ?? 10
     const start = page * size

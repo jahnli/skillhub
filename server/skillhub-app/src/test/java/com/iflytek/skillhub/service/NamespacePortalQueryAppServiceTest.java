@@ -25,8 +25,11 @@ import com.iflytek.skillhub.domain.user.UserAccountRepository;
 import com.iflytek.skillhub.dto.MemberResponse;
 import com.iflytek.skillhub.dto.PageResponse;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.test.util.ReflectionTestUtils;
 
 import java.util.List;
@@ -78,6 +81,35 @@ class NamespacePortalQueryAppServiceTest {
         assertThat(response.get(1).slug()).isEqualTo("zeta");
         assertThat(response.get(1).currentUserRole()).isEqualTo(NamespaceRole.ADMIN);
         assertThat(response.get(1).canDelete()).isFalse();
+    }
+
+    @Test
+    void listMyNamespaces_placesGlobalBeforeTeamsRegardlessOfSlug() {
+        Namespace global = namespace(3L, "semi");
+        global.setType(NamespaceType.GLOBAL);
+        when(namespaceRepository.findByIdIn(anyList()))
+                .thenReturn(List.of(namespace(2L, "zeta"), namespace(1L, "alpha"), global));
+
+        var response = service.listMyNamespaces(Map.of(
+                1L, NamespaceRole.OWNER, 2L, NamespaceRole.MEMBER, 3L, NamespaceRole.MEMBER), Set.of());
+
+        assertThat(response).extracting("slug").containsExactly("semi", "alpha", "zeta");
+    }
+
+    @Test
+    void listMyNamespacesPage_ordersGlobalBeforeTeamsBeforeApplyingPagination() {
+        when(namespaceRepository.findByIdIn(anyList(), any(Pageable.class)))
+                .thenReturn(new PageImpl<>(List.of(), PageRequest.of(1, 2), 5));
+
+        var response = service.listMyNamespacesPage(PageRequest.of(1, 2, Sort.by("slug").descending()),
+                Map.of(1L, NamespaceRole.MEMBER), Set.of());
+
+        ArgumentCaptor<Pageable> pageable = ArgumentCaptor.forClass(Pageable.class);
+        verify(namespaceRepository).findByIdIn(eq(List.of(1L)), pageable.capture());
+        assertThat(pageable.getValue().getSort()).isEqualTo(Sort.by("type", "slug").ascending());
+        assertThat(pageable.getValue().getPageNumber()).isEqualTo(1);
+        assertThat(pageable.getValue().getPageSize()).isEqualTo(2);
+        assertThat(response.total()).isEqualTo(5);
     }
 
     @Test

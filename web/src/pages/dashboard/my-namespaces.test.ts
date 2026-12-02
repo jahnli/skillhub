@@ -131,8 +131,8 @@ describe('MyNamespacesPage', () => {
   })
 
   it.each([
-    { language: 'zh', name: 'semi', description: '平台级公共命名空间', roles: ['成员', '所有者', '管理员'] },
-    { language: 'en', name: 'semi', description: 'Platform-level public namespace', roles: ['MEMBER', 'OWNER', 'ADMIN'] },
+    { language: 'zh', name: 'Semi', description: '平台级公共命名空间', roles: ['成员', '所有者', '管理员'] },
+    { language: 'en', name: 'Semi', description: 'Platform-level public namespace', roles: ['MEMBER', 'OWNER', 'ADMIN'] },
   ])('localizes built-in content and roles in $language while preserving team content and slugs', async ({ language, name, description, roles }) => {
     const instance = createInstance()
     await instance.init({ lng: language, fallbackLng: 'en', resources: { en: { translation: en }, zh: { translation: zh } } })
@@ -146,6 +146,7 @@ describe('MyNamespacesPage', () => {
     const html = renderToStaticMarkup(createElement(MyNamespacesPage))
 
     expect(html).toContain(`>${name}</h3>`)
+    expect(html).toContain(`>${name}</span>`)
     expect(html).toContain(description)
     expect(html).toContain('@semi')
     expect(html).toContain('Custom Team')

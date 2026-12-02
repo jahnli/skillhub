@@ -1,64 +1,55 @@
-# Timeline Anchors
+# 倒计时节点
 
-Work backwards from show time. The percentages matter more than the exact days: a 90-day event and
-a 10-day event need the same *shape*, compressed.
+从活动开始时刻倒排。准备阶段的相对比例比具体天数更重要：90 天和 10 天的活动需要相似结构，
+但后者必须缩小范围，不能单纯压缩所有任务。
 
-## Anchor table
+## 节点表
 
-| Anchor | Small (<=40 people, own space) | Medium (40-150, booked venue) | Large (150+, multi-vendor) |
+| 节点 | 小型（不超过 40 人，自有场地） | 中型（40–150 人，预订场地） | 大型（150 人以上，多供应商） |
 |---|---|---|---|
-| Decision + purpose fixed | T-14 | T-30 | T-60 to T-90 |
-| Budget approved | T-12 | T-25 | T-60 |
-| Venue contracted | T-12 | T-21 | T-60 |
-| Invitations out | T-10 | T-18 | T-45 |
-| Headcount lock | T-5 | T-10 | T-14 |
-| Vendors ordered (food, AV, print) | T-7 | T-10 | T-21 |
-| Final numbers to vendor | T-3 | T-4 | T-7 |
-| Materials in hand | T-2 | T-3 | T-5 |
-| Setup + staff brief | T-1 | T-1 | T-2 |
-| Show | T-0 | T-0 | T-0 |
-| Teardown + reconciliation | T+0 to T+1 | T+0 to T+2 | T+1 to T+5 |
+| 确定决策及目的 | T-14 | T-30 | T-60 至 T-90 |
+| 预算批准 | T-12 | T-25 | T-60 |
+| 场地合同确定 | T-12 | T-21 | T-60 |
+| 邀请发出 | T-10 | T-18 | T-45 |
+| 锁定人数 | T-5 | T-10 | T-14 |
+| 安排餐食、音视频和印刷订单 | T-7 | T-10 | T-21 |
+| 向供应商提交最终人数 | T-3 | T-4 | T-7 |
+| 物料到手 | T-2 | T-3 | T-5 |
+| 布置及人员简报 | T-1 | T-1 | T-2 |
+| 活动 | T-0 | T-0 | T-0 |
+| 撤场及对账 | T+0 至 T+1 | T+0 至 T+2 | T+1 至 T+5 |
 
-If the decision date is already inside an anchor (e.g. 5 days out for a 40-person event), do not
-compress everything: **cut scope**. Name what is dropped (printed signage, a speaker, a seated
-format) rather than pretending a 21-day task fits in 4.
+这些是计划节点，不表示已执行。如果决策时已错过常规节点，例如距 40 人活动仅剩 5 天，
+应明确删减印刷指示牌、讲者环节或坐席形式等范围，不假装 21 天的工作能在 4 天内完成。
 
-## Anchor rationale (keep these, they are load-bearing)
+## 节点依据
 
-- **Headcount lock before final numbers**: vendors price per head, and a number that moves after
-  the order is a re-quote. Lock once, then only move up.
-- **Invitations before headcount lock**: without a deadline and an RSVP mechanism, the count is a
-  guess with a 20-30% error band.
-- **Materials before setup day**: printing and delivery lead times are the most common single-day
-  slips. In-hand at T-2 keeps one spare day.
-- **Setup window is a real constraint**: a booked venue often allows 2 hours, not 5. Confirm the
-  access window `[verify]` before the timeline assumes it.
-- **Staff brief before doors**: a 10-minute brief with the door owner, the AV owner and the
-  person with the venue contact is worth more than a longer plan.
+- **先锁人数，再交最终人数。** 供应商按人数计价，下单后变动可能需要重新报价。
+- **先发邀请，再锁人数。** 缺少截止日期及报名反馈机制时，人数可能有 20%–30% 的估算误差。
+- **布置前物料必须到手。** 印刷和配送容易延误，T-2 到货可留一天缓冲。
+- **进场窗口是实际限制。** 场地可能只允许 2 小时布置；先向场地方核实 `[待核实]`，不要默认有 5 小时。
+- **开门前做人员简报。** 签到、音视频和场地联络角色需要明确各自的第一步。
 
-## Task decomposition rules
+## 任务拆分
 
-Each timeline line must be:
-- **atomic** - one deliverable, one owner;
-- **dependent** - names what it waits for (or `none`);
-- **verifiable** - "done when" is an observation, not an intention ("contract signed and stored",
-  not "handle venue");
-- **owned by a role** - "venue", "food", "AV", "door", "content", "money", "comms". Roles can be
-  the same person; that is a finding worth stating, because one person holding four roles is the
-  top cause of small-event failure.
+每行任务应满足：
 
-## Anti-patterns
+- 一个交付物，一个负责角色。
+- 写明前置依赖；没有依赖时写“无”。
+- 完成标准可观察，例如“合同已签署并归档”，而非“处理场地”。这些是计划验收标准，不是已完成声明。
+- 使用场地、餐饮、音视频、签到、内容、财务、通知等角色。同一人可兼任，但需指出并行冲突和负担。
 
-| Anti-pattern | Why it fails | Fix |
+## 常见问题
+
+| 问题 | 后果 | 调整方式 |
 |---|---|---|
-| "Finalize details" as a task | no deliverable, no end | split into contracts, orders, briefs |
-| Owner = "team" | nobody is accountable | assign one role per line |
-| Parallel tasks that share a person | looks fine, slips silently | serialize or reassign |
-| Timeline in relative days only ("T-3") without dates | nobody converts it | give both |
-| No teardown / reconciliation | damages, deposits and invoices land late | add T+0 to T+1 lines |
-| Assumes venue access all day | the setup window is the real bottleneck | confirm access `[verify]` |
+| 任务写“敲定细节” | 没有交付物或结束条件 | 拆成合同、订单和简报 |
+| 负责人写“团队” | 无人承担明确责任 | 每行指定一个角色 |
+| 同一人承担并行任务 | 计划看似可行，实际延误 | 改为串行或重新分配 |
+| 只有 T-3 等相对时间 | 读者需要自行换算 | 同时给出实际日期 |
+| 缺少撤场和对账 | 押金、损坏和发票问题滞后 | 增加 T+0 至 T+1 节点 |
+| 默认全天可进场 | 布置窗口成为瓶颈 | 向场地方确认 `[待核实]` |
 
-## Presenting
+## 呈现方式
 
-One table, chronological, most recent first is wrong - read top-down from T-30 to T+1 so the user
-sees the runway. Mark lines already complete with `[done]` only if the user said so.
+用一张按时间正序排列的表，从 T-30 到 T+1 阅读。只有用户说明某项已完成时，才标注 `[已完成]`。

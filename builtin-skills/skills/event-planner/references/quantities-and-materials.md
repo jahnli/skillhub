@@ -1,60 +1,62 @@
-# Quantities and Materials
+# 数量与物料
 
-Every quantity has a **driver**. A number without a driver cannot be re-derived when the headcount
-moves - and the headcount always moves.
+每个数量都要有推导依据，才能在人数变化后重新计算。下表是策划估算口径，不是场地容量或供应商承诺。
 
-## Drivers
+## 数量推导
 
-| Item | Driver | Notes |
+| 物料 | 推导依据 | 备注 |
 |---|---|---|
-| Seats | 1.0 x headcount seated; 0.6 x standing; +10% for late arrivals | venue stock `[verify]` |
-| Tables | 1 per 6-8 seated; 1 per 3 standing (cocktail) | round vs long changes the count |
-| Drinks, non-alcoholic | 1.5-2.0 x headcount over 3h | more in summer or after activity |
-| Drinks, alcoholic (only if confirmed) | 2.0-3.0 x headcount over 3h | **never assume**; ask |
-| Ice | 0.5 kg per person | universally underestimated |
-| Food, standing reception | 6-8 bites per person per hour | people eat more than planners expect |
-| Food, seated | 1 portion per person + 5% spare | dietary variants are separate lines |
-| Name tags | 1.1 x headcount | pens: 1 per 5 |
-| Signage | 1 per entrance + 1 per stair + 1 per direction change | wayfinding failures look like chaos |
-| Power outlets / strips | 1 per AV device + 2 spare | count devices, not people |
-| Extension cords | 1 per 4m of distance from the outlet | measure, do not guess |
-| Waste bins | 1 per 25 people + 1 per food station | full bins change the room's feel |
-| Staff (service) | 1 per 15 seated / 1 per 25 standing | vendor will quote their own ratio `[verify]` |
-| Toilets | existing venue stock, check ratio `[verify]` | a real capacity question, not ours to rule |
-| Chairs for a talk | 0.9 x headcount | standing room absorbs the rest |
-| Microphones | 1 per speaker + 1 spare | the spare is the whole point |
-| Water for speakers | 1 bottle per speaker per block | |
+| 座位 | 坐席人数 × 1.0；站立人数 × 0.6；迟到预留 10% | 场地库存 [待核实] |
+| 桌子 | 坐席每 6–8 人一张；站立交流每 3 人一张高脚桌 | 圆桌和长桌会影响数量 |
+| 非酒精饮品 | 3 小时内每人 1.5–2.0 份 | 夏季或运动后适当增加 |
+| 酒精饮品（仅在明确需要时） | 3 小时内每人 2.0–3.0 份 | 不自行假定，先询问 |
+| 冰 | 每人 0.5 千克 | 容易低估 |
+| 站立交流餐食 | 每人每小时 6–8 份小食 | 注明餐食供应时长 |
+| 坐席餐食 | 每人 1 份，另加 5% 备用 | 特殊饮食版本单列 |
+| 姓名牌 | 人数 × 1.1 | 笔：每 5 人一支 |
+| 指示牌 | 每个入口、楼梯和转向处各一个 | 避免动线混乱 |
+| 插座与插排 | 每台音视频设备一个，另备两个 | 按设备数计算 |
+| 延长线 | 距插座每 4 米一根 | 实测距离，不猜测 |
+| 垃圾桶 | 每 25 人一个，每个餐食台另加一个 | 考虑及时清运 |
+| 服务人员 | 坐席每 15 人一名；站立每 25 人一名 | 供应商实际配比 [待核实] |
+| 卫生间 | 以场地现有设施为基础 | 设施与人数的适配由场地方核实 |
+| 演讲座椅 | 人数 × 0.9 | 其余站立安排及容量 [待核实] |
+| 麦克风 | 每名讲者一支，另备一支 | 备用设备需要可用 |
+| 讲者饮水 | 每名讲者每个环节一瓶 | |
 
-## Materials checklist by zone
+## 分区清单
 
-**Entrance / door**
-- check-in list (printed, offline), name tags, pens, signage, a person who owns the door.
-- a place to leave coats and bags; a bin for the tag backing.
+**入口与签到处**
 
-**Room**
-- seating per format, sightlines checked from the back row, aisle widths left clear `[verify]`.
-- AV: laptop, adapter set, HDMI/USB-C, clicker, spare batteries, speaker timer visible to speaker.
-- sound check with the actual room empty **and** with 20 people in it (bodies absorb sound).
+- 离线打印的签到表、姓名牌、笔、指示牌和一个签到负责角色。
+- 外套及包的存放处、姓名牌底纸垃圾桶。
 
-**Food and drink**
-- station placement away from the entrance and away from AV cables.
-- labelled dietary variants; serving utensils; napkins; bins next to stations.
-- water access that does not queue behind the bar.
+**会场**
 
-**Exit / teardown**
-- a named person for teardown, a checklist of what belongs to whom, a box for lost property.
-- venue walkthrough with the contact before leaving, damage noted with photos `[verify]`.
+- 按形式安排座椅，从最后一排检查视线，通道保持畅通；通道要求向场地方核实。
+- 笔记本、HDMI／USB-C 转接头、翻页器、备用电池、讲者可见的计时器。
+- 空场及约 20 人在场时分别试音，留意人群对声音的影响。
 
-## Three constraints that cause re-planning
+**餐饮区**
 
-1. **Power** - how many outlets, where, and what load. Ask before the layout is drawn.
-2. **Surface** - which items need a table or a wall. Signage without a wall becomes a floor sign.
-3. **Access** - delivery times, lift size, stair width, door width. A pallet that cannot pass the
-   door is a same-day crisis.
+- 餐食台避开入口及音视频线缆。
+- 特殊饮食版本明确标识，准备分餐工具、纸巾和垃圾桶。
+- 饮水处避免与饮品台共用排队通道。
 
-## Rounding rules
+**出口与撤场**
 
-- Round **up** for anything consumable, printed, or rented per unit.
-- Add **5-10% spare** for printed items, name tags and glassware.
-- Never round up a staffing line to save money - understaffing shows immediately.
-- State the driver even when the number is obvious: `Ice | 20 kg | 0.5 kg x 40 people`.
+- 指定撤场角色，列出物品归属清单，准备失物箱。
+- 离场前与场地联络方巡场，损坏记录及拍照要求 [待核实]。
+
+## 容易引发现场调整的三类限制
+
+1. **电力：** 插座数量、位置和负载，在画布局前核实。
+2. **承载面：** 哪些物品需要桌面或墙面；无墙面时指示牌可能需要落地支架。
+3. **通行：** 配送时间、电梯尺寸、楼梯和门宽，避免物料无法入场。
+
+## 取整规则
+
+- 消耗品、印刷品及按件租赁的物品向上取整。
+- 印刷品、姓名牌和杯具预留 5%–10%。
+- 人员配置不能为了省钱而不足；说明估算及实际供应商配比的差异。
+- 数量明显时仍写依据，例如：`冰 | 20 千克 | 每人 0.5 千克 × 40 人`。

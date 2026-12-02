@@ -1,63 +1,57 @@
-# Budget and Overruns
+# 预算与超支
 
-Events do not usually fail on the planned cost; they fail on the **unplanned** cost. Give ranges,
-name the overrun class per line, and keep a contingency that is large enough to absorb the top
-realistic failure.
+预算需要覆盖计划内和计划外费用。使用区间，逐行标出超支风险，并让机动预备金足以应对最主要的现实故障。
 
-## Category structure
+## 类别结构
 
-| Category | Driver | Typical range share | Overrun class |
+| 类别 | 推导依据 | 常见估算占比 | 超支风险 |
 |---|---|---:|---|
-| Venue (fee + overtime) | per hour / flat | 15-30% | **high** - overtime and extra setup hours |
-| Food | per head x count | 20-35% | **high** - headcount growth, late orders |
-| Drinks | per head x hours | 5-25% | **very high** - consumption is unlinear at the end of the night |
-| Staffing (service, security, AV op) | per person x hours | 5-15% | medium - hours extend with the event |
-| Materials / print / signage | per item | 3-10% | low - but lead-time slips cost express fees |
-| AV and tech rental | per item | 5-20% | **high** in hybrid/recorded formats |
-| Transport / parking / accessibility | per trip | 2-8% | medium |
-| Contingency | 10-20% of subtotal | - | this is the buffer, not a category to spend |
+| 场地（费用及超时） | 按小时或包场 | 15%–30% | 高：超时及额外布置工时 |
+| 餐食 | 人均 × 人数 | 20%–35% | 高：人数增加、临时下单 |
+| 饮品 | 人均 × 时长 | 5%–25% | 很高：结束前消耗可能加速 |
+| 人员（服务、安保、音视频） | 人数 × 工时 | 5%–15% | 中：工时随活动延长 |
+| 物料、印刷及指示牌 | 按件 | 3%–10% | 低：延误会产生加急费 |
+| 音视频及技术租赁 | 按设备 | 5%–20% | 线上线下混合或录制时较高 |
+| 交通、停车及无障碍支持 | 按趟 | 2%–8% | 中 |
+| 机动预备金 | 小计的 10%–20% | — | 属于缓冲，不作为常规可花额度 |
 
-## Range method
+## 区间估算
 
-1. Take the user's budget as a **cap**, not a target. A plan that lands at exactly the cap has no
-   room for a single surprise.
-2. For each category produce `low` and `high` from a per-unit driver, not a percentage of the cap:
-   `food_low = per_head_low x headcount_low`, `food_high = per_head_high x headcount_high`.
-3. Use headcount **low and high** when a confidence band was given - this is the most honest
-   single improvement over a point estimate.
-4. Add contingency on the subtotal: 10% for a controlled internal event, 15-20% for a booked venue
-   with vendors, and never below the cost cap of the most expensive fallback in the emergency sheet.
-5. Show `per attendee` for a sanity read.
+1. 用户预算是上限，不是必须花完的目标。
+2. 每类根据单价及数量推导下限、上限，而非按预算上限直接分摊：
+   `餐食下限 = 人均下限 × 人数下限`，`餐食上限 = 人均上限 × 人数上限`。
+3. 用户给出人数浮动时，同时使用人数下限与上限。
+4. 在小计之外单列预备金：可控内部活动约 10%，涉及场地预订及供应商时约 15%–20%；
+   不得低于应急预案中最昂贵兜底方案的成本上限。
+5. 给出人均费用，便于判断估算是否合理。
 
-## Known-miss list (check every time)
+## 不含项与易遗漏费用
 
-- Service charge and gratuity, often 10-20% and often already inside a "per head" quote `[verify]`.
-- Corkage / cakeage / external-food fee.
-- Venue overtime: hourly, often at 1.5x, triggered by teardown past the contracted hour.
-- Cleaning fee and damage deposit (refundable, but it is cash out).
-- Delivery, setup and breakdown labour from vendors.
-- Power distribution, extra cables, adapters, gaffer tape.
-- Staff meals and water (small line, always forgotten).
-- Printing express fees when the timeline slipped.
-- Cancellation and postponement terms - the real cost of a date change `[verify]`.
-- Tax treatment and whether quoted prices include it `[verify]`.
-- Accessibility provision (interpreters, step-free access, quiet room) - a line, not an afterthought.
+- 服务费及小费，估算时可能达到 10%–20%，也可能已含在人均报价内 [待核实]。
+- 开瓶费、切蛋糕费、外带餐食费。
+- 场地超时费；是否按小时、是否存在 1.5 倍等加价，均向场地方核实。
+- 清洁费及损坏押金；押金即使可退也会占用现金。
+- 供应商的配送、搭建及拆除人工。
+- 配电、额外线缆、转接头及布基胶带。
+- 工作人员餐食及饮水。
+- 时间线延误后的印刷加急费。
+- 取消及延期条款 [待核实]。
+- 税费口径及报价是否含税 [待核实]。
+- 无障碍支持，例如口译、无台阶通道及安静空间，单独列项。
 
-## Contract traps to name
+## 合同注意项
 
-1. **Minimum spend** instead of a room fee - the invoice is the shortfall.
-2. **Headcount guarantee** - you pay for the guaranteed count even if fewer arrive.
-3. **Overtime auto-extension** - staff stay and bill without a signature.
-4. **Damage deposit forfeiture** on ambiguous terms.
-5. **Force majeure exclusions** for weather on an outdoor event.
-6. **Exclusivity clauses** that forbid outside catering or drink.
-7. **Cancellation ladder** - 100% inside 7 days is common `[verify]`.
+1. 用最低消费代替场地费，未达部分仍可能需支付。
+2. 保底人数条款：实际到场更少也可能按保底人数收费。
+3. 超时自动续费：人员继续工作即计费，是否需要签字须核实。
+4. 损坏押金扣除条件是否含糊。
+5. 户外天气是否被排除在不可抗力保障之外。
+6. 禁止外部餐饮的排他条款。
+7. 阶梯取消费，例如临近活动 7 天内可能收取全额，按实际条款核实。
 
-Never advise signing or not signing; surface the term and say to confirm with the counterparty and
-whoever owns the budget.
+不直接建议签署或拒签，列出条款并提醒与合同对方及预算负责人确认。
 
-## Presenting
+## 呈现方式
 
-One range table, one known-miss list, one sentence on which line is most likely to overrun and by
-how much. Never present the total as a quote, and never hide the contingency inside another line -
-it must be visible or it will be spent twice.
+一张区间表、一份不含项清单，再用一句话说明哪项最可能超支及超支幅度。
+合计不是报价，预备金必须单列，避免重复占用。

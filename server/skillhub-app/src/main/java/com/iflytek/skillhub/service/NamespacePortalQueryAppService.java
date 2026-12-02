@@ -98,7 +98,8 @@ public class NamespacePortalQueryAppService {
         }
 
         return namespaceRepository.findByIdIn(namespaceRoles.keySet().stream().toList()).stream()
-                .sorted(Comparator.comparing(Namespace::getSlug))
+                .sorted(Comparator.comparing((Namespace namespace) -> namespace.getType() != NamespaceType.GLOBAL)
+                        .thenComparing(Namespace::getSlug))
                 .map(namespace -> toMyNamespaceResponse(namespace, namespaceRoles.get(namespace.getId())))
                 .toList();
     }
@@ -113,10 +114,11 @@ public class NamespacePortalQueryAppService {
             return PageResponse.from(empty);
         }
 
+        // Type is stored as GLOBAL / TEAM: order in the database before pagination.
         Pageable sortedPageable = pageable.isPaged()
                 ? PageRequest.of(pageable.getPageNumber(), pageable.getPageSize(),
-                        org.springframework.data.domain.Sort.by("slug").ascending())
-                : PageRequest.of(0, 10, org.springframework.data.domain.Sort.by("slug").ascending());
+                        org.springframework.data.domain.Sort.by("type", "slug").ascending())
+                : PageRequest.of(0, 10, org.springframework.data.domain.Sort.by("type", "slug").ascending());
         Page<MyNamespaceResponse> page = namespaceRepository
                 .findByIdIn(namespaceRoles.keySet().stream().toList(), sortedPageable)
                 .map(namespace -> toMyNamespaceResponse(namespace, namespaceRoles.get(namespace.getId())));

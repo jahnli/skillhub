@@ -3,13 +3,10 @@ import { ApiError } from '@/shared/lib/api-error'
 import { shouldFallbackToLegacyNamespaceList } from './use-namespace-queries'
 
 /**
- * use-namespace-queries.ts exports React hooks that wrap @tanstack/react-query
- * useQuery/useMutation calls. Testing the hooks requires a React rendering
- * environment with QueryClientProvider, which is not available in this project.
- *
  * The pure logic (query key construction and shouldEnableNamespaceMemberCandidates)
  * is covered by query-keys.test.ts and skill-query-helpers.test.ts respectively.
- * Here we verify that all expected hooks are exported.
+ * Here we verify exports and fallback eligibility; namespace ordering and legacy
+ * pagination are covered with a real QueryClient in use-my-namespaces-order.test.tsx.
  */
 describe('use-namespace-queries exports', () => {
   it('exports all expected hook functions', async () => {

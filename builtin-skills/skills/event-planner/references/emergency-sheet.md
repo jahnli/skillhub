@@ -1,72 +1,62 @@
-# Emergency Sheet
+# 应急预案
 
-Five failure classes, each with the **first signal** you can actually observe, who acts, and a
-fallback whose cost is capped by the contingency. A fallback that costs more than the contingency
-is not a fallback - it is a second risk.
+对主要故障分别写出可观察的首个信号、执行角色、兜底方案和成本上限。
+兜底费用不能超过预备金；超过时应明确指出资金缺口。
 
-## Failure classes
+## 故障类别
 
-### 1. Headcount overshoot / no-shows
+### 1. 人数超额或未到场
 
-- First signal: RSVP rate diverges from the attendance pattern at T-3, or the door queue grows
-  faster than check-in.
-- Owner: door.
-- Fallback: standing tolerance for the room (seats + 0.6 x headcount), extra glasses and ice from
-  the nearest supplier, food top-up order with a 30-minute lead if the vendor allows `[verify]`.
-- Cost cap: one contingency tranche. Above that, cap entry - naming the cap is the plan.
+- 首个信号：T-3 的报名反馈明显偏离预期，或现场排队增长快于签到速度。
+- 负责角色：签到。
+- 兜底方案：在核实场地容量后规划站立余量；备好额外杯具及冰；仅将供应商明确允许的
+  30 分钟补餐列为条件选项 [待核实]，本技能不执行采购。
+- 成本上限：一笔预备金额度，方案中注明金额；超过时限制入场，人数上限须事先明确。
 
-### 2. Food late or short
+### 2. 餐食迟到或不足
 
-- First signal: vendor not on site 45 minutes before service, or a count mismatch on delivery.
-- Owner: food.
-- Fallback: the pre-identified nearby supplier, or a "cold buffer" (bread, cheese, fruit, snacks)
-  bought in advance; reorder the run of show so the content block starts earlier while food lands.
-- Cost cap: fixed buffer budget, decided at planning time.
+- 首个信号：距开餐 45 分钟供应商仍未到场，或交付数量不符。
+- 负责角色：餐饮。
+- 兜底方案：预先识别的附近供应商，或提前准备的面包、奶酪、水果、小食等冷食缓冲；
+  调整流程，先进行内容环节等待餐食。
+- 成本上限：策划时确定的固定备用餐饮预算。
 
-### 3. AV / power failure
+### 3. 音视频或电力故障
 
-- First signal: no signal on the projector at T-30, or a device that will not charge.
-- Owner: AV.
-- Fallback: laptop swap, adapter set, printed backup of the deck, a room layout without slides
-  (circle or standing), a speaker who can talk without the deck.
-- Cost cap: zero if the kit list was followed; the real cost is the content compromise - name it.
+- 首个信号：开始前 30 分钟投影无信号，或设备无法充电。
+- 负责角色：音视频。
+- 兜底方案：更换笔记本、使用备用转接头或打印材料，改成围坐或站立交流，讲者脱稿说明。
+- 成本上限：若备用物料齐备则为零，但须说明内容呈现上的损失。
 
-### 4. Key person absent
+### 4. 关键人员缺席
 
-- First signal: no confirmation at T-1, or a late cancellation on the day.
-- Owner: content (for speakers), comms (for the announcement).
-- Fallback: a named understudy, a shortened agenda, or a replaced block with a discussion format.
-  Never leave a gap unfilled: an unfilled 20 minutes is what people remember.
-- Cost cap: zero; this is a decision, not a purchase.
+- 首个信号：T-1 仍未确认，或当天临时取消。
+- 负责角色：讲者由内容角色负责，公告由通知角色负责；每项安排一个角色。
+- 兜底方案：提前指定替补、缩短议程或改为讨论，避免留下无人填补的空档。
+- 成本上限：零，属于流程调整。
 
-### 5. Weather (outdoor only)
+### 5. 天气变化（仅户外）
 
-- First signal: forecast change at T-2 and again at T-6h; wind is the harder constraint.
-- Owner: venue.
-- Fallback: covered area or indoor room held as an option `[verify]`, shortened format, or a
-  postponement date agreed in writing at planning time.
-- Cost cap: the option-hold fee, decided before the event.
+- 首个信号：T-2 和开始前 6 小时的预报变化，尤其留意风力限制。
+- 负责角色：场地。
+- 兜底方案：提前确认的遮蔽区域或室内备选 [待核实]、缩短形式，或策划时书面约定的延期日期。
+- 成本上限：事先确定的备选场地保留费用。
 
-## Format-specific sixth row
+## 按形式补充一行
 
-Add one more for the specific format: hybrid (stream failure), seated dinner (course timing),
-workshop (materials shortfall), family event (children's supervision), press event (statement
-approval). One row, one fallback - not a register.
+线上线下混合活动考虑直播故障，坐席聚餐考虑上菜节奏，工作坊考虑物料不足，家庭活动考虑儿童照护，
+媒体活动考虑发言审批。每行对应一个具体兜底方案。
 
-## How to present
+## 呈现方式
 
-| Failure | First signal | Who acts | Fallback | Cost cap |
+| 故障 | 首个信号 | 执行角色 | 兜底方案 | 成本上限 |
 |---|---|---|---|---|
 
-Keep it to five or six rows. Each row must be actionable by a person who did not write the plan.
-If a fallback needs a phone number, write "the venue contact on the contract" instead of inventing
-a number.
+控制在五至六行，未参与编写的人也能照表理解。需要电话号码时，写“合同中列明的场地联系人”，不编造号码。
 
-## Rules
+## 编写规则
 
-1. Every fallback has an **owner role**, not a name.
-2. Every fallback has a **cost cap**; where the cap is zero, say what is lost instead (content,
-   comfort, timing).
-3. Never write a fallback that requires a booking made on the day - lead times do not exist on
-   the day.
-4. Re-read the sheet at T-1 with the staff brief. An emergency sheet nobody read is decoration.
+1. 每个兜底方案有一个负责角色，使用角色而非人名。
+2. 每行有成本上限；成本为零时说明牺牲了内容、舒适度还是时间。
+3. 不把当天才能预订到的资源作为必要兜底。
+4. T-1 的人员简报中一起检查，确保执行人员了解方案。
