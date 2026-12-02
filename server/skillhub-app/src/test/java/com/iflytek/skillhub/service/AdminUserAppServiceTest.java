@@ -48,16 +48,42 @@ class AdminUserAppServiceTest {
     );
 
     @Test
+    void profileProjectsDepartmentPathsAndRestrictsPersonalFieldsToSuperAdmins() {
+        var account = user("staff", "Staff", "staff@example.test", UserStatus.ACTIVE);
+        account.updateEmployeeProfile("Company", "Research", "007", "Engineer", "555-0100");
+        account.updateCasdoorProfile(java.util.Map.of("departmentValue", List.of(java.util.Map.of(
+                "department_name", "Research", "department_path_infos", List.of(java.util.Map.of("name", "Platform")))),
+                "birthday", "1990-05-06", "ethnicity", "Example", "openId", "open-1", "id", "external-id"));
+        when(userAccountRepository.findById("staff")).thenReturn(Optional.of(account));
+        var standard = service.profile("staff", Set.of("USER_ADMIN"));
+        assertThat(standard.departmentPaths()).containsExactly("Platform / Research");
+        assertThat(standard.employeeNumber()).isEqualTo("007");
+        assertThat(standard).extracting("phone", "birthday", "ethnicity").containsOnlyNulls();
+        assertThat(service.profile("staff", Set.of("SUPER_ADMIN"))).extracting("phone", "birthday", "ethnicity")
+                .containsExactly("555-0100", "1990-05-06", "Example");
+    }
+
+    @Test
     void listUsers_returnsPagedUsersFromRepository() {
         UserAccount user = user("user-1", "alice", "alice@example.com", UserStatus.ACTIVE);
+        String department = "Technology / Platform / Knowledge Engineering";
+        user.updateEmployeeProfile(null, department, null, null, "555-0111");
+        user.setAvatarUrl("/avatars/alice.png");
+        user.updateCasdoorProfile(java.util.Map.of("departmentValue", List.of(java.util.Map.of("department_name", "Research")),
+                "jobLevel", "P4", "hireDate", "2024-06-01"));
         PageRequest pageable = PageRequest.of(0, 20, Sort.by(Sort.Direction.DESC, "createdAt"));
         when(adminUserSearchRepository.search("ali", UserStatus.ACTIVE, pageable))
                 .thenReturn(new PageImpl<>(List.of(user), pageable, 1));
         when(userRoleBindingRepository.findByUserIdIn(List.of("user-1")))
                 .thenReturn(List.of(new UserRoleBinding("user-1", role("AUDITOR"))));
 
-        PageResponse<?> response = service.listUsers("ali", "ACTIVE", 0, 20);
+        var response = service.listUsers("ali", "ACTIVE", 0, 20, Set.of("USER_ADMIN"));
 
+        assertThat(response.items().get(0).profile().phone()).isNull();
+        assertThat(service.listUsers("ali", "ACTIVE", 0, 20, Set.of("SUPER_ADMIN")).items().get(0).profile().phone())
+                .isEqualTo("555-0111");
+        assertThat(response.items().get(0)).extracting("department", "jobLevel", "hireDate", "updatedAt", "avatarUrl")
+                .containsExactly(department, "P4", "2024-06-01", user.getUpdatedAt(), "/avatars/alice.png");
         assertThat(response.total()).isEqualTo(1);
         assertThat(response.items()).hasSize(1);
         assertThat(response.items().get(0)).extracting("id", "username", "email", "status")
@@ -74,7 +100,7 @@ class AdminUserAppServiceTest {
                 .thenReturn(new PageImpl<>(List.of(user), pageable, 1));
         when(userRoleBindingRepository.findByUserIdIn(List.of("user-1"))).thenReturn(List.of());
 
-        PageResponse<?> response = service.listUsers(null, null, 0, 20);
+        PageResponse<?> response = service.listUsers(null, null, 0, 20, Set.of("USER_ADMIN"));
 
         assertThat(response.items().get(0)).extracting("platformRoles")
                 .isEqualTo(List.of("USER"));
@@ -82,7 +108,7 @@ class AdminUserAppServiceTest {
 
     @Test
     void listUsers_withInvalidStatus_throwsBadRequest() {
-        assertThrows(DomainBadRequestException.class, () -> service.listUsers(null, "BANNED", 0, 20));
+        assertThrows(DomainBadRequestException.class, () -> service.listUsers(null, "BANNED", 0, 20, Set.of("USER_ADMIN")));
     }
 
     @Test

@@ -7507,6 +7507,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/users/{userId}/profile": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["userProfile"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/system-config/roles": {
         parameters: {
             query?: never;
@@ -13008,14 +13024,33 @@ export interface components {
             organizationName: string;
             accountName?: string | null;
         };
+        AdminUserProfileResponse: {
+            company?: string;
+            departmentPaths?: string[];
+            employeeNumber?: string;
+            jobTitle?: string;
+            jobDescription?: string;
+            bio?: string;
+            gender?: string;
+            phone?: string;
+            birthday?: string;
+            ethnicity?: string;
+        };
         AdminUserSummaryResponse: {
             id?: string;
             username?: string;
+            avatarUrl?: string;
             email?: string;
             status?: string;
             platformRoles?: string[];
             /** Format: date-time */
             createdAt?: string;
+            /** Format: date-time */
+            updatedAt?: string;
+            department?: string;
+            jobLevel?: string;
+            hireDate?: string;
+            profile?: components["schemas"]["AdminUserProfileResponse"];
         };
         ApiResponsePageResponseAdminUserSummaryResponse: {
             /** Format: int32 */
@@ -13036,6 +13071,17 @@ export interface components {
             page?: number;
             /** Format: int32 */
             size?: number;
+        };
+        ApiResponseAdminUserProfileResponse: {
+            /** Format: int32 */
+            code?: number;
+            msg?: string;
+            data?: components["schemas"]["AdminUserProfileResponse"];
+            /** Format: date-time */
+            timestamp?: string;
+            requestId?: string;
+            errorCode?: string;
+            errorArgs?: string[];
         };
         ApiResponseListPlatformRoleResponse: {
             /** Format: int32 */
@@ -27213,6 +27259,28 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ApiResponsePageResponseAdminUserSummaryResponse"];
+                };
+            };
+        };
+    };
+    userProfile: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                userId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseAdminUserProfileResponse"];
                 };
             };
         };

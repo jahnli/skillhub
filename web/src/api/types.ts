@@ -858,7 +858,7 @@ export interface GovernanceNotification {
   readAt?: string
 }
 
-export interface AdminUser {
+export interface AdminUser extends Pick<components['schemas']['AdminUserSummaryResponse'], 'profile' | 'avatarUrl' | 'department' | 'jobLevel' | 'hireDate' | 'updatedAt'> {
   userId: string
   username: string
   email?: string

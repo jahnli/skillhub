@@ -1,138 +1,213 @@
 import { expect, test } from '@playwright/test'
 import { setEnglishLocale } from './helpers/auth-fixtures'
 
-// This spec verifies the admin UI surfaces userId next to username and supports one-click copy.
-// We rely on the `X-Mock-User-Id: local-admin` mock profile (the same approach used by other
-// admin specs such as `my-namespaces-data.spec.ts`). The mock profile activates a deterministic
-// admin session without exercising the full SSO path; treat results here as evidence of the
-// admin UI behavior, not of the real-service auth path.
-test.describe('Admin Users - UserId Column', () => {
-  test.beforeEach(async ({ page, context }) => {
-    await setEnglishLocale(page)
-    await context.grantPermissions(['clipboard-read', 'clipboard-write'])
+const id = 'employee-with-a-long-identifier-0123456789'
+const user = {
+  id,
+  username: 'Alex Lee',
+  avatarUrl: '/fixtures/admin-avatar.gif',
+  email: 'alex@example.test',
+  status: 'PENDING',
+  platformRoles: ['AUDITOR'],
+  department: 'Technology and Product Development / Platform Engineering / Knowledge Systems Research',
+  jobLevel: 'L3',
+  hireDate: '2024-02-01',
+  createdAt: '2024-03-01T10:00:00Z',
+  updatedAt: '2025-04-02T11:00:00Z',
+  profile: {
+    company: 'Example Co',
+    departmentPaths: ['Platform / Research'],
+    employeeNumber: '00042',
+    jobTitle: 'Engineer',
+    jobDescription: 'Design and delivery',
+    bio: 'Research lead',
+  },
+}
 
-    await page.context().setExtraHTTPHeaders({
-      'X-Mock-User-Id': 'local-admin',
+test.beforeEach(async ({ page, context }) => {
+  await setEnglishLocale(page)
+  await page.route('**/fixtures/admin-avatar.gif', (route) =>
+    route.fulfill({
+      contentType: 'image/gif',
+      body: Buffer.from('R0lGODlhAQABAIAAAP///wAAACH5BAEAAAAALAAAAAABAAEAAAICRAEAOw==', 'base64'),
+    }),
+  )
+  await context.grantPermissions(['clipboard-read', 'clipboard-write'])
+  await page.route('**/api/web/notifications/unread-count', (route) =>
+    route.fulfill({ json: { code: 0, data: { count: 0 } } }),
+  )
+  await page.route('**/api/web/me/namespaces', (route) => route.fulfill({ json: { code: 0, data: [] } }))
+  await page.route('**/api/v1/auth/me', (route) =>
+    route.fulfill({
+      json: {
+        code: 0,
+        data: { userId: 'admin', displayName: 'Admin', platformRoles: ['USER_ADMIN'] },
+      },
+    }),
+  )
+  await page.route('**/api/v1/admin/users?*', (route) => {
+    const params = new URL(route.request().url()).searchParams
+    const pageNumber = Number(params.get('page'))
+    const active = { ...user, id: 'second', username: 'Sam', status: 'ACTIVE', department: null }
+    const items = params.get('status') === 'ACTIVE' || pageNumber ? [active] : [user]
+    return route.fulfill({
+      json: { code: 0, data: { items, total: params.get('status') ? 1 : 21, page: pageNumber, size: 20 } },
     })
-
-    await Promise.all([
-      page.waitForResponse(
-        (resp) => resp.url().includes('/api/v1/admin/users') && resp.status() === 200,
-      ),
-      page.goto('/admin/users'),
-    ])
-
-    await expect(page.getByRole('columnheader', { name: 'User ID' })).toBeVisible()
   })
-
-  test('userId column appears after username column', async ({ page }) => {
-    const headers = page.getByRole('columnheader')
-    const headerTexts = await headers.allTextContents()
-
-    const usernameIndex = headerTexts.findIndex((text) => text.includes('Username'))
-    const userIdIndex = headerTexts.findIndex((text) => text.includes('User ID'))
-
-    expect(usernameIndex).toBeGreaterThanOrEqual(0)
-    expect(userIdIndex).toBe(usernameIndex + 1)
+  await page.goto('/admin/users')
+  await expect(page.getByRole('button', { name: 'More actions for Alex Lee' })).toBeVisible({
+    timeout: 20000,
   })
+})
 
-  test('userId values are displayed in table rows', async ({ page }) => {
-    const firstRow = page.getByRole('row').nth(1)
-    await expect(firstRow).toBeVisible()
+test('shows employment, account times and the full copyable ID beneath the name', async ({ page }) => {
+  await expect(page.getByRole('columnheader')).toHaveCount(7)
+  const row = page.getByRole('row').filter({ hasText: 'Alex Lee' })
+  const identity = row.getByRole('cell').first()
+  await expect(identity).toContainText(user.username)
+  await expect(identity.getByText(id)).toBeVisible()
+  await identity.getByRole('button', { name: 'Copy user ID for Alex Lee' }).click()
+  await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe(id)
+  const department = row.getByRole('cell').nth(2).getByText(user.department, { exact: true })
+  await expect(department).toBeVisible()
+  expect(
+    await department.evaluate(
+      (el) =>
+        el.clientHeight > parseFloat(getComputedStyle(el).lineHeight) && el.scrollWidth <= el.clientWidth,
+    ),
+  ).toBe(true)
+  await expect(row.getByRole('cell').nth(2)).toContainText('2024-02-01')
+  const times = row.getByRole('cell').nth(3)
+  await expect(times.getByTitle('Registered')).toContainText('2024')
+  await expect(times.getByTitle('Updated')).toContainText('2025')
+})
 
-    // Assert on the monospace span specifically, not the full cell (which includes button text).
-    const userIdSpan = firstRow.getByRole('cell').nth(1).locator('span.font-mono')
-    const userIdText = (await userIdSpan.textContent())?.trim() ?? ''
-    expect(userIdText.length).toBeGreaterThan(0)
+test('uses server-side paging, debounced search and status filters', async ({ page }) => {
+  await page.getByRole('button', { name: 'Next', exact: true }).click()
+  await expect(page.getByRole('cell', { name: /Sam/ }).first()).toBeVisible()
+  const employment = page.getByRole('row').filter({ hasText: 'Sam' }).getByRole('cell').nth(2)
+  await expect(employment.locator('div').first()).toBeEmpty()
+  await expect(employment).toContainText(user.jobLevel)
+  const response = page.waitForResponse(
+    (res) => res.url().includes('search=employee') && res.url().includes('page=0'),
+  )
+  await page.getByRole('searchbox').fill('employee')
+  await response
+  await page.getByRole('combobox', { name: 'Status filter' }).click()
+  await page.getByRole('option', { name: 'Active', exact: true }).click()
+  await expect(page.getByRole('button', { name: 'More actions for Sam' })).toBeVisible()
+  await page.getByRole('button', { name: 'Reset filters' }).click()
+  await expect(page.getByRole('button', { name: 'Approve', exact: true })).toBeVisible()
+})
+
+test('mobile cards keep the identity, approval and confirmation menu accessible', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await expect(page.getByRole('button', { name: 'Copy user ID for Alex Lee' })).toBeInViewport()
+  await expect(page.getByRole('button', { name: 'Approve', exact: true })).toBeInViewport()
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+  await page.getByRole('button', { name: 'More actions for Alex Lee' }).click()
+  await page.getByRole('menuitem', { name: 'Reset Password' }).click()
+  await expect(page.getByRole('dialog')).toContainText('Alex Lee')
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+})
+
+test('opens the avatar profile on hover and keeps it visible while reading', async ({ page }) => {
+  const trigger = page.getByRole('button', { name: 'View profile for Alex Lee' })
+  await expect
+    .poll(() => trigger.locator('img').evaluate((img: HTMLImageElement) => img.naturalWidth))
+    .toBe(1)
+  await trigger.hover()
+  const card = page.getByRole('dialog', { name: 'View profile for Alex Lee' })
+  await card.hover()
+  await expect(card.locator('img')).toHaveAttribute('src', user.avatarUrl)
+  for (const field of [
+    user.username,
+    `@${id}`,
+
+    'Platform / Research',
+    'Example Co',
+    'Engineer',
+    '00042',
+    'Research lead',
+    user.jobLevel,
+    user.hireDate,
+    user.email,
+  ]) {
+    await expect(card.getByText(field, { exact: true })).toBeVisible()
+  }
+  await expect(card.getByRole('img', { name: 'Auditor' })).toBeVisible()
+  await page.getByRole('heading', { name: 'User Management' }).hover()
+  await expect(card).toHaveCount(0)
+  await trigger.focus()
+  await page.keyboard.press('Enter')
+  await expect(card).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(card).toHaveCount(0)
+  await expect(trigger).toBeFocused()
+})
+
+test('shows a fallback for a broken avatar and fits the profile on a narrow screen', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 720 })
+  await page.route('**/fixtures/admin-avatar.gif', (route) => route.fulfill({ status: 404 }))
+  await page.reload()
+  const trigger = page.getByRole('button', { name: 'View profile for Alex Lee' })
+  await expect(trigger).toHaveText('A')
+  await trigger.click()
+  const card = page.getByRole('dialog', { name: 'View profile for Alex Lee' })
+  await expect(card).toBeInViewport({ ratio: 1 })
+  await expect(card.locator('img')).toHaveCount(0)
+  await page.getByRole('heading', { name: 'User Management' }).click()
+  await expect(card).toHaveCount(0)
+})
+
+test('opens and pins the same fully populated card without a second data request', async ({ page }) => {
+  const requests: string[] = []
+  page.on('request', (request) => {
+    if (request.url().includes('/api/v1/admin/users')) requests.push(request.url())
   })
+  const trigger = page.getByRole('button', { name: 'View profile for Alex Lee' })
+  await trigger.hover()
+  const card = page.getByRole('dialog')
+  await expect(card.getByText('Example Co')).toBeVisible()
+  await expect(card.getByText('00042')).toBeVisible()
+  const initialCard = await card.elementHandle()
+  const initialHeight = await card.evaluate((el) => el.clientHeight)
+  await trigger.click()
+  expect(await card.evaluate((el, original) => el === original, initialCard)).toBe(true)
+  expect(await card.evaluate((el) => el.clientHeight)).toBe(initialHeight)
+  expect(requests).toEqual([])
+})
 
-  test('copy button exists for each userId row', async ({ page }) => {
-    const rowCount = await page.getByRole('row').count()
-    test.skip(rowCount <= 1, 'No data rows available to assert copy buttons')
-
-    // Scope to the userId cell (2nd column) in each data row to avoid false positives
-    // from other copy buttons that may appear elsewhere on the page.
-    const dataRows = page.getByRole('row').filter({ hasNot: page.getByRole('columnheader') })
-    const rows = await dataRows.count()
-    for (let i = 0; i < rows; i++) {
-      const userIdCell = dataRows.nth(i).getByRole('cell').nth(1)
-      await expect(userIdCell.getByRole('button', { name: /copy/i })).toBeVisible()
-    }
-  })
-
-  test('clicking copy button copies the row userId to clipboard', async ({ page }) => {
-    const firstRow = page.getByRole('row').nth(1)
-    await expect(firstRow).toBeVisible()
-
-    // Extract the displayed userId from the monospace span inside the 2nd column cell.
-    const userIdSpan = firstRow.getByRole('cell').nth(1).locator('span.font-mono')
-    const expectedUserId = (await userIdSpan.textContent())?.trim() ?? ''
-    expect(expectedUserId.length).toBeGreaterThan(0)
-
-    const copyButton = firstRow.getByRole('cell').nth(1).getByRole('button').first()
-    await copyButton.click()
-
-    // Wait for the button text to flip to "Copied" as feedback.
-    await expect(copyButton).toHaveText(/copied/i)
-
-    const clipboardText = await page.evaluate(() => navigator.clipboard.readText())
-    expect(clipboardText).toBe(expectedUserId)
-  })
-
-  test('copy button shows feedback after clicking', async ({ page }) => {
-    const firstRow = page.getByRole('row').nth(1)
-    await expect(firstRow).toBeVisible()
-
-    const copyButton = firstRow.getByRole('cell').nth(1).getByRole('button').first()
-    await copyButton.click()
-
-    // Wait for the button text to flip to "Copied" as feedback.
-    await expect(copyButton).toHaveText(/copied/i)
-  })
-
-  test('userId column persists after triggering a search', async ({ page }) => {
-    const searchInput = page.getByLabel('Search users')
-    await expect(searchInput).toBeVisible()
-
-    // Trigger the actual search by clicking the Search button and wait for the API response,
-    // rather than relying on debounced input.
-    await searchInput.fill('admin')
-    await Promise.all([
-      page.waitForResponse(
-        (resp) => resp.url().includes('/api/v1/admin/users') && resp.status() === 200,
-      ),
-      page.getByRole('button', { name: 'Search', exact: true }).click(),
-    ])
-
-    await expect(page.getByRole('columnheader', { name: 'User ID' })).toBeVisible()
-  })
-
-  test('userId column persists after applying a status filter', async ({ page }) => {
-    // Open the status filter Select and pick "Active". This exercises the filter path that the
-    // previous test version skipped entirely.
-    await page.getByLabel('Status filter').click()
-    await Promise.all([
-      page.waitForResponse(
-        (resp) => resp.url().includes('/api/v1/admin/users') && resp.status() === 200,
-      ),
-      page.getByRole('option', { name: 'Active' }).click(),
-    ])
-
-    await expect(page.getByRole('columnheader', { name: 'User ID' })).toBeVisible()
-  })
-
-  test('userId column persists across pagination', async ({ page }) => {
-    const nextButton = page.getByRole('button', { name: /next/i })
-    const isReachable = (await nextButton.isVisible()) && (await nextButton.isEnabled())
-    test.skip(!isReachable, 'Pagination not reachable with current data set')
-
-    await Promise.all([
-      page.waitForResponse(
-        (resp) => resp.url().includes('/api/v1/admin/users') && resp.status() === 200,
-      ),
-      nextButton.click(),
-    ])
-
-    await expect(page.getByRole('columnheader', { name: 'User ID' })).toBeVisible()
-  })
+test('lets a super admin read personal fields without an account section', async ({ page }) => {
+  await page.route('**/api/v1/auth/me', (route) =>
+    route.fulfill({
+      json: { code: 0, data: { userId: 'root', displayName: 'Root', platformRoles: ['SUPER_ADMIN'] } },
+    }),
+  )
+  await page.route('**/api/v1/admin/users?*', (route) =>
+    route.fulfill({
+      json: {
+        code: 0,
+        data: {
+          items: [
+            {
+              ...user,
+              profile: { ...user.profile, phone: '555-0100', birthday: '1990-05-06', ethnicity: 'Example' },
+            },
+          ],
+          total: 1,
+          page: 0,
+          size: 20,
+        },
+      },
+    }),
+  )
+  await page.reload()
+  await page.getByRole('button', { name: 'View profile for Alex Lee' }).click()
+  const card = page.getByRole('dialog')
+  await expect(card.getByText('555-0100')).toBeVisible()
+  await expect(card.getByText('1990-05-06')).toBeVisible()
+  await expect(card.locator('details, summary')).toHaveCount(0)
+  await expect(card.getByText('open-account-01')).toHaveCount(0)
 })

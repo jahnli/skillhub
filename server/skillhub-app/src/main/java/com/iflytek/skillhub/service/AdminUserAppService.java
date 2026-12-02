@@ -13,6 +13,7 @@ import com.iflytek.skillhub.domain.user.UserAccountRepository;
 import com.iflytek.skillhub.domain.user.UserStatus;
 import com.iflytek.skillhub.dto.AdminUserMutationResponse;
 import com.iflytek.skillhub.dto.AdminUserSummaryResponse;
+import com.iflytek.skillhub.dto.AdminUserProfileResponse;
 import com.iflytek.skillhub.dto.PageResponse;
 import com.iflytek.skillhub.notification.email.NotificationEmailPolicyProvider;
 import com.iflytek.skillhub.notification.email.delivery.NotificationEmailCancellation;
@@ -74,7 +75,7 @@ public class AdminUserAppService {
     }
 
     @Transactional(readOnly = true)
-    public PageResponse<AdminUserSummaryResponse> listUsers(String search, String status, int page, int size) {
+    public PageResponse<AdminUserSummaryResponse> listUsers(String search, String status, int page, int size, Set<String> viewerRoles) {
         Pageable pageable = PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "createdAt"));
         Page<UserAccount> result = adminUserSearchRepository.search(
                 search,
@@ -88,13 +89,33 @@ public class AdminUserAppService {
                 .map(user -> new AdminUserSummaryResponse(
                         user.getId(),
                         user.getDisplayName(),
+                        user.getAvatarUrl(),
                         user.getEmail(),
                         user.getStatus().name(),
                         rolesByUserId.getOrDefault(user.getId(), List.of()),
-                        user.getCreatedAt()))
+                        user.getCreatedAt(),
+                        user.getUpdatedAt(),
+                        user.getDepartment(),
+                        user.getJobLevel(),
+                        user.getHireDate(),
+                        profileFor(user, viewerRoles)))
                 .toList();
 
         return new PageResponse<>(items, result.getTotalElements(), result.getNumber(), result.getSize());
+    }
+
+    @Transactional(readOnly = true)
+    public AdminUserProfileResponse profile(String userId, Set<String> viewerRoles) {
+        return profileFor(loadUser(userId), viewerRoles);
+    }
+
+    private AdminUserProfileResponse profileFor(UserAccount account, Set<String> viewerRoles) {
+        var profile = account.getCasdoorProfile();
+        boolean privileged = viewerRoles.contains("SUPER_ADMIN");
+        return new AdminUserProfileResponse(account.getCompany(), account.employmentDepartmentPaths(),
+                account.getEmployeeNumber(), account.getJobTitle(), (String) profile.get("jobDescription"),
+                (String) profile.get("bio"), (String) profile.get("gender"), privileged ? account.getPhone() : null,
+                privileged ? (String) profile.get("birthday") : null, privileged ? (String) profile.get("ethnicity") : null);
     }
 
     @Transactional

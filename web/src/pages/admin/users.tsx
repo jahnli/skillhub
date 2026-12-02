@@ -1,25 +1,13 @@
-import { KeyboardEvent, useEffect, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { formatLocalDateTime } from '@/shared/lib/date-time'
+import { Search } from 'lucide-react'
+import { Pagination } from '@/shared/components/pagination'
+import { AdminUserRow, roleLabels } from '@/features/admin/admin-user-row'
 import { Card } from '@/shared/ui/card'
 import { Input } from '@/shared/ui/input'
 import { Button } from '@/shared/ui/button'
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-  normalizeSelectValue,
-} from '@/shared/ui/select'
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@/shared/ui/table'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/shared/ui/select'
+import { Table, TableBody, TableHead, TableHeader, TableRow } from '@/shared/ui/table'
 import {
   Dialog,
   DialogContent,
@@ -29,7 +17,6 @@ import {
   DialogTitle,
 } from '@/shared/ui/dialog'
 import { Label } from '@/shared/ui/label'
-import { CopyButton } from '@/shared/components/copy-button'
 import {
   useAdminUsers,
   useApproveUser,
@@ -45,15 +32,9 @@ import type { AdminUser } from '@/features/admin/use-admin-users'
  * activation control, and role changes in one route-level container.
  */
 export function AdminUsersPage() {
-  const { t, i18n } = useTranslation()
-  const allStatusFilterValue = '__all_statuses__'
-  const roleOptions = [
-    { value: 'USER', label: t('adminUsers.roleUser') },
-    { value: 'SKILL_ADMIN', label: t('adminUsers.roleReviewer') },
-    { value: 'USER_ADMIN', label: t('adminUsers.roleUserAdmin') },
-    { value: 'AUDITOR', label: t('adminUsers.roleAuditor') },
-    { value: 'SUPER_ADMIN', label: t('adminUsers.roleSuperAdmin') },
-  ]
+  const { t } = useTranslation()
+  const roleOptions = Object.entries(roleLabels).map(([value, key]) => ({ value, label: t(key) }))
+  const [actionError, setActionError] = useState(false)
   const [search, setSearch] = useState('')
   const [searchInput, setSearchInput] = useState('')
   const [statusFilter, setStatusFilter] = useState<string>('')
@@ -64,7 +45,7 @@ export function AdminUsersPage() {
   const [confirmDialogOpen, setConfirmDialogOpen] = useState(false)
   const [actionType, setActionType] = useState<'ban' | 'unban' | 'reset'>('ban')
 
-  const { data, isLoading } = useAdminUsers({
+  const { data, isLoading, isError, refetch } = useAdminUsers({
     search,
     status: statusFilter || undefined,
     page,
@@ -77,30 +58,30 @@ export function AdminUsersPage() {
   const enableUserMutation = useEnableUser()
   const triggerPasswordResetMutation = useTriggerUserPasswordReset()
 
-  const formatDate = (dateString: string) => {
-    return formatLocalDateTime(dateString, i18n.language)
-  }
-
   useEffect(() => {
-    setPage(0)
-  }, [search, statusFilter])
+    const term = searchInput.trim()
+    if (term === search) return
+    const timer = setTimeout(() => {
+      setSearch(term)
+      setPage(0)
+    }, 500)
+    return () => clearTimeout(timer)
+  }, [searchInput, search])
 
-  const applySearch = () => {
-    setSearch(searchInput.trim())
-  }
+  const totalPages = Math.ceil((data?.total ?? 0) / 20)
+  useEffect(() => {
+    if (data && page > 0 && page >= totalPages) setPage(Math.max(0, totalPages - 1))
+  }, [data, page, totalPages])
 
-  const clearSearch = () => {
+  function resetFilters() {
     setSearchInput('')
     setSearch('')
-  }
-
-  const handleSearchKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
-    if (event.key === 'Enter') {
-      applySearch()
-    }
+    setStatusFilter('')
+    setPage(0)
   }
 
   const handleChangeRole = (user: AdminUser) => {
+    setActionError(false)
     setSelectedUser(user)
     // The current backend model effectively treats the first platform role as
     // the primary editable role in this screen.
@@ -109,12 +90,14 @@ export function AdminUsersPage() {
   }
 
   const handleToggleStatus = (user: AdminUser, action: 'ban' | 'unban') => {
+    setActionError(false)
     setSelectedUser(user)
     setActionType(action)
     setConfirmDialogOpen(true)
   }
 
   const handleTriggerPasswordReset = (user: AdminUser) => {
+    setActionError(false)
     setSelectedUser(user)
     setActionType('reset')
     setConfirmDialogOpen(true)
@@ -126,8 +109,9 @@ export function AdminUsersPage() {
       await updateRoleMutation.mutateAsync({ userId: selectedUser.userId, role: newRole })
       setRoleDialogOpen(false)
       setSelectedUser(null)
-    } catch (error) {
-      console.error('Failed to update role:', error)
+    } catch {
+      setActionError(true)
+      console.error('Failed to update user role')
     }
   }
 
@@ -143,188 +127,168 @@ export function AdminUsersPage() {
       }
       setConfirmDialogOpen(false)
       setSelectedUser(null)
-    } catch (error) {
-      console.error('Failed to apply user action:', error)
+    } catch {
+      setActionError(true)
+      console.error('Failed to apply user action')
     }
   }
 
   return (
-    <div className="space-y-8 animate-fade-up">
-      <div>
-        <h1 className="text-4xl font-bold font-heading mb-2">{t('adminUsers.title')}</h1>
-        <p className="text-muted-foreground text-lg">{t('adminUsers.subtitle')}</p>
-      </div>
-
-      <Card className="p-5">
-        <div className="grid gap-4 md:grid-cols-[minmax(0,1.6fr)_220px]">
-          <div className="space-y-2">
-            <Label htmlFor="admin-user-search">{t('adminUsers.searchLabel')}</Label>
-            <div className="flex gap-2">
-              <Input data-analytics-id="admin.user.search"
-                id="admin-user-search"
-                placeholder={t('adminUsers.searchPlaceholder')}
-                value={searchInput}
-                onChange={(e) => setSearchInput(e.target.value)}
-                onKeyDown={handleSearchKeyDown}
-                className="flex-1"
-              />
-              <Button data-analytics-id="admin.user.search" type="button" onClick={applySearch}>
-                {t('adminUsers.searchAction')}
-              </Button>
-              <Button data-analytics-id="admin.user.clear" type="button" variant="outline" onClick={clearSearch} disabled={!searchInput && !search}>
-                {t('adminUsers.clearSearch')}
-              </Button>
-            </div>
-            <p className="text-xs text-muted-foreground">{t('adminUsers.searchHint')}</p>
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor="admin-user-status">{t('adminUsers.filterLabel')}</Label>
-            <Select
-              value={normalizeSelectValue(statusFilter) ?? allStatusFilterValue}
-              onValueChange={(value) => setStatusFilter(value === allStatusFilterValue ? '' : value)}
-            >
-              <SelectTrigger data-analytics-id="admin.user.status.interact" id="admin-user-status">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem data-analytics-id="admin.user.status.filter" value={allStatusFilterValue}>{t('adminUsers.filterAll')}</SelectItem>
-                <SelectItem data-analytics-id="admin.user.status.filter" value="ACTIVE">{t('adminUsers.filterActive')}</SelectItem>
-                <SelectItem data-analytics-id="admin.user.status.filter" value="PENDING">{t('adminUsers.filterPending')}</SelectItem>
-                <SelectItem data-analytics-id="admin.user.status.filter" value="DISABLED">{t('adminUsers.filterDisabled')}</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
+    <div className="min-w-0 space-y-3" data-density="compact">
+      <h1 className="text-lg font-semibold tracking-tight">{t('adminUsers.title')}</h1>
+      <form
+        data-analytics-id="admin.user.search"
+        className="flex flex-wrap items-center gap-2"
+        onSubmit={(event) => {
+          event.preventDefault()
+          setSearch(searchInput.trim())
+          setPage(0)
+        }}
+      >
+        <div className="relative w-full sm:w-72">
+          <Search
+            aria-hidden="true"
+            size={15}
+            className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground"
+          />
+          <Input
+            type="search"
+            aria-label={t('adminUsers.searchLabel')}
+            placeholder={t('adminUsers.searchPlaceholder')}
+            className="pl-8"
+            value={searchInput}
+            onChange={(event) => setSearchInput(event.target.value)}
+          />
         </div>
-      </Card>
+        <Select
+          value={statusFilter || 'all'}
+          onValueChange={(value) => {
+            setStatusFilter(value === 'all' ? '' : value)
+            setPage(0)
+          }}
+        >
+          <SelectTrigger
+            data-analytics-id="admin.user.status.interact"
+            aria-label={t('adminUsers.filterLabel')}
+            className="w-auto min-w-24 gap-2"
+          >
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem data-analytics-id="admin.user.status.filter" value="all">
+              {t('adminUsers.allStatuses')}
+            </SelectItem>
+            <SelectItem data-analytics-id="admin.user.status.filter" value="ACTIVE">
+              {t('adminUsers.filterActive')}
+            </SelectItem>
+            <SelectItem data-analytics-id="admin.user.status.filter" value="PENDING">
+              {t('adminUsers.filterPending')}
+            </SelectItem>
+            <SelectItem data-analytics-id="admin.user.status.filter" value="DISABLED">
+              {t('adminUsers.filterDisabled')}
+            </SelectItem>
+          </SelectContent>
+        </Select>
+        {(searchInput || search || statusFilter) && (
+          <Button type="button" data-analytics-id="admin.user.clear" variant="ghost" onClick={resetFilters}>
+            {t('adminUsers.resetFilters')}
+          </Button>
+        )}
+      </form>
 
-      {isLoading ? (
-        <div className="space-y-3">
-          {Array.from({ length: 5 }).map((_, i) => (
-            <div key={i} className="h-14 animate-shimmer rounded-lg" />
-          ))}
-        </div>
-      ) : !data || data.items.length === 0 ? (
-        <Card className="p-12 text-center">
-          <p className="text-muted-foreground">{t('adminUsers.empty')}</p>
-        </Card>
-      ) : (
-        <>
-          <Card>
-            <Table>
-              <TableHeader>
+      <Card className="min-w-0 shadow-none">
+        {isLoading ? (
+          <div role="status" className="space-y-2 p-3">
+            <span className="sr-only">{t('common.loading')}</span>
+            {Array.from({ length: 5 }, (_, i) => (
+              <div key={i} className="h-12 animate-shimmer rounded-md" />
+            ))}
+          </div>
+        ) : isError ? (
+          <div role="alert" className="space-y-2 p-8 text-center">
+            <p>{t('adminUsers.loadError')}</p>
+            <Button data-analytics-id="admin.user.retry" variant="outline" onClick={() => void refetch()}>
+              {t('adminUsers.retry')}
+            </Button>
+          </div>
+        ) : !data?.items.length ? (
+          <div className="space-y-2 p-8 text-center text-muted-foreground">
+            <p>{t('adminUsers.empty')}</p>
+            {(search || statusFilter) && (
+              <Button variant="outline" data-analytics-id="admin.user.clear" onClick={resetFilters}>
+                {t('adminUsers.resetFilters')}
+              </Button>
+            )}
+          </div>
+        ) : (
+          <>
+            {approveUserMutation.isError && (
+              <p role="alert" className="p-2 text-sm text-destructive">
+                {t('adminUsers.actionFailed')}
+              </p>
+            )}
+            <Table className="block md:table md:min-w-[54rem]">
+              <TableHeader className="sr-only bg-muted/40 md:not-sr-only md:table-header-group">
                 <TableRow>
-                  <TableHead>{t('adminUsers.colUsername')}</TableHead>
-                  <TableHead>{t('adminUsers.colUserId')}</TableHead>
-                  <TableHead>{t('adminUsers.colEmail')}</TableHead>
-                  <TableHead>{t('adminUsers.colStatus')}</TableHead>
-                  <TableHead>{t('adminUsers.colRole')}</TableHead>
-                  <TableHead>{t('adminUsers.colCreatedAt')}</TableHead>
-                  <TableHead>{t('adminUsers.colActions')}</TableHead>
+                  {[
+                    'colUsername',
+                    'colEmail',
+                    'employment',
+                    'time',
+                    'colRole',
+                    'colStatus',
+                    'colActions',
+                  ].map((column, index) => (
+                    <TableHead
+                      key={column}
+                      scope="col"
+                      className={
+                        index === 0
+                          ? 'md:sticky md:left-0 md:z-[1] md:bg-card'
+                          : column === 'colActions'
+                            ? 'text-right'
+                            : undefined
+                      }
+                    >
+                      {t(`adminUsers.${column}`)}
+                    </TableHead>
+                  ))}
                 </TableRow>
               </TableHeader>
-              <TableBody>
+              <TableBody className="block md:table-row-group">
                 {data.items.map((user) => (
-                  <TableRow key={user.userId}>
-                    <TableCell className="font-medium">{user.username}</TableCell>
-                    <TableCell>
-                      <div className="flex items-center gap-2">
-                        <span className="font-mono text-xs text-muted-foreground min-w-0 max-w-[14rem] truncate" title={user.userId}>{user.userId}</span>
-                        <CopyButton analyticsId="admin.user.identifier.copy" text={user.userId} ariaLabel={t('adminUsers.copyUserId', { username: user.username })} />
-                      </div>
-                    </TableCell>
-                    <TableCell>{user.email || '-'}</TableCell>
-                    <TableCell>
-                      <span
-                        className={`inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium border ${
-                          user.status === 'ACTIVE'
-                            ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20'
-                            : user.status === 'PENDING'
-                              ? 'bg-amber-500/10 text-amber-400 border-amber-500/20'
-                              : 'bg-red-500/10 text-red-400 border-red-500/20'
-                        }`}
-                      >
-                        {user.status === 'ACTIVE' ? t('adminUsers.statusActive') : user.status === 'PENDING' ? t('adminUsers.statusPending') : t('adminUsers.statusDisabled')}
-                      </span>
-                    </TableCell>
-                    <TableCell>{user.platformRoles.join(', ')}</TableCell>
-                    <TableCell>{formatDate(user.createdAt)}</TableCell>
-                    <TableCell>
-                      <div className="flex gap-2">
-                        <Button data-analytics-id="admin.user.role.edit"
-                          variant="outline"
-                          size="sm"
-                          onClick={() => handleChangeRole(user)}
-                        >
-                          {t('adminUsers.changeRole')}
-                        </Button>
-                        {user.status === 'PENDING' && (
-                          <Button data-analytics-id="admin.user.approve"
-                            variant="outline"
-                            size="sm"
-                            onClick={() => approveUserMutation.mutate(user.userId)}
-                          >
-                            {t('adminUsers.approveUser')}
-                          </Button>
-                        )}
-                        {user.status === 'ACTIVE' ? (
-                          <Button data-analytics-id="admin.user.disable"
-                            variant="outline"
-                            size="sm"
-                            onClick={() => handleToggleStatus(user, 'ban')}
-                          >
-                            {t('adminUsers.disable')}
-                          </Button>
-                        ) : (
-                          <Button data-analytics-id="admin.user.enable"
-                            variant="outline"
-                            size="sm"
-                            onClick={() => handleToggleStatus(user, 'unban')}
-                          >
-                            {t('adminUsers.enable')}
-                          </Button>
-                        )}
-                        <Button data-analytics-id="admin.user.password.reset"
-                          variant="outline"
-                          size="sm"
-                          onClick={() => handleTriggerPasswordReset(user)}
-                        >
-                          {t('adminUsers.resetPassword')}
-                        </Button>
-                      </div>
-                    </TableCell>
-                  </TableRow>
+                  <AdminUserRow
+                    key={user.userId}
+                    user={user}
+                    approving={approveUserMutation.isPending}
+                    onApprove={() => approveUserMutation.mutate(user.userId)}
+                    onEdit={() => handleChangeRole(user)}
+                    onToggle={() => handleToggleStatus(user, user.status === 'ACTIVE' ? 'ban' : 'unban')}
+                    onReset={() => handleTriggerPasswordReset(user)}
+                  />
                 ))}
               </TableBody>
             </Table>
-          </Card>
+            <footer className="flex flex-wrap items-center justify-between gap-2 border-t px-3 py-1.5">
+              <span className="text-xs text-muted-foreground">
+                {t('adminUsers.totalRecords', { total: data.total, page: page + 1 })}
+              </span>
+              <Pagination
+                analyticsId="admin.user.pagination"
+                previousAnalyticsId="admin.user.previous"
+                nextAnalyticsId="admin.user.next"
+                compact
+                mobileCompact
+                page={page}
+                totalPages={totalPages}
+                onPageChange={setPage}
+              />
+            </footer>
+          </>
+        )}
+      </Card>
 
-          <div className="flex justify-between items-center">
-            <p className="text-sm text-muted-foreground">
-              {t('adminUsers.totalRecords', { total: data.total, page: page + 1 })}
-            </p>
-            <div className="flex gap-2">
-              <Button data-analytics-id="admin.user.previous"
-                variant="outline"
-                size="sm"
-                disabled={page === 0}
-                onClick={() => setPage(page - 1)}
-              >
-                {t('adminUsers.prevPage')}
-              </Button>
-              <Button data-analytics-id="admin.user.next"
-                variant="outline"
-                size="sm"
-                disabled={(page + 1) * 20 >= data.total}
-                onClick={() => setPage(page + 1)}
-              >
-                {t('adminUsers.nextPage')}
-              </Button>
-            </div>
-          </div>
-        </>
-      )}
-
-   <Dialog open={roleDialogOpen} onOpenChange={setRoleDialogOpen}>
+      <Dialog open={roleDialogOpen} onOpenChange={setRoleDialogOpen}>
         <DialogContent closeAnalyticsId="admin.user.role.cancel">
           <DialogHeader>
             <DialogTitle>{t('adminUsers.changeRoleTitle')}</DialogTitle>
@@ -341,7 +305,11 @@ export function AdminUsersPage() {
                 </SelectTrigger>
                 <SelectContent>
                   {roleOptions.map((roleOption) => (
-                    <SelectItem data-analytics-id="admin.user.role.select" key={roleOption.value} value={roleOption.value}>
+                    <SelectItem
+                      data-analytics-id="admin.user.role.select"
+                      key={roleOption.value}
+                      value={roleOption.value}
+                    >
                       {roleOption.label}
                     </SelectItem>
                   ))}
@@ -349,17 +317,27 @@ export function AdminUsersPage() {
               </Select>
             </div>
           </div>
+          {actionError && (
+            <p role="alert" className="text-sm text-destructive">
+              {t('adminUsers.actionFailed')}
+            </p>
+          )}
           <DialogFooter>
-            <Button data-analytics-id="admin.user.role.cancel" variant="outline" onClick={() => setRoleDialogOpen(false)}>
+            <Button
+              data-analytics-id="admin.user.role.cancel"
+              variant="outline"
+              onClick={() => setRoleDialogOpen(false)}
+            >
               {t('dialog.cancel')}
             </Button>
-            <Button data-analytics-id="admin.user.role.confirm"
+            <Button
+              data-analytics-id="admin.user.role.confirm"
               onClick={confirmRoleChange}
               disabled={
-                updateRoleMutation.isPending
-                || !selectedUser
-                || !newRole
-                || newRole === (selectedUser.platformRoles[0] || 'USER')
+                updateRoleMutation.isPending ||
+                !selectedUser ||
+                !newRole ||
+                newRole === (selectedUser.platformRoles[0] || 'USER')
               }
             >
               {t('dialog.confirm')}
@@ -369,7 +347,15 @@ export function AdminUsersPage() {
       </Dialog>
 
       <Dialog open={confirmDialogOpen} onOpenChange={setConfirmDialogOpen}>
-        <DialogContent closeAnalyticsId={actionType === 'ban' ? 'admin.user.disable.cancel' : actionType === 'unban' ? 'admin.user.enable.cancel' : 'admin.user.password.reset.cancel'}>
+        <DialogContent
+          closeAnalyticsId={
+            actionType === 'ban'
+              ? 'admin.user.disable.cancel'
+              : actionType === 'unban'
+                ? 'admin.user.enable.cancel'
+                : 'admin.user.password.reset.cancel'
+          }
+        >
           <DialogHeader>
             <DialogTitle>{t('adminUsers.confirmAction')}</DialogTitle>
             <DialogDescription>
@@ -380,13 +366,39 @@ export function AdminUsersPage() {
                   : t('adminUsers.confirmResetPassword', { username: selectedUser?.username })}
             </DialogDescription>
           </DialogHeader>
+          {actionError && (
+            <p role="alert" className="text-sm text-destructive">
+              {t('adminUsers.actionFailed')}
+            </p>
+          )}
           <DialogFooter>
-            <Button data-analytics-id={actionType === 'ban' ? 'admin.user.disable.cancel' : actionType === 'unban' ? 'admin.user.enable.cancel' : 'admin.user.password.reset.cancel'} variant="outline" onClick={() => setConfirmDialogOpen(false)}>
+            <Button
+              data-analytics-id={
+                actionType === 'ban'
+                  ? 'admin.user.disable.cancel'
+                  : actionType === 'unban'
+                    ? 'admin.user.enable.cancel'
+                    : 'admin.user.password.reset.cancel'
+              }
+              variant="outline"
+              onClick={() => setConfirmDialogOpen(false)}
+            >
               {t('dialog.cancel')}
             </Button>
-            <Button data-analytics-id={actionType === 'ban' ? 'admin.user.disable.confirm' : actionType === 'unban' ? 'admin.user.enable.confirm' : 'admin.user.password.reset.confirm'}
+            <Button
+              data-analytics-id={
+                actionType === 'ban'
+                  ? 'admin.user.disable.confirm'
+                  : actionType === 'unban'
+                    ? 'admin.user.enable.confirm'
+                    : 'admin.user.password.reset.confirm'
+              }
               onClick={confirmUserAction}
-              disabled={disableUserMutation.isPending || enableUserMutation.isPending || triggerPasswordResetMutation.isPending}
+              disabled={
+                disableUserMutation.isPending ||
+                enableUserMutation.isPending ||
+                triggerPasswordResetMutation.isPending
+              }
             >
               {t('dialog.confirm')}
             </Button>

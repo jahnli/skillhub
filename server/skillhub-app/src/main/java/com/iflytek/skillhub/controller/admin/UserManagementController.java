@@ -7,6 +7,7 @@ import com.iflytek.skillhub.dto.AdminUserMutationResponse;
 import com.iflytek.skillhub.dto.AdminUserRoleUpdateRequest;
 import com.iflytek.skillhub.dto.AdminUserStatusUpdateRequest;
 import com.iflytek.skillhub.dto.AdminUserSummaryResponse;
+import com.iflytek.skillhub.dto.AdminUserProfileResponse;
 import com.iflytek.skillhub.dto.ApiResponse;
 import com.iflytek.skillhub.dto.ApiResponseFactory;
 import com.iflytek.skillhub.dto.PageResponse;
@@ -39,11 +40,20 @@ public class UserManagementController extends BaseApiController {
     @GetMapping
     @PreAuthorize("hasAnyRole('USER_ADMIN', 'SUPER_ADMIN')")
     public ApiResponse<PageResponse<AdminUserSummaryResponse>> listUsers(
+            @AuthenticationPrincipal PlatformPrincipal principal,
             @RequestParam(required = false) String search,
             @RequestParam(required = false) String status,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size) {
-        return ok("response.success.read", adminUserAppService.listUsers(search, status, page, size));
+        return ok("response.success.read", adminUserAppService.listUsers(search, status, page, size,
+                principal == null ? java.util.Set.of() : principal.platformRoles()));
+    }
+
+    @GetMapping("/{userId}/profile")
+    @PreAuthorize("hasAnyRole('USER_ADMIN', 'SUPER_ADMIN')")
+    public ApiResponse<AdminUserProfileResponse> userProfile(@PathVariable String userId,
+                                                            @AuthenticationPrincipal PlatformPrincipal principal) {
+        return ok("response.success.read", adminUserAppService.profile(userId, principal.platformRoles()));
     }
 
     @PutMapping("/{userId}/role")

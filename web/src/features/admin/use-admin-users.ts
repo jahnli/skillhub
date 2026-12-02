@@ -1,4 +1,5 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
+import { useAuth } from '@/features/auth/use-auth'
 import { adminApi } from '@/api/client'
 import type { AdminUser } from '@/api/types'
 export type { AdminUser } from '@/api/types'
@@ -33,8 +34,10 @@ async function updateUserStatus(userId: string, status: 'ACTIVE' | 'DISABLED'): 
 }
 
 export function useAdminUsers(params: AdminUsersParams) {
+  const { user: viewer } = useAuth()
   return useQuery({
-    queryKey: ['admin', 'users', params],
+    queryKey: ['admin', 'users', viewer?.userId, viewer?.platformRoles.includes('SUPER_ADMIN'), params],
+    enabled: !!viewer && viewer.platformRoles.some(role => role === 'USER_ADMIN' || role === 'SUPER_ADMIN'),
     queryFn: () => getAdminUsers(params),
   })
 }

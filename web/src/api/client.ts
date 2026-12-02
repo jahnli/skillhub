@@ -2278,14 +2278,7 @@ export const adminApi = {
     searchParams.set('page', String(params.page ?? 0))
     searchParams.set('size', String(params.size ?? 20))
     const response = await fetchJson<{
-      items: Array<{
-        id: string
-        username: string
-        email?: string
-        platformRoles?: string[]
-        status: string
-        createdAt: string
-      }>
+      items: components['schemas']['AdminUserSummaryResponse'][]
       total: number
       page: number
       size: number
@@ -2295,15 +2288,10 @@ export const adminApi = {
     return {
       ...response,
       items: response.items
-        .filter((user) => user.id && user.username && user.status && user.createdAt)
-        .map((user) => ({
-          userId: user.id,
-          username: user.username,
-          email: user.email,
-          platformRoles: user.platformRoles ?? [],
-          status: user.status,
-          createdAt: user.createdAt,
-        })),
+        .flatMap(({ id, username, status, createdAt, platformRoles, ...details }) =>
+          id && username && status && createdAt
+            ? [{ ...details, userId: id, username, status, createdAt, platformRoles: platformRoles ?? [] }]
+            : []),
     }
   },
 

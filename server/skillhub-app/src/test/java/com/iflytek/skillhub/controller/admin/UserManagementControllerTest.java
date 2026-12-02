@@ -72,15 +72,19 @@ class UserManagementControllerTest {
             principal, null, List.of(new SimpleGrantedAuthority("ROLE_USER_ADMIN"))
         );
 
-        when(adminUserAppService.listUsers(null, null, 0, 20))
+        when(adminUserAppService.listUsers(null, null, 0, 20, principal.platformRoles()))
                 .thenReturn(new PageResponse<>(
                         List.of(new AdminUserSummaryResponse(
                                 "user-1",
                                 "alice",
+                                "/avatars/alice.png",
                                 "alice@example.com",
                                 "ACTIVE",
                                 List.of("AUDITOR"),
-                                Instant.parse("2026-03-13T09:00:00Z"))),
+                                Instant.parse("2026-03-13T09:00:00Z"),
+                                Instant.parse("2026-04-01T10:00:00Z"), "Engineering", "P4", "2025-02-01",
+                                new com.iflytek.skillhub.dto.AdminUserProfileResponse("Example Co", List.of("Engineering"),
+                                        "001", null, null, null, null, null, null, null))),
                         1,
                         0,
                         20));
@@ -92,6 +96,13 @@ class UserManagementControllerTest {
             .andExpect(jsonPath("$.data.total").value(1))
             .andExpect(jsonPath("$.data.items[0].id").value("user-1"))
             .andExpect(jsonPath("$.data.items[0].email").value("alice@example.com"))
+            .andExpect(jsonPath("$.data.items[0].avatarUrl").value("/avatars/alice.png"))
+            .andExpect(jsonPath("$.data.items[0].profile.company").value("Example Co"))
+            .andExpect(jsonPath("$.data.items[0].profile.phone").doesNotExist())
+            .andExpect(jsonPath("$.data.items[0].department").value("Engineering"))
+            .andExpect(jsonPath("$.data.items[0].jobLevel").value("P4"))
+            .andExpect(jsonPath("$.data.items[0].hireDate").value("2025-02-01"))
+            .andExpect(jsonPath("$.data.items[0].updatedAt").value("2026-04-01T10:00:00Z"))
             .andExpect(jsonPath("$.data.items[0].createdAt").value("2026-03-13T09:00:00Z"))
             .andExpect(jsonPath("$.data.items[0].platformRoles[0]").value("AUDITOR"));
     }
@@ -105,13 +116,25 @@ class UserManagementControllerTest {
             principal, null, List.of(new SimpleGrantedAuthority("ROLE_SUPER_ADMIN"))
         );
 
-        when(adminUserAppService.listUsers(null, null, 0, 20))
+        when(adminUserAppService.listUsers(null, null, 0, 20, principal.platformRoles()))
                 .thenReturn(new PageResponse<>(List.of(), 0, 0, 20));
 
         mockMvc.perform(get("/api/v1/admin/users").with(authentication(auth)))
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.code").value(0))
             .andExpect(jsonPath("$.data.items").isArray());
+    }
+
+    @Test
+    void profileRequiresUserAdministrationAndUsesTheAuthenticatedViewerRoles() throws Exception {
+        var principal = new PlatformPrincipal("admin", "Admin", null, null, "local", Set.of("USER_ADMIN"));
+        var auth = new UsernamePasswordAuthenticationToken(principal, null, List.of(new SimpleGrantedAuthority("ROLE_USER_ADMIN")));
+        mockMvc.perform(get("/api/v1/admin/users/staff/profile")).andExpect(status().isUnauthorized());
+        mockMvc.perform(get("/api/v1/admin/users/staff/profile").with(authentication(
+                new UsernamePasswordAuthenticationToken(principal, null, List.of(new SimpleGrantedAuthority("ROLE_USER"))))))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(get("/api/v1/admin/users/staff/profile").with(authentication(auth))).andExpect(status().isOk());
+        verify(adminUserAppService).profile("staff", Set.of("USER_ADMIN"));
     }
 
     @Test

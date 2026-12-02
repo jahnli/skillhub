@@ -6,6 +6,8 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.persistence.Column;
 import jakarta.persistence.Embeddable;
+import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Map;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
@@ -31,6 +33,28 @@ record CasdoorEmployeeProfile(
 
     CasdoorEmployeeProfile {
         if (departmentValue != null && departmentValue.isNull()) departmentValue = null;
+    }
+
+    List<String> departmentPaths() {
+        if (departmentValue == null) return List.of();
+        Iterable<JsonNode> departments = departmentValue.isArray() ? departmentValue : List.of(departmentValue);
+        var paths = new LinkedHashSet<String>();
+        for (JsonNode department : departments) {
+            var segments = new java.util.ArrayList<String>();
+            for (JsonNode parent : department.path("department_path_infos")) {
+                String name = departmentName(parent);
+                if (!name.isEmpty()) segments.add(name);
+            }
+            String leaf = departmentName(department);
+            if (!leaf.isEmpty() && (segments.isEmpty() || !leaf.equals(segments.get(segments.size() - 1)))) segments.add(leaf);
+            if (!segments.isEmpty()) paths.add(String.join(" / ", segments));
+        }
+        return List.copyOf(paths);
+    }
+
+    private static String departmentName(JsonNode node) {
+        String name = node.path("department_name").asText("").strip();
+        return name.isEmpty() ? node.path("name").asText("").strip() : name;
     }
 
     static CasdoorEmployeeProfile fromFields(Map<String, Object> fields) {

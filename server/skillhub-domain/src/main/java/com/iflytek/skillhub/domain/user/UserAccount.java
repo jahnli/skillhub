@@ -107,6 +107,13 @@ public class UserAccount {
     public String getCompany() { return company; }
     public String getDepartment() { return department; }
     public String getEmployeeNumber() { return employeeNumber; }
+    public java.util.List<String> employmentDepartmentPaths() {
+        return casdoorProfile == null ? java.util.List.of() : casdoorProfile.departmentPaths();
+    }
+    @JsonIgnore
+    public String getJobLevel() { return casdoorProfile == null ? null : casdoorProfile.jobLevel(); }
+    @JsonIgnore
+    public String getHireDate() { return casdoorProfile == null ? null : casdoorProfile.hireDate(); }
     public String getJobTitle() { return jobTitle; }
     public String getPhone() { return phone; }
     public void updateEmployeeProfile(String company, String department, String employeeNumber,

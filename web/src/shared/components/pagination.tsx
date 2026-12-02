@@ -3,6 +3,8 @@ import { cn } from '@/shared/lib/utils'
 import { Button } from '@/shared/ui/button'
 
 interface PaginationProps {
+  previousAnalyticsId?: string
+  nextAnalyticsId?: string
   analyticsId?: string
   page: number
   totalPages: number
@@ -56,6 +58,8 @@ export function Pagination({
   disabled = false,
   mobileCompact = false,
   analyticsId,
+  previousAnalyticsId = analyticsId,
+  nextAnalyticsId = analyticsId,
 }: PaginationProps) {
   const { t } = useTranslation()
   const pageItems = buildPageItems(page, totalPages)
@@ -69,7 +73,7 @@ export function Pagination({
       )}
     >
       <Button
-        data-analytics-id={analyticsId}
+        data-analytics-id={previousAnalyticsId}
         variant="outline"
         size="sm"
         onClick={() => onPageChange(page - 1)}
@@ -134,7 +138,7 @@ export function Pagination({
       </div>
 
       <Button
-        data-analytics-id={analyticsId}
+        data-analytics-id={nextAnalyticsId}
         variant="outline"
         size="sm"
         onClick={() => onPageChange(page + 1)}
