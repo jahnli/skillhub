@@ -2,6 +2,7 @@
 import { fireEvent, render, screen, waitFor, cleanup, within, act } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import zh from '@/i18n/locales/zh.json'
 
 const preview = vi.hoisted(() => vi.fn())
 const readOverview = vi.hoisted(() => vi.fn())
@@ -11,11 +12,13 @@ vi.mock('@/features/publish/package-overview', () => ({ readPackageOverview: rea
 const snapshots = vi.hoisted(() => ({ values: {} as Record<string, {version:string;parsedMetadataJson:string} | undefined> }))
 const publish = vi.hoisted(() => vi.fn())
 const permissions = vi.hoisted(() => ({ ownerReadOnly: false }))
-const searchParams = vi.hoisted(() => ({ value: { namespace: 'team-ai', updateSkill: undefined as string | undefined } }))
+const searchParams = vi.hoisted(() => ({ value: { namespace: 'team-ai', updateSkill: undefined as string | undefined, visibility: undefined as string | undefined } }))
+const platform = vi.hoisted(() => ({ role: 'USER' }))
+vi.mock('@/features/auth/use-auth', () => ({ useAuth: () => ({ hasRole: (role: string) => platform.role === role }) }))
 vi.mock('@tanstack/react-router', () => ({ useNavigate: () => vi.fn(), useSearch: () => searchParams.value }))
-vi.mock('react-i18next', async () => ({ ...await vi.importActual<typeof import('react-i18next')>('react-i18next'), useTranslation: () => ({ t: (key: string) => key }) }))
+vi.mock('react-i18next', async () => ({ ...await vi.importActual<typeof import('react-i18next')>('react-i18next'), useTranslation: () => ({ t: (key: string) => key === 'myNamespaces.globalDisplayName' ? zh.myNamespaces.globalDisplayName : key }) }))
 vi.mock('@/shared/hooks/use-skill-queries', () => ({ useSkillDetail: (_namespace: string, slug: string) => ({ data: slug ? {publishedVersion:{version:'1.0.0'},ownerReadOnly:permissions.ownerReadOnly} : undefined }), useSkillVersionDetail: (namespace: string, slug: string) => ({ data: snapshots.values[`${namespace}/${slug}`] ?? snapshots.values[slug], isLoading: false }), previewSkillPackage: preview, usePublishSkill: () => ({ mutateAsync: publish, isPending: false }) }))
-vi.mock('@/shared/hooks/use-namespace-queries', () => ({ useMyNamespaces: () => ({ data: [{ id: 1, slug: 'team-ai', displayName: 'Team' }], isLoading: false }) }))
+vi.mock('@/shared/hooks/use-namespace-queries', () => ({ useMyNamespaces: () => ({ data: [{ id: 1, slug: 'team-ai', displayName: 'Team', type: 'TEAM' }, { id: 2, slug: 'semi', displayName: 'semi', type: 'GLOBAL' }], isLoading: false }) }))
 vi.mock('@/features/publish/upload-zone', () => ({ UploadZone: ({ onFileSelect, onFolderSelect, previewError }: { onFileSelect: (file: File) => void; onFolderSelect: (files: File[]) => void; previewError?: string }) => <><button onClick={() => onFolderSelect([new File(['folder'], 'SKILL.md')])}>select-folder</button><input aria-label="package" type="file" onChange={e => { if (e.target.files?.[0]) onFileSelect(e.target.files[0]) }} />{previewError && <p role="alert">{previewError}</p>}</> }))
 vi.mock('@/features/skill/skill-avatar-editor', () => ({ KEEP_AVATAR: { action: 'KEEP', ready: true }, SkillAvatarEditor: () => null }))
 vi.mock('@/features/skill/skill-avatar-manager', () => ({ SkillAvatarManager: () => null }))
@@ -45,10 +48,49 @@ function select(name: string) {
 }
 const metadata = (name: string) => ({ name: 'stable-slug', displayName: name, version: '1.0.0', description: 'summary' })
 
-afterEach(cleanup)
-beforeEach(() => { permissions.ownerReadOnly = false; searchParams.value.namespace = 'team-ai'; zipFolder.mockReset(); snapshots.values = {}; readOverview.mockReset(); readOverview.mockResolvedValue({ content: '# Default package documentation', source: 'skill' }); searchParams.value.updateSkill = undefined; preview.mockReset(); publish.mockReset(); publish.mockResolvedValue({ namespace: 'team-ai', slug: 'stable-slug', version: '1.0.0', status: 'PENDING_REVIEW' }) })
+beforeEach(() => {
+  Object.defineProperty(HTMLElement.prototype, 'scrollIntoView', { configurable: true, value: vi.fn() })
+})
+afterEach(() => {
+  cleanup()
+  delete (HTMLElement.prototype as Partial<HTMLElement>).scrollIntoView
+})
+beforeEach(() => { permissions.ownerReadOnly = false; searchParams.value.namespace = 'team-ai'; searchParams.value.visibility = undefined; platform.role = 'USER'; zipFolder.mockReset(); snapshots.values = {}; readOverview.mockReset(); readOverview.mockResolvedValue({ content: '# Default package documentation', source: 'skill' }); searchParams.value.updateSkill = undefined; preview.mockReset(); publish.mockReset(); publish.mockResolvedValue({ namespace: 'team-ai', slug: 'stable-slug', version: '1.0.0', status: 'PENDING_REVIEW' }) })
 
 describe('web presentation publishing', () => {
+  it('shows the built-in namespace as Semi with its lowercase slug', () => {
+    searchParams.value.namespace = 'semi'
+    mount()
+    expect(screen.getByLabelText(/publish.namespace/).textContent).toBe('Semi (@semi)')
+  })
+
+  it.each(['USER', 'SKILL_ADMIN', 'SUPER_ADMIN'])('offers private visibility only to a super admin (%s)', async role => {
+    platform.role = role
+    mount()
+    fireEvent.keyDown(screen.getByRole('combobox', { name: /publish\.visibility/ }), { key: 'ArrowDown' })
+    const options = within(await screen.findByRole('listbox'))
+    expect(options.getByRole('option', { name: 'publish.visibilityOptions.public' })).toBeTruthy()
+    expect(options.getByRole('option', { name: 'publish.visibilityOptions.namespaceOnly' })).toBeTruthy()
+    if (role === 'SUPER_ADMIN') {
+      expect(options.getByRole('option', { name: 'publish.visibilityOptions.private' }).getAttribute('aria-disabled')).toBeNull()
+    } else {
+      expect(options.queryByRole('option', { name: 'publish.visibilityOptions.private' })).toBeNull()
+    }
+  })
+
+  it('preserves a private prefill and prevents a non-super-admin from submitting it', async () => {
+    searchParams.value.visibility = 'PRIVATE'
+    preview.mockResolvedValue({ ...metadata('Title'), overview: '# Package overview' })
+    mount(); select('package.zip')
+    await screen.findByRole('heading', { name: 'Package overview' })
+    const visibility = screen.getByRole('combobox', { name: /publish\.visibility/ })
+    expect(visibility.textContent).toBe('publish.visibilityOptions.private')
+    expect(screen.getByText('publish.privateVisibilityRestricted')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'publish.nextConfirm' }))
+    expect(screen.queryByRole('dialog', { name: 'publish.confirmDetails' })).toBeNull()
+    expect(publish).not.toHaveBeenCalled()
+  })
+
   it('prefills package presentation without sending unedited defaults', async () => {
     preview.mockResolvedValue({ ...metadata('Package title'), shortDescription: 'Package short', overview: '# Package overview' })
     mount(); select('presentation.zip')

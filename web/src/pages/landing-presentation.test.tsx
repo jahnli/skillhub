@@ -103,7 +103,7 @@ describe('configurable original homepage and market boundary', () => {
     expect(screen.getByText('market-quick-start')).toBeTruthy()
     expect(state.search).toHaveBeenLastCalledWith({ sort: 'newest', size: 6, source: 'platform' }, true)
   })
-  it('binds all landing text slots, item switches and shared external links', () => {
+  it('binds visible landing text slots and ignores configuration for retired sections', () => {
     const settings = defaultSitePresentation()
     for (const section of ['hero', 'capabilities', 'popular', 'latest', 'enterprise', 'cta'] as const) {
       for (const slot of Object.keys(PRESENTATION_CONTENT[section])) settings.sections[section].texts[slot] = { zh: `${section}-${slot}` }
@@ -111,16 +111,21 @@ describe('configurable original homepage and market boundary', () => {
     settings.links = { repository: 'https://team.example/source', documentation: 'https://team.example/docs' }
     state.settings = settings
     const { container } = render(<LandingPage />)
-    for (const section of ['hero', 'capabilities', 'popular', 'latest', 'enterprise', 'cta'] as const) {
+    for (const section of ['hero', 'capabilities', 'popular', 'latest'] as const) {
       for (const slot of Object.keys(PRESENTATION_CONTENT[section])) {
         if (slot === 'searchPlaceholder') expect(screen.getByPlaceholderText(`${section}-${slot}`)).toBeTruthy()
         else expect(container.textContent).toContain(`${section}-${slot}`)
       }
     }
-    expect(container.querySelector('a[href="https://team.example/source"]')).toBeTruthy()
-    expect(container.querySelector('a[href="https://team.example/docs"]')).toBeTruthy()
+    for (const section of ['enterprise', 'cta'] as const) {
+      for (const slot of Object.keys(PRESENTATION_CONTENT[section])) {
+        expect(container.textContent).not.toContain(`${section}-${slot}`)
+      }
+    }
+    expect(container.querySelector('a[href="https://team.example/source"]')).toBeNull()
+    expect(container.querySelector('a[href="https://team.example/docs"]')).toBeNull()
     cleanup()
-    for (const section of ['hero', 'capabilities', 'enterprise', 'cta'] as const) {
+    for (const section of ['hero', 'capabilities'] as const) {
       settings.sections[section].items = Object.fromEntries(PRESENTATION_ITEMS[section].map(item => [item, false]))
     }
     render(<LandingPage />)
@@ -128,7 +133,5 @@ describe('configurable original homepage and market boundary', () => {
     expect(screen.queryByText('hero-primaryActionLabel')).toBeNull()
     expect(screen.queryByText('hero-highlightSelfHosted')).toBeNull()
     expect(screen.queryByText('capabilities-secureTitle')).toBeNull()
-    expect(screen.queryByText('enterprise-deploymentTitle')).toBeNull()
-    expect(screen.queryByText('cta-primaryActionLabel')).toBeNull()
   })
 })

@@ -924,6 +924,8 @@ Flyway 仍是唯一 schema 变更入口：
 - 命名：`V{version}__{description}.sql`
 - 启动策略：应用容器启动时自动执行迁移
 
+当前分支保留已执行的 Casdoor V132–V136 迁移及其校验和；合并引入的命名空间令牌显式授权和 SCIM 目录连接迁移分别使用 V137、V138，避免与 Casdoor V132、V133 重号。已有 Casdoor V136 数据库会继续执行这两条新增迁移，无需改写 `flyway_schema_history`。如果数据库已经按另一分支执行了 `V132__explicit_namespace_token_grants.sql` 或 `V133__directory_connection_scim_users.sql`，不能直接按此路径升级；先备份并在数据库副本上核对历史及制定转换方案，不使用 `repair` 掩盖不同脚本的版本冲突。
+
 V130 将唯一内置 `GLOBAL` 空间从 `global` 原地改为 `semi`，保留空间 ID、成员、权限、技能及版本。搜索投影、套件成员命名空间快照和 Bundle 结构化坐标同步迁移为 `semi`；对象存储键、包内容、成员内容指纹与审计记录不改写。若其他空间占用 `semi` 或 `global`，或内置空间状态不符合预期，迁移失败并回滚。
 
 V131 仅更新历史通知 `body_json` 顶层的命名空间字段，使旧通知打开 `semi`。其他字段、通知 ID、已读状态与时间保留；无效 JSON、非对象和其他空间不变。V130 已执行时不要改写旧迁移或使用 Flyway repair；正常执行新增 V131。

@@ -138,11 +138,11 @@ $env:CLAWHUB_SITE = '${baseUrl}'
 $env:CLAWHUB_REGISTRY = '${baseUrl}'`
 
   const installCode = t(`${ns}.quickStart.steps.installSkills.code`, {
-    defaultValue: '# 搜索技能\nclawhub search <keyword>\n\n# 安装技能\nclawhub install <skill>',
+    defaultValue: '# 搜索 Skills\nclawhub search <keyword>\n\n# 安装 Skill\nclawhub install <skill>',
   })
 
   const publishCode = t(`${ns}.quickStart.steps.publishSkills.code`, {
-    defaultValue: '# 发布技能\nclawhub publish\n\n# 或使用网页界面\n# 点击"发布技能"',
+    defaultValue: '# 发布 Skill\nclawhub publish\n\n# 或使用网页界面\n# 点击"发布 Skill"',
   })
 
   const steps: CodeBlockProps[] = [

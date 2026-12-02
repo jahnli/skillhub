@@ -81,9 +81,10 @@ Status: contract reference with documented implementation exception
 | 上传路径 | 扫描与后续状态 | 审核任务 / latest |
 |---|---|---|
 | 普通 `PUBLIC` / `NAMESPACE_ONLY` | 要求扫描启用；创建待审版本，触发扫描进入 `SCANNING`，当前扫描完成后回到 `PENDING_REVIEW` | 创建 `PENDING` review task；不移动 published 指针 |
-| 普通 `PRIVATE` | 启用扫描时 `SCANNING -> UPLOADED`；未启用时直接 `UPLOADED` | 不自动创建审核任务；原始指针例外见 3.1 |
+| CLI 或兼容接口的普通 `PRIVATE` 候选 | 启用扫描时 `SCANNING -> UPLOADED`；未启用时直接 `UPLOADED` | 不自动创建审核任务；原始指针例外见 3.1 |
 | 特权自动发布 | 直接 `PUBLISHED`；启用扫描时仍扫描，但不降为 `SCANNING` | 不创建审核任务；更新发布指针 |
 
+- Web 发布表单及 `/api/web/skills/{namespace}/publish`（含 `/api/v1/skills/{namespace}/publish` 别名）仅允许 `SUPER_ADMIN` 提交 `PRIVATE`。
 - 扫描执行失败可进入 `SCAN_FAILED`。扫描完成不代表无风险，风险发现、警告确认和审核门槛是独立检查；过期扫描结果不能完成新一轮扫描。
 - `submit-review` 接受 `UPLOADED`（兼容历史 `DRAFT`），设为 `PENDING_REVIEW` 并创建审核任务，保存请求的目标可见性。
 - `confirm-publish` 仅用于 PRIVATE Skill 的 `UPLOADED`（兼容 `DRAFT`）：转为 `PUBLISHED`，更新发布时间与 latest，发出发布事件，不触发新扫描。
@@ -198,7 +199,7 @@ Status: contract reference with documented implementation exception
 ### Token 调用的附加上限
 
 API Token 权限是账号／空间权限、Token 能力、资源状态与治理规则的交集。
-read + submit 可以上传 PRIVATE 候选、送审、查询状态，不能确认发布、管理或删除。
+通过 CLI 或兼容接口，read + submit 可以上传 PRIVATE 候选、送审、查询状态，不能确认发布、管理或删除。Web 发布接口另有 §4.1 的角色要求。
 确认 PRIVATE 发布需 publish-private；改变已有技能可见性（包括上传组合操作）需 manage，
 在任何版本或技能写入前拒绝。PRIVATE rerelease 保持 `UPLOADED`，不因管理员身份直接发布。
 SUPER_ADMIN Token 上传不触发自动发布，旧 publish 别名可以显式确认；会话直发不变。

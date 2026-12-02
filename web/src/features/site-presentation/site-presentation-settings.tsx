@@ -101,7 +101,7 @@ export function SitePresentationSettingsPanel({ onDirtyChange, onBusyChange }: {
     setDraft((current) => ({ settings: { ...(current?.settings ?? query.data!.settings), ...patch }, version: current?.version ?? query.data!.version, original: current?.original ?? query.data!.settings }))
     setSaved(false)
   }
-  const sectionIds = Object.keys(PRESENTATION_CONTENT) as PresentationSection[]
+  const sectionIds = (Object.keys(PRESENTATION_CONTENT) as PresentationSection[]).filter(section => section !== 'enterprise' && section !== 'cta')
   const reset = () => {
     if (!value) return
     const defaults = defaultSitePresentation()
