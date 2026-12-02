@@ -33,6 +33,7 @@ import java.time.Instant;
 import java.util.ConcurrentModificationException;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 
 /**
@@ -150,6 +151,7 @@ public class PromotionService {
                     throw new DomainBadRequestException("promotion.duplicate_pending", sourceVersionId);
                 });
         PromotionRequest request = new PromotionRequest(sourceSkillId, sourceVersionId, targetNamespaceId, userId);
+        request.setOwnershipRevision(sourceSkill.getOwnershipRevision());
         promotionRequestRepository.findActiveInitialBySourceSkillId(sourceSkillId)
                 .ifPresent(initial -> {
                     Skill target = requireActiveTarget(initial, sourceSkill, targetNamespaceId);
@@ -191,7 +193,7 @@ public class PromotionService {
             throw new DomainForbiddenException("promotion.no_permission");
         }
 
-        Skill sourceSkill = skillRepository.findById(request.getSourceSkillId())
+        Skill sourceSkill = skillRepository.findLockedById(request.getSourceSkillId())
                 .orElseThrow(() -> new DomainNotFoundException("skill.not_found", request.getSourceSkillId()));
         Map<Long, NamespaceRole> submitterNamespaceRoles = namespaceMemberRepository
                 .findByNamespaceIdAndUserId(sourceSkill.getNamespaceId(), request.getSubmittedBy())
@@ -336,7 +338,7 @@ public class PromotionService {
                             existing.getId(), SkillVersionStatus.PUBLISHED).isEmpty()) {
                 throw duplicateTargetSkillConflict(sourceSkill.getSlug(), null);
             }
-            if (existing.getOwnerId().equals(sourceSkill.getOwnerId())) {
+            if (Objects.equals(existing.getOwnerId(), sourceSkill.getOwnerId())) {
                 throw duplicateTargetSkillConflict(sourceSkill.getSlug(), null);
             }
         }
@@ -347,7 +349,7 @@ public class PromotionService {
                 .orElseThrow(() -> new DomainBadRequestException("promotion.target_inactive", sourceSkill.getId()));
         if (!target.getNamespaceId().equals(targetNamespaceId)
                 || !sourceSkill.getId().equals(target.getSourceSkillId())
-                || !sourceSkill.getOwnerId().equals(target.getOwnerId())
+                || !Objects.equals(sourceSkill.getOwnerId(), target.getOwnerId())
                 || target.getStatus() != SkillStatus.ACTIVE || target.isHidden()) {
             throw new DomainBadRequestException("promotion.target_inactive", sourceSkill.getId());
         }
@@ -427,7 +429,10 @@ public class PromotionService {
                                          Set<String> platformRoles) {
         Skill source = skillRepository.findById(sourceSkillId)
                 .orElseThrow(() -> new DomainNotFoundException("skill.not_found", sourceSkillId));
-        if (!permissionChecker.canSubmitPromotion(source, userId, userNamespaceRoles, platformRoles)) {
+        // Responsibility, not the historical owner id, decides who may promote: a completed
+        // handover leaves ownerId null and records the new responsible user as maintainer.
+        if (!ownerAccess.isResponsible(source, userId, platformRoles)
+                && !permissionChecker.canSubmitPromotion(source, userId, userNamespaceRoles, platformRoles)) {
             throw new DomainForbiddenException("promotion.submit.no_permission");
         }
         PromotionRequest pending = promotionRequestRepository
@@ -441,7 +446,7 @@ public class PromotionService {
         Skill target = skillRepository.findById(initial.getTargetSkillId())
                 .orElseThrow(() -> new DomainBadRequestException("promotion.target_inactive", sourceSkillId));
         if (!source.getId().equals(target.getSourceSkillId())
-                || !source.getOwnerId().equals(target.getOwnerId())
+                || !Objects.equals(source.getOwnerId(), target.getOwnerId())
                 || !initial.getTargetNamespaceId().equals(target.getNamespaceId())) {
             throw new DomainBadRequestException("promotion.target_inactive", sourceSkillId);
         }

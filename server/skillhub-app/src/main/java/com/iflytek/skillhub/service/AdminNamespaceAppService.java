@@ -14,6 +14,8 @@ import com.iflytek.skillhub.domain.namespace.NamespaceService;
 import com.iflytek.skillhub.domain.namespace.NamespaceStatus;
 import com.iflytek.skillhub.domain.namespace.NamespaceType;
 import com.iflytek.skillhub.domain.shared.exception.DomainBadRequestException;
+import com.iflytek.skillhub.domain.skill.conversion.SkillOwnershipConversionService;
+import com.iflytek.skillhub.domain.skill.handover.SkillHandoverService;
 import com.iflytek.skillhub.domain.user.UserAccount;
 import com.iflytek.skillhub.domain.user.UserAccountRepository;
 import com.iflytek.skillhub.dto.AdminNamespaceDetailResponse;
@@ -56,6 +58,8 @@ public class AdminNamespaceAppService {
     private final NamespaceAccessPolicy namespaceAccessPolicy;
     private final UserAccountRepository userAccountRepository;
     private final AuditLogService auditLogService;
+    private final SkillHandoverService handoverService;
+    private final SkillOwnershipConversionService conversionService;
 
     public AdminNamespaceAppService(AdminNamespaceQueryRepository adminNamespaceQueryRepository,
                                     NamespaceService namespaceService,
@@ -66,7 +70,9 @@ public class AdminNamespaceAppService {
                                     NamespaceMemberCandidateService namespaceMemberCandidateService,
                                     NamespaceAccessPolicy namespaceAccessPolicy,
                                     UserAccountRepository userAccountRepository,
-                                    AuditLogService auditLogService) {
+                                    AuditLogService auditLogService,
+                                    SkillHandoverService handoverService,
+                                    SkillOwnershipConversionService conversionService) {
         this.adminNamespaceQueryRepository = adminNamespaceQueryRepository;
         this.namespaceService = namespaceService;
         this.namespaceGovernanceService = namespaceGovernanceService;
@@ -77,6 +83,8 @@ public class AdminNamespaceAppService {
         this.namespaceAccessPolicy = namespaceAccessPolicy;
         this.userAccountRepository = userAccountRepository;
         this.auditLogService = auditLogService;
+        this.handoverService = handoverService;
+        this.conversionService = conversionService;
     }
 
     @Transactional(readOnly = true)
@@ -217,6 +225,12 @@ public class AdminNamespaceAppService {
         namespaceMemberService.revokeForEligibilityLoss(member, actorUserId,
                 NamespaceMemberService.REASON_MEMBER_REMOVED);
         namespaceMemberRepository.deleteByNamespaceIdAndUserId(namespace.getId(), userId);
+        // The admin console removes members on the same terms as the namespace page: pending
+        // handovers end and the affected responsibilities are recorded for conversion.
+        handoverService.invalidateForMembershipLoss(namespace.getId(), userId,
+                NamespaceMemberService.REASON_MEMBER_REMOVED);
+        conversionService.registerRemoval(namespace.getId(), userId, actorUserId,
+                NamespaceMemberService.REASON_MEMBER_REMOVED);
         return new MessageResponse("Member removed successfully");
     }
 

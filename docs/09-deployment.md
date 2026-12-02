@@ -688,6 +688,30 @@ Compose 使用 override 注入这些后端环境变量。Kubernetes 可通过 Se
 
 员工从组织登录发起认证，返回后会看到组织和企业账号。即使身份源复用已有登录会话，也要在 SkillHub 点击「继续登录」才建立会话。「换个账号」会请求身份源重新认证，取消会保留未使用的首登预授权。试点配置和验收边界见 [企业 OIDC 登录设计](../openspec/changes/enterprise-identity-r1c-oidc-login/design.md)。
 
+### 8.3 组织 OIDC 首次绑定
+
+服务端的 `SKILLHUB_ENTERPRISE_OIDC_SELF_LINK_ENABLED` 默认关闭。要在组织 OIDC 试点启用员工本人绑定，沿用该试点的组织名单、OIDC 登录开关及 ACTIVE 身份核心，为服务端单独配置此开关。滚动升级时，待服务端和 Web 全部完成更新后再启用。需要回退时先关闭该开关，正在进行的绑定会失效，已建立的绑定沿用现有登录规则。
+
+「我的组织」只向符合试点条件且有可用 OIDC 连接和本地密码的有效成员展示「绑定企业账号」。员工从该入口选择连接，重新验证 SkillHub 密码并完成企业身份源认证。确认后保留当前 SkillHub 会话，下次可使用所关联的组织身份登录。绑定要求身份源在签名的 ID Token 中返回本次重新认证的 `auth_time`。现阶段使用其他登录方式且没有本地密码的员工继续使用已有账号登录流程。
+
+### 8.4 Skill 交接与成员离开后的责任转换
+
+两个开关分开部署，默认都关闭：
+
+| 环境变量 | 用途 |
+|---|---|
+| `SKILLHUB_HANDOVER_ENABLED` | 默认 `false`。开启后浏览器会话可以发起、接受、拒绝和撤销 Skill 交接。Token 始终不允许。 |
+| `SKILLHUB_OWNERSHIP_CONVERSION_ENABLED` | 默认 `false`。开启后后台任务才会把移除成员登记的责任真正转换。关闭时只登记不转换，登记产生的临时限制仍然生效。 |
+| `SKILLHUB_OWNERSHIP_CONVERSION_BATCH_SIZE` | 默认 `50`。每轮处理的登记项上限。 |
+| `SKILLHUB_OWNERSHIP_CONVERSION_INTERVAL_MS` | 默认 `60000`。两轮之间的固定间隔。 |
+| `SKILLHUB_OWNERSHIP_CONVERSION_INITIAL_DELAY_MS` | 默认 `30000`。启动后首次执行前的延迟。 |
+
+升级不会转换任何历史 Skill：所有者已不是成员的历史记录保持用户所有，出现在命名空间管理的「责任待处理」列表里，由 OWNER/ADMIN 或 SUPER_ADMIN 显式处理并留审计。转换只处理移除事件登记时列出的记录，且只在 `ownership_revision` 未变化时生效。
+
+**回滚边界**：只要还没有任何 `ownership_type = 'NAMESPACE'` 的 Skill，回退到旧版本二进制是安全的。一旦出现第一条命名空间所有的 Skill，旧二进制不再受支持（它假设 `owner_id` 永远非空）；此时受支持的回退方式是在当前二进制上关闭这两个开关，已转换的记录仍然可读。
+
+下载链接不受交接影响：移除或交接前签发的预签名 URL 在 `SKILLHUB_STORAGE_S3_PRESIGN_EXPIRY`（默认 `PT10M`）内仍可用，之后的新请求按当前授权判断。
+
 ## 9 裸金属上线清单
 
 推荐顺序：
@@ -923,6 +947,10 @@ Flyway 仍是唯一 schema 变更入口：
 - 路径：`server/skillhub-app/src/main/resources/db/migration/`
 - 命名：`V{version}__{description}.sql`
 - 启动策略：应用容器启动时自动执行迁移
+
+当前分支保留已执行的 Casdoor V132–V136 迁移及其校验和；合并引入的命名空间令牌显式授权和 SCIM 目录连接迁移分别使用 V137、V138，避免与 Casdoor V132、V133 重号。已有 Casdoor V136 数据库会继续执行这两条新增迁移，无需改写 `flyway_schema_history`。如果数据库已经按另一分支执行了 `V132__explicit_namespace_token_grants.sql` 或 `V133__directory_connection_scim_users.sql`，不能直接按此路径升级；先备份并在数据库副本上核对历史及制定转换方案，不使用 `repair` 掩盖不同脚本的版本冲突。
+
+V139–V142 依次增加技能归属字段、交接请求、发布申请的归属修订号和离队责任转换。已有技能保持用户归属。上线前在数据库副本核对 V132–V138 的文件名与校验和，并验证升级后技能归属、命名空间权限及审核结果。
 
 V130 将唯一内置 `GLOBAL` 空间从 `global` 原地改为 `semi`，保留空间 ID、成员、权限、技能及版本。搜索投影、套件成员命名空间快照和 Bundle 结构化坐标同步迁移为 `semi`；对象存储键、包内容、成员内容指纹与审计记录不改写。若其他空间占用 `semi` 或 `global`，或内置空间状态不符合预期，迁移失败并回滚。
 

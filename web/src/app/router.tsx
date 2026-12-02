@@ -21,6 +21,12 @@ import { legacyGithubMarketSearch, validateMarketSearch } from '@/features/searc
 const ORIGINAL_URL_SEARCH = typeof window !== 'undefined' ? window.location.search : ''
 captureInvitationFragment()
 
+function toOptionalNumber(value: unknown): number | undefined {
+  if (typeof value === 'number' && Number.isInteger(value) && value > 0) return value
+  if (typeof value === 'string' && /^[1-9]\d*$/.test(value)) return Number(value)
+  return undefined
+}
+
 // Export for use in cli-auth page
 export { ORIGINAL_URL_SEARCH }
 
@@ -113,6 +119,7 @@ const dashboardRouteOptions = { silentFallback: true } satisfies LazyRouteOption
 
 const DashboardPage = createLazyRouteComponent(() => import('@/pages/dashboard'), 'DashboardPage', dashboardRouteOptions)
 const MySkillsPage = createLazyRouteComponent(() => import('@/pages/dashboard/my-skills'), 'MySkillsPage', dashboardRouteOptions)
+const HandoverRequestsPage = createLazyRouteComponent(() => import('@/pages/dashboard/handover-requests'), 'HandoverRequestsPage', dashboardRouteOptions)
 const PublishPage = createLazyRouteComponent(() => import('@/pages/dashboard/publish'), 'PublishPage', dashboardRouteOptions)
 const SuiteCreatePage = createLazyRouteComponent(
   () => import('@/pages/dashboard/suite-editor'),
@@ -292,7 +299,7 @@ const organizationLoginConfirmationRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: 'login/organization-confirmation',
   validateSearch: (search: Record<string, unknown>) => ({
-    attempt: typeof search.attempt === 'string' && /^a[A-Za-z0-9_-]{43}$/.test(search.attempt)
+    attempt: typeof search.attempt === 'string' && search.attempt.length === 44 && /^[ab][A-Za-z0-9_-]{43}$/.test(search.attempt)
       ? search.attempt
       : undefined,
   }),
@@ -365,9 +372,10 @@ const joinRoute = createRoute({
 const skillDetailRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/space/$namespace/$slug',
-  validateSearch: (search: Record<string, unknown>): { returnTo?: string; version?: string } => ({
+  validateSearch: (search: Record<string, unknown>): { returnTo?: string; version?: string; skillId?: number } => ({
     returnTo: typeof search.returnTo === 'string' && search.returnTo.startsWith('/') ? search.returnTo : undefined,
     version: typeof search.version === 'string' && search.version ? search.version : undefined,
+    skillId: toOptionalNumber(search.skillId),
   }),
   component: SkillDetailPage,
 })
@@ -375,9 +383,10 @@ const skillDetailRoute = createRoute({
 const skillVersionCompareRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/space/$namespace/$slug/compare',
-  validateSearch: (search: Record<string, unknown>): { from: string; to: string } => ({
+  validateSearch: (search: Record<string, unknown>): { from: string; to: string; skillId?: number } => ({
     from: typeof search.from === 'string' ? search.from : '',
     to: typeof search.to === 'string' ? search.to : '',
+    skillId: toOptionalNumber(search.skillId),
   }),
   component: SkillVersionComparePage,
 })
@@ -400,6 +409,13 @@ const dashboardSkillsRoute = createRoute({
     filter: typeof search.filter === 'string' && search.filter ? search.filter : undefined,
   }),
   component: MySkillsPage,
+})
+
+const dashboardHandoverRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: 'dashboard/handover',
+  beforeLoad: requireAuth,
+  component: HandoverRequestsPage,
 })
 
 const dashboardPublishRoute = createRoute({
@@ -526,6 +542,10 @@ const dashboardOrganizationsRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: 'dashboard/organizations',
   beforeLoad: requireAuth,
+  validateSearch: (search: Record<string, unknown>): { oidcLink?: 'linked' | 'restart' | 'unavailable' } => ({
+    oidcLink: search.oidcLink === 'linked' || search.oidcLink === 'restart' || search.oidcLink === 'unavailable'
+      ? search.oidcLink : undefined,
+  }),
   component: OrganizationsPage,
 })
 
@@ -827,6 +847,7 @@ const routeTree = rootRoute.addChildren([
   skillVersionCompareRoute,
   dashboardRoute,
   dashboardSkillsRoute,
+  dashboardHandoverRoute,
   dashboardPublishRoute,
   dashboardSuitesRoute,
   dashboardSuiteManagementRoute,

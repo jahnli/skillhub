@@ -137,6 +137,13 @@ spring:
             enable: ${SPRING_MAIL_SMTP_STARTTLS_ENABLE:false}
 
 skillhub:
+  handover:
+    enabled: ${SKILLHUB_HANDOVER_ENABLED:false}
+  ownership-conversion:
+    enabled: ${SKILLHUB_OWNERSHIP_CONVERSION_ENABLED:false}
+    batch-size: ${SKILLHUB_OWNERSHIP_CONVERSION_BATCH_SIZE:50}
+    interval-ms: ${SKILLHUB_OWNERSHIP_CONVERSION_INTERVAL_MS:60000}
+    initial-delay-ms: ${SKILLHUB_OWNERSHIP_CONVERSION_INITIAL_DELAY_MS:30000}
   identity:
     directory:
       enabled: ${SKILLHUB_IDENTITY_DIRECTORY_ENABLED:false}
@@ -225,6 +232,7 @@ skillhub:
       check-sentinels-list: ${SKILLHUB_REDIS_SENTINEL_CHECK_SENTINELS_LIST:true}
   enterprise:
     oidc-login-enabled: ${SKILLHUB_ENTERPRISE_OIDC_LOGIN_ENABLED:false}
+    oidc-self-link-enabled: ${SKILLHUB_ENTERPRISE_OIDC_SELF_LINK_ENABLED:false}
     oidc-callback-base-uri: ${SKILLHUB_ENTERPRISE_OIDC_CALLBACK_BASE_URI:}
     organization-allowlist: ${SKILLHUB_ENTERPRISE_ORGANIZATION_ALLOWLIST:}
     oidc:
@@ -316,6 +324,8 @@ skillhub:
     max-file-count: 100
     max-single-file-size: 10485760 # 10MB
     max-package-size: 104857600 # 100MB
+    # Detailed overview character limit (default 20,000; self-hosted deployments may raise it).
+    overview-max-length: ${SKILLHUB_PUBLISH_OVERVIEW_MAX_LENGTH:20000}
     # allowed-file-extensions: uses SkillPackagePolicy.ALLOWED_EXTENSIONS by default
     # Override via SKILLHUB_PUBLISH_ALLOWED_FILE_EXTENSIONS env var if needed
   profile:
