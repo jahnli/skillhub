@@ -1784,6 +1784,8 @@
     "updatedAt": "Updated",
     "hireDate": "Hire date",
     "more": "More actions for {{username}}",
+    "roleFilterLabel": "Role filter",
+    "allRoles": "All roles",
     "allStatuses": "All statuses",
     "resetFilters": "Reset filters",
     "loadError": "Could not load users",

@@ -43,9 +43,10 @@ public class UserManagementController extends BaseApiController {
             @AuthenticationPrincipal PlatformPrincipal principal,
             @RequestParam(required = false) String search,
             @RequestParam(required = false) String status,
+            @RequestParam(required = false) String role,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size) {
-        return ok("response.success.read", adminUserAppService.listUsers(search, status, page, size,
+        return ok("response.success.read", adminUserAppService.listUsers(search, status, role, page, size,
                 principal == null ? java.util.Set.of() : principal.platformRoles()));
     }
 

@@ -1851,6 +1851,8 @@
     "updatedAt": "Обновлено",
     "hireDate": "Дата приёма",
     "more": "Действия для {{username}}",
+    "roleFilterLabel": "Фильтр по роли",
+    "allRoles": "Все роли",
     "allStatuses": "Все статусы",
     "resetFilters": "Сбросить фильтры",
     "loadError": "Не удалось загрузить пользователей",

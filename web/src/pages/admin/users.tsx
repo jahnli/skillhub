@@ -1,8 +1,9 @@
+import { TooltipProvider } from '@/shared/ui/tooltip'
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Search } from 'lucide-react'
 import { Pagination } from '@/shared/components/pagination'
-import { AdminUserRow, roleLabels } from '@/features/admin/admin-user-row'
+import { AdminUserRow, platformRoleOptions } from '@/features/admin/admin-user-row'
 import { Card } from '@/shared/ui/card'
 import { Input } from '@/shared/ui/input'
 import { Button } from '@/shared/ui/button'
@@ -33,11 +34,12 @@ import type { AdminUser } from '@/features/admin/use-admin-users'
  */
 export function AdminUsersPage() {
   const { t } = useTranslation()
-  const roleOptions = Object.entries(roleLabels).map(([value, key]) => ({ value, label: t(key) }))
+  const roleOptions = Object.entries(platformRoleOptions).map(([value, option]) => ({ value, label: t(option.label) }))
   const [actionError, setActionError] = useState(false)
   const [search, setSearch] = useState('')
   const [searchInput, setSearchInput] = useState('')
   const [statusFilter, setStatusFilter] = useState<string>('')
+  const [roleFilter, setRoleFilter] = useState('')
   const [page, setPage] = useState(0)
   const [selectedUser, setSelectedUser] = useState<AdminUser | null>(null)
   const [roleDialogOpen, setRoleDialogOpen] = useState(false)
@@ -47,6 +49,7 @@ export function AdminUsersPage() {
 
   const { data, isLoading, isError, refetch } = useAdminUsers({
     search,
+    role: roleFilter || undefined,
     status: statusFilter || undefined,
     page,
     size: 20,
@@ -77,6 +80,7 @@ export function AdminUsersPage() {
     setSearchInput('')
     setSearch('')
     setStatusFilter('')
+    setRoleFilter('')
     setPage(0)
   }
 
@@ -189,7 +193,28 @@ export function AdminUsersPage() {
             </SelectItem>
           </SelectContent>
         </Select>
-        {(searchInput || search || statusFilter) && (
+        <Select
+          value={roleFilter || 'all'}
+          onValueChange={(value) => {
+            setRoleFilter(value === 'all' ? '' : value)
+            setPage(0)
+          }}
+        >
+          <SelectTrigger
+            data-analytics-id="admin.user.role.interact"
+            aria-label={t('adminUsers.roleFilterLabel')}
+            className="w-auto min-w-24 gap-2"
+          >
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem data-analytics-id="admin.user.role.filter" value="all">{t('adminUsers.allRoles')}</SelectItem>
+            {roleOptions.map(({ value, label }) => (
+              <SelectItem key={value} data-analytics-id="admin.user.role.filter" value={value}>{label}</SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+        {(searchInput || search || statusFilter || roleFilter) && (
           <Button type="button" data-analytics-id="admin.user.clear" variant="ghost" onClick={resetFilters}>
             {t('adminUsers.resetFilters')}
           </Button>
@@ -214,14 +239,14 @@ export function AdminUsersPage() {
         ) : !data?.items.length ? (
           <div className="space-y-2 p-8 text-center text-muted-foreground">
             <p>{t('adminUsers.empty')}</p>
-            {(search || statusFilter) && (
+            {(search || statusFilter || roleFilter) && (
               <Button variant="outline" data-analytics-id="admin.user.clear" onClick={resetFilters}>
                 {t('adminUsers.resetFilters')}
               </Button>
             )}
           </div>
         ) : (
-          <>
+          <TooltipProvider delayDuration={400}>
             {approveUserMutation.isError && (
               <p role="alert" className="p-2 text-sm text-destructive">
                 {t('adminUsers.actionFailed')}
@@ -284,7 +309,7 @@ export function AdminUsersPage() {
                 onPageChange={setPage}
               />
             </footer>
-          </>
+          </TooltipProvider>
         )}
       </Card>
 

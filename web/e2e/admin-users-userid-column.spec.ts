@@ -48,10 +48,12 @@ test.beforeEach(async ({ page, context }) => {
   await page.route('**/api/v1/admin/users?*', (route) => {
     const params = new URL(route.request().url()).searchParams
     const pageNumber = Number(params.get('page'))
-    const active = { ...user, id: 'second', username: 'Sam', status: 'ACTIVE', department: null }
-    const items = params.get('status') === 'ACTIVE' || pageNumber ? [active] : [user]
+    const active = { ...user, id: 'second', username: 'Sam', status: 'ACTIVE', department: null, platformRoles: ['USER_ADMIN'] }
+    const role = params.get('role')
+    const items = role ? [user, active].filter((item) => item.platformRoles.includes(role) &&
+      (!params.get('status') || item.status === params.get('status'))) : params.get('status') === 'ACTIVE' || pageNumber ? [active] : [user]
     return route.fulfill({
-      json: { code: 0, data: { items, total: params.get('status') ? 1 : 21, page: pageNumber, size: 20 } },
+      json: { code: 0, data: { items, total: role || params.get('status') ? items.length : 21, page: pageNumber, size: 20 } },
     })
   })
   await page.goto('/admin/users')
@@ -78,8 +80,32 @@ test('shows employment, account times and the full copyable ID beneath the name'
   ).toBe(true)
   await expect(row.getByRole('cell').nth(2)).toContainText('2024-02-01')
   const times = row.getByRole('cell').nth(3)
-  await expect(times.getByTitle('Registered')).toContainText('2024')
-  await expect(times.getByTitle('Updated')).toContainText('2025')
+  const tooltip = page.getByRole('tooltip')
+  for (const [label, timestamp] of [['Registered', user.createdAt], ['Updated', user.updatedAt]]) {
+    const entry = times.locator('[tabindex="0"]').filter({ hasText: label })
+    await expect(entry.locator('svg')).toBeVisible()
+    await expect(entry.locator('time')).toHaveAttribute('datetime', timestamp)
+    await expect(entry.locator('time')).toBeVisible()
+    await entry.hover()
+    await expect(tooltip).toHaveText(label)
+    await page.keyboard.press('Escape')
+    await expect(tooltip).toHaveCount(0)
+  }
+})
+
+test('reveals the truncated ID on hover and keyboard focus', async ({ page }) => {
+  const identity = page.getByRole('cell').filter({ hasText: id }).first()
+  const identifier = identity.getByText(id, { exact: true })
+  const tooltip = page.getByRole('tooltip')
+  await expect(identifier).not.toHaveAttribute('title')
+  await identifier.hover()
+  await expect(tooltip).toHaveText(id)
+  await page.keyboard.press('Escape')
+  await expect(tooltip).toHaveCount(0)
+  await identifier.focus()
+  await expect(tooltip).toHaveText(id)
+  await identity.getByText(user.username, { exact: true }).focus()
+  await expect(tooltip).toHaveCount(0)
 })
 
 test('uses server-side paging, debounced search and status filters', async ({ page }) => {
@@ -99,6 +125,59 @@ test('uses server-side paging, debounced search and status filters', async ({ pa
   await page.getByRole('button', { name: 'Reset filters' }).click()
   await expect(page.getByRole('button', { name: 'Approve', exact: true })).toBeVisible()
 })
+
+test('filters users by role across pages and shows the icon beside each role', async ({ page }) => {
+  const roleFilter = page.getByRole('combobox', { name: 'Role filter' })
+  await expect(page.getByRole('cell', { name: 'Auditor', exact: true }).locator('svg')).toBeVisible()
+  await page.getByRole('button', { name: 'Next', exact: true }).click()
+  await expect(page.getByRole('cell', { name: 'User Admin', exact: true }).locator('svg')).toBeVisible()
+  const filtered = page.waitForRequest((req) => {
+    const url = new URL(req.url())
+    return url.pathname === '/api/v1/admin/users' && url.searchParams.get('role') === 'AUDITOR'
+      && url.searchParams.get('page') === '0'
+  })
+  await roleFilter.click()
+  await page.getByRole('option', { name: 'Auditor', exact: true }).click()
+  await filtered
+  await expect(page.getByRole('cell', { name: 'Auditor', exact: true })).toBeVisible()
+  await page.getByRole('combobox', { name: 'Status filter' }).click()
+  await page.getByRole('option', { name: 'Active', exact: true }).click()
+  await expect(page.getByRole('row')).toHaveCount(0)
+  await page.getByRole('button', { name: 'Reset filters' }).first().click()
+  await expect(roleFilter).toHaveText('All roles')
+  await expect(page.getByRole('cell', { name: 'Auditor', exact: true })).toBeVisible()
+})
+
+for (const decision of ['Cancel', 'Confirm'] as const) {
+  test(`keeps the page interactive after choosing ${decision} in the disable dialog`, async ({ page }) => {
+    let status = 'ACTIVE'
+    let disableRequests = 0
+    const account = { ...user, id: 'target', username: 'Sam' }
+    await page.route('**/api/v1/admin/users?*', (route) => route.fulfill({
+      json: { code: 0, data: { items: [{ ...account, status }], total: 1, page: 0, size: 20 } },
+    }))
+    await page.route('**/api/v1/admin/users/target/disable', (route) => {
+      disableRequests++
+      status = 'DISABLED'
+      return route.fulfill({ json: { code: 0, data: null } })
+    })
+    await page.reload()
+    const more = page.getByRole('button', { name: 'More actions for Sam' })
+    await more.click()
+    await page.getByRole('menuitem', { name: 'Disable', exact: true }).click()
+    const dialog = page.getByRole('dialog')
+    await dialog.getByRole('button', { name: decision, exact: true }).click()
+    await expect(dialog).toHaveCount(0)
+    await expect(page.getByRole('cell', { name: decision === 'Confirm' ? 'Disabled' : 'Active', exact: true })).toBeVisible()
+    expect(disableRequests).toBe(decision === 'Confirm' ? 1 : 0)
+    const search = page.getByRole('searchbox')
+    await search.click({ timeout: 3000 })
+    await page.keyboard.type('Sam')
+    await expect(search).toHaveValue('Sam')
+    await more.click()
+    await expect(page.getByRole('menuitem', { name: decision === 'Confirm' ? 'Enable' : 'Disable', exact: true })).toBeVisible()
+  })
+}
 
 test('mobile cards keep the identity, approval and confirmation menu accessible', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })

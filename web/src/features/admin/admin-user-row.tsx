@@ -1,4 +1,4 @@
-import { CalendarDays, MoreHorizontal, Pencil } from 'lucide-react'
+import { CalendarDays, ClipboardCheck, Crown, History, MoreHorizontal, Pencil, ScanEye, Shield, User, UserCog, UserPlus, type LucideIcon } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import type { AdminUser } from '@/features/admin/use-admin-users'
 import { AdminUserAvatar } from './admin-user-avatar'
@@ -12,13 +12,14 @@ import {
   DropdownMenuTrigger,
 } from '@/shared/ui/dropdown-menu'
 import { TableCell, TableRow } from '@/shared/ui/table'
+import { Tooltip } from '@/shared/ui/tooltip'
 
-export const roleLabels: Record<string, string> = {
-  USER: 'adminUsers.roleUser',
-  SKILL_ADMIN: 'adminUsers.roleReviewer',
-  USER_ADMIN: 'adminUsers.roleUserAdmin',
-  AUDITOR: 'adminUsers.roleAuditor',
-  SUPER_ADMIN: 'adminUsers.roleSuperAdmin',
+export const platformRoleOptions: Record<string, { label: string; icon: LucideIcon }> = {
+  USER: { label: 'adminUsers.roleUser', icon: User },
+  SKILL_ADMIN: { label: 'adminUsers.roleReviewer', icon: ClipboardCheck },
+  USER_ADMIN: { label: 'adminUsers.roleUserAdmin', icon: UserCog },
+  AUDITOR: { label: 'adminUsers.roleAuditor', icon: ScanEye },
+  SUPER_ADMIN: { label: 'adminUsers.roleSuperAdmin', icon: Crown },
 }
 
 const statusLabels: Record<string, string> = {
@@ -40,7 +41,6 @@ export function AdminUserRow({ user, approving, onApprove, onEdit, onToggle, onR
   const { t, i18n } = useTranslation()
   const pending = user.status === 'PENDING'
   const active = user.status === 'ACTIVE'
-  const showDate = (value?: string) => (value ? formatLocalDateTime(value, i18n.language) : '—')
   const statusColor = pending
     ? 'bg-warning/15 text-foreground'
     : active
@@ -54,16 +54,20 @@ export function AdminUserRow({ user, approving, onApprove, onEdit, onToggle, onR
         <div className="flex items-center gap-2.5">
           <AdminUserAvatar
             user={user}
-            roles={user.platformRoles.map((role) => (roleLabels[role] ? t(roleLabels[role]) : role))}
+            roles={user.platformRoles.map((role) => (platformRoleOptions[role] ? t(platformRoleOptions[role].label) : role))}
           />
           <div className="min-w-0 md:max-w-48">
-            <div className="truncate font-medium" title={user.username}>
-              {user.username}
-            </div>
+            <Tooltip text={user.username} onlyWhenTruncated>
+              <div className="truncate font-medium" tabIndex={0}>
+                {user.username}
+              </div>
+            </Tooltip>
             <div className="flex items-center gap-1">
-              <span className="truncate font-mono text-xs text-muted-foreground" title={user.userId}>
-                {user.userId}
-              </span>
+              <Tooltip text={user.userId} onlyWhenTruncated>
+                <span className="truncate font-mono text-xs text-muted-foreground" tabIndex={0}>
+                  {user.userId}
+                </span>
+              </Tooltip>
               <CopyButton
                 analyticsId="admin.user.identifier.copy"
                 text={user.userId}
@@ -75,9 +79,11 @@ export function AdminUserRow({ user, approving, onApprove, onEdit, onToggle, onR
         </div>
       </TableCell>
       <TableCell className="col-span-2 row-start-2">
-        <span className="block truncate text-muted-foreground md:max-w-48" title={user.email}>
-          {user.email || '—'}
-        </span>
+        <Tooltip text={user.email || '—'} onlyWhenTruncated>
+          <span className="block truncate text-muted-foreground md:max-w-48" tabIndex={0}>
+            {user.email || '—'}
+          </span>
+        </Tooltip>
       </TableCell>
       <TableCell className="col-span-2 row-start-4">
         <div className="whitespace-pre-wrap [overflow-wrap:anywhere] md:max-w-60">
@@ -87,32 +93,45 @@ export function AdminUserRow({ user, approving, onApprove, onEdit, onToggle, onR
           <div className="mt-1 flex flex-wrap gap-1.5 text-muted-foreground">
             {user.jobLevel && <span className={chip}>{user.jobLevel}</span>}
             {user.hireDate && (
-              <span className={chip} title={t('adminUsers.hireDate')}>
-                <CalendarDays size={12} />
-                <span className="sr-only">{t('adminUsers.hireDate')} </span>
-                {user.hireDate}
-              </span>
+              <Tooltip text={t('adminUsers.hireDate')}>
+                <span className={chip} tabIndex={0}>
+                  <CalendarDays size={12} />
+                  <span className="sr-only">{t('adminUsers.hireDate')} </span>
+                  {user.hireDate}
+                </span>
+              </Tooltip>
             )}
           </div>
         )}
       </TableCell>
       <TableCell className="col-span-2 row-start-5 whitespace-nowrap text-xs tabular-nums text-muted-foreground">
-        <div className="flex items-center gap-2" title={t('adminUsers.registeredAt')}>
-          <span>{t('adminUsers.registeredAt')}</span>
-          {showDate(user.createdAt)}
-        </div>
-        <div className="mt-1 flex items-center gap-2" title={t('adminUsers.updatedAt')}>
-          <span>{t('adminUsers.updatedAt')}</span>
-          {showDate(user.updatedAt)}
+        <div className="grid gap-1">
+          {[
+            { label: t('adminUsers.registeredAt'), value: user.createdAt, Icon: UserPlus },
+            { label: t('adminUsers.updatedAt'), value: user.updatedAt, Icon: History },
+          ].map(({ label, value, Icon }) => (
+            <Tooltip key={label} text={label}>
+              <span className="inline-flex w-fit cursor-help items-center gap-2" tabIndex={0}>
+                <Icon size={16} aria-hidden="true" />
+                <span className="sr-only">{label} </span>
+                {value ? <time dateTime={value}>{formatLocalDateTime(value, i18n.language)}</time> : '—'}
+              </span>
+            </Tooltip>
+          ))}
         </div>
       </TableCell>
       <TableCell className="col-start-1 row-start-3">
         <div className="flex flex-wrap gap-1">
-          {user.platformRoles.map((role) => (
-            <span className={chip} key={role}>
-              {roleLabels[role] ? t(roleLabels[role]) : role}
-            </span>
-          ))}
+          {user.platformRoles.map((role) => {
+            const option = platformRoleOptions[role]
+            const Icon = option?.icon ?? Shield
+            return (
+              <span className={chip} key={role}>
+                <Icon size={13} className="shrink-0" aria-hidden="true" />
+                {option ? t(option.label) : role}
+              </span>
+            )
+          })}
         </div>
       </TableCell>
       <TableCell className="col-start-2 row-start-3 text-right md:text-left">
@@ -138,18 +157,19 @@ export function AdminUserRow({ user, approving, onApprove, onEdit, onToggle, onR
               {t('adminUsers.approveUser')}
             </Button>
           ) : (
-            <Button
-              data-analytics-id="admin.user.role.edit"
-              size="icon"
-              variant="ghost"
-              aria-label={t('adminUsers.changeRole')}
-              title={t('adminUsers.changeRole')}
-              onClick={onEdit}
-            >
-              <Pencil size={15} />
-            </Button>
+            <Tooltip text={t('adminUsers.changeRole')}>
+              <Button
+                data-analytics-id="admin.user.role.edit"
+                size="icon"
+                variant="ghost"
+                aria-label={t('adminUsers.changeRole')}
+                onClick={onEdit}
+              >
+                <Pencil size={15} />
+              </Button>
+            </Tooltip>
           )}
-          <DropdownMenu>
+          <DropdownMenu modal={false}>
             <DropdownMenuTrigger asChild>
               <Button
                 data-analytics-id="admin.user.more"

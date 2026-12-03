@@ -73,15 +73,15 @@ class AdminUserAppServiceTest {
         user.updateCasdoorProfile(java.util.Map.of("departmentValue", List.of(java.util.Map.of("department_name", "Research")),
                 "jobLevel", "P4", "hireDate", "2024-06-01"));
         PageRequest pageable = PageRequest.of(0, 20, Sort.by(Sort.Direction.DESC, "createdAt"));
-        when(adminUserSearchRepository.search("ali", UserStatus.ACTIVE, pageable))
+        when(adminUserSearchRepository.search("ali", UserStatus.ACTIVE, "AUDITOR", pageable))
                 .thenReturn(new PageImpl<>(List.of(user), pageable, 1));
         when(userRoleBindingRepository.findByUserIdIn(List.of("user-1")))
                 .thenReturn(List.of(new UserRoleBinding("user-1", role("AUDITOR"))));
 
-        var response = service.listUsers("ali", "ACTIVE", 0, 20, Set.of("USER_ADMIN"));
+        var response = service.listUsers("ali", "ACTIVE", "auditor", 0, 20, Set.of("USER_ADMIN"));
 
         assertThat(response.items().get(0).profile().phone()).isNull();
-        assertThat(service.listUsers("ali", "ACTIVE", 0, 20, Set.of("SUPER_ADMIN")).items().get(0).profile().phone())
+        assertThat(service.listUsers("ali", "ACTIVE", "auditor", 0, 20, Set.of("SUPER_ADMIN")).items().get(0).profile().phone())
                 .isEqualTo("555-0111");
         assertThat(response.items().get(0)).extracting("department", "jobLevel", "hireDate", "updatedAt", "avatarUrl")
                 .containsExactly(department, "P4", "2024-06-01", user.getUpdatedAt(), "/avatars/alice.png");
@@ -97,11 +97,11 @@ class AdminUserAppServiceTest {
     void listUsers_defaultsToUserRoleWhenNoExplicitBindingExists() {
         UserAccount user = user("user-1", "alice", "alice@example.com", UserStatus.ACTIVE);
         PageRequest pageable = PageRequest.of(0, 20, Sort.by(Sort.Direction.DESC, "createdAt"));
-        when(adminUserSearchRepository.search(null, null, pageable))
+        when(adminUserSearchRepository.search(null, null, null, pageable))
                 .thenReturn(new PageImpl<>(List.of(user), pageable, 1));
         when(userRoleBindingRepository.findByUserIdIn(List.of("user-1"))).thenReturn(List.of());
 
-        PageResponse<?> response = service.listUsers(null, null, 0, 20, Set.of("USER_ADMIN"));
+        PageResponse<?> response = service.listUsers(null, null, null, 0, 20, Set.of("USER_ADMIN"));
 
         assertThat(response.items().get(0)).extracting("platformRoles")
                 .isEqualTo(List.of("USER"));
@@ -109,7 +109,7 @@ class AdminUserAppServiceTest {
 
     @Test
     void listUsers_withInvalidStatus_throwsBadRequest() {
-        assertThrows(DomainBadRequestException.class, () -> service.listUsers(null, "BANNED", 0, 20, Set.of("USER_ADMIN")));
+        assertThrows(DomainBadRequestException.class, () -> service.listUsers(null, "BANNED", null, 0, 20, Set.of("USER_ADMIN")));
     }
 
     @Test

@@ -2363,10 +2363,11 @@ export const adminApi = {
     })
   },
 
-  async getUsers(params: { search?: string; status?: string; page?: number; size?: number }) {
+  async getUsers(params: NonNullable<paths['/api/v1/admin/users']['get']['parameters']['query']>) {
     const searchParams = new URLSearchParams()
     if (params.search) searchParams.set('search', params.search)
     if (params.status) searchParams.set('status', params.status)
+    if (params.role) searchParams.set('role', params.role)
     searchParams.set('page', String(params.page ?? 0))
     searchParams.set('size', String(params.size ?? 20))
     const response = await fetchJson<{

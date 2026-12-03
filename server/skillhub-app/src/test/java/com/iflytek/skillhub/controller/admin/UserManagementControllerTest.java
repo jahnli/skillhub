@@ -72,7 +72,7 @@ class UserManagementControllerTest {
             principal, null, List.of(new SimpleGrantedAuthority("ROLE_USER_ADMIN"))
         );
 
-        when(adminUserAppService.listUsers(null, null, 0, 20, principal.platformRoles()))
+        when(adminUserAppService.listUsers(null, null, null, 0, 20, principal.platformRoles()))
                 .thenReturn(new PageResponse<>(
                         List.of(new AdminUserSummaryResponse(
                                 "user-1",
@@ -116,10 +116,10 @@ class UserManagementControllerTest {
             principal, null, List.of(new SimpleGrantedAuthority("ROLE_SUPER_ADMIN"))
         );
 
-        when(adminUserAppService.listUsers(null, null, 0, 20, principal.platformRoles()))
+        when(adminUserAppService.listUsers(null, null, "AUDITOR", 0, 20, principal.platformRoles()))
                 .thenReturn(new PageResponse<>(List.of(), 0, 0, 20));
 
-        mockMvc.perform(get("/api/v1/admin/users").with(authentication(auth)))
+        mockMvc.perform(get("/api/v1/admin/users").param("role", "AUDITOR").with(authentication(auth)))
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.code").value(0))
             .andExpect(jsonPath("$.data.items").isArray());
