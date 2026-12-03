@@ -1,5 +1,6 @@
 package com.iflytek.skillhub.repository;
 
+import com.iflytek.skillhub.auth.entity.UserRoleBinding;
 import com.iflytek.skillhub.domain.user.UserAccount;
 import com.iflytek.skillhub.domain.user.UserStatus;
 import jakarta.persistence.EntityManager;
@@ -8,6 +9,7 @@ import jakarta.persistence.criteria.CriteriaBuilder;
 import jakarta.persistence.criteria.CriteriaQuery;
 import jakarta.persistence.criteria.Predicate;
 import jakarta.persistence.criteria.Root;
+import jakarta.persistence.criteria.Subquery;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
@@ -38,15 +40,15 @@ public class AdminUserSearchRepository {
         this.entityManager = entityManager;
     }
 
-    public Page<UserAccount> search(String search, UserStatus status, Pageable pageable) {
+    public Page<UserAccount> search(String search, UserStatus status, String role, Pageable pageable) {
         CriteriaBuilder builder = entityManager.getCriteriaBuilder();
 
         CriteriaQuery<UserAccount> query = builder.createQuery(UserAccount.class);
         Root<UserAccount> root = query.from(UserAccount.class);
-        List<Predicate> predicates = buildPredicates(search, status, builder, root);
+        List<Predicate> predicates = buildPredicates(search, status, role, builder, query, root);
         query.select(root)
                 .where(predicates.toArray(Predicate[]::new))
-                .orderBy(builder.desc(root.get("createdAt")));
+                .orderBy(builder.desc(root.get("createdAt")), builder.asc(root.get("id")));
 
         TypedQuery<UserAccount> typedQuery = entityManager.createQuery(query);
         typedQuery.setFirstResult((int) pageable.getOffset());
@@ -55,7 +57,7 @@ public class AdminUserSearchRepository {
 
         CriteriaQuery<Long> countQuery = builder.createQuery(Long.class);
         Root<UserAccount> countRoot = countQuery.from(UserAccount.class);
-        List<Predicate> countPredicates = buildPredicates(search, status, builder, countRoot);
+        List<Predicate> countPredicates = buildPredicates(search, status, role, builder, countQuery, countRoot);
         countQuery.select(builder.count(countRoot))
                 .where(countPredicates.toArray(Predicate[]::new));
         long total = entityManager.createQuery(countQuery).getSingleResult();
@@ -66,7 +68,9 @@ public class AdminUserSearchRepository {
     private List<Predicate> buildPredicates(
             String search,
             UserStatus status,
+            String role,
             CriteriaBuilder builder,
+            CriteriaQuery<?> query,
             Root<UserAccount> root) {
         List<Predicate> predicates = new ArrayList<>();
         if (StringUtils.hasText(search)) {
@@ -80,6 +84,22 @@ public class AdminUserSearchRepository {
         if (status != null) {
             predicates.add(builder.equal(root.get("status"), status));
         }
+        if (role != null) {
+            Predicate matches = hasBinding(query, builder, root, role);
+            // Accounts without an explicit binding are displayed as ordinary users.
+            predicates.add("USER".equals(role)
+                    ? builder.or(matches, builder.not(hasBinding(query, builder, root, null)))
+                    : matches);
+        }
         return predicates;
+    }
+
+    private Predicate hasBinding(CriteriaQuery<?> query, CriteriaBuilder builder, Root<UserAccount> user, String role) {
+        Subquery<Integer> bindingQuery = query.subquery(Integer.class);
+        Root<UserRoleBinding> binding = bindingQuery.from(UserRoleBinding.class);
+        Predicate forUser = builder.equal(binding.get("userId"), user.get("id"));
+        bindingQuery.select(builder.literal(1)).where(role == null ? forUser
+                : builder.and(forUser, builder.equal(binding.get("role").get("code"), role)));
+        return builder.exists(bindingQuery);
     }
 }

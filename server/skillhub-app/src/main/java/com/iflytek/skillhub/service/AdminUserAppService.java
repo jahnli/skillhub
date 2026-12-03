@@ -79,11 +79,12 @@ public class AdminUserAppService {
     }
 
     @Transactional(readOnly = true)
-    public PageResponse<AdminUserSummaryResponse> listUsers(String search, String status, int page, int size, Set<String> viewerRoles) {
+    public PageResponse<AdminUserSummaryResponse> listUsers(String search, String status, String role, int page, int size, Set<String> viewerRoles) {
         Pageable pageable = PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "createdAt"));
         Page<UserAccount> result = adminUserSearchRepository.search(
                 search,
                 StringUtils.hasText(status) ? parseStatus(status) : null,
+                StringUtils.hasText(role) ? normalizeRoleCode(role) : null,
                 pageable
         );
         Map<String, List<String>> rolesByUserId = loadRolesByUserId(

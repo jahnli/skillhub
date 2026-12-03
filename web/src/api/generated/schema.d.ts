@@ -28764,6 +28764,7 @@ export interface operations {
             query?: {
                 search?: string;
                 status?: string;
+                role?: string;
                 page?: number;
                 size?: number;
             };

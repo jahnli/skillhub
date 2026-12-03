@@ -7,12 +7,7 @@ export type { AdminUser } from '@/api/types'
 /**
  * Admin user-management hooks for listing users and mutating their role or account status.
  */
-export interface AdminUsersParams {
-  search?: string
-  status?: string
-  page?: number
-  size?: number
-}
+export type AdminUsersParams = Parameters<typeof adminApi.getUsers>[0]
 
 export interface PagedAdminUsers {
   items: AdminUser[]

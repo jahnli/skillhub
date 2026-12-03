@@ -1779,6 +1779,8 @@
     "updatedAt": "更新时间",
     "hireDate": "入职日期",
     "more": "{{username}} 的更多操作",
+    "roleFilterLabel": "按角色筛选",
+    "allRoles": "全部角色",
     "allStatuses": "全部状态",
     "resetFilters": "重置筛选",
     "loadError": "加载用户列表失败",
