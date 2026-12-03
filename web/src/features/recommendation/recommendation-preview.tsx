@@ -9,7 +9,7 @@ import { RecommendationTopicPanel } from './recommendation-topic-panel'
 import { recommendationEntryKey, useRecommendationEntry, type RecommendationEntry } from './recommendation-entry-state'
 import { Button } from '@/shared/ui/button'
 import { Input } from '@/shared/ui/input'
-import { APP_FRAME_CLASS_NAME } from '@/shared/lib/layout-frame'
+import { LANDING_FRAME_CLASS_NAME } from '@/shared/lib/layout-frame'
 import { RecommendationCover } from './recommendation-cover'
 import './recommendations.css'
 
@@ -156,7 +156,7 @@ export function HomepageRecommendations() {
   const { t, i18n } = useTranslation()
   const query = useQuery({ queryKey: [...RECOMMENDATION_KEY, i18n.resolvedLanguage ?? i18n.language], queryFn: recommendationApi.get, staleTime: 30_000, retry: false, meta: { skipGlobalErrorHandler: true } })
   if (!query.data || !(query.data.topics?.length || query.data.featuredSkills?.length)) return null
-  return <section className="relative z-10 bg-background py-12"><div className={APP_FRAME_CLASS_NAME}><div className="mb-8 flex flex-wrap items-end justify-between gap-4"><div><h2 className="text-3xl font-semibold">{t('recommendations.featured')}</h2><p className="mt-2 text-muted-foreground">{t('recommendations.homepageHelp')}</p></div><Link to="/featured" className="inline-flex items-center gap-2 text-sm font-medium hover:underline">{t('recommendations.viewAll')}<ArrowRight className="h-4 w-4" /></Link></div><RecommendationPreview compact entryPath="/" content={recommendationDisplay(query.data)} /></div></section>
+  return <section className="relative z-10 bg-background py-12"><div className={LANDING_FRAME_CLASS_NAME}><div className="mb-8 flex flex-wrap items-end justify-between gap-4"><div><h2 className="text-3xl font-semibold">{t('recommendations.featured')}</h2><p className="mt-2 text-muted-foreground">{t('recommendations.homepageHelp')}</p></div><Link to="/featured" className="inline-flex items-center gap-2 text-sm font-medium hover:underline">{t('recommendations.viewAll')}<ArrowRight className="h-4 w-4" /></Link></div><RecommendationPreview compact entryPath="/" content={recommendationDisplay(query.data)} /></div></section>
 }
 
 export function RecommendationPreview(props: Omit<Parameters<typeof RecommendationPreviewContent>[0], 'entry'>) {

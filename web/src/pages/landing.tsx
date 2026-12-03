@@ -22,7 +22,7 @@ import { useInView } from '@/shared/hooks/use-in-view'
 import { Button } from '@/shared/ui/button'
 import { useSitePresentation, presentationText } from '@/shared/hooks/use-site-presentation'
 import { presentationItemVisible } from '@/shared/lib/presentation-content'
-import { APP_FRAME_CLASS_NAME } from '@/shared/lib/layout-frame'
+import { LANDING_FRAME_CLASS_NAME } from '@/shared/lib/layout-frame'
 
 interface HeroSkillItem {
   name: string
@@ -263,7 +263,7 @@ function LandingIntroduction() {
         <div className="absolute inset-0 -z-10">
           <div className="absolute left-1/2 top-0 h-[400px] w-[900px] -translate-x-1/2 rounded-full bg-secondary blur-3xl" />
         </div>
-        <div className={`${APP_FRAME_CLASS_NAME} grid grid-cols-1 items-start gap-12 ${presentationItemVisible(settings, 'hero', 'preview') ? 'lg:grid-cols-2' : ''} lg:items-center lg:gap-16`}>
+        <div className={`${LANDING_FRAME_CLASS_NAME} grid grid-cols-1 items-start gap-12 ${presentationItemVisible(settings, 'hero', 'preview') ? 'lg:grid-cols-2' : ''} lg:items-center lg:gap-16`}>
           <div>
             <div className="mb-6 inline-flex items-center gap-2 rounded-full border border-border/70 bg-secondary/80 px-3 py-1.5 text-xs font-medium text-muted-foreground">
               <span className="h-1.5 w-1.5 rounded-full bg-primary" />
@@ -305,10 +305,10 @@ function LandingIntroduction() {
         </div>
       </main>}
 
-      {settings.sections.hero.enabled && <div className={APP_FRAME_CLASS_NAME}><div className="h-px bg-border/70" /></div>}
+      {settings.sections.hero.enabled && <div className={LANDING_FRAME_CLASS_NAME}><div className="h-px bg-border/70" /></div>}
 
       {settings.sections.capabilities.enabled && <section ref={featuresView.ref} className={`[overflow-wrap:anywhere] relative z-10 w-full bg-background py-16 scroll-fade-up${featuresView.inView ? ' in-view' : ''} md:py-20`}>
-        <div className={APP_FRAME_CLASS_NAME}>
+        <div className={LANDING_FRAME_CLASS_NAME}>
           <div className="mb-12 max-w-3xl">
             <p className="mb-3 text-[11px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">{text('capabilities', 'eyebrow')}</p>
             <h2 className="mb-4 text-3xl font-medium tracking-tight text-foreground md:text-4xl">
@@ -340,7 +340,7 @@ function LandingIntroduction() {
       {settings.sections.curated?.enabled !== false && <HomepageRecommendations />}
 
       {settings.sections.popular.enabled && <section ref={popularView.ref} className={`[overflow-wrap:anywhere] relative z-10 w-full bg-background py-16 scroll-fade-up${popularView.inView ? ' in-view' : ''} md:py-20`}>
-        <div className={`${APP_FRAME_CLASS_NAME} space-y-6`}>
+        <div className={`${LANDING_FRAME_CLASS_NAME} space-y-6`}>
           <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
             <div>
               <p className="mb-3 text-[11px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">{text('popular', 'eyebrow')}</p>
@@ -370,7 +370,7 @@ function LandingIntroduction() {
       </section>}
 
       {settings.sections.latest.enabled && <section ref={latestView.ref} className={`[overflow-wrap:anywhere] relative z-10 w-full border-y border-border/70 bg-secondary/70 py-16 scroll-fade-up${latestView.inView ? ' in-view' : ''} md:py-20`}>
-        <div className={`${APP_FRAME_CLASS_NAME} space-y-6`}>
+        <div className={`${LANDING_FRAME_CLASS_NAME} space-y-6`}>
           <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
             <div>
               <p className="mb-3 text-[11px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">{text('latest', 'eyebrow')}</p>
