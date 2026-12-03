@@ -1,7 +1,7 @@
 # 通用可观测性决策图
 
-目标：为 SkillHub 建立独立、通用、可插拔的日志关联、指标和链路追踪基础设施。
-当前实现覆盖 HTTP、SkillHub 管理的线程池、Redis Stream 和明确接入的内部 HTTP Client；
+目标：为 AI Asset 建立独立、通用、可插拔的日志关联、指标和链路追踪基础设施。
+当前实现覆盖 HTTP、AI Asset 管理的线程池、Redis Stream 和明确接入的内部 HTTP Client；
 普通定时任务没有上游 carrier，仍是独立后台边界。Redis Stream 上下文只进入 transport
 metadata，不进入业务模型和业务载荷。
 
@@ -52,7 +52,7 @@ Type: Research
 
 已确定：
 
-- `requestId` 是 SkillHub 的请求/审计关联标识，不冒充分布式 Trace。
+- `requestId` 是 AI Asset 的请求/审计关联标识，不冒充分布式 Trace。
 - `traceId/spanId` 由 Tracer 生成，跨进程只使用 W3C `traceparent/tracestate`。
 - 定时任务或可靠任务的执行资源 ID 只作为当前执行作用域属性，不进入业务 payload。
 - HTTP、线程池和消息 carrier 的注入/提取位于基础设施层；消息上下文是 transport

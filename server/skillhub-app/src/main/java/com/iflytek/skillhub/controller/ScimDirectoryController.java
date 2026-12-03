@@ -78,12 +78,12 @@ public class ScimDirectoryController {
                 Map.of(
                         "id", "urn:ietf:params:scim:schemas:core:2.0:User",
                         "name", "User",
-                        "description", "SkillHub provisioned user"
+                        "description", "AI Asset provisioned user"
                 ),
                 Map.of(
                         "id", "urn:ietf:params:scim:schemas:extension:enterprise:2.0:User",
                         "name", "EnterpriseUser",
-                        "description", "SkillHub directory profile extension"
+                        "description", "AI Asset directory profile extension"
                 )
         ));
     }

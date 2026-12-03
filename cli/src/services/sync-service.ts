@@ -95,7 +95,7 @@ export async function inspectNamespaceWorkspace(options: {
       continue
     }
     if (!metadata) {
-      entries.push({ ...baseEntry(remote, 'local-changed'), reason: 'directory is not managed by SkillHub' })
+      entries.push({ ...baseEntry(remote, 'local-changed'), reason: 'directory is not managed by AI Asset' })
       continue
     }
 

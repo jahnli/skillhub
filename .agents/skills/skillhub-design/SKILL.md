@@ -1,9 +1,9 @@
 ---
 name: skillhub-design
-description: SkillHub 页面、主题和组件视觉工作的入口。读取仓库随附的主题、完整组件契约、设计规范和实际 React API，按需加载并核对正文完整性。
+description: AI Asset 页面、主题和组件视觉工作的入口。读取仓库随附的主题、完整组件契约、设计规范和实际 React API，按需加载并核对正文完整性。
 ---
 
-# SkillHub 视觉工作
+# AI Asset 视觉工作
 
 先读 `.trellis/spec/frontend/index.md` 和 `design-system.md`，按任务选择视觉基础、组件与质量规范。
 按 `.trellis/spec/workflow/context-reading.md` 有界读取和恢复；无需用户手动触发本 Skill。

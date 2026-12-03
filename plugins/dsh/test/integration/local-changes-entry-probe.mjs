@@ -13,8 +13,8 @@ assert(cdp && entry && slug && output, 'Set browser CDP, workbench origin, modif
 const browser = await chromium.connectOverCDP(cdp);
 try {
   const page = browser.contexts().flatMap(context => context.pages()).find(page => { try { return new URL(page.url()).origin === new URL(entry).origin; } catch { return false; } });
-  assert(page, 'Open the isolated SkillHub workbench first');
-  const workbench = page.getByRole('region', { name: 'SkillHub 技能广场' });
+  assert(page, 'Open the isolated AI Asset workbench first');
+  const workbench = page.getByRole('region', { name: 'AI Asset 技能广场' });
   const checks = [];
   const openSkillCard = async () => {
     const card = workbench.locator('.astron-sh-card-open');

@@ -1,7 +1,7 @@
 import { defineConfig } from 'vitepress'
 
 export default defineConfig({
-  title: 'SkillHub',
+  title: 'AI Asset',
   description: 'Enterprise Self-hosted Agent Skill Registry',
   base: '/skillhub/',
   ignoreDeadLinks: [/^http:\/\/localhost/],

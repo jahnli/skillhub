@@ -24,9 +24,9 @@
 
 - 私有 SSO 能返回稳定且唯一的 UID
 - 用户名密码校验接口与基于 Cookie 的会话校验接口都返回同一个 UID
-- SkillHub 私有版与私有 SSO 会部署在统一主域下，例如 `skill.xxx.com` 与 `sso.xxx.com`
+- AI Asset 私有版与私有 SSO 会部署在统一主域下，例如 `skill.xxx.com` 与 `sso.xxx.com`
 - 私有版可以通过内部接口或 RPC 调用 SSO 的用户名密码校验能力
-- 首次 SSO 登录自动创建 SkillHub 账号
+- 首次 SSO 登录自动创建 AI Asset 账号
 - 不考虑账号合并
 - 不依赖 email 字段
 - 不要求联动登出，但可保留低优先级扩展点
@@ -48,7 +48,7 @@
 - `PassiveSessionAuthenticator`
   - 用于“浏览器自动带上 SSO Cookie，后端读取请求并向 SSO 校验”的模式
 - `PlatformSessionService`
-  - 用于统一建立 SkillHub Web Session
+  - 用于统一建立 AI Asset Web Session
 
 关键代码位置：
 
@@ -99,7 +99,7 @@
 1. 主路径：`DirectAuthProvider`
    - 登录页展示企业 SSO 用户名密码表单
    - 后端通过内部接口或 RPC 调用私有 SSO 校验
-   - 校验成功后给用户建立 SkillHub Session
+   - 校验成功后给用户建立 AI Asset Session
 
 2. 补充路径：`PassiveSessionAuthenticator`
    - 当用户已经在 SSO 系统登录过，并且浏览器会自动带上共享 Cookie 时
@@ -318,7 +318,7 @@ skillhub:
 
 ### 6.3 前端禁止事项
 
-- 不要把密码提交给非 SkillHub 后端地址
+- 不要把密码提交给非 AI Asset 后端地址
 - 不要在浏览器里解析或操作私有 SSO 内部 Cookie 细节
 - 不要把 bootstrap 失败当成页面级致命错误
 
@@ -343,7 +343,7 @@ skillhub:
 
 ### 8.1 用户名密码直连场景
 
-- SkillHub 后端与私有 SSO 之间必须走内网或可信 RPC
+- AI Asset 后端与私有 SSO 之间必须走内网或可信 RPC
 - 明文密码只允许存在于浏览器提交和后端调用 SSO 的瞬时链路中
 - 日志、埋点、异常信息中禁止出现密码
 - 对下游 SSO 调用应设置超时和熔断策略
@@ -390,7 +390,7 @@ skillhub:
 
 ### 9.4 手工验收
 
-- 已登录 SSO 的浏览器中，bootstrap 能成功建立 SkillHub 登录态
+- 已登录 SSO 的浏览器中，bootstrap 能成功建立 AI Asset 登录态
 - 未登录 SSO 的浏览器中，bootstrap 失败但不影响密码登录
 - direct auth 登录成功后，刷新页面仍保持登录态
 - 多 Pod 环境下，借助 Spring Session Redis，切换实例后 session 仍有效

@@ -478,7 +478,7 @@ async function assertReplaceableInstallation(
 ): Promise<void> {
   const metadataResult = await readInstalledSkillMetadata(metadataDir)
   if (metadataResult.status !== 'valid') {
-    throw new CliError(`cannot verify SkillHub ownership of ${inventoryInstallDir}`, EXIT.filesystem, {
+    throw new CliError(`cannot verify AI Asset ownership of ${inventoryInstallDir}`, EXIT.filesystem, {
       path: inventoryInstallDir,
       reason: metadataResult.status === 'missing' ? 'installation metadata is missing' : metadataResult.reason,
       next: 'move or remove the existing directory before installing'

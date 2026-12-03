@@ -1,7 +1,7 @@
-# SkillHub Python Examples
+# AI Asset Python Examples
 
 A minimal, dependency-light (`requests`-only) Python client and runnable
-examples for the SkillHub REST API. Use it to **search, inspect, download,
+examples for the AI Asset REST API. Use it to **search, inspect, download,
 and publish** skills from Python — the same operations the ClawHub CLI
 performs, without shelling out to the CLI.
 
@@ -22,13 +22,13 @@ performs, without shelling out to the CLI.
 ```bash
 pip install -r requirements.txt
 
-# Point at your SkillHub instance
+# Point at your AI Asset instance
 export SKILLHUB_URL=https://skill.example.com
 # Only needed for write operations (publish / star / rate)
 export SKILLHUB_TOKEN=<your-api-token>
 ```
 
-Generate an API token from the SkillHub web UI (**Settings → API Tokens**) or
+Generate an API token from the AI Asset web UI (**Settings → API Tokens**) or
 via `POST /api/v1/tokens`.
 
 ## Quick start

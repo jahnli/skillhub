@@ -1,7 +1,7 @@
 {
   "version": "1.3.1",
   "schemaVersion": 2,
-  "library": "SkillHub",
+  "library": "AI Asset",
   "sourceKind": "structured-spec",
   "crossComponentPatterns": [
     "全库只消费 colors_and_type.css 中的 --sh-* token，组件不引入外部色值。",
@@ -6826,7 +6826,7 @@
           "超过两行的描述或自动展开描述"
         ],
         "unknowns": [
-          "未提供 Figma：尺寸来自 case-list 实测与 SkillHub 现有实现。",
+          "未提供 Figma：尺寸来自 case-list 实测与 AI Asset 现有实现。",
           "真实卡片是否始终展示安装量未确认，契约允许隐藏该 meta。"
         ],
         "containerRelationship": [
@@ -9078,7 +9078,7 @@
         "representativeVariants": [
           {
             "name": "method-label / 推荐",
-            "whySelected": "SkillHub CLI 为主推安装方式",
+            "whySelected": "AI Asset CLI 为主推安装方式",
             "traits": [
               "12px / 16px 行高",
               "三级文字色 --sh-text-tertiary",

@@ -1,6 +1,6 @@
 # 登录账号与管理访问令牌
 
-本页说明如何登录网页、为 CLI 授权，以及管理供脚本使用的 API Token。网页会话、CLI 保存的凭据和技能执行时所需的第三方密钥是不同的对象；创建 SkillHub Token 不会给技能自动注入外部服务凭据。
+本页说明如何登录网页、为 CLI 授权，以及管理供脚本使用的 API Token。网页会话、CLI 保存的凭据和技能执行时所需的第三方密钥是不同的对象；创建 AI Asset Token 不会给技能自动注入外部服务凭据。
 
 ## 选择登录方式
 
@@ -9,7 +9,7 @@
 | 入口 | 使用条件 | 成功后的结果 |
 | --- | --- | --- |
 | 用户名和密码 | 实例启用了本地密码登录，且已有账号 | 建立网页会话 |
-| 企业或第三方登录 | 实例配置了对应认证方式 | 完成外部身份认证后返回 SkillHub |
+| 企业或第三方登录 | 实例配置了对应认证方式 | 完成外部身份认证后返回 AI Asset |
 
 本地账号不提供自助注册。登录页读取密码登录能力和已配置的外部登录方式；管理员关闭密码登录后，对应入口会隐藏。初始化管理员和外部身份首次登录建号流程继续保留。不要套用另一实例的登录流程，也不要将“可接入企业认证”理解为已经配置了所有供应商。
 
@@ -20,11 +20,11 @@
 先让 CLI 指向要使用的实例，再登录：
 
 ```bash
-skillhub login --registry https://skillhub.example.com
-skillhub whoami --registry https://skillhub.example.com
+ai-asset login --registry https://skillhub.example.com
+ai-asset whoami --registry https://skillhub.example.com
 ```
 
-`skillhub login` 先按命令行、环境变量、当前注册中心保存记录的优先级读取 Token；没有读取到 Token 时进入设备授权，已保存凭据收到 HTTP 401 时也会在报告后进入设备授权，新登录成功前不会删除旧记录。`--token` 或 `SKILLHUB_TOKEN` 提供的 Token 被拒绝时不会自动替换：CLI 会指出该输入并说明如何去掉它后重试。按照终端显示的网址和设备码，在浏览器确认授权；远程终端可加 `--no-open`，自行打开网址。授权完成后用 `whoami` 检查身份。
+`ai-asset login` 先按命令行、环境变量、当前注册中心保存记录的优先级读取 Token；没有读取到 Token 时进入设备授权，已保存凭据收到 HTTP 401 时也会在报告后进入设备授权，新登录成功前不会删除旧记录。`--token` 或 `SKILLHUB_TOKEN` 提供的 Token 被拒绝时不会自动替换：CLI 会指出该输入并说明如何去掉它后重试。按照终端显示的网址和设备码，在浏览器确认授权；远程终端可加 `--no-open`，自行打开网址。授权完成后用 `whoami` 检查身份。
 
 CLI 凭据按注册中心保存。切换 `--registry` 或 `SKILLHUB_REGISTRY` 后，原实例的登录不会自动变成新实例的登录。仅在网页中登录也不会直接替代 CLI 凭据。
 
@@ -36,7 +36,7 @@ CLI 凭据按注册中心保存。切换 `--registry` 或 `SKILLHUB_REGISTRY` �
 2. 新建 Token，填写便于识别用途的名称。页面会检查空名称、超过 64 个字符及当前列表页可见的重复名称。
 3. 选择不过期、7 天、30 天、90 天或自定义到期时间；自定义时间必须有效且在未来。
 4. 创建成功后立即复制并妥善保存完整值。关闭创建结果后，列表只提供名称、前缀、创建时间、到期时间和最近使用时间等摘要，不提供完整 Token 的再次查看。
-5. 在目标客户端配置凭据，再通过 `skillhub whoami` 验证实例和身份。
+5. 在目标客户端配置凭据，再通过 `ai-asset whoami` 验证实例和身份。
 
 Token 代表所属账号进行请求，不会绕过该账号的资源权限。页面创建弹窗不提供任意角色授予功能。
 
@@ -48,7 +48,7 @@ Token 代表所属账号进行请求，不会绕过该账号的资源权限。�
 
 ```bash
 # 只退出当前指定注册中心的 CLI 登录
-skillhub logout --registry https://skillhub.example.com
+ai-asset logout --registry https://skillhub.example.com
 ```
 
 `logout` 删除该注册中心的本地保存凭据，不等于从服务端撤销所有 API Token，也不会删除已安装技能。若环境变量仍提供 Token，后续命令仍可能使用该环境变量；排查时同时核对凭据来源。

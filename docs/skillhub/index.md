@@ -2,12 +2,12 @@
 layout: home
 
 hero:
-  name: SkillHub
+  name: AI Asset
   text: 企业级 Agent Skill 注册中心
   tagline: 让团队的 AI 技能包管理像 npm 一样简单
   image:
     src: /diagrams/cover.png
-    alt: SkillHub
+    alt: AI Asset
   actions:
     - theme: brand
       text: 快速开始

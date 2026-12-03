@@ -63,7 +63,7 @@ describe('read-only health diagnosis', () => {
     await save(home, 'config', { registry: 'https://configured.example.com', unknown: 'retained' })
     await save(home, 'credentials', { tokens: { 'https://selected.example.com': 'sk_stored_secret', 'https://other.example.com': 'sk_other_secret' } })
     const dir = await install(home, cwd, { registry: 'https://other.example.com' }); await rm(dir, { recursive: true })
-    const result = await runHealth({ offline: true, registry: 'https://selected.example.com', token: 'sk_explicit_secret' }, { home, env: { ...env, SKILLHUB_TOKEN: 'sk_env_secret' } })
+    const result = await runHealth({ offline: true, registry: 'https://selected.example.com', token: 'sk_explicit_secret' }, { home, env: { ...env, AI_ASSET_TOKEN: 'sk_new_env_secret', SKILLHUB_TOKEN: 'sk_env_secret' } })
     expect(result.registrySource).toBe('argument'); expect(result.credentialSource).toBe('argument')
     expect(result.ok).toBe(true)
     expect(JSON.stringify(result)).not.toContain('sk_')

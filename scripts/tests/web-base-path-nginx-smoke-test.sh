@@ -119,10 +119,10 @@ printf '%s' "$guide" | grep -F 'removing the trailing `/registry/skill.md` from 
 printf '%s' "$guide" | grep -F '4. `https://skill.xfyun.cn`.' >/dev/null
 printf '%s' "$guide" | grep -F 'sibling `.skillhub/metadata.json`' >/dev/null
 printf '%s' "$guide" | grep -F '  --registry <registry> \' >/dev/null
-printf '%s' "$guide" | grep -F 'skillhub install @semi/skillhub-cli' >/dev/null
+printf '%s' "$guide" | grep -F 'ai-asset install @semi/skillhub-cli' >/dev/null
 printf '%s' "$guide" | grep -F 'npm install --global @astron-team/skillhub' >/dev/null
 printf '%s' "$guide" | grep -F 'ask before querying another registry' >/dev/null
-printf '%s' "$guide" | grep -F 'skillhub login --registry <registry>' >/dev/null
+printf '%s' "$guide" | grep -F 'ai-asset login --registry <registry>' >/dev/null
 cache_control=$(curl -sSI "$base/skillhub/registry/skill.md" | awk -F': ' 'tolower($1) == "cache-control" { print $2 }' | tr -d '\r')
 if [ "$cache_control" != 'no-cache' ]; then
   echo "Agent guide must be revalidated instead of cached indefinitely, got: $cache_control" >&2

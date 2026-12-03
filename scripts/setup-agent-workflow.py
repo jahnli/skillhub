@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate upstream OpenSpec skills with a thin, checked SkillHub reading entry.
+"""Generate upstream OpenSpec skills with a thin, checked AI Asset reading entry.
 
 Uses an isolated OpenSpec profile; never changes global profiles, hook trust,
 project requirements, or task state. The manifest protects local edits on update.
@@ -45,7 +45,7 @@ def add_project_entry(text, stage):
         raise ValueError("Upstream skill has no supported frontmatter")
     end = text.index("\n---\n", 4) + len("\n---\n")
     entry = (
-        f"\n{MARKER}\n## SkillHub engineering context\n\n"
+        f"\n{MARKER}\n## AI Asset engineering context\n\n"
         f"Before performing this **{stage}** workflow, read `{POLICY}` in full "
         f"and follow its **{stage}** procedure. Read the applicable engineering "
         "topic bodies it selects, not only paths or indexes. Keep the upstream "

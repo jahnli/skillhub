@@ -339,7 +339,7 @@ describe('SkillHubClient', () => {
     expect((error as CliError).details).toEqual({
       registry: 'http://registry.test',
       requestId: 'req-401',
-      next: 'run `skillhub login`'
+      next: 'run `ai-asset login`'
     })
   })
 

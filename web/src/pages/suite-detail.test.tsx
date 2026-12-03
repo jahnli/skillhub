@@ -280,7 +280,7 @@ describe('SuiteDetailPage', () => {
       const selected = document.querySelector('textarea')
       expect(selected).toBeInstanceOf(HTMLTextAreaElement)
       expect(selected?.value).toBe(
-        `skillhub suite install @semi/care-workflow --version 1.0.0 --registry ${window.location.origin}`,
+        `ai-asset suite install @semi/care-workflow --version 1.0.0 --registry ${window.location.origin}`,
       )
       return true
     })
@@ -305,7 +305,7 @@ describe('SuiteDetailPage', () => {
 
     await waitFor(() => expect(mocks.toastSuccess).toHaveBeenCalledWith('suite.commandCopied', expect.any(String)))
     expect(writeText).toHaveBeenCalledWith(
-      `skillhub suite install @semi/care-workflow --version 1.0.0 --registry ${window.location.origin}`,
+      `ai-asset suite install @semi/care-workflow --version 1.0.0 --registry ${window.location.origin}`,
     )
   })
 

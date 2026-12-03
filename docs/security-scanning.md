@@ -6,7 +6,7 @@
 
 ## Overview
 
-SkillHub now supports a backend-only security scanning chain around `skill-scanner`.
+AI Asset now supports a backend-only security scanning chain around `skill-scanner`.
 The Scanner image pins `cisco-ai-skill-scanner==2.1.0` and uses a glibc-based Linux runtime.
 Published images support `linux/amd64` and `linux/arm64`.
 The publish flow changes are:
@@ -26,7 +26,7 @@ Frontend is intentionally out of scope here. The frontend should fetch audit det
 Two runtime modes are supported:
 
 - `local`
-  Use `POST /scan` and pass a filesystem path. SkillHub and `skill-scanner` must mount the same
+  Use `POST /scan` and pass a filesystem path. AI Asset and `skill-scanner` must mount the same
   directory at the same path. The Scanner must also allow that root; for the standard path, set
   `SKILL_SCANNER_ALLOWED_ROOTS=/tmp/skillhub-scans`.
 - `upload`

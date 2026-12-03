@@ -19,7 +19,7 @@ try {
   await later.click();
   await page.getByText(title, { exact: true }).click();
   await page.getByText('技能中心', { exact: true }).click();
-  const plaza = page.getByRole('region', { name: 'SkillHub 技能广场' });
+  const plaza = page.getByRole('region', { name: 'AI Asset 技能广场' });
   const search = plaza.getByLabel('搜索技能');
   await plaza.getByRole('button', { name: /document-helper/ }).waitFor();
   await page.setViewportSize({ width: 390, height: 844 });

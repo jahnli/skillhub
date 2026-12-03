@@ -30,7 +30,7 @@ try {
   if (!await page.getByText(title, { exact: true }).isVisible()) await page.getByText(workspace, { exact: true }).click();
   await page.getByText(title, { exact: true }).click();
   await page.getByText('技能中心', { exact: true }).click();
-  const plaza = page.getByRole('region', { name: 'SkillHub 技能广场' });
+  const plaza = page.getByRole('region', { name: 'AI Asset 技能广场' });
   await plaza.getByRole('button', { name: /document-helper/ }).click();
   const install = plaza.getByRole('region', { name: '安装技能' });
   await install.getByRole('button', { name: '重新核验写入兼容性', exact: true }).waitFor();

@@ -1,6 +1,6 @@
 # 可观测性开发者接入指南
 
-本文说明 SkillHub 代码如何接入统一的日志关联和链路追踪标准。
+本文说明 AI Asset 代码如何接入统一的日志关联和链路追踪标准。
 开发者不需要直接操作 MDC、OpenTelemetry SDK 或 SkyWalking API。
 
 ## 1. 统一标准
@@ -11,7 +11,7 @@
 | 分布式 Trace ID | Micrometer Tracing | `trace.id` | W3C `traceparent` |
 | Span ID | Micrometer Tracing | `span.id` | 当前 Trace Scope |
 
-`request.id` 是 SkillHub 的请求/审计关联标识，不等同于 `trace.id`。
+`request.id` 是 AI Asset 的请求/审计关联标识，不等同于 `trace.id`。
 请求没有链路追踪时仍应保留 `request.id`。
 
 ## 2. 运行模式
@@ -22,7 +22,7 @@
 - `otel-sdk`：使用 Micrometer Tracing + OTel Bridge；配置
   `MANAGEMENT_OTLP_TRACING_ENDPOINT` 后才向 Collector 导出。
 - `external-agent`：应用内 Tracer 为 NOOP，由部署环境提供唯一的外部 Agent。
-  SkillHub 只能校验自身配置，不能识别任意 JVM Agent；唯一 Agent 是部署检查项。
+  AI Asset 只能校验自身配置，不能识别任意 JVM Agent；唯一 Agent 是部署检查项。
 
 `none`/`external-agent` 不能配置 TRACE OTLP endpoint；`otel-sdk` 与外部 Tracing Agent
 不得在同一进程中叠加。
@@ -92,7 +92,7 @@ Scanner 是当前已接入的内部客户端。新增内部客户端时，应补
 ### 3.4 外部 HTTP 服务
 
 面向用户配置的 GitLab、第三方 API 等外部服务不要复用内部观测 Builder，也不要手工
-删除 Header。使用明确不接入 SkillHub Observation 的客户端，并补测试断言请求不包含
+删除 Header。使用明确不接入 AI Asset Observation 的客户端，并补测试断言请求不包含
 `traceparent`。
 
 ### 3.5 Redis Stream 和定时任务

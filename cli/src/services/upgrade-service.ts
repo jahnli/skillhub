@@ -326,7 +326,7 @@ function selectInventoryItems(
 
     if (matches.length === 0) {
       throw new CliError(`skill "${coordinate}" is not installed`, EXIT.usage, {
-        next: `use skillhub install ${coordinate}`
+        next: `use ai-asset install ${coordinate}`
       })
     }
     if (matches.length > 1) {

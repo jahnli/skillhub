@@ -1,4 +1,4 @@
-# skillhub 交付路线
+# AI Asset 交付路线
 
 ## Phase 0：设计定稿（当前阶段）
 

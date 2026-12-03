@@ -1,6 +1,6 @@
 <div align="center">
-  <img src="./skillhub-logo.svg" alt="SkillHub Logo" width="120" height="120" />
-  <h1>SkillHub</h1>
+  <img src="./ai-asset-logo.svg" alt="AI Asset Logo" width="120" height="120" />
+  <h1>AI Asset</h1>
   <p>An enterprise-grade, open-source agent skill registry — publish, discover, and manage reusable skill packages across your organization. </p>
   <p><a href="./docs/skillhub/en/quickstart.md">Getting started · Use your first skill in Codex</a></p>
 </div>
@@ -36,27 +36,27 @@
 ---
 
 <div align="center">
-  <img src="https://xfyun-doc.xfyun.cn/lc-sp-skillhub-demo-1775551643410.gif" alt="SkillHub Demo" width="800" />
+  <img src="https://xfyun-doc.xfyun.cn/lc-sp-skillhub-demo-1775551643410.gif" alt="AI Asset Demo" width="800" />
 </div>
 
-SkillHub is a self-hosted platform that gives teams a private,
+AI Asset is a self-hosted platform that gives teams a private,
 governed place to share agent skills. Publish a skill package, push
 it to a namespace, and let others find it through search or
 install it via CLI. Built for on-premise deployment behind your
 firewall, with the same polish you'd expect from a public registry.
 
-> ⭐ If SkillHub fits your team, **star** the repo to help other teams find it, and **Watch → Custom → Releases** to get notified when a new version ships.
+> ⭐ If AI Asset fits your team, **star** the repo to help other teams find it, and **Watch → Custom → Releases** to get notified when a new version ships.
 
 ## Share Great Skills
 
 Great Skills become more valuable when they are shared. If you have a Skill that has
-proved useful in real work or everyday life, share it with the SkillHub community and
+proved useful in real work or everyday life, share it with the AI Asset community and
 help grow an open, practical Skill ecosystem. We welcome Skills for daily life, office
 work, learning and research, travel and events, content creation, data analysis, and
 software development—not only engineering workflows.
 
 High-quality community contributions may join the curated starter collection, making new
-SkillHub deployments useful from day one. You do not need to finish the full adaptation
+AI Asset deployments useful from day one. You do not need to finish the full adaptation
 before joining in: [open an issue](https://github.com/iflytek/skillhub/issues/new/choose)
 with the Skill's source and the problem it solves, or submit a PR by following the
 [Skill sharing guide](./builtin-skills/README.md).
@@ -130,7 +130,7 @@ The default command pulls the `latest` stable release images. Use `--version edg
 curl -fsSL https://imageless.oss-cn-beijing.aliyuncs.com/runtime.sh | sh -s -- up --public-url https://skillhub.your-company.com
 ```
 
-The `--public-url` parameter sets the public access URL for your SkillHub instance. This ensures:
+The `--public-url` parameter sets the public access URL for your AI Asset instance. This ensures:
 - CLI install commands show the correct registry URL
 - Agent setup instructions display the correct skill.md URL
 - OAuth callbacks and device auth links work properly
@@ -151,7 +151,9 @@ printed by the runtime script, then retry `up` with the same runtime home. If yo
 intentionally want a fresh configuration, back up `.env.release` before clearing
 the runtime home.
 
-## SkillHub CLI
+## AI Asset CLI
+
+The new `ai-asset` command and the legacy `skillhub` command share the same package and state. See [name and upgrade compatibility](docs/product-name-migration.md).
 
 Install and manage Agent skills from the command line:
 
@@ -163,14 +165,14 @@ npm install -g @astron-team/skillhub
 npx @astron-team/skillhub@latest version
 
 # Login
-skillhub login --token sk_xxx --registry https://skill.xfyun.cn
+ai-asset login --token sk_xxx --registry https://skill.xfyun.cn
 
 # Search and install skills
-skillhub search pdf
-skillhub install pdf-parser --agent codex
+ai-asset search pdf
+ai-asset install pdf-parser --agent codex
 
 # List installed skills
-skillhub list
+ai-asset list
 ```
 
 📖 Full guide: [docs/skillhub/en/guide/cli.md](docs/skillhub/en/guide/cli.md)
@@ -492,7 +494,7 @@ password defaults.
 ## Architecture
 
 <div align="center">
-  <img src="./docs/skillhub/public/diagrams/architecture-overview.png" alt="SkillHub system architecture" width="900" />
+  <img src="./docs/skillhub/public/diagrams/architecture-overview.png" alt="AI Asset system architecture" width="900" />
 </div>
 
 **Backend (Spring Boot 3.2.3, Java 21):**
@@ -509,17 +511,17 @@ password defaults.
 - OpenAPI TypeScript for type-safe API client
 - i18next for internationalization
 
-## SkillHub and the Agent Skills Ecosystem
+## AI Asset and the Agent Skills Ecosystem
 
-SkillHub is a **registry and governance platform** — not a skill collection.
+AI Asset is a **registry and governance platform** — not a skill collection.
 It is complementary to open skill catalogs such as
 [`anthropics/skills`](https://github.com/anthropics/skills): that repository
 popularized the **Agent Skill format** (a `SKILL.md` with `name` / `description`
 frontmatter plus supporting files) and ships a curated set of example skills.
-SkillHub is where your organization **hosts, versions, governs, and distributes**
+AI Asset is where your organization **hosts, versions, governs, and distributes**
 those skills privately.
 
-|  | [`anthropics/skills`](https://github.com/anthropics/skills) | **SkillHub** |
+|  | [`anthropics/skills`](https://github.com/anthropics/skills) | **AI Asset** |
 |---|---|---|
 | What it is | A curated collection of example Agent Skills + the format spec | A self-hosted registry & governance platform for skills |
 | Layer | Content — the skills themselves | Infrastructure — hosting, versioning, discovery, access control |
@@ -528,14 +530,14 @@ those skills privately.
 | Access control | Public | Namespaces, RBAC, review & audit logging |
 | Distribution | Clone / copy files | Full-text search + CLI install |
 
-Because SkillHub speaks the same `SKILL.md` format, skills from `anthropics/skills`
+Because AI Asset speaks the same `SKILL.md` format, skills from `anthropics/skills`
 — or any Agent Skill folder — publish straight into your registry:
 
 ```bash
 # Grab a skill from an open collection...
 git clone https://github.com/anthropics/skills
 
-# ...and publish it into your private SkillHub registry
+# ...and publish it into your private AI Asset registry
 export SKILLHUB_REGISTRY=https://skillhub.your-company.com
 export SKILLHUB_TOKEN=YOUR_API_TOKEN
 npx @astron-team/skillhub@latest publish ./skills/<category>/<skill-name>
@@ -545,16 +547,16 @@ npx @astron-team/skillhub@latest publish ./skills/<category>/<skill-name>
 > `anthropics/skills` are Apache 2.0, but the document skills (DOCX/PDF/PPTX/XLSX) are
 > source-available rather than open source — check the skill's `LICENSE` before redistributing.
 
-**In short: use collections like `anthropics/skills` for content, and SkillHub to
+**In short: use collections like `anthropics/skills` for content, and AI Asset to
 distribute it across your organization under governance.**
 
 ## Usage with Agent Platforms
 
-SkillHub works as a skill registry backend for several agent platforms. Point any of the clients below at your SkillHub instance to publish, discover, and install skills.
+AI Asset works as a skill registry backend for several agent platforms. Point any of the clients below at your AI Asset instance to publish, discover, and install skills.
 
 ### [OpenClaw](https://github.com/openclaw/openclaw)
 
-[OpenClaw](https://github.com/openclaw/openclaw) is an open-source agent skill CLI. Configure it to use your SkillHub endpoint as the registry:
+[OpenClaw](https://github.com/openclaw/openclaw) is an open-source agent skill CLI. Configure it to use your AI Asset endpoint as the registry:
 
 ```bash
 # Configure registry URL
@@ -568,17 +570,17 @@ npx clawhub search email
 npx clawhub install my-skill
 npx clawhub install my-namespace--my-skill
 
-# Publishing uses the first-party SkillHub CLI
+# Publishing uses the first-party AI Asset CLI
 export SKILLHUB_REGISTRY=https://skillhub.your-company.com
 export SKILLHUB_TOKEN=YOUR_API_TOKEN
 npx @astron-team/skillhub@latest publish ./my-skill --namespace my-space
 ```
 
-`my-space--my-skill` is the canonical compat slug. SkillHub parses it as
+`my-space--my-skill` is the canonical compat slug. AI Asset parses it as
 namespace `my-space` plus skill slug `my-skill`.
 
 ClawHub compatibility covers search, inspection, and installation. Its publish
-protocol is not compatible with SkillHub; use the first-party CLI shown above.
+protocol is not compatible with AI Asset; use the first-party CLI shown above.
 
 > 💡 **Tip**: The above commands are not only applicable to OpenClaw, but also to other CLI Coding Agents or Agent assistants by specifying the installation directory (`--dir`). For example: `npx clawhub --dir ~/.claude/skills install my-skill`
 
@@ -586,16 +588,16 @@ protocol is not compatible with SkillHub; use the first-party CLI shown above.
 
 ### [Hermes Agent](https://github.com/NousResearch/hermes-agent)
 
-[Hermes Agent](https://github.com/NousResearch/hermes-agent) uses the standard `SKILL.md` format and recursively discovers skills under `$HERMES_HOME/skills/`. Use SkillHub CLI's explicit `--dir` option to install a complete SkillHub package into Hermes without a registry adapter, then verify it with `hermes skills list`.
+[Hermes Agent](https://github.com/NousResearch/hermes-agent) uses the standard `SKILL.md` format and recursively discovers skills under `$HERMES_HOME/skills/`. Use AI Asset CLI's explicit `--dir` option to install a complete AI Asset package into Hermes without a registry adapter, then verify it with `hermes skills list`.
 
 📖 **[Complete Hermes Agent Integration Guide →](./docs/hermes-integration-en.md)**
 
 ### [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness)
 
-[DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) (`dsh`) discovers standard `SKILL.md` packages from `.dsh/skills` and the shared `.agents/skills` roots. Install directly into its native user directory with the first-party SkillHub CLI:
+[DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) (`dsh`) discovers standard `SKILL.md` packages from `.dsh/skills` and the shared `.agents/skills` roots. Install directly into its native user directory with the first-party AI Asset CLI:
 
 ```bash
-skillhub install my-skill --agent dsh --scope user
+ai-asset install my-skill --agent dsh --scope user
 ```
 
 Project-scoped installs use `<repository>/.dsh/skills`; run them from the repository root. dsh watches its skill roots, so newly installed skills are discovered without restarting the process.
@@ -604,33 +606,33 @@ Project-scoped installs use `<repository>/.dsh/skills`; run them from the reposi
 
 ### [HarnessClaw Engine](https://github.com/harnessclaw/harnessclaw-engine)
 
-[HarnessClaw Engine](https://github.com/harnessclaw/harnessclaw-engine) is a Go LLM programming assistant engine that exposes its capabilities over WebSocket. It loads skills from `SKILL.md` files with YAML frontmatter and parameter substitution, scanning each configured directory for `skill-name/SKILL.md` (default `~/.harnessclaw/workspace/skills/`, with earlier directories taking priority on name conflicts). Install a SkillHub package straight into that directory with the CLI's `--dir` option, no registry adapter required:
+[HarnessClaw Engine](https://github.com/harnessclaw/harnessclaw-engine) is a Go LLM programming assistant engine that exposes its capabilities over WebSocket. It loads skills from `SKILL.md` files with YAML frontmatter and parameter substitution, scanning each configured directory for `skill-name/SKILL.md` (default `~/.harnessclaw/workspace/skills/`, with earlier directories taking priority on name conflicts). Install a AI Asset package straight into that directory with the CLI's `--dir` option, no registry adapter required:
 
 ```bash
 npx clawhub --dir ~/.harnessclaw/workspace/skills install my-skill
 ```
 ### [AstronClaw](https://agent.xfyun.cn/astron-claw)
 
-[AstronClaw](https://agent.xfyun.cn/astron-claw) is a cloud AI assistant built on OpenClaw's core capabilities, providing 24/7 online service through enterprise platforms like WeChat Work, DingTalk, and Feishu. It features a built-in skill system with over 130 official skills. You can connect it to a self-hosted SkillHub registry to enable one-click skill installation, search repository, dialogue-based automatic installation, and even custom skills management within your organization.
+[AstronClaw](https://agent.xfyun.cn/astron-claw) is a cloud AI assistant built on OpenClaw's core capabilities, providing 24/7 online service through enterprise platforms like WeChat Work, DingTalk, and Feishu. It features a built-in skill system with over 130 official skills. You can connect it to a self-hosted AI Asset registry to enable one-click skill installation, search repository, dialogue-based automatic installation, and even custom skills management within your organization.
 
 ### [Loomy](https://loomy.xunfei.cn/)
 
-[Loomy](https://loomy.xunfei.cn/) is a desktop AI work partner focusing on real office scenarios. It integrates deeply with local files and system tools to build efficient automated workflows for individuals and small teams. By connecting Loomy to your SkillHub registry, you can easily discover and install organization-specific skills to enhance your local desktop automation and productivity.
+[Loomy](https://loomy.xunfei.cn/) is a desktop AI work partner focusing on real office scenarios. It integrates deeply with local files and system tools to build efficient automated workflows for individuals and small teams. By connecting Loomy to your AI Asset registry, you can easily discover and install organization-specific skills to enhance your local desktop automation and productivity.
 
 ### [astron-agent](https://github.com/iflytek/astron-agent)
 
-[astron-agent](https://github.com/iflytek/astron-agent) is the iFlytek Astron agent framework. Skills stored in SkillHub can be referenced and loaded by astron-agent, enabling a governed, versioned skill lifecycle from development to production.
+[astron-agent](https://github.com/iflytek/astron-agent) is the iFlytek Astron agent framework. Skills stored in AI Asset can be referenced and loaded by astron-agent, enabling a governed, versioned skill lifecycle from development to production.
 
 ## Related Projects
 
-SkillHub is part of the **[iFlytek Astron](https://github.com/iflytek)** open-source ecosystem. If SkillHub is useful to you, these sibling projects may be too:
+AI Asset is part of the **[iFlytek Astron](https://github.com/iflytek)** open-source ecosystem. If AI Asset is useful to you, these sibling projects may be too:
 
-- **[astron-agent](https://github.com/iflytek/astron-agent)** — Enterprise-grade, commercial-friendly agentic workflow platform for building next-generation SuperAgents. Skills published to SkillHub can be loaded and run by astron-agent.
+- **[astron-agent](https://github.com/iflytek/astron-agent)** — Enterprise-grade, commercial-friendly agentic workflow platform for building next-generation SuperAgents. Skills published to AI Asset can be loaded and run by astron-agent.
 - **[astron-rpa](https://github.com/iflytek/astron-rpa)** — Agent-ready RPA suite with out-of-the-box automation tools, built for individuals and enterprises.
 
 ---
 
-> 🌟 **Show & Tell** — Have you built something with SkillHub? We'd love to hear about it!
+> 🌟 **Show & Tell** — Have you built something with AI Asset? We'd love to hear about it!
 > Share your use case, integration, or deployment story in the
 > [**Discussions → Show and Tell**](https://github.com/iflytek/skillhub/discussions/categories/show-and-tell) category.
 

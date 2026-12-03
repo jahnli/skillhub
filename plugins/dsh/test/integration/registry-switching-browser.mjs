@@ -34,7 +34,7 @@ async function boot(tab, catalog = true) {
 async function select(tab, label) {
   await tab.getByText(/^(Plugins|插件)$/, { exact: true }).first().click();
   await tab.getByText('@astron-team/skillhub-dsh', { exact: true }).first().click();
-  const form = tab.getByRole('form', { name: 'SkillHub 配置' }); await form.waitFor();
+  const form = tab.getByRole('form', { name: 'AI Asset 配置' }); await form.waitFor();
   const radio = label === '未连接来源' ? form.getByRole('radio', { name: '不连接技能来源', exact: false }) : form.getByRole('radio', { name: new RegExp('^选择来源 \\d+：' + label.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '$') });
   await radio.check();
   await form.getByRole('button', { name: '保存配置', exact: true }).click();
@@ -53,7 +53,7 @@ try {
     stage = 'persist-source-list';
     await page.getByText(/^(Plugins|插件)$/, { exact: true }).first().click();
     await page.getByText('@astron-team/skillhub-dsh', { exact: true }).first().click();
-    const form = page.getByRole('form', { name: 'SkillHub 配置' }); await form.waitFor();
+    const form = page.getByRole('form', { name: 'AI Asset 配置' }); await form.waitFor();
     const rows = form.locator('.astron-sh-source-entry');
     assert((await rows.count()) <= 3, 'Dedicated fixture must not contain unrelated saved sources');
     while (await rows.count()) await form.getByRole('button', { name: '移除来源 1', exact: true }).click();
@@ -73,7 +73,7 @@ try {
     assert.equal(fixture.resumedWithoutObserver, true, 'Restart must not rerun fixture/config initialization');
     await page.getByText(/^(Plugins|插件)$/, { exact: true }).first().click();
     await page.getByText('@astron-team/skillhub-dsh', { exact: true }).first().click();
-    const form = page.getByRole('form', { name: 'SkillHub 配置' }); await form.waitFor();
+    const form = page.getByRole('form', { name: 'AI Asset 配置' }); await form.waitFor();
     assert(await form.getByRole('radio', { name: '选择来源 2：来源 B', exact: true }).isChecked());
     await form.getByRole('button', { name: '编辑来源 1', exact: true }).click();
     assert.equal(await form.getByLabel('来源 1 名称', { exact: true }).inputValue(), '来源 A');
@@ -102,7 +102,7 @@ try {
   await page.screenshot({ path: join(output, 'registry-switching-update.png') });
   stage = 'config-cas'; await page.getByText(/^(Plugins|插件)$/, { exact: true }).first().click();
   await page.getByText('@astron-team/skillhub-dsh', { exact: true }).first().click();
-  const form = page.getByRole('form', { name: 'SkillHub 配置' }); await form.waitFor();
+  const form = page.getByRole('form', { name: 'AI Asset 配置' }); await form.waitFor();
   await form.getByRole('button', { name: '编辑来源 1', exact: true }).click();
   await form.getByLabel('来源 1 名称', { exact: true }).fill('来源 A（保存验证）');
   await select(other, '来源 A');

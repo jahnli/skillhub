@@ -33,7 +33,7 @@
 
 6. 执行前核实依赖：不对数据库/Redis或无关应用强制重建；仅在依赖已经就绪且 helper 不需重跑时使用 `--no-deps`，否则按已核实依赖图执行必要一次性任务及启动。不使用 down、down -v、prune 或重新启用停用 profile。
 7. 参数逐个安全传递，远端路径和配置值不拼成未转义 shell。先拉取成功再重建；任一失败立即停止后续写操作。网络断开或结果不明先查远端配置及容器，不自动重发 up。每条命令记录退出码及必要脱敏输出。
-8. 对照目标镜像/digest 和构建 SHA 核实运行版本，常驻容器 running/healthy，storage-permissions 按需 exited/0；再查 healthUrl（实际后端 status=UP）及 accessUrl 的 SkillHub 页面。沿用面板参考中的服务级健康语义，但不发 1Panel API 请求。
+8. 对照目标镜像/digest 和构建 SHA 核实运行版本，常驻容器 running/healthy，storage-permissions 按需 exited/0；再查 healthUrl（实际后端 status=UP）及 accessUrl 的 AI Asset 页面。沿用面板参考中的服务级健康语义，但不发 1Panel API 请求。
 
 命令成功后仍在 starting 的服务允许最多 5 分钟只读就绪轮询，单次等待不超过 30 秒，每 60 秒内更新进度。启动错误及时报告；超时说明核验受阻，不重新执行重建。
 

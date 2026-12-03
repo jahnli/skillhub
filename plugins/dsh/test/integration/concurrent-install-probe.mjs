@@ -17,7 +17,7 @@ try {
   await page.getByRole('button', { name: 'Configure later', exact: true }).click();
   await page.getByText(title, { exact: true }).click();
   await page.getByText('技能中心', { exact: true }).click();
-  const plaza = page.getByRole('region', { name: 'SkillHub 技能广场' });
+  const plaza = page.getByRole('region', { name: 'AI Asset 技能广场' });
   await plaza.getByRole('button', { name: /document-helper/ }).click();
   await selectValue(plaza.getByRole('combobox', { name: '安装范围', exact: true }), 'project');
   const accepted = page.waitForResponse(response => new URL(response.url()).pathname.endsWith('/startInstall'));
@@ -38,7 +38,7 @@ try {
   await plaza.getByRole('button', { name: '返回会话', exact: true }).click();
   // Read the persisted synthetic transcript through the normal session reload path.
   await page.reload({ waitUntil: 'domcontentloaded' });
-  const card = page.getByRole('region', { name: 'SkillHub 安装结果', exact: true });
+  const card = page.getByRole('region', { name: 'AI Asset 安装结果', exact: true });
   if (!await card.isVisible()) {
     const process = page.locator('button[data-turn-process]:enabled').last();
     await process.waitFor({ state: 'visible' });

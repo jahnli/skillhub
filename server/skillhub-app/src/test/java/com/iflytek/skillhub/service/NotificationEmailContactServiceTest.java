@@ -44,7 +44,7 @@ class NotificationEmailContactServiceTest {
         when(encoder.matches(anyString(), anyString()))
                 .thenAnswer(i -> ("hash:" + i.getArgument(0)).equals(i.getArgument(1)));
         service = new NotificationEmailContactService(accounts, contacts, preferences, modes, settings, sender, encoder,
-                transactions, java.time.Clock.systemUTC(), cancellation, "noreply@test.com", "SkillHub");
+                transactions, java.time.Clock.systemUTC(), cancellation, "noreply@test.com", "AI Asset");
     }
     @Test
     void challengeCommitsBeforeSmtpAndConsumesOnce() {
@@ -134,7 +134,7 @@ class NotificationEmailContactServiceTest {
                 .send(any(SimpleMailMessage.class));
         var bcryptService = new NotificationEmailContactService(accounts, contacts, preferences, modes, settings,
                 sender, new org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder(4), transactions,
-                java.time.Clock.systemUTC(), cancellation, "noreply@test.com", "SkillHub");
+                java.time.Clock.systemUTC(), cancellation, "noreply@test.com", "AI Asset");
         bcryptService.requestCode(id, "en");
         String wrong = code.get().equals("000000") ? "000001" : "000000";
         assertThatThrownBy(() -> bcryptService.verify(id, wrong))
@@ -146,7 +146,7 @@ class NotificationEmailContactServiceTest {
         var bcrypt = new org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder(4);
         contact.challenge("reset-copy", bcrypt.encode("123456"), user.getEmail(), 0, "en", java.time.Instant.now());
         var realService = new NotificationEmailContactService(accounts, contacts, preferences, modes, settings, sender,
-                bcrypt, transactions, java.time.Clock.systemUTC(), cancellation, "noreply@test.com", "SkillHub");
+                bcrypt, transactions, java.time.Clock.systemUTC(), cancellation, "noreply@test.com", "AI Asset");
         assertThatThrownBy(() -> realService.verify("user", "123456"))
                 .isInstanceOf(com.iflytek.skillhub.domain.shared.exception.DomainBadRequestException.class);
         assertThat(realService.current("user")).isEmpty();

@@ -6,7 +6,7 @@
 
 | 项 | 规格 | 来源 |
 |---|---|---|
-| 文字 | `SkillHub`（大小写固定，不写 SKILLHUB / Skill Hub） | 品牌名 |
+| 文字 | `AI Asset`（大小写固定，不写 SKILLHUB / Skill Hub） | 品牌名 |
 | 字体 | `--sh-font-sans` 600（PingFang SC 起始的中英同源栈，与 `body` 实际解析一致） | 0.5.9 |
 | 字距 | `-0.02em` | 现有（标题风格） |
 | 颜色 | 浅色 `--sh-text-primary`；深色 `--sh-text-primary` | 现有 |
@@ -23,7 +23,7 @@
 
 ## 5. 技能封面 / OG 模板
 
-SkillHub 是技能市场，封面会长期复用。模板：
+AI Asset 是技能市场，封面会长期复用。模板：
 - [`assets/og-card-template.svg`](../assets/og-card-template.svg)（浅色）
 - [`assets/og-card-template-dark.svg`](../assets/og-card-template-dark.svg)（深色）
 

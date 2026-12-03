@@ -1,4 +1,4 @@
-# skillhub 部署架构与运维
+# AI Asset 部署架构与运维
 
 对象存储可选部署、凭证和迁移说明见[对象存储手册](object-storage.md)。
 可选前端动作统计默认关闭。Docker／Compose 和 Helm 只填配置即可接入 Umami，
@@ -6,14 +6,14 @@
 
 ### CLI 设备授权地址
 
-`skillhub login --no-open --registry https://skills.example.com` 先按 `--token`、
+`ai-asset login --no-open --registry https://skills.example.com` 先按 `--token`、
 `SKILLHUB_TOKEN`、该 registry 已保存凭据的顺序解析 Token。未解析到 Token 时进入设备码授权；
 已保存凭据收到 HTTP 401 时，CLI 会报告并继续进入设备码授权，新登录成功前不删除旧凭据。
 显式提供的 Token 被拒绝时不会自动替换，CLI 会指出来源并说明如何去掉它后重试；`--no-open`
 只禁止自动打开浏览器，不会跳过 Token 解析。
 
 设备码流程中，CLI 请求 `/api/v1/auth/device/code`，用户打开返回的 `/device` 页面并登录、确认授权，
-CLI 再轮询兑换 Token。完成后用 `skillhub whoami --registry https://skills.example.com`
+CLI 再轮询兑换 Token。完成后用 `ai-asset whoami --registry https://skills.example.com`
 确认登录身份；不要分享设备码、用户码或 Token。
 
 - `DEVICE_AUTH_VERIFICATION_URI` 未设置、为空或仅含空白时，服务端使用
@@ -432,7 +432,7 @@ services:
   - 钉钉：`OAUTH2_DINGTALK_CLIENT_ID` / `OAUTH2_DINGTALK_CLIENT_SECRET`
     （分别填应用的 AppKey 与 AppSecret）。在钉钉开发者后台登记
     `https://<公网域名>/login/oauth2/code/dingtalk`，并为用户信息接口开通所需权限。
-    同时将钉钉开发者后台的“服务器出口 IP”配置为实际运行 SkillHub 后端并调用
+    同时将钉钉开发者后台的“服务器出口 IP”配置为实际运行 AI Asset 后端并调用
     DingTalk API 的机器公网 IP；仅将回调域名或反向隧道服务器 IP 加入白名单并不能
     改变本地后端的出站 IP。使用 SSH 反向隧道做本地预览时，应临时加入本机出站 IP，
     或让后端出站流量经过已加入白名单的服务器；生产环境应只配置生产后端的固定出口 IP。
@@ -465,8 +465,8 @@ services:
 
   3. 在登录页选择“飞书”，确认浏览器跳转到配置的授权域名；完成授权后应回到
      `/login/oauth2/code/feishu`，最终进入 `/` 或原始的 root-relative `returnTo`。
-  4. 用同一个飞书账号再次登录，确认仍绑定同一个 SkillHub 账号；再用已禁用的
-     SkillHub 账号登录，预期跳转 `/access-denied`，且不创建新 Session。
+  4. 用同一个飞书账号再次登录，确认仍绑定同一个 AI Asset 账号；再用已禁用的
+     AI Asset 账号登录，预期跳转 `/access-denied`，且不创建新 Session。
   5. 检查日志中只有 provider、HTTP 状态、错误码和阶段信息，不应出现 client secret、
      authorization code、access token、`open_id` 或上游错误文本：
 
@@ -475,7 +475,7 @@ services:
        | rg -i 'client_secret|authorization code|access[_-]?token|open_id|secret|token'
      ```
 
-  本地 mock 回调只能证明 SkillHub 与协议形状的集成，不能替代上述真实租户验收。
+  本地 mock 回调只能证明 AI Asset 与协议形状的集成，不能替代上述真实租户验收。
   没有可用飞书租户时，应将该项记录为“未验证”，不要宣称 Feishu 登录已通过。
 
   钉钉登录使用同样的验收边界，但协议配置不同：在钉钉开发者后台创建企业内部
@@ -532,7 +532,7 @@ curl -fsS http://127.0.0.1:8080/api/v1/auth/methods
 
 1. “钉钉登录与分享”回调 URL：与 `OAUTH2_DINGTALK_REDIRECT_URI` 完全一致。
 2. `Contact.User.Read` 个人信息读取权限，并将应用发布到当前版本。
-3. 服务器出口 IP：填写运行 SkillHub 后端并访问 `api.dingtalk.com` 的真实公网出口。
+3. 服务器出口 IP：填写运行 AI Asset 后端并访问 `api.dingtalk.com` 的真实公网出口。
 4. 测试账号必须属于应用所属组织，并在应用可用范围内。
 
 #### Helm 私有化部署
@@ -624,7 +624,7 @@ Kubernetes 集群节点或出口网关的公网 IP 必须加入钉钉服务器�
 
 ## 8 OIDC 登录配置
 
-SkillHub 复用 Spring Security OAuth2 Client 的 OIDC 支持。前端不需要单独
+AI Asset 复用 Spring Security OAuth2 Client 的 OIDC 支持。前端不需要单独
 配置回调页；登录页会从 `/api/v1/auth/methods` 读取后端暴露的
 `OAUTH_REDIRECT` 方法并跳转到 `/oauth2/authorization/{registrationId}`。
 
@@ -686,13 +686,13 @@ Compose 使用 override 注入这些后端环境变量。Kubernetes 可通过 Se
 
 员工登录有独立试点开关和组织名单。后端的 `SKILLHUB_ENTERPRISE_OIDC_CALLBACK_BASE_URI` 使用外部 HTTPS 地址，子路径部署时包含与 Web 一致的前缀。身份源登记该公开地址下的 `/api/v1/auth/enterprise/{publicHandle}/callback`。
 
-员工从组织登录发起认证，返回后会看到组织和企业账号。即使身份源复用已有登录会话，也要在 SkillHub 点击「继续登录」才建立会话。「换个账号」会请求身份源重新认证，取消会保留未使用的首登预授权。试点配置和验收边界见 [企业 OIDC 登录设计](../openspec/changes/enterprise-identity-r1c-oidc-login/design.md)。
+员工从组织登录发起认证，返回后会看到组织和企业账号。即使身份源复用已有登录会话，也要在 AI Asset 点击「继续登录」才建立会话。「换个账号」会请求身份源重新认证，取消会保留未使用的首登预授权。试点配置和验收边界见 [企业 OIDC 登录设计](../openspec/changes/enterprise-identity-r1c-oidc-login/design.md)。
 
 ### 8.3 组织 OIDC 首次绑定
 
 服务端的 `SKILLHUB_ENTERPRISE_OIDC_SELF_LINK_ENABLED` 默认关闭。要在组织 OIDC 试点启用员工本人绑定，沿用该试点的组织名单、OIDC 登录开关及 ACTIVE 身份核心，为服务端单独配置此开关。滚动升级时，待服务端和 Web 全部完成更新后再启用。需要回退时先关闭该开关，正在进行的绑定会失效，已建立的绑定沿用现有登录规则。
 
-「我的组织」只向符合试点条件且有可用 OIDC 连接和本地密码的有效成员展示「绑定企业账号」。员工从该入口选择连接，重新验证 SkillHub 密码并完成企业身份源认证。确认后保留当前 SkillHub 会话，下次可使用所关联的组织身份登录。绑定要求身份源在签名的 ID Token 中返回本次重新认证的 `auth_time`。现阶段使用其他登录方式且没有本地密码的员工继续使用已有账号登录流程。
+「我的组织」只向符合试点条件且有可用 OIDC 连接和本地密码的有效成员展示「绑定企业账号」。员工从该入口选择连接，重新验证 AI Asset 密码并完成企业身份源认证。确认后保留当前 AI Asset 会话，下次可使用所关联的组织身份登录。绑定要求身份源在签名的 ID Token 中返回本次重新认证的 `auth_time`。现阶段使用其他登录方式且没有本地密码的员工继续使用已有账号登录流程。
 
 ### 8.4 Skill 交接与成员离开后的责任转换
 
@@ -761,10 +761,10 @@ SKILLHUB_SERVICE_ENVIRONMENT=production
 ```
 
 发布 Compose 默认使用 ECS 风格 JSON，由 Filebeat、Fluent Bit 或容器平台采集 stdout。
-本地源码开发仍可使用 `SKILLHUB_LOG_FORMAT=text`。SkillHub 不直接连接 Elasticsearch。
+本地源码开发仍可使用 `SKILLHUB_LOG_FORMAT=text`。AI Asset 不直接连接 Elasticsearch。
 JSON 日志使用以下稳定字段：
 
-- `request.id`：SkillHub 请求、响应和审计关联 ID。
+- `request.id`：AI Asset 请求、响应和审计关联 ID。
 - `trace.id`、`span.id`：当前存在有效 Trace 时输出。
 - `service.name`、`service.version`、`service.environment`。
 
@@ -803,7 +803,7 @@ SKILLHUB_TRACING_MODE=external-agent
 SKILLHUB_LOG_FORMAT=json
 ```
 
-部署平台还必须通过 JVM 启动参数挂载且只挂载一个 Agent。SkillHub 无法可靠识别任意
+部署平台还必须通过 JVM 启动参数挂载且只挂载一个 Agent。AI Asset 无法可靠识别任意
 Java Agent，因此上线前应检查实际 `JAVA_TOOL_OPTIONS` 或容器启动命令，确认没有同时启用
 OTel Agent、SkyWalking Agent 和应用内 `otel-sdk`。SkyWalking Agent 模式可以通过官方
 Logback Toolkit 输出 `trace.id`；`span.id` 是否可用取决于 Agent 版本。
@@ -856,7 +856,7 @@ SkyWalking 10.3 会把 OTLP Trace 转换为 Zipkin Trace，并通过 Zipkin Quer
 
 JSON 日志由采集器写入 Elasticsearch 后，在 Kibana 通过 `trace.id` 查询；同一个
 `trace.id` 可在 SkyWalking 的 Zipkin Query/Lens 或 Agent 原生查询界面中定位调用链。
-`request.id` 始终可以用于 SkillHub 内部日志和审计关联。
+`request.id` 始终可以用于 AI Asset 内部日志和审计关联。
 
 当采样率小于 `1.0` 时，日志仍是全量输出，因此部分日志虽有请求关联信息，但在
 SkyWalking 中没有被保留的 Trace。这是头部采样的预期行为。

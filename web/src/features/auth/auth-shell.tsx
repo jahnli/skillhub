@@ -1,3 +1,4 @@
+import { PRODUCT_NAME } from '@/shared/lib/brand'
 import type React from 'react'
 import { useTranslation } from 'react-i18next'
 import { useSitePresentation } from '@/shared/hooks/use-site-presentation'
@@ -15,7 +16,7 @@ interface AuthShellProps {
 export function AuthShell({ children, className }: AuthShellProps) {
   const { t } = useTranslation()
   const { settings } = useSitePresentation()
-  const siteName = settings.siteName ?? 'SkillHub'
+  const siteName = settings.siteName ?? PRODUCT_NAME
 
   return (
     <section className={cn('relative w-full', className)}>

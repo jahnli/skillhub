@@ -63,7 +63,7 @@ class PasswordResetServiceTest {
         PasswordResetProperties properties = new PasswordResetProperties();
         properties.setCodeExpiry(Duration.ofMinutes(10));
         properties.setEmailFromAddress("noreply@skillhub.local");
-        properties.setEmailFromName("SkillHub");
+        properties.setEmailFromName("AI Asset");
         service = new PasswordResetService(
                 resetRequestRepository,
                 userAccountRepository,

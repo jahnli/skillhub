@@ -1,4 +1,4 @@
-# skillhub 搜索架构
+# AI Asset 搜索架构
 
 ## 1 SPI 接口
 

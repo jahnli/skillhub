@@ -121,18 +121,18 @@ metadata:
 ### 使用 CLI 上传
 
 ```bash
-# 配置 SkillHub 注册中心
+# 配置 AI Asset 注册中心
 export SKILLHUB_REGISTRY=https://skillhub.example.com
 export SKILLHUB_TOKEN=YOUR_API_TOKEN
 
 # 发布到默认命名空间
-skillhub publish ./my-skill
+ai-asset publish ./my-skill
 
 # 发布到指定命名空间
-skillhub publish ./my-skill --namespace my-team
+ai-asset publish ./my-skill --namespace my-team
 ```
 
-> ClawHub CLI 的发布与同步协议与 SkillHub 不兼容。发布请使用上面的 SkillHub CLI。
+> ClawHub CLI 的发布与同步协议与 AI Asset 不兼容。发布请使用上面的 AI Asset CLI。
 
 ### 使用网页上传
 
@@ -230,8 +230,8 @@ x-astron-compliance:
 
 声明边界：
 
-- 这是“作者声明”，不是 SkillHub 或第三方机构的合规认证。
-- SkillHub 会校验字段结构、重复项、包内证据路径和外部 URL 格式。
+- 这是“作者声明”，不是 AI Asset 或第三方机构的合规认证。
+- AI Asset 会校验字段结构、重复项、包内证据路径和外部 URL 格式。
 - 发布成功后，声明会被固化为当前版本的 `complianceSnapshot`，并生成稳定摘要 `digest`。
 - 后续版本如果新增、删除或修改合规声明，审核页会展示差异。
 - 搜索 `mitre-attack`、`T1059` 或声明标题时，可以命中对应技能。

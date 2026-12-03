@@ -1,6 +1,6 @@
-# SkillHub — Agent Entry
+# AI Asset — Agent Entry
 
-SkillHub includes a Java backend, React web UI, CLI and security-scanning integration.
+AI Asset includes a Java backend, React web UI, CLI and security-scanning integration.
 Read [README](./README.md) for setup and [CONTRIBUTING](./CONTRIBUTING.md) for contributions.
 
 ## Read before changing code

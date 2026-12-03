@@ -117,7 +117,7 @@ describe('publish command — P0', () => {
     expect(registry.received.publish!.visibility).toBe('PUBLIC')
   })
 
-  test('directory publish excludes local SkillHub installation metadata', async () => {
+  test('directory publish excludes local AI Asset installation metadata', async () => {
     const env = await createTempHome()
     registry = await startFakeRegistry({ token: 'sk_ok' })
     await login(env, registry.url)

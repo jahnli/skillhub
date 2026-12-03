@@ -21,7 +21,7 @@ const requests = async () => (await readFile(log, 'utf8').catch(error => { if (e
 async function settings() {
   await page.getByText('Plugins', { exact: true }).click();
   await page.getByText('@astron-team/skillhub-dsh', { exact: true }).first().click();
-  const form = page.getByRole('form', { name: 'SkillHub 配置' });
+  const form = page.getByRole('form', { name: 'AI Asset 配置' });
   await form.waitFor();
   return form;
 }
@@ -41,7 +41,7 @@ try {
     for (let index = 0; index < 3; index++) assert.equal(await selectedValue(restored.getByRole('combobox').nth(index)), mode);
     const before = (await requests()).length;
     await page.getByText('技能中心', { exact: true }).click();
-    const plaza = page.getByRole('region', { name: 'SkillHub 技能广场' });
+    const plaza = page.getByRole('region', { name: 'AI Asset 技能广场' });
     const card = plaza.getByRole('button', { name: /document-helper/ });
     const detailTab = plaza.getByRole('tab', { name: '详情', exact: true });
     await card.or(detailTab).first().waitFor();

@@ -1,6 +1,6 @@
 <div align="center">
-  <img src="./skillhub-logo.svg" alt="SkillHub Logo" width="120" height="120" />
-  <h1>SkillHub</h1>
+  <img src="./ai-asset-logo.svg" alt="AI Asset Logo" width="120" height="120" />
+  <h1>AI Asset</h1>
   <p>企业级开源智能体技能注册中心 — 在组织内发布、发现和管理可复用的技能包</p>
   <p><a href="./docs/skillhub/quickstart.md">快速开始 · 在 Codex 中用上第一个技能</a></p>
 </div>
@@ -29,20 +29,20 @@
 ---
 
 <div align="center">
-  <img src="https://xfyun-doc.xfyun.cn/lc-sp-skillhub-demo-1775551643410.gif" alt="SkillHub Demo" width="800" />
+  <img src="https://xfyun-doc.xfyun.cn/lc-sp-skillhub-demo-1775551643410.gif" alt="AI Asset Demo" width="800" />
 </div>
 
-SkillHub 是一个自托管平台，为团队提供私有的、受治理的智能体技能共享空间。发布技能包，推送到命名空间，让其他人通过搜索发现或通过 CLI 安装。专为防火墙后的本地部署而构建，提供与公共注册中心相同的精致体验。
+AI Asset 是一个自托管平台，为团队提供私有的、受治理的智能体技能共享空间。发布技能包，推送到命名空间，让其他人通过搜索发现或通过 CLI 安装。专为防火墙后的本地部署而构建，提供与公共注册中心相同的精致体验。
 
-> ⭐ 如果 SkillHub 适合你的团队，欢迎 **Star** 本仓库帮助更多团队发现它；点 **Watch → Custom → Releases** 可在新版本发布时收到通知。
+> ⭐ 如果 AI Asset 适合你的团队，欢迎 **Star** 本仓库帮助更多团队发现它；点 **Watch → Custom → Releases** 可在新版本发布时收到通知。
 
 ## 分享优秀 Skill
 
 优秀的 Skill 在分享中产生更大价值。如果你有一个在真实工作或生活场景中反复打磨、确实好用的
-Skill，欢迎分享给 SkillHub 社区，与大家一起丰富开放、实用的 Skill 生态。无论是日常生活、
+Skill，欢迎分享给 AI Asset 社区，与大家一起丰富开放、实用的 Skill 生态。无论是日常生活、
 办公协作、学习研究、旅行活动、内容创作、数据分析还是软件开发，都可以成为有价值的分享。
 
-经过验证的社区贡献还有机会进入精选 Skill 集合，让每个新部署的 SkillHub 开箱即用。不必完成
+经过验证的社区贡献还有机会进入精选 Skill 集合，让每个新部署的 AI Asset 开箱即用。不必完成
 全部适配后才能参与：你可以先[创建 issue](https://github.com/iflytek/skillhub/issues/new/choose)，
 说明 Skill 的来源和它解决的问题；也可以按照[Skill 分享指南](./builtin-skills/README.md)
 直接提交 PR。
@@ -83,7 +83,7 @@ curl -fsSL https://imageless.oss-cn-beijing.aliyuncs.com/runtime.sh | sh -s -- u
 curl -fsSL https://imageless.oss-cn-beijing.aliyuncs.com/runtime.sh | sh -s -- up --public-url https://skillhub.your-company.com
 ```
 
-`--public-url` 参数用于设置 SkillHub 实例的公网访问地址。配置后：
+`--public-url` 参数用于设置 AI Asset 实例的公网访问地址。配置后：
 - CLI 安装命令会显示正确的注册中心地址
 - Agent 设置指引会显示正确的 skill.md URL
 - OAuth 回调和设备认证链接能正常工作
@@ -136,7 +136,9 @@ Cookie 密钥。
 /tmp/skillhub-runtime/runtime.sh down
 ```
 
-## SkillHub CLI
+## AI Asset CLI
+
+新入口 `ai-asset` 与兼容入口 `skillhub` 共用安装包和状态。参见[产品改名与升级兼容](docs/product-name-migration.md)。
 
 通过命令行安装和管理 Agent 技能：
 
@@ -148,14 +150,14 @@ npm install -g @astron-team/skillhub
 npx @astron-team/skillhub@latest version
 
 # 登录
-skillhub login --token sk_xxx --registry https://skill.xfyun.cn
+ai-asset login --token sk_xxx --registry https://skill.xfyun.cn
 
 # 搜索和安装技能
-skillhub search pdf
-skillhub install pdf-parser --agent codex
+ai-asset search pdf
+ai-asset install pdf-parser --agent codex
 
 # 查看已安装技能
-skillhub list
+ai-asset list
 ```
 
 📖 完整指南：[docs/skillhub/guide/cli.md](docs/skillhub/guide/cli.md)
@@ -342,7 +344,7 @@ Spring Boot 会把这个环境变量绑定到
 
 ## 架构
 
-SkillHub 采用清晰的分层架构：
+AI Asset 采用清晰的分层架构：
 
 - **表现层**：REST API（Spring Boot）+ React 前端
 - **应用层**：用例编排和 DTO 转换
@@ -404,15 +406,15 @@ SkillHub 采用清晰的分层架构：
 
 完整路线图请参阅 [`docs/10-delivery-roadmap.md`](./docs/10-delivery-roadmap.md)。
 
-## SkillHub 与 Agent Skills 生态
+## AI Asset 与 Agent Skills 生态
 
-SkillHub 是一个**注册与治理平台**，而不是一个技能集合。它与
+AI Asset 是一个**注册与治理平台**，而不是一个技能集合。它与
 [`anthropics/skills`](https://github.com/anthropics/skills) 这类开放技能仓库是
 **互补关系**：那个仓库推广了 **Agent Skill 格式**（带 `name` / `description`
-frontmatter 的 `SKILL.md` 加上配套文件），并提供了一批精选的示例技能；而 SkillHub
+frontmatter 的 `SKILL.md` 加上配套文件），并提供了一批精选的示例技能；而 AI Asset
 则是你的组织**私有地托管、版本化、治理和分发**这些技能的地方。
 
-|  | [`anthropics/skills`](https://github.com/anthropics/skills) | **SkillHub** |
+|  | [`anthropics/skills`](https://github.com/anthropics/skills) | **AI Asset** |
 |---|---|---|
 | 定位 | 精选的示例 Agent Skills 集合 + 格式规范 | 自托管的技能注册与治理平台 |
 | 层次 | 内容层 —— 技能本身 | 基础设施层 —— 托管、版本、发现、访问控制 |
@@ -421,14 +423,14 @@ frontmatter 的 `SKILL.md` 加上配套文件），并提供了一批精选的�
 | 访问控制 | 公开 | 命名空间、RBAC、审核与审计日志 |
 | 分发 | 克隆 / 拷贝文件 | 全文搜索 + CLI 安装 |
 
-由于 SkillHub 使用同一套 `SKILL.md` 格式，`anthropics/skills` 中的技能——或任何
+由于 AI Asset 使用同一套 `SKILL.md` 格式，`anthropics/skills` 中的技能——或任何
 Agent Skill 目录——都可以直接发布到你的注册中心：
 
 ```bash
 # 从开放集合中获取一个技能……
 git clone https://github.com/anthropics/skills
 
-# ……并将其发布到你的私有 SkillHub 注册中心
+# ……并将其发布到你的私有 AI Asset 注册中心
 export SKILLHUB_REGISTRY=https://skillhub.your-company.com
 export SKILLHUB_TOKEN=YOUR_API_TOKEN
 npx @astron-team/skillhub@latest publish ./skills/<分类>/<技能名>
@@ -438,15 +440,15 @@ npx @astron-team/skillhub@latest publish ./skills/<分类>/<技能名>
 > 采用 Apache 2.0，但文档类技能（DOCX/PDF/PPTX/XLSX）是 source-available 而非开源，
 > 再分发前请先查看该技能的 `LICENSE`。
 
-**一句话总结：用 `anthropics/skills` 这类集合提供内容，用 SkillHub 在组织内进行受治理的分发。**
+**一句话总结：用 `anthropics/skills` 这类集合提供内容，用 AI Asset 在组织内进行受治理的分发。**
 
 ## 与智能体平台集成
 
-SkillHub 设计为与各种智能体平台和框架无缝集成。
+AI Asset 设计为与各种智能体平台和框架无缝集成。
 
 ### [OpenClaw](https://github.com/openclaw/openclaw)
 
-[OpenClaw](https://github.com/openclaw/openclaw) 是开源的智能体技能 CLI 工具。配置它使用您的 SkillHub 端点作为注册中心：
+[OpenClaw](https://github.com/openclaw/openclaw) 是开源的智能体技能 CLI 工具。配置它使用您的 AI Asset 端点作为注册中心：
 
 ```bash
 # 配置注册中心地址
@@ -460,16 +462,16 @@ npx clawhub search email
 npx clawhub install my-skill
 npx clawhub install my-namespace--my-skill
 
-# 发布请使用第一方 SkillHub CLI
+# 发布请使用第一方 AI Asset CLI
 export SKILLHUB_REGISTRY=https://skillhub.your-company.com
 export SKILLHUB_TOKEN=YOUR_API_TOKEN
 npx @astron-team/skillhub@latest publish ./my-skill --namespace my-space
 ```
 
-其中 `my-space--my-skill` 是兼容层使用的 canonical slug，SkillHub 会将其解析为
+其中 `my-space--my-skill` 是兼容层使用的 canonical slug，AI Asset 会将其解析为
 namespace `my-space` 和 skill slug `my-skill`。
 
-ClawHub 兼容范围包含搜索、查看和安装；其发布协议与 SkillHub 不兼容。
+ClawHub 兼容范围包含搜索、查看和安装；其发布协议与 AI Asset 不兼容。
 发布请使用上面的第一方 CLI。
 
 > 💡 **提示**：上述命令不仅适用于 OpenClaw，通过指定安装目录（`--dir`），也可适用于其他的 CLI Coding Agent 或 Agent 助手。例如：`npx clawhub --dir ~/.claude/skills install my-skill`
@@ -478,16 +480,16 @@ ClawHub 兼容范围包含搜索、查看和安装；其发布协议与 SkillHub
 
 ### [Hermes Agent](https://github.com/NousResearch/hermes-agent)
 
-[Hermes Agent](https://github.com/NousResearch/hermes-agent) 使用标准 `SKILL.md` 格式，并会递归发现 `$HERMES_HOME/skills/` 中的技能。通过 SkillHub CLI 的 `--dir` 参数即可把完整技能包安装到 Hermes，无需新增 registry 适配器；安装后可使用 `hermes skills list` 验证。
+[Hermes Agent](https://github.com/NousResearch/hermes-agent) 使用标准 `SKILL.md` 格式，并会递归发现 `$HERMES_HOME/skills/` 中的技能。通过 AI Asset CLI 的 `--dir` 参数即可把完整技能包安装到 Hermes，无需新增 registry 适配器；安装后可使用 `hermes skills list` 验证。
 
 📖 **[完整 Hermes Agent 集成指南 →](./docs/hermes-integration.md)**
 
 ### [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness)
 
-[DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness)（`dsh`）会从 `.dsh/skills` 和共享的 `.agents/skills` 根目录发现标准 `SKILL.md` 技能包。使用第一方 SkillHub CLI 可直接安装到它的原生用户目录：
+[DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness)（`dsh`）会从 `.dsh/skills` 和共享的 `.agents/skills` 根目录发现标准 `SKILL.md` 技能包。使用第一方 AI Asset CLI 可直接安装到它的原生用户目录：
 
 ```bash
-skillhub install my-skill --agent dsh --scope user
+ai-asset install my-skill --agent dsh --scope user
 ```
 
 项目级安装会写入 `<仓库>/.dsh/skills`，请在仓库根目录执行。dsh 会监听技能根目录，因此安装后无需重启进程即可发现新技能。
@@ -496,33 +498,33 @@ skillhub install my-skill --agent dsh --scope user
 
 ### [HarnessClaw Engine](https://github.com/harnessclaw/harnessclaw-engine)
 
-[HarnessClaw Engine](https://github.com/harnessclaw/harnessclaw-engine) 是基于 Go 的 LLM 编程助手引擎，通过 WebSocket 协议对外提供能力。它从 `SKILL.md` 文件加载技能，支持 YAML frontmatter 与参数替换，并按配置顺序扫描各目录下的 `skill-name/SKILL.md`（默认 `~/.harnessclaw/workspace/skills/`，靠前的目录在重名时优先）。通过 SkillHub CLI 的 `--dir` 参数即可把技能包直接安装到该目录，无需新增 registry 适配器：
+[HarnessClaw Engine](https://github.com/harnessclaw/harnessclaw-engine) 是基于 Go 的 LLM 编程助手引擎，通过 WebSocket 协议对外提供能力。它从 `SKILL.md` 文件加载技能，支持 YAML frontmatter 与参数替换，并按配置顺序扫描各目录下的 `skill-name/SKILL.md`（默认 `~/.harnessclaw/workspace/skills/`，靠前的目录在重名时优先）。通过 AI Asset CLI 的 `--dir` 参数即可把技能包直接安装到该目录，无需新增 registry 适配器：
 
 ```bash
 npx clawhub --dir ~/.harnessclaw/workspace/skills install my-skill
 ```
 ### [AstronClaw](https://agent.xfyun.cn/astron-claw)
 
-[AstronClaw](https://agent.xfyun.cn/astron-claw) 是基于 OpenClaw 核心能力打造的云端 AI 助手，提供全天候在线服务，随时随地通过企业微信、钉钉、飞书等渠道提供服务。它内置了丰富的技能系统，您可以将其连接到自托管的 SkillHub 注册中心，支持技能市场一键安装、仓库搜索、对话自动安装，甚至管理和分发组织内部的自定义私有技能。
+[AstronClaw](https://agent.xfyun.cn/astron-claw) 是基于 OpenClaw 核心能力打造的云端 AI 助手，提供全天候在线服务，随时随地通过企业微信、钉钉、飞书等渠道提供服务。它内置了丰富的技能系统，您可以将其连接到自托管的 AI Asset 注册中心，支持技能市场一键安装、仓库搜索、对话自动安装，甚至管理和分发组织内部的自定义私有技能。
 
 ### [Loomy](https://loomy.xunfei.cn/)
 
-[Loomy](https://loomy.xunfei.cn/) 是聚焦真实办公场景的桌面端 AI 工作搭子。它深入打通本地文件和系统工具，为个人及小团队构建高效的自动化工作流。通过将 Loomy 连接到您的 SkillHub 注册中心，您可以轻松发现并安装组织内部的专属技能，从而增强本地桌面端的自动化与协同办公能力。
+[Loomy](https://loomy.xunfei.cn/) 是聚焦真实办公场景的桌面端 AI 工作搭子。它深入打通本地文件和系统工具，为个人及小团队构建高效的自动化工作流。通过将 Loomy 连接到您的 AI Asset 注册中心，您可以轻松发现并安装组织内部的专属技能，从而增强本地桌面端的自动化与协同办公能力。
 
 ### [astron-agent](https://github.com/iflytek/astron-agent)
 
-[astron-agent](https://github.com/iflytek/astron-agent) 是科大讯飞星火智能体框架。存储在 SkillHub 中的技能可以被 astron-agent 引用和加载，实现从开发到生产的受治理、版本化的技能生命周期。
+[astron-agent](https://github.com/iflytek/astron-agent) 是科大讯飞星火智能体框架。存储在 AI Asset 中的技能可以被 astron-agent 引用和加载，实现从开发到生产的受治理、版本化的技能生命周期。
 
 ## 相关项目
 
-SkillHub 是 **[讯飞 Astron](https://github.com/iflytek)** 开源生态的一部分。如果 SkillHub 对你有帮助，这些同生态的姊妹项目你可能也会用到：
+AI Asset 是 **[讯飞 Astron](https://github.com/iflytek)** 开源生态的一部分。如果 AI Asset 对你有帮助，这些同生态的姊妹项目你可能也会用到：
 
-- **[astron-agent](https://github.com/iflytek/astron-agent)** — 企业级、商业友好的智能体工作流平台，用于构建新一代 SuperAgent；发布到 SkillHub 的技能可被 astron-agent 加载和运行。
+- **[astron-agent](https://github.com/iflytek/astron-agent)** — 企业级、商业友好的智能体工作流平台，用于构建新一代 SuperAgent；发布到 AI Asset 的技能可被 astron-agent 加载和运行。
 - **[astron-rpa](https://github.com/iflytek/astron-rpa)** — 开箱即用、面向 Agent 的 RPA 套件，为个人与企业提供自动化工具。
 
 ---
 
-> 🌟 **展示与分享** — 您使用 SkillHub 构建了什么？我们很想听听！
+> 🌟 **展示与分享** — 您使用 AI Asset 构建了什么？我们很想听听！
 > 在 [**Discussions → Show and Tell**](https://github.com/iflytek/skillhub/discussions/categories/show-and-tell) 分类中分享您的用例、集成或部署故事。
 
 ## 贡献

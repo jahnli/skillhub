@@ -89,6 +89,7 @@ type RuntimeConfig = {
 
 declare global {
   interface Window {
+    __AI_ASSET_RUNTIME_CONFIG__?: RuntimeConfig
     __SKILLHUB_RUNTIME_CONFIG__?: RuntimeConfig
   }
 }
@@ -97,7 +98,7 @@ function getRuntimeConfig(): RuntimeConfig {
   if (typeof window === 'undefined') {
     return {}
   }
-  return window.__SKILLHUB_RUNTIME_CONFIG__ ?? {}
+  return window.__AI_ASSET_RUNTIME_CONFIG__ ?? window.__SKILLHUB_RUNTIME_CONFIG__ ?? {}
 }
 
 function getApiBaseUrl(): string {

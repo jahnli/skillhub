@@ -129,7 +129,7 @@
 ### 2.7 `method-label`（安装方式小标题）
 
 **用**
-- 安装命令上方，标注 CLI 来源（SkillHub CLI / ClawHub CLI）。
+- 安装命令上方，标注 CLI 来源（AI Asset CLI / ClawHub CLI）。
 - 需要左右两端对齐的一行说明：左侧名称、右侧「推荐 / compat」标记。
 
 **不许用**

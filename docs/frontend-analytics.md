@@ -52,7 +52,7 @@ pnpm -C web test src/app/analytics-manifest.test.ts src/features/analytics
 | skill.publish.request | Publish/update/resubmit attempt, not avatar-only save. |
 | skill.publish.confirm | Explicit publish warning continuation, not every dialog. |
 
-Installation-method tabs distinguish SkillHub and ClawHub without changing the
+Installation-method tabs distinguish AI Asset and ClawHub without changing the
 original command-copy meaning. Visibility choices and business modes use static
 categories, not data fetched from the selected object.
 
@@ -201,7 +201,7 @@ or crypto.getRandomValues where randomUUID is unavailable, e.g. plain-HTTP origi
 under localStorage key `skillhub.analytics.datafinder.browser-id`. Invalid stored
 values are replaced. Unavailable storage falls back to one in-memory ID for the
 page, including stop/start. This enables per-browser UV and is not linked to the
-SkillHub account. Deployers must decide whether this persistent identifier is
+AI Asset account. Deployers must decide whether this persistent identifier is
 acceptable. Disabled/denied collection does not run this code or access the key.
 Only the identifier persists, never events. Clearing the key rotates a stored ID.
 IP/User-Agent/Origin remain transport metadata; the proxy preserves browser UA.

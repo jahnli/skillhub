@@ -1,4 +1,4 @@
-# skillhub API 设计
+# AI Asset API 设计
 
 ## 0. 标识类型约束
 
@@ -124,7 +124,7 @@ Public API 的可见性规则：
 ### 技能详情的公共页面地址
 
 `GET /api/v1/skills/{namespace}/{slug}` 的 `data.webUrl` 是可空的 URI 字符串，
-指向该技能的 SkillHub 网页详情，而非作者自定义外站地址，也不是 CLI `resolve` 响应字段。
+指向该技能的 AI Asset 网页详情，而非作者自定义外站地址，也不是 CLI `resolve` 响应字段。
 它只取自部署配置 `skillhub.public.base-url`（环境变量 `SKILLHUB_PUBLIC_BASE_URL`），
 不根据请求的 Host 或转发头推测地址，不改变技能原有访问权限。
 

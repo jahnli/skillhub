@@ -39,7 +39,7 @@ Deferred: metadata/avatar review decisions without an existing decision event (e
 ## Representation and data boundary / 数据模型与边界
 
 - Dedicated scope `com.iflytek.skillhub.business`, instrumentation version `1`; Spring Boot 3.2.3 BOM / OTel Java 1.31.0 unchanged. `skillhub.event.name` is a documented custom attribute because 1.31 lacks `setEventName`. This is standard OTLP LogRecord transport, not a claim of implementing the latest experimental OTel Events semantic conventions. `log.record.uid` borrows the experimental uniqueness convention; contract version 1 locks its meaning here, not an unpinned global semconv schema.
-- Resource is ONLY `service.name` (existing `spring.application.name`), `service.version` (existing SkillHub setting), `deployment.environment` (existing SkillHub environment). No host/cloud/process/resource autodetection. Occurrence uses Timestamp; ObservedTimestamp is left to SDK. Body is empty.
+- Resource is ONLY `service.name` (existing `spring.application.name`), `service.version` (existing AI Asset setting), `deployment.environment` (existing AI Asset environment). No host/cloud/process/resource autodetection. Occurrence uses Timestamp; ObservedTimestamp is left to SDK. Body is empty.
 - Only an already-valid current OTel span context is associated, including unsampled spans. No span is created and no MDC/request ID is converted into trace identity. Trace absence or sampling never filters business records; an associated unsampled trace may not be queryable.
 - The sole mapper copies explicit fixed fields, never an event/entity map. Maximum 16 attributes, 256 UTF-16 code units per string (SDK limit as defense-in-depth), three bounded Resource strings, no arbitrary arrays/maps. Unknown event types/sources are ignored. IDs of private skills and namespaces ARE included by default when this instance-level feature is enabled. Empty namespace allowlist means all namespaces. This keeps review/governance analytics interpretable without exporting names or performing enrichment queries. IDs remain linkable/personal data, NOT anonymized; restrict the allowlist, receiver access, retention and destination accordingly.
 - Never exported: skill/namespace names or slugs, package/body/metadata content, titles, summaries, rejection comments/reasons, submitter/owner identity, email/name, query terms, tokens/passwords/cookies, signed URLs, IP, UA, arbitrary request headers, request IDs, MDC or baggage. Authentication headers are transport-only, not attributes.
@@ -101,7 +101,7 @@ sh runtime.sh business-logs-enable --home "$RUNTIME_HOME" --ref "$REF" --version
 # sh runtime.sh business-logs-enable ... --logs-network receiver-private --logs-endpoint http://receiver:4318/v1/logs
 ```
 
-`--logs-endpoint` 是完整 Logs URL，原样使用，通常以 `/v1/logs` 结尾。已有远端接收器不需要本地 Collector。容器接收器在其自身部署中声明共享的外部网络；SkillHub 侧由小型 `compose.release.business-logs.yml` 自动接入。正常 `up` 会保留这个 overlay。每个实例使用独立网络名与项目名。
+`--logs-endpoint` 是完整 Logs URL，原样使用，通常以 `/v1/logs` 结尾。已有远端接收器不需要本地 Collector。容器接收器在其自身部署中声明共享的外部网络；AI Asset 侧由小型 `compose.release.business-logs.yml` 自动接入。正常 `up` 会保留这个 overlay。每个实例使用独立网络名与项目名。
 
 所有请求头保留在部署侧。应用的 `SKILLHUB_BUSINESS_LOGS_HEADERS` 是 URL 编码的 `name=value` 对，以逗号分隔。`+` 解码为空格；逗号、等号、百分号和字面量加号需编码。真实值不进入仓库、命令行、截图或共享日志。不要把加载了密钥的 `docker compose config` 输出到日志。跨信任边界使用 HTTPS 与接收端鉴权。私有 CA 使用部署提供的 JVM truststore；mTLS 可由本地 Collector / 代理终止。
 
@@ -144,10 +144,10 @@ sh runtime.sh business-logs-logs --home "$RUNTIME_HOME" --ref "$REF" --version "
 # Ctrl-C 退出跟随日志。检查固定告警和接收端健康，不输出部署密钥。
 sh runtime.sh business-logs-disable --home "$RUNTIME_HOME" --ref "$REF" --version "$VERSION"
 sh runtime.sh business-logs-down --home "$RUNTIME_HOME" --ref "$REF" --version "$VERSION"
-# 再启动：已有 SkillHub 依赖先 up，再 business-logs-up；已有下游数据和网络保留。
+# 再启动：已有 AI Asset 依赖先 up，再 business-logs-up；已有下游数据和网络保留。
 ```
 
-`business-logs-disable` 重建 server 并关闭导出，保留已配置的私有网络连接。之后运行 `business-logs-enable` 即可恢复保存的接收端配置，无需再传网络参数。`business-logs-down` 只停止可选 Collector；单独停止它时应用仍会尝试导出。`down` 停止 SkillHub，保留数据卷。已配置业务日志接收端或可选 Collector 时，`clean` 也保留部署环境、密钥和 Collector 文件。彻底删除前先停两个项目，备份部署配置，再由运维显式删除自己创建的项目和网络。
+`business-logs-disable` 重建 server 并关闭导出，保留已配置的私有网络连接。之后运行 `business-logs-enable` 即可恢复保存的接收端配置，无需再传网络参数。`business-logs-down` 只停止可选 Collector；单独停止它时应用仍会尝试导出。`down` 停止 AI Asset，保留数据卷。已配置业务日志接收端或可选 Collector 时，`clean` 也保留部署环境、密钥和 Collector 文件。彻底删除前先停两个项目，备份部署配置，再由运维显式删除自己创建的项目和网络。
 
 ### Helm endpoint and Secret / Helm 接入
 

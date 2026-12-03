@@ -34,10 +34,10 @@ export type { ConversationSearchResult } from './search-result.js';
 export function registerSearchTool(tools: Pick<Context['tools'], 'get' | 'register'>, search: (
   query: string, context: ConversationSearchContext, signal: AbortSignal,
 ) => Promise<ConversationSearchResult>) {
-  if (tools.get(SEARCH_TOOL_NAME)) throw new Error('SkillHub search tool name is already registered.');
+  if (tools.get(SEARCH_TOOL_NAME)) throw new Error('AI Asset search tool name is already registered.');
   return tools.register(defineTool({
     name: SEARCH_TOOL_NAME,
-    description: 'Search public SkillHub skills when the user asks to find or browse skills. Searching does not install or run a skill. When multiple candidates match, require a unique namespace/slug or an unambiguous result number before installation; ask for clarification rather than choosing a candidate yourself. Use selectionRef only as an internal tool argument for a selected result. Never display selectionRef or sourceRevision to the user or ask the user to copy them; describe skills by namespace/slug, version, summary, and status. Do not substitute shell installation commands.',
+    description: 'Search public AI Asset skills when the user asks to find or browse skills. Searching does not install or run a skill. When multiple candidates match, require a unique namespace/slug or an unambiguous result number before installation; ask for clarification rather than choosing a candidate yourself. Use selectionRef only as an internal tool argument for a selected result. Never display selectionRef or sourceRevision to the user or ask the user to copy them; describe skills by namespace/slug, version, summary, and status. Do not substitute shell installation commands.',
     parameters: { q: { type: 'string', required: true, description: 'Search keywords; empty string lists recent skills.' } },
     output: {
       schema: searchOutputSchema,
@@ -50,7 +50,7 @@ export function registerSearchTool(tools: Pick<Context['tools'], 'get' | 'regist
       }
       const session = exec.agent?.session;
       if (!session?.id || !session.header.cwd || !exec.callId) {
-        throw new Error('SkillHub search requires a trusted conversation context.');
+        throw new Error('AI Asset search requires a trusted conversation context.');
       }
       return search(args.q.trim(), { sessionId: session.id, cwd: session.header.cwd, callId: exec.callId }, exec.signal);
     },

@@ -3,7 +3,7 @@ import type { Translate } from '@deepseek-ai/dsh-client-ui-slots';
 import { zhT } from './strings.js';
 
 /**
- * Module-scoped translator seat for the SkillHub DSH plugin.
+ * Module-scoped translator seat for the AI Asset DSH plugin.
  *
  * The host injects `ctx.locale`; `bind('skillhub')` returns a stable function
  * that reads the active locale at call time. Components re-render through

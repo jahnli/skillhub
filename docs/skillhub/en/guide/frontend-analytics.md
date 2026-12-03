@@ -1,6 +1,6 @@
 # Frontend analytics: deployment and setup
 
-SkillHub supports configuration-only integration with Umami and DataFinder. Collection is off by default. Enabled collection observes configured actions without making normal business operations wait for the statistics platform. No business JS edits or hand-written Nginx injection are required.
+AI Asset supports configuration-only integration with Umami and DataFinder. Collection is off by default. Enabled collection observes configured actions without making normal business operations wait for the statistics platform. No business JS edits or hand-written Nginx injection are required.
 
 Use a **Web image containing this feature**. Pin deployment-file source and image tags separately and match their versions: updating `runtime.sh` alone cannot add an adapter to an older image. See the [detailed operator guide](./frontend-analytics-guide.md) (Chinese) and the [interface and privacy contract](./frontend-analytics-reference.md) (English).
 
@@ -8,9 +8,9 @@ Use a **Web image containing this feature**. Pin deployment-file source and imag
 
 | Situation | Approach | Instructions |
 | --- | --- | --- |
-| Script-installed SkillHub, no statistics platform | Start independent Umami and PostgreSQL, obtain a website UUID, then enable collection | [Operator guide, section 3](./frontend-analytics-guide.md) |
+| Script-installed AI Asset, no statistics platform | Start independent Umami and PostgreSQL, obtain a website UUID, then enable collection | [Operator guide, section 3](./frontend-analytics-guide.md) |
 | Existing Umami or DataFinder | Supply the platform's public identifier and collection origin, then recreate Web; no local statistics services | [Operator guide, sections 2 and 3.1](./frontend-analytics-guide.md) |
-| Kubernetes / Helm | Deploy the statistics platform independently and connect SkillHub using Service DNS | [Operator guide, section 4](./frontend-analytics-guide.md) |
+| Kubernetes / Helm | Deploy the statistics platform independently and connect AI Asset using Service DNS | [Operator guide, section 4](./frontend-analytics-guide.md) |
 
 ## Deploy the platform before obtaining its UUID
 
@@ -21,19 +21,19 @@ Use a **Web image containing this feature**. Pin deployment-file source and imag
 5. Run `analytics-enable --website-id <website UUID>` to write the configuration and recreate Web.
 6. Refresh the page, trigger configured actions, and verify records in Umami.
 
-Starting Umami does not require a website UUID. SkillHub can also run normally with collection disabled while the platform is being prepared.
+Starting Umami does not require a website UUID. AI Asset can also run normally with collection disabled while the platform is being prepared.
 
 Existing-platform users skip platform installation. Umami needs its website UUID; DataFinder needs its numeric app ID and collection origin. Never place administration passwords, API tokens or App Keys in browser configuration.
 
 ## Independent lifecycle
 
-The browser sends events to a same-origin SkillHub Web endpoint, which forwards them to the platform. For local Umami, only Web and Umami join the shared private network; the SkillHub backend and business database remain outside it.
+The browser sends events to a same-origin AI Asset Web endpoint, which forwards them to the platform. For local Umami, only Web and Umami join the shared private network; the AI Asset backend and business database remain outside it.
 
 - `.env.release` holds business and Web collection configuration.
 - `analytics/.env` holds independent credentials, project and network identity. Once initialized, those identifiers are authoritative; renaming them is not a data migration.
 - `analytics-disable` disables collection and recreates Web while the platform stays running.
 - `analytics-down` stops statistics services without deleting credentials or data.
-- `down` and `clean` affect SkillHub. When the independent analytics directory exists, `clean` retains it and its data. Restore business configuration before redeploying SkillHub.
+- `down` and `clean` affect AI Asset. When the independent analytics directory exists, `clean` retains it and its data. Restore business configuration before redeploying AI Asset.
 
 The operator guide covers legacy identity migration, multiple instances, upgrades and recovery.
 

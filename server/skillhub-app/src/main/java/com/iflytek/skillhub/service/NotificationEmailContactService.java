@@ -38,7 +38,7 @@ public class NotificationEmailContactService implements NotificationEmailRecipie
             PlatformTransactionManager manager, java.time.Clock clock,
             com.iflytek.skillhub.notification.email.delivery.NotificationEmailCancellation cancellation,
             @Value("${skillhub.notification.email.from-address:${spring.mail.username:}}") String from,
-            @Value("${skillhub.notification.email.from-name:SkillHub}") String fromName) {
+            @Value("${skillhub.notification.email.from-name:AI Asset}") String fromName) {
         this.accounts = accounts;
         this.contacts = contacts;
         this.preferences = preferences;
@@ -118,7 +118,7 @@ public class NotificationEmailContactService implements NotificationEmailRecipie
         message.setFrom(fromName == null || fromName.isBlank() ? from : fromName + " <" + from + ">");
         message.setTo(email);
         message.setSubject(
-                "zh".equals(locale) ? "SkillHub 通知邮箱验证码" : "SkillHub notification email verification");
+                "zh".equals(locale) ? "AI Asset 通知邮箱验证码" : "AI Asset notification email verification");
         message.setText("zh".equals(locale) ? "通知收件验证码：" + code + "。10 分钟内有效；不能用于登录或重置密码。"
                                               : "Notification email verification code: " + code
                                 + ". Expires in 10 minutes. Not valid for login or password reset.");

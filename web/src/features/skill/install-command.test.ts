@@ -75,14 +75,14 @@ describe('install-command', () => {
     )
   })
 
-  it('builds a one-line SkillHub npx command for the global namespace', () => {
+  it('builds a one-line AI Asset npx command for the global namespace', () => {
     expect(buildSkillhubCoordinate('semi', 'my-skill')).toBe('@semi/my-skill')
     expect(buildSkillhubInstallCommand('semi', 'my-skill', 'https://skill.xfyun.cn', '1.2.3')).toBe(
       'npx @astron-team/skillhub@latest install @semi/my-skill --version 1.2.3 --registry https://skill.xfyun.cn',
     )
   })
 
-  it('builds a one-line SkillHub npx command with namespace for team skills', () => {
+  it('builds a one-line AI Asset npx command with namespace for team skills', () => {
     expect(buildSkillhubCoordinate('team-alpha', 'my-skill')).toBe('@team-alpha/my-skill')
     expect(buildSkillhubInstallCommand('team-alpha', 'my-skill', 'https://skill.xfyun.cn')).toBe(
       'npx @astron-team/skillhub@latest install @team-alpha/my-skill --registry https://skill.xfyun.cn',
@@ -146,7 +146,7 @@ describe('install-command', () => {
     expect(html).not.toContain('flex-1 rounded-md')
   })
 
-  it('renders SkillHub CLI as the default install method', () => {
+  it('renders AI Asset CLI as the default install method', () => {
     setMockWindow('https://app.example.com')
 
     const html = renderToStaticMarkup(createElement(InstallCommand, {

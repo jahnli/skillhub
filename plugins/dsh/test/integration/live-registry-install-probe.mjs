@@ -15,7 +15,7 @@ try {
   await page.getByRole('button', { name: 'Configure later', exact: true }).click();
   await page.getByText(title, { exact: true }).click();
   await page.getByText('技能中心', { exact: true }).click();
-  const plaza = page.getByRole('region', { name: 'SkillHub 技能广场' });
+  const plaza = page.getByRole('region', { name: 'AI Asset 技能广场' });
   await plaza.getByRole('textbox', { name: '搜索技能', exact: true }).fill(slug);
   await plaza.getByRole('button', { name: '搜索', exact: true }).click();
   await plaza.getByRole('button').filter({ has: page.getByText(slug, { exact: true }) }).click();

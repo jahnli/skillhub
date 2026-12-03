@@ -1,6 +1,6 @@
 openapi: 3.0.3
 info:
-  title: SkillHub Official GitHub Deep Discovery Admin API
+  title: AI Asset Official GitHub Deep Discovery Admin API
   version: 0.1.0-draft
   description: 配置及管理员读模型已实现；全新迁移、隔离HTTP、生成SDK、浏览器及1万合成仓库串行基线通过；公网召回和并发资源验收未完成。仅SUPER_ADMIN，固定公共@github范围。enabled保存管理员意图，不证明执行器正在运行；配套MD定义语义。
 x-implementation-status: implemented-controlled-runtime-verified

@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-Start only SkillHub Scanner in WSL and verify access from Windows.
+Start only AI Asset Scanner in WSL and verify access from Windows.
 #>
 [CmdletBinding()]
 param(

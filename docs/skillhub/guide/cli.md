@@ -1,6 +1,6 @@
 # CLI 使用参考
 
-SkillHub CLI 是 SkillHub 的第一方命令行工具，用于搜索、安装、管理和发布 Agent 技能包。
+AI Asset CLI 是 AI Asset 的第一方命令行工具，用于搜索、安装、管理和发布 Agent 技能包。
 
 ## 选择正确的管理对象
 
@@ -48,19 +48,19 @@ bun add -g @astron-team/skillhub
 
 ```bash
 # 登录
-skillhub login
+ai-asset login
 
 # 搜索技能
-skillhub search pdf
+ai-asset search pdf
 
 # 安装技能到 Agent 目录
-skillhub install pdf-parser --agent codex
+ai-asset install pdf-parser --agent codex
 
 # 查看已安装技能
-skillhub list
+ai-asset list
 
 # 发布技能
-skillhub publish ./my-skill --namespace myspace
+ai-asset publish ./my-skill --namespace myspace
 ```
 
 ## Registry 配置
@@ -74,7 +74,7 @@ skillhub publish ./my-skill --namespace myspace
 
 ```bash
 # 临时使用其他 registry
-skillhub search pdf --registry https://skillhub.example.com
+ai-asset search pdf --registry https://skillhub.example.com
 
 # 通过环境变量设置（Linux/macOS）
 export SKILLHUB_REGISTRY=https://skillhub.example.com
@@ -102,14 +102,14 @@ Token 按以下优先级解析：
 
 ### 登录
 
-没有从命令行、环境变量或该注册中心保存记录读取到 Token 时，`skillhub login` 使用 OAuth Device Flow；读取到但收到 HTTP 401 的已保存凭据会被报告，并继续进入设备授权，无需先执行 `logout` 即可恢复登录。由 `--token` 或 `SKILLHUB_TOKEN` 提供的 Token 被拒绝时不会自动替换：CLI 会指出该输入并说明如何去掉它后重试。打开验证页面并显示用户码，完成浏览器授权后保存凭证。无浏览器终端可用 `skillhub login --no-open`；自动化使用 API token。
+没有从命令行、环境变量或该注册中心保存记录读取到 Token 时，`ai-asset login` 使用 OAuth Device Flow；读取到但收到 HTTP 401 的已保存凭据会被报告，并继续进入设备授权，无需先执行 `logout` 即可恢复登录。由 `--token` 或 `SKILLHUB_TOKEN` 提供的 Token 被拒绝时不会自动替换：CLI 会指出该输入并说明如何去掉它后重试。打开验证页面并显示用户码，完成浏览器授权后保存凭证。无浏览器终端可用 `ai-asset login --no-open`；自动化使用 API token。
 
 ```bash
 # 使用 API token 登录
-skillhub login --token sk_xxx
+ai-asset login --token sk_xxx
 
 # 指定 registry 登录
-skillhub login --token sk_xxx --registry https://skillhub.example.com
+ai-asset login --token sk_xxx --registry https://skillhub.example.com
 ```
 
 `login` 会验证 token 有效性，然后将 token 存储到 `~/.skillhub/credentials.json`，同时将 registry 写入 `~/.skillhub/config.json`。
@@ -119,22 +119,22 @@ API Token 请求被拒绝时，CLI 会显示服务端返回的具体原因和 `R
 ### 查看当前身份
 
 ```bash
-skillhub whoami
+ai-asset whoami
 
 # 指定 registry 查看
-skillhub whoami --registry https://skillhub.example.com
+ai-asset whoami --registry https://skillhub.example.com
 
 # 临时使用其他 token
-skillhub whoami --token sk_other
+ai-asset whoami --token sk_other
 ```
 
 ### 登出
 
 ```bash
-skillhub logout
+ai-asset logout
 
 # 登出指定 registry
-skillhub logout --registry https://skillhub.example.com
+ai-asset logout --registry https://skillhub.example.com
 ```
 
 登出只删除对应 registry 的 token，保留 registry 配置和安装记录。
@@ -143,13 +143,13 @@ skillhub logout --registry https://skillhub.example.com
 
 ```bash
 # 关键词搜索
-skillhub search pdf
+ai-asset search pdf
 
 # 列出所有技能（空字符串查询）
-skillhub search "" --limit 50
+ai-asset search "" --limit 50
 
 # JSON 输出
-skillhub search pdf --json
+ai-asset search pdf --json
 ```
 
 输出格式：`namespace/slug  version  summary`
@@ -161,43 +161,43 @@ skillhub search pdf --json
 
 ```bash
 # 安装到自动探测的 Agent 目录
-skillhub install pdf-parser
+ai-asset install pdf-parser
 
 # 等价的 namespace 坐标
-skillhub install team/my-skill
-skillhub install @team/my-skill
-skillhub install team--my-skill
+ai-asset install team/my-skill
+ai-asset install @team/my-skill
+ai-asset install team--my-skill
 
 # 显式指定安装范围
-skillhub install pdf-parser --scope user
-skillhub install pdf-parser --scope project --agent codex
+ai-asset install pdf-parser --scope user
+ai-asset install pdf-parser --scope project --agent codex
 
 # 为裸 slug 指定 namespace
-skillhub install pdf-parser --namespace myspace
+ai-asset install pdf-parser --namespace myspace
 
 # 指定版本
-skillhub install pdf-parser --version 1.2.0
+ai-asset install pdf-parser --version 1.2.0
 
 # 安装到指定 Agent
-skillhub install pdf-parser --agent codex
+ai-asset install pdf-parser --agent codex
 
 # 安装到 AStudio 的固定用户级目录
-skillhub install pdf-parser --agent astudio
+ai-asset install pdf-parser --agent astudio
 
 # 安装到 Pi 的用户级目录（添加 --scope project 可安装到项目级目录）
-skillhub install pdf-parser --agent pi
+ai-asset install pdf-parser --agent pi
 
 # 安装到 DeepSeek Harness（项目级安装请在仓库根目录执行）
-skillhub install pdf-parser --agent dsh
+ai-asset install pdf-parser --agent dsh
 
 # 安装到多个 Agent
-skillhub install pdf-parser --agent codex --agent claude-code
+ai-asset install pdf-parser --agent codex --agent claude-code
 
 # 安装到自定义目录
-skillhub install pdf-parser --dir ~/.claude/skills
+ai-asset install pdf-parser --dir ~/.claude/skills
 
 # 强制覆盖已存在的安装
-skillhub install pdf-parser --force
+ai-asset install pdf-parser --force
 ```
 
 ### 安装目标解析
@@ -244,7 +244,7 @@ CLI 按以下逻辑确定安装位置：
 
 对于自定义路径或不在列表中的 Agent 目录，使用 `--dir` 显式指定安装路径。交互式 user scope 下会与已探测 Agent 目标一同提供 `generic` 目标；当 `~/.acode/skills/` 存在时，选择器会显示 AStudio。当 `--scope user|project` 找不到匹配的 agent 目录时，CLI 会回退到上表的 `_fallback_` 行。
 
-DeepSeek Harness 从最近的 Git 仓库根目录解析项目技能，而 SkillHub CLI 的项目级 profile 使用当前目录。请在仓库根目录运行 `--scope project --agent dsh`。如果通过 `DSH_HOME` 覆盖了默认的 `~/.dsh`，请改用 `--dir "$DSH_HOME/skills"` 安装。
+DeepSeek Harness 从最近的 Git 仓库根目录解析项目技能，而 AI Asset CLI 的项目级 profile 使用当前目录。请在仓库根目录运行 `--scope project --agent dsh`。如果通过 `DSH_HOME` 覆盖了默认的 `~/.dsh`，请改用 `--dir "$DSH_HOME/skills"` 安装。
 
 ### 安装后的文件结构
 
@@ -273,8 +273,8 @@ DeepSeek Harness 从最近的 Git 仓库根目录解析项目技能，而 SkillH
 `outdated` 需要包含此命令的 CLI 版本；仅升级服务端，不会给旧 CLI 增加该命令。
 
 ```bash
-skillhub outdated --json
-skillhub outdated --namespace team --agent codex --registry https://skillhub.example.com
+ai-asset outdated --json
+ai-asset outdated --namespace team --agent codex --registry https://skillhub.example.com
 ```
 
 默认只检查当前生效 Registry 的已安装技能，不自动访问其他来源。命令不下载、不获取安装锁、
@@ -292,11 +292,11 @@ skillhub outdated --namespace team --agent codex --registry https://skillhub.exa
 
 ```bash
 # Replace with a real Suite coordinate
-skillhub suite install @team/example-suite --scope project --agent codex
-skillhub suite check @team/example-suite
-skillhub suite upgrade @team/example-suite --check
-skillhub suite upgrade @team/example-suite
-skillhub suite remove @team/example-suite
+ai-asset suite install @team/example-suite --scope project --agent codex
+ai-asset suite check @team/example-suite
+ai-asset suite upgrade @team/example-suite --check
+ai-asset suite upgrade @team/example-suite
+ai-asset suite remove @team/example-suite
 ```
 
 ## 团队工作区同步
@@ -304,11 +304,11 @@ skillhub suite remove @team/example-suite
 `sync` 面向团队 命名空间：pull 拉取选定技能，status/diff 检查变化，push 发布本地内容。默认工作区为当前目录的 `.agents/skills`。非交互 pull 必须显式选择 `--skill`；`--check` 只检查。
 
 ```bash
-skillhub sync pull --namespace team --check
-skillhub sync pull --namespace team --skill example-skill
-skillhub sync status --namespace team
-skillhub sync diff --namespace team
-skillhub sync push --namespace team --all --dry-run
+ai-asset sync pull --namespace team --check
+ai-asset sync pull --namespace team --skill example-skill
+ai-asset sync status --namespace team
+ai-asset sync diff --namespace team
+ai-asset sync push --namespace team --all --dry-run
 ```
 
 ## 本地管理
@@ -317,46 +317,46 @@ skillhub sync push --namespace team --all --dry-run
 
 ```bash
 # 列出所有已安装技能
-skillhub list
+ai-asset list
 
 # 按 Agent 过滤
-skillhub list --agent codex
+ai-asset list --agent codex
 
 # 按多个 Agent 过滤
-skillhub list --agent codex --agent claude-code
+ai-asset list --agent codex --agent claude-code
 
 # 按目录过滤
-skillhub list --dir ~/.codex/skills
+ai-asset list --dir ~/.codex/skills
 
 # JSON 输出
-skillhub list --json
+ai-asset list --json
 ```
 
 ### 删除技能
 
 ```bash
 # 裸 slug 删除所有 namespace 中的同名本地安装
-skillhub remove pdf-parser
+ai-asset remove pdf-parser
 
 # 显式 namespace 坐标只删除该 namespace
-skillhub remove myspace/pdf-parser
-skillhub remove @myspace/pdf-parser
-skillhub remove myspace--pdf-parser
+ai-asset remove myspace/pdf-parser
+ai-asset remove @myspace/pdf-parser
+ai-asset remove myspace--pdf-parser
 
 # 使用 namespace 参数进行等价的精确本地删除
-skillhub remove pdf-parser --namespace myspace
+ai-asset remove pdf-parser --namespace myspace
 
 # 只删除指定 Agent 的安装
-skillhub remove pdf-parser --agent codex
+ai-asset remove pdf-parser --agent codex
 
 # 删除所有目标（跳过交互确认）
-skillhub remove pdf-parser --all
+ai-asset remove pdf-parser --all
 
 # 删除远程技能（需要认证，会弹出确认提示）
-skillhub remove pdf-parser --remote --namespace myspace
+ai-asset remove pdf-parser --remote --namespace myspace
 
 # 跳过远程删除确认
-skillhub remove pdf-parser --remote --hard --namespace myspace
+ai-asset remove pdf-parser --remote --hard --namespace myspace
 ```
 
 > 参数互斥规则：
@@ -367,7 +367,7 @@ skillhub remove pdf-parser --remote --hard --namespace myspace
 ### 重建本地清单
 
 ```bash
-skillhub doctor
+ai-asset doctor
 ```
 
 `doctor` 执行以下操作：
@@ -382,9 +382,9 @@ skillhub doctor
 ### 只读健康诊断
 
 ```bash
-skillhub doctor --health
-skillhub doctor --health --registry https://skillhub.example.com --json
-skillhub doctor --health --offline --json
+ai-asset doctor --health
+ai-asset doctor --health --registry https://skillhub.example.com --json
+ai-asset doctor --health --offline --json
 ```
 
 `--health` 明确选择只读诊断，检查实际配置、凭证与清单文件，以及当前服务地址、凭证来源、连接和已登记安装。
@@ -412,16 +412,16 @@ skillhub doctor --health --offline --json
 
 ```bash
 # 发布目录（自动打包为 zip）
-skillhub publish ./my-skill --namespace myspace
+ai-asset publish ./my-skill --namespace myspace
 
 # 发布已有的 zip 文件
-skillhub publish ./my-skill.zip --namespace myspace
+ai-asset publish ./my-skill.zip --namespace myspace
 
 # 指定可见性
-skillhub publish ./my-skill --namespace myspace --visibility private
+ai-asset publish ./my-skill --namespace myspace --visibility private
 
 # 记录这个版本改了什么（会显示在技能的版本列表里）
-skillhub publish ./my-skill --namespace myspace --changelog "修复了解析器，补了回归测试"
+ai-asset publish ./my-skill --namespace myspace --changelog "修复了解析器，补了回归测试"
 ```
 
 可见性选项：
@@ -435,10 +435,10 @@ skillhub publish ./my-skill --namespace myspace --changelog "修复了解析器�
 
 ```bash
 # 检查是否有新版本
-skillhub update --check
+ai-asset update --check
 
 # 执行更新
-skillhub update
+ai-asset update
 ```
 
 更新机制：
@@ -495,12 +495,12 @@ CLI 管理的安装记录，不应手工编辑。每个安装目标分别记录�
 所有命令都支持 `--json` 参数，输出机器可读的 JSON 格式：
 
 ```bash
-skillhub search pdf --json
-skillhub list --json
-skillhub whoami --json
-skillhub install pdf-parser --json
-skillhub remove pdf-parser --json
-skillhub doctor --json
+ai-asset search pdf --json
+ai-asset list --json
+ai-asset whoami --json
+ai-asset install pdf-parser --json
+ai-asset remove pdf-parser --json
+ai-asset doctor --json
 ```
 
 以下为成功标志的 JSON 节选，不是完整命令响应；结果字段取决于命令：
@@ -518,7 +518,7 @@ skillhub doctor --json
   "exitCode": 2,
   "details": {
     "registry": "https://skill.xfyun.cn",
-    "next": "run `skillhub login`"
+    "next": "run `ai-asset login`"
   }
 }
 ```
@@ -540,8 +540,8 @@ skillhub doctor --json
 ### help
 
 ```bash
-skillhub help
-skillhub help install
+ai-asset help
+ai-asset help install
 ```
 
 显示帮助信息。
@@ -549,8 +549,8 @@ skillhub help install
 ### version
 
 ```bash
-skillhub version
-skillhub version --json
+ai-asset version
+ai-asset version --json
 ```
 
 显示 CLI 版本。
@@ -558,7 +558,7 @@ skillhub version --json
 ### login
 
 ```bash
-skillhub login [--no-open] [--token <token>] [--registry <url>] [--json]
+ai-asset login [--no-open] [--token <token>] [--registry <url>] [--json]
 ```
 
 保存 token 和 registry 配置。
@@ -569,7 +569,7 @@ CLI 以非破坏方式更新 `~/.skillhub/credentials.json` 和 `~/.skillhub/con
 ### logout
 
 ```bash
-skillhub logout [--registry <url>] [--json]
+ai-asset logout [--registry <url>] [--json]
 ```
 
 删除指定 registry 的 token。
@@ -577,7 +577,7 @@ skillhub logout [--registry <url>] [--json]
 ### whoami
 
 ```bash
-skillhub whoami [--registry <url>] [--token <token>] [--json]
+ai-asset whoami [--registry <url>] [--token <token>] [--json]
 ```
 
 验证当前 token 并显示用户信息。
@@ -585,7 +585,7 @@ skillhub whoami [--registry <url>] [--token <token>] [--json]
 ### search
 
 ```bash
-skillhub search <query> [--registry <url>] [--limit <n>] [--json]
+ai-asset search <query> [--registry <url>] [--limit <n>] [--json]
 ```
 
 搜索已发布的技能。
@@ -593,7 +593,7 @@ skillhub search <query> [--registry <url>] [--limit <n>] [--json]
 ### install
 
 ```bash
-skillhub install <coordinate> [options]
+ai-asset install <coordinate> [options]
 ```
 
 `<coordinate>` 支持裸 slug（`my-skill`，解析为 `semi/my-skill`）以及
@@ -615,7 +615,7 @@ namespace 形式。裸 slug 可通过 `--namespace team` 选择团队 namespace�
 ### list
 
 ```bash
-skillhub list [options]
+ai-asset list [options]
 ```
 
 选项：
@@ -627,7 +627,7 @@ skillhub list [options]
 ### remove
 
 ```bash
-skillhub remove <coordinate> [options]
+ai-asset remove <coordinate> [options]
 ```
 
 选项：
@@ -647,8 +647,8 @@ skillhub remove <coordinate> [options]
 ### doctor
 
 ```bash
-skillhub doctor [--json]
-skillhub doctor --health [--offline] [--registry <url>] [--token <token>] [--json]
+ai-asset doctor [--json]
+ai-asset doctor --health [--offline] [--registry <url>] [--token <token>] [--json]
 ```
 
 扫描项目目录，重建本地清单。
@@ -657,7 +657,7 @@ skillhub doctor --health [--offline] [--registry <url>] [--token <token>] [--jso
 ### publish
 
 ```bash
-skillhub publish <path> [options]
+ai-asset publish <path> [options]
 ```
 
 选项：
@@ -670,7 +670,7 @@ skillhub publish <path> [options]
 ### suite
 
 ```bash
-skillhub suite <install|check|upgrade|remove> <coordinate> [options]
+ai-asset suite <install|check|upgrade|remove> <coordinate> [options]
 ```
 
 `install` 支持 `--version`、`--scope`、`--agent`、`--dir`；`install` 和 `upgrade` 支持 `--force`。`upgrade --check` 预览变更。各操作支持 `--registry`、`--token`、`--json`。详见[套装指南](./skill-suites)。
@@ -678,15 +678,15 @@ skillhub suite <install|check|upgrade|remove> <coordinate> [options]
 ### sync
 
 ```bash
-skillhub sync <pull|status|diff|push> --namespace <slug> [options]
+ai-asset sync <pull|status|diff|push> --namespace <slug> [options]
 ```
 
-先运行 `skillhub help sync` 查看选择、工作区和发布参数；发布前使用 `push --dry-run` 验证。
+先运行 `ai-asset help sync` 查看选择、工作区和发布参数；发布前使用 `push --dry-run` 验证。
 
 ### update
 
 ```bash
-skillhub update [--check] [--json]
+ai-asset update [--check] [--json]
 ```
 
 检查或执行 CLI 自更新。
@@ -705,10 +705,10 @@ skillhub update [--check] [--json]
 
 ```bash
 # 验证 token 是否有效
-skillhub whoami
+ai-asset whoami
 
 # 重新登录
-skillhub login --token sk_xxx
+ai-asset login --token sk_xxx
 ```
 
 ### 网络错误
@@ -718,7 +718,7 @@ skillhub login --token sk_xxx
 curl 'https://skill.xfyun.cn/api/cli/v1/skills/search?q=test&limit=1'
 
 # 使用其他 registry
-skillhub search test --registry https://skillhub.example.com
+ai-asset search test --registry https://skillhub.example.com
 ```
 
 ### 安装目录冲突
@@ -726,7 +726,7 @@ skillhub search test --registry https://skillhub.example.com
 先核对当前注册中心、目标 Agent 和安装目录，再检查现有文件的来源及本地修改。以下以 Codex 为例；其他 Agent 应使用实际标识。
 
 ```bash
-skillhub list --agent codex --json
+ai-asset list --agent codex --json
 ```
 
 将记录中的 `installDir` 与冲突路径比较，并读取该目录的 `SKILL.md`。确认属于同一安装来源、完成备份且明确允许舍弃本地改动后，才可按更新计划使用 `--force`。该参数不能接管未管理目录、其他来源或已停用目标。无法确认来源时，应选择不同的目录或安装范围，不得直接删除文件或安装记录排障。
@@ -735,12 +735,12 @@ skillhub list --agent codex --json
 
 ```bash
 # 重建清单
-skillhub doctor
+ai-asset doctor
 ```
 
 ## 本地开发验证
 
-如果你在本地开发 SkillHub，可以这样验证 CLI：
+如果你在本地开发 AI Asset，可以这样验证 CLI：
 
 ```bash
 # 1. 构建 CLI
@@ -763,14 +763,14 @@ export SKILLHUB_REGISTRY=http://localhost:8080
 # set SKILLHUB_REGISTRY=http://localhost:8080
 
 # 4. 测试命令
-skillhub search test
-skillhub install example-skill --agent codex
-skillhub list
+ai-asset search test
+ai-asset install example-skill --agent codex
+ai-asset list
 ```
 
 ## 相关链接
 
-- [SkillHub 主页](https://skill.xfyun.cn)
+- [AI Asset 主页](https://skill.xfyun.cn)
 - [GitHub 仓库](https://github.com/iflytek/skillhub)
 - [问题反馈](https://github.com/iflytek/skillhub/issues)
 
@@ -785,7 +785,7 @@ Copyright 2026 iFlytek Co., Ltd.
 在「技能市场 → GitHub 同步 → 仓库」打开仓库详情，展开「安装仓库技能」查看清单并复制命令：
 
 ```bash
-skillhub repository install 123456 --scope project --agent codex --registry https://skillhub.example.com
+ai-asset repository install 123456 --scope project --agent codex --registry https://skillhub.example.com
 ```
 
 命令中的数字是仓库稳定 ID，不会因仓库改名而变化。需要新版服务端的安装清单接口；公开内容可匿名读取，提供的 Token 必须具备 `skill:read`，受限内容还受账号和空间权限约束。
@@ -805,9 +805,9 @@ CLI 不按域名判断，也不为普通技能操作增加仓库接口依赖。�
 ### 检查和升级已安装的仓库技能
 
 ```bash
-skillhub repository check 123456 --registry https://skillhub.example.com --json
-skillhub repository upgrade 123456 --agent codex --registry https://skillhub.example.com --check
-skillhub repository upgrade 123456 --agent codex --registry https://skillhub.example.com
+ai-asset repository check 123456 --registry https://skillhub.example.com --json
+ai-asset repository upgrade 123456 --agent codex --registry https://skillhub.example.com --check
+ai-asset repository upgrade 123456 --agent codex --registry https://skillhub.example.com
 ```
 
 `check` 和 `upgrade --check` 不写文件。`--agent`、`--dir` 筛选已有目标；`--scope` 仅用于首次安装。按版本和指纹比较，不要求成员来自同一提交。只升级已有成员，不补装上游新增技能，不删除已移除或不可用成员的本地文件。历史 metadata 缺少仓库来源提示仍可读取，不强制迁移；当前可用成员的资格来自服务端真实绑定。

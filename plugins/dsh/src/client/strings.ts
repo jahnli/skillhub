@@ -6,7 +6,7 @@ import { zh as uiZh, en as uiEn } from './locales/ui.js';
 import type { Translate } from '@deepseek-ai/dsh-client-ui-slots';
 
 /**
- * SkillHub DSH plugin UI string dictionary.
+ * AI Asset DSH plugin UI string dictionary.
  *
  * Merges the per-area dictionaries under `locales/` plus the bootstrap and
  * index keys below, then registers the result under the `'skillhub'` locale

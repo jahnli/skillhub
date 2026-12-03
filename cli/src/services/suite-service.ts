@@ -114,7 +114,7 @@ export async function assertSuiteCapability(client: SkillHubClient): Promise<voi
   if (!metadata.capabilities?.includes(SUITE_CAPABILITY)) {
     throw new CliError('registry does not support Skill Suites', EXIT.validation, {
       capability: SUITE_CAPABILITY,
-      next: 'upgrade the SkillHub server before using suite commands'
+      next: 'upgrade the AI Asset server before using suite commands'
     })
   }
 }
@@ -457,7 +457,7 @@ async function removeSuiteTransaction(options: SuiteRemoveOptions): Promise<Suit
       if ((await snapshotSkillDirectory(candidate.backupDir)).fingerprint !== candidate.fingerprint) {
         throw new CliError(`Suite member changed before removal: ${candidate.target.installDir}`, EXIT.validation, {
           path: candidate.target.installDir,
-          next: 'restore the retained directory and run `skillhub suite check` before retrying'
+          next: 'restore the retained directory and run `ai-asset suite check` before retrying'
         })
       }
     }
@@ -581,7 +581,7 @@ function findInstalledSuite(
     candidate.registry === registry && candidate.namespace === namespace && candidate.slug === slug)
   if (!suite) {
     throw new CliError(`Suite @${namespace}/${slug} is not installed`, EXIT.validation, {
-      next: `run \`skillhub suite install @${namespace}/${slug}\``
+      next: `run \`ai-asset suite install @${namespace}/${slug}\``
     })
   }
   return suite
@@ -640,7 +640,7 @@ async function preflightExistingTargets(
       if (!owner && await pathExists(installDir)) {
         throw new CliError(`unmanaged directory already exists at ${installDir}`, EXIT.validation, {
           path: installDir,
-          next: 'move the directory or import it with `skillhub doctor` before installing the Suite'
+          next: 'move the directory or import it with `ai-asset doctor` before installing the Suite'
         })
       }
       if (owner && (owner.registry !== registry || owner.namespace !== member.namespace || owner.slug !== member.slug)) {
@@ -852,7 +852,7 @@ function assertSuiteSnapshotUnchanged(
 ): void {
   if (suiteSnapshot(before) === suiteSnapshot(locked)) return
   throw new CliError('installed Suite changed while waiting for target locks', EXIT.validation, {
-    next: 'run `skillhub suite check` and retry'
+    next: 'run `ai-asset suite check` and retry'
   })
 }
 
@@ -901,7 +901,7 @@ async function acquireSuiteOperationLock(
   } catch (error) {
     if (error instanceof Error && 'code' in error && error.code === 'ELOCKED') {
       throw new CliError(`Suite operation is busy: @${namespace}/${slug}`, EXIT.filesystem, {
-        next: 'wait for the other SkillHub CLI process to finish and retry'
+        next: 'wait for the other AI Asset CLI process to finish and retry'
       })
     }
     throw error

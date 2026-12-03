@@ -20,7 +20,7 @@ try {
   if (await welcome.isVisible()) await welcome.click();
   await later.click();
   await page.getByText('技能中心', { exact: true }).click();
-  const plaza = page.getByRole('region', { name: 'SkillHub 技能广场' });
+  const plaza = page.getByRole('region', { name: 'AI Asset 技能广场' });
   await plaza.getByRole('button', { name: /document-helper/ }).waitFor();
   await plaza.getByLabel('搜索技能').fill('rate-limit');
   const first = page.waitForResponse(response => new URL(response.url()).pathname.endsWith('/listCatalog'));

@@ -21,6 +21,11 @@ SkillHub adaptation version: `2.0.2`.
 
 ## 中文来源与许可证说明
 
+AI Asset adaptation version: `2.0.3`. Updated product display names, the preferred
+`ai-asset` command and `AI_ASSET_*` environment guidance; retained package identity,
+state formats and legacy command compatibility. The preceding `2.0.2` notice records
+the original adaptation and remains part of its provenance.
+
 - 来源仓库：<https://github.com/iflytek/skillhub>。
 - 固定上游提交：`42a0e423f4ac01e5e7e0801c786735cdd4a818cf`。
 - 上游路径：`web/src/docs/skill.md`。

@@ -18,7 +18,7 @@ page.on('request', request => {
 });
 }
 observe();
-let card = page.getByRole('region', { name: 'SkillHub 安装结果', exact: true });
+let card = page.getByRole('region', { name: 'AI Asset 安装结果', exact: true });
 async function expand() {
   if (!await card.isVisible()) {
     const process = page.locator('button[data-turn-process="1"]');
@@ -36,7 +36,7 @@ try {
   let current = card.getByRole('region', { name: '当前安装记录' });
   await current.getByText('当前项目 · 1.2.0 · 文件存在', { exact: true }).waitFor();
   await card.getByRole('button', { name: '在已安装中查看', exact: true }).click();
-  const plaza = page.getByRole('region', { name: 'SkillHub 技能广场' });
+  const plaza = page.getByRole('region', { name: 'AI Asset 技能广场' });
   await selectValue(plaza.getByRole('combobox', { name: '筛选安装范围' }), 'project');
   await plaza.getByRole('button', { name: '查看已安装详情', exact: true }).click();
   await plaza.getByRole('button', { name: '卸载此安装位置', exact: true }).click();
@@ -50,7 +50,7 @@ try {
     browser = await chromium.launch({ headless: true, executablePath: process.env.DSH_PROBE_CHROMIUM });
     page = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
     observe();
-    card = page.getByRole('region', { name: 'SkillHub 安装结果', exact: true });
+    card = page.getByRole('region', { name: 'AI Asset 安装结果', exact: true });
     current = card.getByRole('region', { name: '当前安装记录' });
     await page.goto(entry, { waitUntil: 'domcontentloaded' });
     assert.equal(await page.evaluate(() => Object.keys(sessionStorage).filter(key => key.startsWith('skillhub:')).length), 0);

@@ -1,5 +1,5 @@
 /**
- * Application-layer orchestration for the SkillHub backend.
+ * Application-layer orchestration for the AI Asset backend.
  *
  * <p>This module adapts HTTP requests, security context, and DTO mapping to the
  * domain-layer services exposed by the other backend modules.

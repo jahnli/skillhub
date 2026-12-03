@@ -27,7 +27,7 @@ cmp \
 test -f "$REPO_ROOT/builtin-skills/skills/skillhub-cli/references/cli-operations.md"
 grep -F 'npm install --global @astron-team/skillhub' \
   "$REPO_ROOT/builtin-skills/skills/skillhub-cli/SKILL.md" >/dev/null
-grep -F 'version: 2.0.2' \
+grep -F 'version: 2.0.3' \
   "$REPO_ROOT/builtin-skills/skills/skillhub-cli/SKILL.md" >/dev/null
 grep -F '另行确认移除这个已准确识别的启动器' \
   "$REPO_ROOT/builtin-skills/skills/skillhub-cli/SKILL.md" >/dev/null
@@ -37,9 +37,9 @@ grep -F '先不要执行全局安装或更新' \
   "$REPO_ROOT/builtin-skills/skills/skillhub-cli/SKILL.md" >/dev/null
 grep -F '已安装但尚未加载' \
   "$REPO_ROOT/builtin-skills/skills/skillhub-cli/SKILL.md" >/dev/null
-grep -F 'skillhub sync pull --namespace team-a' \
+grep -F 'ai-asset sync pull --namespace team-a' \
   "$REPO_ROOT/builtin-skills/skills/skillhub-cli/references/cli-operations.md" >/dev/null
-grep -F 'skillhub publish ./my-skill' \
+grep -F 'ai-asset publish ./my-skill' \
   "$REPO_ROOT/builtin-skills/skills/skillhub-cli/references/cli-operations.md" >/dev/null
 grep -F '`--dry-run` 会将包字节发送到所选注册中心' \
   "$REPO_ROOT/builtin-skills/skills/skillhub-cli/references/cli-operations.md" >/dev/null
@@ -53,7 +53,7 @@ import sys
 from pathlib import Path
 
 guide = Path(sys.argv[1]).read_text(encoding="utf-8")
-missing = guide.index("若命令不存在")
+missing = guide.index("若两个命令都不存在")
 install = guide.index("npm install --global @astron-team/skillhub", missing)
 existing = guide.index("若命令已存在")
 verified = guide.index("只有解析后的包元数据证明")
@@ -68,9 +68,9 @@ for forbidden in ("npm install --global", "支持的卸载命令", "删除可执
     assert forbidden not in inspection, forbidden
 assert "解析后的包元数据证明" in guide[verified:foreign]
 assert "安装包是 `@astron-team/skillhub`" in guide[verified:foreign]
-assert "即使输出 `SkillHub CLI <version>`" in guide[foreign:confirm]
+assert "即使输出 `AI Asset CLI <version>`" in guide[foreign:confirm]
 
-authorization = guide[guide.index("明确要求接入 SkillHub，授权"):]
+authorization = guide[guide.index("明确要求接入 AI Asset，授权"):]
 assert "不授权移除其他 `skillhub` 启动器" in authorization
 assert "移除启动器需要上述单独且针对准确目标的确认" in authorization
 assert "若无法证明所有者或包来源，停止" in guide
@@ -99,7 +99,7 @@ for forbidden in ("curl ", "wget ", "find ", "envsubst"):
 PY
 
 runtime_manifest="$REPO_ROOT/server/skillhub-app/src/main/resources/builtin-skills/manifest.json"
-python3 - "$first/artifacts.json" "$runtime_manifest" <<'PY'
+python3 - "$first/artifacts.json" "$runtime_manifest" "$REPO_ROOT/server/skillhub-app/src/test/resources/builtin-skills/skillhub-cli-2.0.2.zip" <<'PY'
 import json
 import sys
 from pathlib import Path
@@ -122,33 +122,30 @@ artifacts_by_coordinate = {
     (item["slug"], item["version"]): item for item in artifacts
 }
 runtime_coordinates = set(runtime_by_coordinate)
-assert runtime_coordinates <= set(artifacts_by_coordinate)
+legacy_coordinate = ("skillhub-cli", "2.0.2")
+assert runtime_coordinates <= set(artifacts_by_coordinate) | {legacy_coordinate}
 assert all((rule["slug"], rule["version"]) in runtime_coordinates for rule in corrections)
 
 for coordinate in runtime_coordinates:
-    artifact = artifacts_by_coordinate[coordinate]
     runtime_item = runtime_by_coordinate[coordinate]
     rules = [rule for rule in corrections if (rule["slug"], rule["version"]) == coordinate]
     if rules:
-        # CDN hashes pin original provenance. The approved correction must produce
-        # the reviewed source bytes, and reversing it must recover that exact ZIP.
-        output = io.BytesIO()
+        # A newer reviewed guide cannot replace bytes pinned to a published version.
+        assert coordinate == legacy_coordinate
+        archived_bytes = Path(sys.argv[3]).read_bytes()
+        assert hashlib.sha256(archived_bytes).hexdigest() == runtime_item["sha256"]
         by_path = {rule["path"]: rule for rule in rules}
-        with zipfile.ZipFile(Path(sys.argv[1]).parent / artifact["file"]) as archive, zipfile.ZipFile(output, "w") as original:
-            for info in archive.infolist():
-                data = archive.read(info.filename)
-                if info.filename in by_path:
-                    rule = by_path[info.filename]
-                    assert rule["archiveSha256"] == runtime_item["sha256"]
-                    assert hashlib.sha256(data).hexdigest() == rule["afterSha256"]
-                    text = data.decode("utf-8")
-                    for before, after in reversed(rule["replacements"]):
-                        text = text.replace(after, before)
-                    data = text.encode("utf-8")
-                    assert hashlib.sha256(data).hexdigest() == rule["beforeSha256"]
-                original.writestr(info, data)
-        assert hashlib.sha256(output.getvalue()).hexdigest() == runtime_item["sha256"], coordinate
+        with zipfile.ZipFile(io.BytesIO(archived_bytes)) as archive:
+            for path, rule in by_path.items():
+                data = archive.read(path)
+                assert rule["archiveSha256"] == runtime_item["sha256"]
+                assert hashlib.sha256(data).hexdigest() == rule["beforeSha256"]
+                text = data.decode("utf-8")
+                for before, after in rule["replacements"]:
+                    text = text.replace(before, after)
+                assert hashlib.sha256(text.encode("utf-8")).hexdigest() == rule["afterSha256"]
     else:
+        artifact = artifacts_by_coordinate[coordinate]
         assert runtime_item["sha256"] == artifact["sha256"], coordinate
     parsed_url = urlsplit(runtime_item["url"])
     assert parsed_url.scheme == "https", coordinate
@@ -232,7 +229,7 @@ cat >"$original_source/documentation-writer/NOTICE.md" <<'NOTICE'
 # Original work notice
 
 - Origin: this repository, `builtin-skills/skills/documentation-writer`
-- Author: the SkillHub authors
+- Author: the AI Asset authors
 - License: MIT; see `LICENSE.txt`
 NOTICE
 

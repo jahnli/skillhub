@@ -46,7 +46,7 @@ describe('native M0 package', () => {
     const ctx = new Context();
     const fiber = ctx.plugin(SkillHubService);
     await fiber;
-    expect(ctx.skillhub.getStatus()).toBe('SkillHub: connected');
+    expect(ctx.skillhub.getStatus()).toBe('AI Asset: connected');
     expect(ctx.skillhub.getCompatibility()).toEqual({
       dependencyBaseline: 'unverified',
       candidateDshVersion: '>=0.2.0-rc.2',

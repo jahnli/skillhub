@@ -26,11 +26,11 @@
 - 讯飞：[官方图片合规服务接入与鉴权说明](https://www.xfyun.cn/doc/nlp/ImageModeration/API.html)。APIKey 对应 `access-key-id`，APISecret 对应 `access-key-secret`。
 - 阿里云：[内容安全控制台](https://yundun.console.aliyun.com/?p=cts)、[开通服务与创建 RAM 用户的官方接入步骤](https://help.aliyun.com/zh/document_detail/467828.html)。按最小权限配置 `yundun-greenweb:DescribeUploadToken` 和 `yundun-greenweb:ImageModeration`，不需要给审核用户自有 OSS 全权限。
 
-阿里云适配器通过官方临时上传令牌上传私有图片，再调用同步审核，**无需自建审核用 OSS Bucket**。它与 SkillHub 自己保存技能和头像的对象存储配置相互独立。当前将 `RiskLevel=none/low` 视为通过，`medium/high` 视为阻止，机器阻止后的人工处理遵循头像审核策略，不代表供应商已经作出最终人工决定。空结果、未知值及接口失败均不放行。参考[官方接口说明](https://help.aliyun.com/document_detail/467829.html)。
+阿里云适配器通过官方临时上传令牌上传私有图片，再调用同步审核，**无需自建审核用 OSS Bucket**。它与 AI Asset 自己保存技能和头像的对象存储配置相互独立。当前将 `RiskLevel=none/low` 视为通过，`medium/high` 视为阻止，机器阻止后的人工处理遵循头像审核策略，不代表供应商已经作出最终人工决定。空结果、未知值及接口失败均不放行。参考[官方接口说明](https://help.aliyun.com/document_detail/467829.html)。
 
 ## 注入私有配置并重新创建服务
 
-下面使用仓库标准 `compose.release.yml` 的 `server` 服务。先按现有部署流程准备 `.env.release`、数据库及 SkillHub 对象存储，选用包含本功能的镜像版本。本节不会替换原部署设置。
+下面使用仓库标准 `compose.release.yml` 的 `server` 服务。先按现有部署流程准备 `.env.release`、数据库及 AI Asset 对象存储，选用包含本功能的镜像版本。本节不会替换原部署设置。
 
 在仓库外建立私有目录，将示例路径 `/etc/skillhub/private` 换成实际路径。以下是本页采用的操作系统权限示例，不是应用配置默认值；不得把凭据文件提交到 Git。
 
@@ -106,7 +106,7 @@ docker compose --env-file .env.release \
 
 每次申请保存提交时的机器、人工开关和供应商快照。后续配置变更不会回写已有申请，也不会重跑已完成结果。切换前，先由有权审核人处理待审申请；更新私有配置、重新创建 `server` 后，由技能所有者提交新申请以使用新供应商。
 
-旧候选仍需调用旧供应商时，切换后会得到 `ERROR`，不会改用新供应商。不得仅更新后台开关后认定旧任务已经恢复。SkillHub 候选图片保留规则见[技能头像与审核](./skill-avatars.html)；供应商临时上传图片的生命周期属于外部服务规则，二者不能互相替代。
+旧候选仍需调用旧供应商时，切换后会得到 `ERROR`，不会改用新供应商。不得仅更新后台开关后认定旧任务已经恢复。AI Asset 候选图片保留规则见[技能头像与审核](./skill-avatars.html)；供应商临时上传图片的生命周期属于外部服务规则，二者不能互相替代。
 
 ## 结果确认与失败处置
 

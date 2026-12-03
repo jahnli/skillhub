@@ -52,9 +52,9 @@ try {
     await page.evaluate(mode => { document.documentElement.style.colorScheme = mode; }, theme);
     await page.waitForFunction(mode => getComputedStyle(document.querySelector('[role="dialog"]')).colorScheme === mode, theme);
     await dialog.getByRole('button', { name: '更改来源' }).click();
-    const config = page.getByRole('form', { name: 'SkillHub 配置' });
+    const config = page.getByRole('form', { name: 'AI Asset 配置' });
     await config.waitFor();
-    await page.waitForFunction(() => document.activeElement?.textContent === 'SkillHub 设置');
+    await page.waitForFunction(() => document.activeElement?.textContent === 'AI Asset 设置');
     assert.equal(await config.evaluate(el => getComputedStyle(el).backgroundColor), theme === 'dark' ? 'rgb(16, 16, 16)' : 'rgb(255, 255, 255)', 'Source editor follows the theme');
     await config.getByRole('radio', { name: '选择来源 2：另一来源' }).check();
     await config.getByRole('button', { name: '保存配置', exact: true }).click();

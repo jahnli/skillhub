@@ -25,13 +25,13 @@ try {
   if (await welcome.isVisible()) await welcome.click();
   await later.click();
   await page.getByText('技能中心', { exact: true }).click();
-  const plaza = page.getByRole('region', { name: 'SkillHub 技能广场' });
+  const plaza = page.getByRole('region', { name: 'AI Asset 技能广场' });
   const cases = [
     ['ANONYMOUS_DENIED', '当前来源不允许匿名读取此项信息，请联系实例管理员确认公开访问配置。'],
-    ['RATE_LIMITED', 'SkillHub 来源暂时限流，请稍后重试。'],
-    ['NETWORK_ERROR', '无法连接 SkillHub 或请求超时，请检查网络后重试。'],
-    ['REGISTRY_UNAVAILABLE', 'SkillHub 服务暂时不可用，请稍后重试。'],
-    ['INVALID_RESPONSE', 'SkillHub 返回的数据格式不符合接口约定，请联系实例管理员检查兼容性。'],
+    ['RATE_LIMITED', 'AI Asset 来源暂时限流，请稍后重试。'],
+    ['NETWORK_ERROR', '无法连接 AI Asset 或请求超时，请检查网络后重试。'],
+    ['REGISTRY_UNAVAILABLE', 'AI Asset 服务暂时不可用，请稍后重试。'],
+    ['INVALID_RESPONSE', 'AI Asset 返回的数据格式不符合接口约定，请联系实例管理员检查兼容性。'],
   ];
   for (const [code, message] of cases) {
     if (reason !== code) {

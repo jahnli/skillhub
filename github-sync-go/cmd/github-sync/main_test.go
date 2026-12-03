@@ -5,6 +5,18 @@ import (
 	"testing"
 )
 
+func TestProductEnvironmentAliases(t *testing.T) {
+	t.Setenv("SKILLHUB_GITHUB_SYNC_JAVA_URL", "https://legacy.example")
+	t.Setenv("AI_ASSET_GITHUB_SYNC_JAVA_URL", "https://new.example")
+	if got := productEnv("SKILLHUB_GITHUB_SYNC_JAVA_URL"); got != "https://new.example" {
+		t.Fatalf("new product prefix must take precedence: %q", got)
+	}
+	t.Setenv("AI_ASSET_GITHUB_SYNC_JAVA_URL", "")
+	if got := productEnv("SKILLHUB_GITHUB_SYNC_JAVA_URL"); got != "https://legacy.example" {
+		t.Fatalf("empty alias must retain the deployed legacy value: %q", got)
+	}
+}
+
 func TestLoadConfigBoundsRepositoryWorkersByTotalWorkspace(t *testing.T) {
 	t.Setenv("SKILLHUB_GITHUB_SYNC_JAVA_URL", "http://127.0.0.1:8080/internal/github-sync/v1")
 	t.Setenv("SKILLHUB_GITHUB_SYNC_SERVICE_TOKEN", strings.Repeat("t", 32))

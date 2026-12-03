@@ -35,6 +35,6 @@ describe('validateBasePath', () => {
     '/_skillhub-analytics/',
     '/_skillhub-analytics/nested/',
   ])('rejects reserved first segment %s', (value) => {
-    expect(() => validateBasePath(value)).toThrow(/reserved by the SkillHub server/)
+    expect(() => validateBasePath(value)).toThrow(/reserved by the AI Asset server/)
   })
 })

@@ -32,7 +32,7 @@ async function run(ctx,root,signal) {
  assert(toolResult.value.items.some(item=>item.slug==='document-helper'));
  let searchFixtureTitle;
     const searchHistory = toolSession.scope.session;
-    searchFixtureTitle = `SkillHub conversation search fixture ${searchHistory.id.slice(-8)}`;
+    searchFixtureTitle = `AI Asset conversation search fixture ${searchHistory.id.slice(-8)}`;
     await ctx.sessionController.rename({ sessionId: searchHistory.id, title: searchFixtureTitle });
     searchHistory.append('turn/start', { turn: 1 });
     searchHistory.append('step/start', { turn: 1, step: 1 });

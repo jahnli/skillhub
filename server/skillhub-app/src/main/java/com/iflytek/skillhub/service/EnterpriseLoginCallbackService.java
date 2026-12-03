@@ -44,7 +44,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.web.util.UriComponentsBuilder;
 
-/** Verifies a callback before the user confirms the verified identity for SkillHub sign-in. */
+/** Verifies a callback before the user confirms the verified identity for AI Asset sign-in. */
 @Service
 public class EnterpriseLoginCallbackService {
     private final EnterpriseLoginStartService transactions;

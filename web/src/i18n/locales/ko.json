@@ -76,7 +76,7 @@
     "repositoryFirstPage": "첫 페이지로",
     "title": "오픈소스 스킬",
     "sourceLabel": "공개 GitHub 저장소",
-    "description": "SkillHub에서 검토하고 게시한 공개 GitHub 저장소의 스킬을 탐색하세요. 각 스킬 페이지에서 출처, 경로, 고정된 커밋, 라이선스 정보를 확인할 수 있습니다.",
+    "description": "AI Asset에서 검토하고 게시한 공개 GitHub 저장소의 스킬을 탐색하세요. 각 스킬 페이지에서 출처, 경로, 고정된 커밋, 라이선스 정보를 확인할 수 있습니다.",
     "explore": "오픈소스 스킬 둘러보기",
     "allSkills": "모든 스킬 보기",
     "publishedCount": "게시된 GitHub 스킬",
@@ -107,7 +107,7 @@
     "installCommand": "터미널에서 실행",
     "installRegistryInvalid": "사이트 주소를 명령에 안전하게 포함할 수 없습니다. CLI에서 레지스트리를 직접 지정하세요.",
     "installCopyFailed": "복사하지 못했습니다. 명령을 직접 선택해 복사하세요.",
-    "installLocalHint": "SkillHub CLI가 필요합니다. 제한된 콘텐츠는 먼저 로그인하세요. CLI 실행 시 버전을 고정하고 Agent를 선택합니다. 이 페이지는 로컬 파일을 쓰지 않습니다.",
+    "installLocalHint": "AI Asset CLI가 필요합니다. 제한된 콘텐츠는 먼저 로그인하세요. CLI 실행 시 버전을 고정하고 Agent를 선택합니다. 이 페이지는 로컬 파일을 쓰지 않습니다.",
     "repositoryCommandAction": "로컬 작업",
     "repositoryCommandActions": {
       "install": "스킬 설치",
@@ -156,7 +156,7 @@
       "teams": "팀"
     },
     "whySkillHub": {
-      "title": "SkillHub를 선택하는 이유",
+      "title": "AI Asset를 선택하는 이유",
       "subtitle": "기업 팀을 위해 설계된 비공개 에이전트 스킬 플랫폼"
     },
     "badge": "기업용 스킬 레지스트리",
@@ -198,7 +198,7 @@
     "ctaTitle": "시작할 준비가 되셨나요?",
     "ctaDescription": "명령어 하나로 로컬 개발 환경을 시작하고 전체 스킬 관리 워크플로를 경험하세요",
     "ctaButton": "지금 시작하기",
-    "footerLicense": "© 2026 SkillHub. Apache License 2.0.",
+    "footerLicense": "© 2026 AI Asset. Apache License 2.0.",
     "footerDocs": "문서",
     "footerGithub": "GitHub",
     "footerCommunity": "커뮤니티",
@@ -213,23 +213,23 @@
         "cli": "CLI"
       },
       "cli": {
-        "description": "SkillHub CLI를 로컬에 설치하면 skillhub install 명령어로 스킬을 설치할 수 있습니다.",
+        "description": "AI Asset CLI를 로컬에 설치하면 ai-asset install 명령어로 스킬을 설치할 수 있습니다.",
         "command": "npm i -g @astron-team/skillhub"
       },
       "agent": {
-        "description": "에이전트에 프롬프트를 보내 SkillHub 레지스트리를 설정하세요",
-        "command": "https://www.example.com/registry/skill.md를 사용하여 SkillHub에 연결하세요",
-        "commandTemplate": "{{url}}을 사용하여 SkillHub에 연결하세요"
+        "description": "에이전트에 프롬프트를 보내 AI Asset 레지스트리를 설정하세요",
+        "command": "https://www.example.com/registry/skill.md를 사용하여 AI Asset에 연결하세요",
+        "commandTemplate": "{{url}}을 사용하여 AI Asset에 연결하세요"
       },
       "human": {
-        "description": "SkillHub CLI로 스킬을 검색하고 설치하세요",
+        "description": "AI Asset CLI로 스킬을 검색하고 설치하세요",
         "command": "npx @astron-team/skillhub@latest search <keyword> --registry https://www.example.com",
         "commandTemplate": "npx @astron-team/skillhub@latest search <keyword> --registry {{url}}"
       },
       "steps": {
         "configureEnv": {
           "title": "1. 환경변수 설정",
-          "description": "ClawHub CLI가 SkillHub에 연결되도록 설정하세요"
+          "description": "ClawHub CLI가 AI Asset에 연결되도록 설정하세요"
         },
         "installSkills": {
           "title": "2. 스킬 설치",
@@ -277,7 +277,7 @@
         "networkBoundary": "조직 내부에 배포하여 레지스트리 데이터를 직접 관리하세요",
         "deployment": {
           "title": "자체 호스팅 배포",
-          "description": "Docker Compose 또는 제공된 Kubernetes 매니페스트로 자체 인프라에서 SkillHub를 실행하고, 로컬 또는 S3 호환 오브젝트 스토리지를 사용하세요."
+          "description": "Docker Compose 또는 제공된 Kubernetes 매니페스트로 자체 인프라에서 AI Asset를 실행하고, 로컬 또는 S3 호환 오브젝트 스토리지를 사용하세요."
         },
         "security": {
           "title": "검증 및 검토",
@@ -302,7 +302,7 @@
       },
       "cta": {
         "title": "팀의 스킬 레지스트리를 구축하세요",
-        "description": "소스와 배포 안내를 확인한 후 자체 환경에서 SkillHub를 실행하세요.",
+        "description": "소스와 배포 안내를 확인한 후 자체 환경에서 AI Asset를 실행하세요.",
         "deploy": "소스 보기",
         "docs": "문서 읽기"
       },
@@ -331,10 +331,10 @@
           "registryTab": "레지스트리 설정",
           "discoveryTab": "자동 탐색",
           "live": "에이전트 실행 중",
-          "instruction": "{{url}}을 읽고 안내에 따라 SkillHub 스킬 레지스트리를 설정하세요",
+          "instruction": "{{url}}을 읽고 안내에 따라 AI Asset 스킬 레지스트리를 설정하세요",
           "instructionLead": "이 안내를 복사하여 에이전트에 보내세요",
           "instructionPrefix": "다음 문서를 확인하세요:",
-          "instructionSuffix": "안내에 따라 SkillHub 스킬 레지스트리를 설정하세요.",
+          "instructionSuffix": "안내에 따라 AI Asset 스킬 레지스트리를 설정하세요.",
           "copyInstruction": "안내 복사",
           "copyErrorDescription": "레지스트리 설정 안내를 직접 선택하여 복사하세요.",
           "steps": {
@@ -346,7 +346,7 @@
           "discovery": {
             "intentTitle": "작업 파악",
             "intentDescription": "프로젝트 자료를 정리하여 기술 문서를 작성합니다",
-            "searchTitle": "SkillHub 레지스트리 검색",
+            "searchTitle": "AI Asset 레지스트리 검색",
             "searchDescription": "@semi/documentation-writer · v1.0.0 일치",
             "readTitle": "스킬 사용 안내 읽기",
             "readDescription": "입력 및 호출 규약 확인"
@@ -394,12 +394,12 @@
     "quickStart": {
       "title": "빠른 시작",
       "subtitle": "빠른 시작",
-      "description": "몇 가지 간단한 단계로 SkillHub를 시작하세요",
+      "description": "몇 가지 간단한 단계로 AI Asset를 시작하세요",
       "tip": "💡 팁: 스킬 상세 페이지에서 환경변수가 포함된 설치 명령어를 한 번에 복사할 수 있습니다",
       "steps": {
         "configureEnv": {
           "title": "1. 환경변수 설정",
-          "description": "ClawHub CLI가 SkillHub에 연결되도록 설정하세요"
+          "description": "ClawHub CLI가 AI Asset에 연결되도록 설정하세요"
         },
         "installSkills": {
           "title": "2. 스킬 설치",
@@ -485,7 +485,7 @@
     "groupAccount": "그룹 계정으로 로그인",
     "useOtherMethods": "다른 방법으로 로그인",
     "or": "또는",
-    "title": "SkillHub 로그인",
+    "title": "AI Asset 로그인",
     "subtitle": "하나의 계정으로 더 나은 스킬 협업을 시작하세요",
     "eyebrow": "다시 오신 것을 환영합니다",
     "configUnavailable": "로그인 방법을 불러오지 못했습니다.",
@@ -517,7 +517,7 @@
     },
     "noEnterpriseMethods": "아직 업무용 계정 로그인을 사용할 수 없습니다. 개인 계정을 사용하거나 관리자에게 문의하세요.",
     "personalTitle": "비밀번호 로그인",
-    "personalHint": "SkillHub 사용자 이름과 비밀번호를 사용하세요.",
+    "personalHint": "AI Asset 사용자 이름과 비밀번호를 사용하세요.",
     "otherMethods": "또는 다음으로 계속하기",
     "orgLoginHint": "통합 로그인이 설정된 조직용",
     "externalIdentityMethods": "외부 인증 제공자",
@@ -536,7 +536,7 @@
     "submit": "로그인",
     "oauthHint": "OAuth 인증 후 이 사이트로 자동으로 돌아옵니다.",
     "enterpriseSsoTitle": "기업 SSO",
-    "enterpriseSsoHint": "이 배포 환경에서는 호환 계층이 활성화되어 있습니다. 브라우저에 {{name}} 세션이 있다면 SkillHub 세션을 바로 생성해 볼 수 있습니다.",
+    "enterpriseSsoHint": "이 배포 환경에서는 호환 계층이 활성화되어 있습니다. 브라우저에 {{name}} 세션이 있다면 AI Asset 세션을 바로 생성해 볼 수 있습니다.",
     "enterpriseSsoAutoHint": "이 배포 환경에서는 {{name}} 자동 감지가 활성화되어 있습니다. 실패하면 일반 로그인 방식을 사용할 수 있습니다.",
     "enterpriseSsoAction": "{{name}}으로 시도",
     "enterpriseSsoSubmitting": "{{name}}으로 시도하는 중...",
@@ -1290,20 +1290,20 @@
   "organizationOidcLink": {
     "open": "조직 계정 연결",
     "openFor": "{{organizationName}} 계정 연결",
-    "description": "SkillHub 비밀번호를 확인한 후 {{organizationName}}에서 로그인하여 계정을 연결하세요.",
+    "description": "AI Asset 비밀번호를 확인한 후 {{organizationName}}에서 로그인하여 계정을 연결하세요.",
     "connection": "조직 로그인 방식",
     "selectConnection": "로그인 방식 선택",
-    "password": "현재 SkillHub 비밀번호",
+    "password": "현재 AI Asset 비밀번호",
     "start": "조직 로그인으로 이동",
     "starting": "확인 중…",
     "optionsError": "로그인 방식을 불러오지 못했습니다. 다시 시도하세요.",
     "unavailable": "현재 이 조직 또는 계정에서는 연결을 사용할 수 없습니다.",
     "startError": "비밀번호를 확인하거나 조직 로그인을 시작할 수 없습니다. 비밀번호를 확인하고 다시 시도하세요.",
     "linked": "조직 계정이 연결되었습니다. 이제 조직 로그인을 사용할 수 있습니다.",
-    "restart": "다른 계정을 연결하려면 조직을 선택하고 SkillHub 비밀번호를 다시 확인하세요.",
+    "restart": "다른 계정을 연결하려면 조직을 선택하고 AI Asset 비밀번호를 다시 확인하세요.",
     "callbackUnavailable": "계정 연결을 완료하지 못했습니다. 조직을 다시 선택하고 시도하세요.",
     "confirmTitle": "조직 계정 연결",
-    "confirmDescription": "현재 SkillHub 계정에 연결할 조직과 계정을 확인하세요.",
+    "confirmDescription": "현재 AI Asset 계정에 연결할 조직과 계정을 확인하세요.",
     "confirmAction": "연결 확인",
     "confirmUnavailable": "계정을 연결할 수 없습니다. 내 조직으로 돌아가 다시 시도하세요.",
     "backToOrganizations": "내 조직으로 돌아가기"
@@ -2081,7 +2081,7 @@
     "suiteMembershipMore": "스킬 모음 소속 {{total}}개 중 {{shown}}개를 표시합니다. 나머지 결과는 페이지 단위 API로 확인할 수 있습니다.",
     "suiteMembershipUnavailable": "현재 사용 불가",
     "installMethodClawhub": "ClawHub CLI",
-    "installMethodSkillhub": "SkillHub CLI",
+    "installMethodSkillhub": "AI Asset CLI",
     "installCommandUnsafeVersion": "이 버전은 여러 운영체제에서 안전하게 사용할 수 있는 명령어로 표현할 수 없습니다. 게시자에게 수정을 요청하세요.",
     "download": "다운로드",
     "labelsSectionTitle": "라벨",
@@ -2292,7 +2292,7 @@
     "installForAgent": {
       "button": "에이전트용 설치",
       "copied": "에이전트 프롬프트를 복사했습니다",
-      "prompt": "{{guideUrl}}의 안내에 따라 SkillHub에 연결하고 이 SkillHub에서 {{skill}}의 {{version}} 버전을 설치하세요."
+      "prompt": "{{guideUrl}}의 안내에 따라 AI Asset에 연결하고 이 AI Asset에서 {{skill}}의 {{version}} 버전을 설치하세요."
     },
     "crossSourceTwinGithub": "같은 이름의 스킬이 @{{namespace}}(오픈소스 동기화)에도 있습니다.",
     "crossSourceTwinPlatform": "같은 이름의 스킬이 @{{namespace}}에도 있습니다.",
@@ -2909,7 +2909,7 @@
     "community": "커뮤니티",
     "privacy": "개인정보처리방침",
     "terms": "이용약관",
-    "copyright": "© 2026 SkillHub. Apache-2.0."
+    "copyright": "© 2026 AI Asset. Apache-2.0."
   },
   "publish": {
     "packageFormatHint": "ZIP 최상위 경로에 SKILL.md가 있어야 합니다",
@@ -2940,7 +2940,7 @@
     "examplesInvalid": "예제 형식을 인식하지 못했습니다. 파일은 일반 파일로 유지되며 게시할 수 있습니다.",
     "packagePreviewFailed": "패키지를 읽을 수 없습니다. SKILL.md를 확인하고 패키지를 다시 선택하거나 재시도하세요.",
     "title": "스킬 게시",
-    "subtitle": "SkillHub에 스킬 패키지 업로드",
+    "subtitle": "AI Asset에 스킬 패키지 업로드",
     "reviewNotice": {
       "title": "검토 안내",
       "description": "제출 후 처리는 공개 범위와 보안 스캔 정책에 따라 달라집니다. 이번 제출 결과와 버전 상태에서 다음 단계를 확인하세요."
@@ -3740,7 +3740,7 @@
       "cancelFailed": "번들 작업을 취소하지 못했습니다",
       "openingTask": "게시 작업을 여는 중…",
       "taskListTitle": "스킬 모음 게시 작업",
-      "taskListDescription": "입력이 필요한 작업부터 처리하세요. 나머지는 SkillHub가 자동으로 진행합니다.",
+      "taskListDescription": "입력이 필요한 작업부터 처리하세요. 나머지는 AI Asset가 자동으로 진행합니다.",
       "taskDetailTitle": "스킬 모음 게시 작업",
       "taskDetailDescription": "작성 페이지 밖에서도 구성 스킬 게시와 스킬 모음 초안 생성을 확인할 수 있습니다.",
       "backToTasks": "게시 작업으로 돌아가기",
@@ -3844,7 +3844,7 @@
       },
       "noMembers": "아직 구성 스킬 진행 상황이 없습니다.",
       "cancelConfirmTitle": "이 스킬 모음의 생성을 중지하시겠습니까?",
-      "cancelConfirmDescription": "SkillHub가 구성 스킬 대기를 중지하고 스킬 모음 초안을 생성하지 않습니다. 이미 생성된 스킬 버전과 검토 작업은 유지되며 철회되지 않습니다.",
+      "cancelConfirmDescription": "AI Asset가 구성 스킬 대기를 중지하고 스킬 모음 초안을 생성하지 않습니다. 이미 생성된 스킬 버전과 검토 작업은 유지되며 철회되지 않습니다.",
       "cancelConfirmAction": "스킬 모음 생성 중지",
       "cancelledTitle": "스킬 모음 생성을 중지했습니다",
       "cancelledDescription": "이 작업은 내역에 남습니다. 기존 스킬 버전과 검토 작업은 철회되거나 삭제되지 않습니다.",
@@ -4427,15 +4427,15 @@
     "back": "알림 설정으로 돌아가기",
     "batchState": {
       "signInTitle": "이메일 상세 내역을 보려면 로그인하세요",
-      "signInDescription": "이 이메일을 받은 SkillHub 계정으로 로그인하세요. 로그인 후 이 페이지로 돌아옵니다.",
+      "signInDescription": "이 이메일을 받은 AI Asset 계정으로 로그인하세요. 로그인 후 이 페이지로 돌아옵니다.",
       "signIn": "로그인",
       "unavailableTitle": "이메일 상세 내역을 확인할 수 없습니다",
-      "unavailableDescription": "다른 SkillHub 계정으로 로그인했거나 기록이 삭제되었을 수 있습니다. 현재 계정을 확인한 뒤 올바른 계정이면 다시 불러오세요.",
+      "unavailableDescription": "다른 AI Asset 계정으로 로그인했거나 기록이 삭제되었을 수 있습니다. 현재 계정을 확인한 뒤 올바른 계정이면 다시 불러오세요.",
       "currentAccount": "현재 계정: {{account}}",
       "switchAccount": "로그아웃 후 계정 변경",
       "switchingAccount": "로그아웃 중…",
       "switchFailed": "로그아웃하지 못해 계정이 변경되지 않았습니다. 다시 시도하거나 계정 메뉴에서 로그아웃하세요.",
-      "accountHint": "이메일 상세 내역은 수신한 SkillHub 계정에서만 볼 수 있습니다. 같은 이메일 주소를 사용하는 계정도 서로의 기록을 볼 수 없습니다.",
+      "accountHint": "이메일 상세 내역은 수신한 AI Asset 계정에서만 볼 수 있습니다. 같은 이메일 주소를 사용하는 계정도 서로의 기록을 볼 수 없습니다.",
       "failureTitle": "이메일 상세 내역을 불러오지 못했습니다",
       "failureDescription": "서비스에 일시적으로 연결할 수 없습니다. 나중에 다시 불러오거나 알림 설정에서 수신 계정을 확인하세요."
     },
@@ -4497,7 +4497,7 @@
     "brandTitle": "사이트 브랜드",
     "brandHelp": "탐색 메뉴, 홈 화면, 바닥글 및 브라우저 제목에 적용됩니다.",
     "siteName": "사이트 이름",
-    "defaultHelp": "비워 두면 기본 이름 SkillHub를 사용합니다.",
+    "defaultHelp": "비워 두면 기본 이름 AI Asset를 사용합니다.",
     "logoUrl": "사이트 로고",
     "faviconUrl": "브라우저 아이콘",
     "assetHelp": "이미지를 끌어놓거나 파일을 선택하세요. PNG 또는 JPEG, 최대 2 MB 및 1024 × 1024픽셀. 브라우저 아이콘도 같은 형식을 사용합니다. 공개 가능한 브랜드 이미지만 업로드하세요. 설정을 저장하기 전에도 업로드한 파일은 공개적으로 읽을 수 있습니다.",

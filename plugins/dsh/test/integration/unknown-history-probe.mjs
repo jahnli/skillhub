@@ -15,11 +15,11 @@ page.on('request', request => {
 async function expand() {
   const turn = page.locator('button[data-turn-process]:enabled').last();
   if (await turn.getAttribute('aria-expanded') === 'false') await turn.click();
-  const fallback = page.getByRole('region', { name: installHistory ? 'SkillHub 安装记录' : 'SkillHub 搜索记录', exact: true });
+  const fallback = page.getByRole('region', { name: installHistory ? 'AI Asset 安装记录' : 'AI Asset 搜索记录', exact: true });
   if (!await fallback.isVisible()) await page.getByText(/^(Called tools|调用的工具|已调用工具)$/).click();
   await fallback.getByText(installHistory ? '这条记录的格式无法识别，不能核验安装结果。' : '这条记录缺少可识别的搜索结果，暂时无法展示卡片。', { exact: true }).waitFor();
   assert.equal(await fallback.getByRole('button', { name: '查看技能详情', exact: true }).count(), 0);
-  assert.equal(await page.getByRole('region', { name: installHistory ? 'SkillHub 安装结果' : 'SkillHub 搜索结果', exact: true }).count(), 0);
+  assert.equal(await page.getByRole('region', { name: installHistory ? 'AI Asset 安装结果' : 'AI Asset 搜索结果', exact: true }).count(), 0);
 }
 try {
   await page.goto(entry, { waitUntil: 'domcontentloaded' });

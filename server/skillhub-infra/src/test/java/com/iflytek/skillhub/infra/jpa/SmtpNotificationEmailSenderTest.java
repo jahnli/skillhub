@@ -21,7 +21,7 @@ class SmtpNotificationEmailSenderTest {
         when(mail.createMimeMessage()).thenReturn(message);
         ObjectProvider<JavaMailSender> provider = mock(ObjectProvider.class);
         when(provider.getIfAvailable()).thenReturn(mail);
-        var sender = new SmtpNotificationEmailSender(provider, "notify@example.test", "SkillHub");
+        var sender = new SmtpNotificationEmailSender(provider, "notify@example.test", "AI Asset");
         assertThat(sender.send("u@example.test", "en", 11, "Summary", "safe text")).isEqualTo(Result.ACCEPTED);
         assertThat(message.getHeader("Message-ID", null)).isEqualTo("<skillhub-delivery-11@example.test>");
         assertThat(message.getContentType()).doesNotContain("html");
@@ -34,7 +34,7 @@ class SmtpNotificationEmailSenderTest {
         when(mail.createMimeMessage()).thenAnswer(inv -> new MimeMessage(Session.getInstance(new Properties())));
         ObjectProvider<JavaMailSender> provider = mock(ObjectProvider.class);
         when(provider.getIfAvailable()).thenReturn(mail);
-        var sender = new SmtpNotificationEmailSender(provider, "notify@example.test", "SkillHub");
+        var sender = new SmtpNotificationEmailSender(provider, "notify@example.test", "AI Asset");
         doThrow(new MailSendException(Map.of(
                         new Object(), new SMTPSendFailedException("RCPT", 550, "rejected", null, null, null, null))))
                 .when(mail)
@@ -56,7 +56,7 @@ class SmtpNotificationEmailSenderTest {
         var beans = new org.springframework.beans.factory.support.StaticListableBeanFactory();
         beans.addBean("mailSender", mail);
         return new SmtpNotificationEmailSender(
-                beans.getBeanProvider(JavaMailSender.class), "notify@example.test", "SkillHub");
+                beans.getBeanProvider(JavaMailSender.class), "notify@example.test", "AI Asset");
     }
 
     private org.springframework.mail.javamail.JavaMailSenderImpl networkMail(int port) {

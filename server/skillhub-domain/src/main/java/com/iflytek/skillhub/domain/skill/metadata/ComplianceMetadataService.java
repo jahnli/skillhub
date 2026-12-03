@@ -19,7 +19,7 @@ import java.util.Set;
 import java.util.regex.Pattern;
 
 /**
- * Extracts, validates, and snapshots SkillHub/Astron compliance metadata from SKILL.md frontmatter.
+ * Extracts, validates, and snapshots AI Asset/Astron compliance metadata from SKILL.md frontmatter.
  */
 public class ComplianceMetadataService {
 

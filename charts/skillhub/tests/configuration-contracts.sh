@@ -323,7 +323,7 @@ for server_path in /api /oauth2 /login/oauth2 /.well-known; do
   grep -Fq -- "- path: $server_path" "$TMP_DIR/tls-ingress.yaml"
 done
 if [[ $(grep -Fc 'name: tls-skillhub-server' "$TMP_DIR/tls-ingress.yaml") -ne 4 ]]; then
-  fail "API and OAuth ingress paths must route directly to the SkillHub server"
+  fail "API and OAuth ingress paths must route directly to the AI Asset server"
 fi
 
 render legacy-ingress "$CHART_DIR" \

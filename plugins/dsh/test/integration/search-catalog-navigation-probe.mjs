@@ -12,7 +12,7 @@ try{
  const title=page.getByText(r.title,{exact:true});
  if(!await title.waitFor({timeout:5000}).then(()=>true,()=>false))await page.getByText(r.project.split('/').at(-1),{exact:true}).click();
  await title.click();
- const card=page.getByRole('region',{name:'SkillHub 搜索结果'});
+ const card=page.getByRole('region',{name:'AI Asset 搜索结果'});
  if(!await card.isVisible()){const p=page.locator('button[data-turn-process="1"]');await p.waitFor();if(await p.getAttribute('aria-expanded')==='false')await p.click();}
  if(!await card.isVisible())await page.getByText('Called tools',{exact:true}).click();
  await card.waitFor();
@@ -45,7 +45,7 @@ try{
   await page.screenshot({path:process.env.DSH_PROBE_OUTPUT+'/real-model-search-mobile.png'});
   await page.setViewportSize({width:1440,height:1000});
  await card.getByRole('button',{name:'打开技能广场',exact:true}).click();
- const catalog=page.getByRole('region',{name:'SkillHub 技能广场',exact:true});
+ const catalog=page.getByRole('region',{name:'AI Asset 技能广场',exact:true});
  await catalog.waitFor();
  const query=await catalog.getByRole('textbox',{name:'搜索技能',exact:true}).inputValue();
  if(query!=='document')throw Error('Search query not preserved');

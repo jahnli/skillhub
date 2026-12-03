@@ -36,13 +36,13 @@ const hold = async method => {
 const source = async address => {
   await page.getByText('Plugins', { exact: true }).first().click();
   await page.getByText('@astron-team/skillhub-dsh', { exact: true }).first().click();
-  const form = page.getByRole('form', { name: 'SkillHub 配置' });
+  const form = page.getByRole('form', { name: 'AI Asset 配置' });
   await form.getByRole('textbox', { name: 'Registry 地址' }).fill(address);
   await form.getByRole('button', { name: '保存配置', exact: true }).click();
   await form.getByText('配置已保存。', { exact: true }).waitFor();
   changed = address !== original;
 };
-const card = page.getByRole('region', { name: 'SkillHub 搜索结果' });
+const card = page.getByRole('region', { name: 'AI Asset 搜索结果' });
 const showCard = async () => {
   await page.getByText(title, { exact: true }).click();
   if (!await card.isVisible()) {
@@ -80,7 +80,7 @@ try {
   await oldList.reached;
   await source(original);
   await page.getByText('技能中心', { exact: true }).click();
-  const plaza = page.getByRole('region', { name: 'SkillHub 技能广场' });
+  const plaza = page.getByRole('region', { name: 'AI Asset 技能广场' });
   await plaza.getByText(original, { exact: true }).waitFor();
   const current = plaza.getByRole('button', { name: /document-helper/ });
   await current.waitFor();

@@ -375,7 +375,7 @@ function Catalog({ remote, navigation, onReturn, onSettings, installation, insta
       }} />}
 
     <Tabs value={tab} onValueChange={value => { navigateAccount(null); changeTab(value); }}>
-    <header className="astron-sh-catalog-header"><div className="astron-sh-location"><Icon name="library" /><strong>SkillHub</strong><span>{t('skillhub.catalog.workbench')}</span></div>
+    <header className="astron-sh-catalog-header"><div className="astron-sh-location"><Icon name="library" /><strong>AI Asset</strong><span>{t('skillhub.catalog.workbench')}</span></div>
       <TabsList className="astron-sh-directory-tabs" aria-label={t('skillhub.catalog.directory')}><TabsTrigger value="browse" onClick={() => { navigation.detailSpace = undefined; navigateAccount(null); if (selected) back(); }}>{t('skillhub.catalog.discoverSkills')}</TabsTrigger><TabsTrigger value="installed" onClick={() => {
         navigation.detailSpace = undefined; navigateAccount(null);
         navigation.installedOrigin = undefined; setInstalledOrigin(undefined);

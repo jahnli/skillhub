@@ -32,7 +32,7 @@ try {
   await page.getByRole('button', { name: 'Configure later', exact: true }).click();
   await page.getByText(title, { exact: true }).click();
   await page.getByText('技能中心', { exact: true }).click();
-  const plaza = page.getByRole('region', { name: 'SkillHub 技能广场' });
+  const plaza = page.getByRole('region', { name: 'AI Asset 技能广场' });
   await plaza.getByRole('button', { name: /document-helper/ }).click();
   await selectValue(plaza.getByRole('combobox', { name: '安装范围', exact: true }), 'project');
   await plaza.getByRole('button', { name: '安装到当前项目', exact: true }).click();

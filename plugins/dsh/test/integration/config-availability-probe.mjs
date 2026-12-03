@@ -35,7 +35,7 @@ try {
     stage = `${mode}:package`;
     await page.getByText('@astron-team/skillhub-dsh', { exact: true }).first().click();
     stage = `${mode}:form`;
-    const form = page.getByRole('form', { name: 'SkillHub 配置' });
+    const form = page.getByRole('form', { name: 'AI Asset 配置' });
     if (mode === 'unavailable') {
       await page.getByText('当前连接无法编辑 Host 配置。', { exact: true }).waitFor();
       assert.equal(await form.count(), 0);

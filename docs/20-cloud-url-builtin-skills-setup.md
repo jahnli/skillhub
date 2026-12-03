@@ -1,10 +1,10 @@
 # 云存储链接内置 Skills 配置指南
 
-本文说明如何通过仓库内 manifest 配置 SkillHub 内置 Skills，以及应用启动时这些 Skills 如何从云存储同步到 `@semi` 空间。
+本文说明如何通过仓库内 manifest 配置 AI Asset 内置 Skills，以及应用启动时这些 Skills 如何从云存储同步到 `@semi` 空间。
 
 适用场景：
 
-- 希望 SkillHub 新部署实例默认带有一批官方内置 Skills。
+- 希望 AI Asset 新部署实例默认带有一批官方内置 Skills。
 - 希望内置内容的来源、许可证和修改可以在开源仓库中审查。
 - 内置 Skill 包已经上传到官方可控的云存储域名。
 
@@ -12,12 +12,12 @@
 
 内置 Skill 的审查后源码维护在仓库的 `builtin-skills/skills/` 中，但运行时不直接读取这些
 目录。发布流程先生成确定性 zip 并上传云存储；应用启动时根据 manifest 中的 URL 下载制品，
-再通过 SkillHub 现有发布链路发布到 `@semi`。
+再通过 AI Asset 现有发布链路发布到 `@semi`。
 
 流程：
 
 ```text
-维护审查后源码 -> 校验与打包 -> 上传不可变制品 -> 更新 manifest -> 构建/部署 SkillHub 镜像 -> 应用 ready -> 下载并校验 zip -> 发布到 @semi
+维护审查后源码 -> 校验与打包 -> 上传不可变制品 -> 更新 manifest -> 构建/部署 AI Asset 镜像 -> 应用 ready -> 下载并校验 zip -> 发布到 @semi
 ```
 
 核心文件：
@@ -86,7 +86,7 @@ manifest 文件格式如下：
 
 - `skills` 必须是数组。
 - 每一项必须同时填写 `slug`、`version`、`url`、`sha256`。
-- `slug` 必须符合 SkillHub slug 规则。
+- `slug` 必须符合 AI Asset slug 规则。
 - `sha256` 必须是小写 64 位十六进制字符串，并与 URL 返回的原始 zip 字节一致。
 - `url` 最后路径段必须是 `.zip` 文件；文件名可以是 SHA-256、UUID 或 CDN 生成的不可变名称。
 - 同一个 `slug + version` 重复出现时，只处理第一条，后续重复项会被跳过。
@@ -95,13 +95,13 @@ manifest 文件格式如下：
 
 ## 3. Skill 包要求
 
-manifest 中的 `url` 必须指向 zip 包。zip 包需要满足 SkillHub Skill 包协议：
+manifest 中的 `url` 必须指向 zip 包。zip 包需要满足 AI Asset Skill 包协议：
 
 - zip 可以在根目录直接包含 `SKILL.md`，也可以包含一个单独的顶层 Skill 目录，并在该目录下包含 `SKILL.md`。
 - `SKILL.md` frontmatter 中必须包含合法的 `name`、`description`、`version` 等元数据。
 - `SKILL.md` 中的 `name` 经过 slug 归一化后，必须等于 manifest 中的 `slug`。
 - `SKILL.md` 中的 `version` 必须等于 manifest 中的 `version`。
-- 包内容仍会经过 SkillHub 现有发布校验，包括文件数量、文件大小、扩展名、文件类型等规则。
+- 包内容仍会经过 AI Asset 现有发布校验，包括文件数量、文件大小、扩展名、文件类型等规则。
 
 示例：
 
@@ -146,7 +146,7 @@ documentation-writer-1.0.0.zip
 - `localhost`、IP 地址、IPv6 literal 等 host。
 - 需要 HTTP redirect 才能拿到文件的链接。
 
-如果某一项 URL 不符合规则，SkillHub 会记录日志并跳过该项，不会阻塞应用启动。
+如果某一项 URL 不符合规则，AI Asset 会记录日志并跳过该项，不会阻塞应用启动。
 
 ## 5. 启动同步流程
 
@@ -233,7 +233,7 @@ SKILLHUB_BUILTIN_SKILLS_ENABLED=false
 4. 运行 `make build-builtin-skills`，从 `builtin-skills/dist/artifacts.json` 读取制品哈希。
 5. 上传 zip 到 `bjcdn.openstorage.cn` 或其子域名下的不可变路径。
 6. 在 `server/skillhub-app/src/main/resources/builtin-skills/manifest.json` 中新增一项，同时填写制品 URL 和 `artifacts.json` 中对应的 SHA-256。
-7. 本地或测试环境启动 SkillHub，查看后端日志确认同步结果。
+7. 本地或测试环境启动 AI Asset，查看后端日志确认同步结果。
 8. 在 Web UI 或 API 中确认 `@semi/{slug}` 已公开可见。
 
 更新一个已有内置 Skill 的推荐步骤：
@@ -261,7 +261,7 @@ SKILLHUB_BUILTIN_SKILLS_ENABLED=false
 | manifest not found | 确认 `builtin-skills/manifest.json` 是否被打进 classpath |
 | publisher account id already exists but is not a system account | `builtin-skill-publisher` 已被普通账号占用；需要人工处理账号冲突后再启用内置同步 |
 | slug, version, url, and sha256 are required | 检查 manifest item 是否缺字段或字段不是字符串 |
-| slug is invalid | 检查 slug 是否符合 SkillHub slug 规则 |
+| slug is invalid | 检查 slug 是否符合 AI Asset slug 规则 |
 | sha256 must be 64 lowercase hexadecimal characters | 使用 `builtin-skills/dist/artifacts.json` 中对应制品的 SHA-256 |
 | URL is not allowed | 检查 URL 是否为 HTTPS、host 是否为 `bjcdn.openstorage.cn` 或其子域名 |
 | package download failed | 检查云存储对象是否存在、是否返回 HTTP 200、是否超时 |

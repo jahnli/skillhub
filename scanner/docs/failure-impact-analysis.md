@@ -2,7 +2,7 @@
 
 ## 概述
 
-本文档分析 Cisco skill-scanner API 接口出现故障时对 SkillHub 系统的影响，以及当前的错误处理机制。
+本文档分析 Cisco skill-scanner API 接口出现故障时对 AI Asset 系统的影响，以及当前的错误处理机制。
 
 ## 故障场景分类
 

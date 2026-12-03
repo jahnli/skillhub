@@ -2,7 +2,7 @@
 
 ## Current scope
 
-RISC-V support is incremental. The SkillHub server and web images have
+RISC-V support is incremental. The AI Asset server and web images have
 `linux/riscv64` build and runtime paths. The security scanner and the complete
 Docker Compose deployment are not yet supported on RISC-V.
 

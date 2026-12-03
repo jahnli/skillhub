@@ -19,8 +19,8 @@ services:
       object-storage-permissions:
         condition: service_completed_successfully
     environment:
-      RUSTFS_ACCESS_KEY: ${SKILLHUB_OBJECT_STORAGE_ROOT_USER:?Set storage administrator user}
-      RUSTFS_SECRET_KEY: ${SKILLHUB_OBJECT_STORAGE_ROOT_PASSWORD:?Set storage administrator password}
+      RUSTFS_ACCESS_KEY: ${AI_ASSET_OBJECT_STORAGE_ROOT_USER:-${SKILLHUB_OBJECT_STORAGE_ROOT_USER:?Set storage administrator user}}
+      RUSTFS_SECRET_KEY: ${AI_ASSET_OBJECT_STORAGE_ROOT_PASSWORD:-${SKILLHUB_OBJECT_STORAGE_ROOT_PASSWORD:?Set storage administrator password}}
       RUSTFS_ADDRESS: ":9000"
       RUSTFS_CONSOLE_ADDRESS: ":9001"
     ports:

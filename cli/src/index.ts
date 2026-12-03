@@ -22,7 +22,7 @@ import { EXIT } from './shared/constants'
 import { CliError } from './shared/errors'
 import { renderError } from './shared/output'
 
-const cli = cac('skillhub')
+const cli = cac('ai-asset')
 
 /** Normalize cac's repeatable option: string | string[] | undefined -> string[] | undefined */
 function toArray(val: string | string[] | undefined): string[] | undefined {
@@ -135,7 +135,7 @@ function exitWithCliError(error: CliError, json: boolean, humanOutput?: string):
 
 function exitUnknownCommand(command: string, json: boolean): never {
   const suggestions = findCommandSuggestions(command)
-  const lines = [`unknown command "${command}" for "skillhub"`, '']
+  const lines = [`unknown command "${command}" for "ai-asset"`, '']
 
   if (suggestions.length > 0) {
     lines.push(`Did you mean ${suggestions.length === 1 ? 'this' : 'one of these'}?`)
@@ -143,21 +143,21 @@ function exitUnknownCommand(command: string, json: boolean): never {
     lines.push('')
   }
 
-  lines.push('Usage:  skillhub <command> [flags]', '')
+  lines.push('Usage:  ai-asset <command> [flags]', '')
   lines.push(renderCommandDirectory(), '')
-  lines.push('Run "skillhub help" for more information.')
-  return exitWithCliError(new CliError(`unknown command "${command}" for "skillhub"`, 5), json, lines.join('\n'))
+  lines.push('Run "ai-asset help" for more information.')
+  return exitWithCliError(new CliError(`unknown command "${command}" for "ai-asset"`, 5), json, lines.join('\n'))
 }
 
 function exitUnknownFlag(flag: string, json: boolean): never {
   return exitWithCliError(new CliError(`unknown flag: ${flag}`, 5), json, [
     `unknown flag: ${flag}`,
     '',
-    'Usage:  skillhub <command> [flags]',
+    'Usage:  ai-asset <command> [flags]',
     '',
     renderCommandDirectory(),
     '',
-    'Run "skillhub help" for more information.'
+    'Run "ai-asset help" for more information.'
   ].join('\n'))
 }
 
@@ -182,9 +182,9 @@ function handleCliParseError(error: unknown, json: boolean): never {
       return exitWithCliError(new CliError('missing required argument', 5), json, [
         'Error: missing required argument',
         '',
-        `Usage:  skillhub ${cmdName}`,
+        `Usage:  ai-asset ${cmdName}`,
         '',
-        `Run "skillhub help ${firstWord}" for more information.`
+        `Run "ai-asset help ${firstWord}" for more information.`
       ].join('\n'))
     }
 
@@ -446,7 +446,7 @@ cli
       if (options.offline !== undefined && typeof options.offline !== 'boolean'
         || options.registry !== undefined && typeof options.registry !== 'string'
         || options.token !== undefined && typeof options.token !== 'string') {
-        throw new CliError('Invalid doctor health options; use skillhub help doctor.', EXIT.usage)
+        throw new CliError('Invalid doctor health options; use ai-asset help doctor.', EXIT.usage)
       }
       const result = await healthCommand(options)
       process.exitCode = result.exitCode

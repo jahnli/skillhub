@@ -1,4 +1,4 @@
-"""A minimal Python client for the SkillHub REST API.
+"""A minimal Python client for the AI Asset REST API.
 
 This is a dependency-light reference client (only ``requests``) that mirrors
 the operations the ClawHub CLI performs: search, inspect, resolve, download
@@ -38,7 +38,7 @@ class SkillHubError(RuntimeError):
     def __init__(self, code: Any, message: str, request_id: Optional[str] = None):
         self.code = code
         self.request_id = request_id
-        super().__init__(f"SkillHub API error {code}: {message}"
+        super().__init__(f"AI Asset API error {code}: {message}"
                          + (f" (requestId={request_id})" if request_id else ""))
 
 
@@ -59,7 +59,7 @@ def _replacement_mode(dest: str) -> int:
 
 
 class SkillHubClient:
-    """Thin wrapper over the SkillHub REST API.
+    """Thin wrapper over the AI Asset REST API.
 
     Args:
         base_url: Registry base URL, e.g. ``https://skill.example.com``.

@@ -10,7 +10,7 @@ describe('version command', () => {
   test('prints human readable version', async () => {
     const result = await runCli(['version'])
     expect(result.exitCode).toBe(0)
-    expect(result.stdout).toContain('SkillHub CLI')
+    expect(result.stdout).toContain('AI Asset CLI')
     expect(result.stdout).toContain(CLI_VERSION)
     expect(result.stderr).toBe('')
   })
@@ -61,7 +61,7 @@ describe('version command', () => {
       ])
 
       expect(exitCode).toBe(0)
-      expect(stdout).toContain('SkillHub CLI')
+      expect(stdout).toContain('AI Asset CLI')
       expect(stdout).toContain(CLI_VERSION)
       expect(stderr).toBe('')
     }

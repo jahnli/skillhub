@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Run against an installed SkillHub Helm release and independent stats namespace.
+# Run against an installed AI Asset Helm release and independent stats namespace.
 # Port-forward Web beforehand; the values file must reproduce the installed release.
 set -euo pipefail
 CHART_DIR=$(cd "$(dirname "$0")/.." && pwd)
@@ -26,7 +26,7 @@ script_code=$(curl -sS -o /dev/null -w '%{http_code}' "$WEB_URL/_skillhub-analyt
 send_code=$(curl -sS -o /dev/null -w '%{http_code}' -X POST "$WEB_URL/_skillhub-analytics/api/send" \
   -H 'content-type: application/json' -H 'user-agent: Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36' \
   -H "origin: $WEB_URL" \
-  --data "{\"type\":\"event\",\"payload\":{\"website\":\"$WEBSITE_ID\",\"name\":\"skill.card.open\",\"data\":{\"event\":\"click\"},\"hostname\":\"localhost\",\"url\":\"/skills\",\"screen\":\"1440x900\",\"language\":\"en-US\",\"title\":\"SkillHub\"}}")
+  --data "{\"type\":\"event\",\"payload\":{\"website\":\"$WEBSITE_ID\",\"name\":\"skill.card.open\",\"data\":{\"event\":\"click\"},\"hostname\":\"localhost\",\"url\":\"/skills\",\"screen\":\"1440x900\",\"language\":\"en-US\",\"title\":\"AI Asset\"}}")
 [[ "$send_code" == 200 ]] || { echo "Event send failed: $send_code" >&2; exit 1; }
 after=$(count_events)
 [[ "$after" -gt "$before" ]] || { echo 'HTTP 200 but event not stored' >&2; exit 1; }

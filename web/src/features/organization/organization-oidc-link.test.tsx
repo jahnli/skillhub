@@ -56,7 +56,7 @@ function openLink() {
 }
 
 async function submitPassword() {
-  const password = await screen.findByLabelText<HTMLInputElement>('Current SkillHub password')
+  const password = await screen.findByLabelText<HTMLInputElement>('Current AI Asset password')
   fireEvent.change(password, { target: { value: 'example-test-password' } })
   fireEvent.submit(password.closest('form')!)
   return password
@@ -71,7 +71,7 @@ describe('organization account linking dialog', () => {
     const dialog = openLink()
     expect(dialog.getByRole('status').textContent).toBe('Loading...')
     expect(await dialog.findByText('Account linking is currently unavailable for this organization or account.')).toBeTruthy()
-    expect(dialog.queryByLabelText('Current SkillHub password')).toBeNull()
+    expect(dialog.queryByLabelText('Current AI Asset password')).toBeNull()
     expect(operations.options).toHaveBeenCalledExactlyOnceWith('org-a', expect.any(AbortSignal))
   })
 
@@ -83,7 +83,7 @@ describe('organization account linking dialog', () => {
     expect(await dialog.findByRole('alert')).toBeTruthy()
     expect(dialog.queryByText('internal failure')).toBeNull()
     fireEvent.click(dialog.getByRole('button', { name: 'Retry' }))
-    expect(await dialog.findByLabelText('Current SkillHub password')).toBeTruthy()
+    expect(await dialog.findByLabelText('Current AI Asset password')).toBeTruthy()
     expect(operations.options).toHaveBeenCalledTimes(2)
   })
 
@@ -118,7 +118,7 @@ describe('organization account linking dialog', () => {
     expect(signal.aborted).toBe(true)
     await act(async () => { resolve({ authorizationUrl: 'https://login.example.com/authorize' }) })
     expect(operations.assign).not.toHaveBeenCalled()
-    expect(await openLink().findByLabelText<HTMLInputElement>('Current SkillHub password')).toHaveProperty('value', '')
+    expect(await openLink().findByLabelText<HTMLInputElement>('Current AI Asset password')).toHaveProperty('value', '')
   })
 
   it('keeps a failed password attempt out of the form and offers a fresh attempt', async () => {
@@ -165,7 +165,7 @@ describe('organization account linking dialog', () => {
     try {
       renderLink()
       const dialog = openLink()
-      const password = await dialog.findByLabelText<HTMLInputElement>('Current SkillHub password')
+      const password = await dialog.findByLabelText<HTMLInputElement>('Current AI Asset password')
       expect(password.disabled).toBe(true)
 
       const trigger = dialog.getByRole('combobox', { name: 'Organization sign-in method' })

@@ -1,6 +1,6 @@
 # Kubernetes 部署指南
 
-本文档说明如何在 Kubernetes 集群中部署 SkillHub。
+本文档说明如何在 Kubernetes 集群中部署 AI Asset。
 
 ## 前置条件
 

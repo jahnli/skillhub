@@ -161,7 +161,7 @@ skillhub:
       digest-window-minutes: ${SKILLHUB_NOTIFICATION_EMAIL_DIGEST_WINDOW_MINUTES:60}
       public-base-url: ${SKILLHUB_NOTIFICATION_EMAIL_PUBLIC_BASE_URL:${SKILLHUB_PUBLIC_BASE_URL:}}
       from-address: ${SKILLHUB_NOTIFICATION_EMAIL_FROM_ADDRESS:${SPRING_MAIL_USERNAME:}}
-      from-name: ${SKILLHUB_NOTIFICATION_EMAIL_FROM_NAME:SkillHub}
+      from-name: ${SKILLHUB_NOTIFICATION_EMAIL_FROM_NAME:AI Asset}
       delivery:
         poll-delay-ms: ${SKILLHUB_NOTIFICATION_EMAIL_DELIVERY_POLL_DELAY_MS:10000}
         lease-seconds: ${SKILLHUB_NOTIFICATION_EMAIL_DELIVERY_LEASE_SECONDS:120}
@@ -254,7 +254,7 @@ skillhub:
     password-reset:
       code-expiry: ${SKILLHUB_AUTH_PASSWORD_RESET_CODE_EXPIRY:PT10M}
       email-from-address: ${SKILLHUB_AUTH_PASSWORD_RESET_FROM_ADDRESS:noreply@skillhub.local}
-      email-from-name: ${SKILLHUB_AUTH_PASSWORD_RESET_FROM_NAME:SkillHub}
+      email-from-name: ${SKILLHUB_AUTH_PASSWORD_RESET_FROM_NAME:AI Asset}
   namespace:
     # Whether a newly activated account gets a namespace of its own.
     # Slug and display-name templates use safe code defaults in PersonalNamespaceProvisioningProperties.

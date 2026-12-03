@@ -2,32 +2,32 @@
 
 ## 职责边界
 
-SkillHub 和 Agent Runtime 的职责分开：
+AI Asset 和 Agent Runtime 的职责分开：
 
 | 系统 | 权威负责内容 |
 |------|--------------|
-| SkillHub | 技能包、版本、元数据、合规声明快照、下载与审核记录 |
+| AI Asset | 技能包、版本、元数据、合规声明快照、下载与审核记录 |
 | Agent Runtime | 技能实际执行、输入输出、模型调用、工具调用、执行 trace |
 
-SkillHub 不执行技能，因此不记录 Runtime trace，也不判断一次真实执行是否合规。SkillHub 提供的是版本级事实：某个不可变技能版本在发布时包含了什么合规声明，以及该声明快照的稳定摘要。
+AI Asset 不执行技能，因此不记录 Runtime trace，也不判断一次真实执行是否合规。AI Asset 提供的是版本级事实：某个不可变技能版本在发布时包含了什么合规声明，以及该声明快照的稳定摘要。
 
 ## Runtime 应记录什么
 
-Runtime 在执行技能时，如果需要把执行链路与 SkillHub 的合规声明关联起来，建议记录以下字段：
+Runtime 在执行技能时，如果需要把执行链路与 AI Asset 的合规声明关联起来，建议记录以下字段：
 
 | 字段 | 来源 | 说明 |
 |------|------|------|
-| `registryUrl` | Runtime 配置 | 使用的 SkillHub 注册中心地址 |
-| `namespace` | SkillHub 坐标 | 技能命名空间，例如 `semi` 或团队 slug |
-| `skillSlug` | SkillHub 坐标 | 技能 slug |
+| `registryUrl` | Runtime 配置 | 使用的 AI Asset 注册中心地址 |
+| `namespace` | AI Asset 坐标 | 技能命名空间，例如 `semi` 或团队 slug |
+| `skillSlug` | AI Asset 坐标 | 技能 slug |
 | `requestedVersion` | Runtime 请求 | 用户请求的精确版本或标签 |
-| `resolvedVersion` | SkillHub 响应 | 实际解析到的版本号 |
-| `skillVersionId` | SkillHub 响应里的版本 `id` | 不可变版本 ID，审计关联的主键 |
+| `resolvedVersion` | AI Asset 响应 | 实际解析到的版本号 |
+| `skillVersionId` | AI Asset 响应里的版本 `id` | 不可变版本 ID，审计关联的主键 |
 | `complianceSnapshotDigest` | `complianceSnapshot.digest` | 该版本合规声明快照的稳定摘要 |
 | `packageDigest` | 下载或安装流程 | 技能包内容摘要，便于确认执行内容 |
 | `runtimeTraceId` | Runtime | Runtime 自己生成的执行链路 ID |
 
-如果 Runtime 使用 Astron 自有 trace schema，可以把这些字段映射成 `x-astron-*` 键；这属于 Runtime 的 trace 约定，不是 SkillHub 服务端必须写入或解析的字段。
+如果 Runtime 使用 Astron 自有 trace schema，可以把这些字段映射成 `x-astron-*` 键；这属于 Runtime 的 trace 约定，不是 AI Asset 服务端必须写入或解析的字段。
 
 ## 获取版本级合规快照
 
@@ -70,25 +70,25 @@ Runtime 应把 `id` 和 `complianceSnapshot.digest` 一起写入执行 trace。�
 ## 推荐执行链路
 
 1. Runtime 根据用户请求解析技能坐标和版本。
-2. Runtime 从 SkillHub 获取精确版本详情。
+2. Runtime 从 AI Asset 获取精确版本详情。
 3. Runtime 下载并校验技能包。
 4. Runtime 执行技能。
 5. Runtime 在自己的 trace 中记录：
-   - SkillHub 注册中心；
+   - AI Asset 注册中心；
    - 技能坐标；
    - 实际版本号；
    - `skillVersionId`；
    - `complianceSnapshotDigest`；
    - Runtime 自己的执行证据。
 
-这样审计系统可以先通过 Runtime trace 找到实际执行，再回到 SkillHub 查询该版本发布时的合规声明快照。
+这样审计系统可以先通过 Runtime trace 找到实际执行，再回到 AI Asset 查询该版本发布时的合规声明快照。
 
 ## 不建议的做法
 
 - 不要把 `x-astron-compliance` 原文复制到 trace 后再由 Runtime 修改。
 - 不要只记录技能 slug，不记录版本 ID；slug 指向的是技能容器，不是不可变版本。
-- 不要把 SkillHub 的合规声明当成第三方认证结果。
-- 不要要求 SkillHub 记录模型输入输出；这是 Runtime 的审计边界。
+- 不要把 AI Asset 的合规声明当成第三方认证结果。
+- 不要要求 AI Asset 记录模型输入输出；这是 Runtime 的审计边界。
 
 ## 从解析到下载的接口顺序
 

@@ -46,6 +46,18 @@ async function seedConfig(home: string, registryUrl: string): Promise<void> {
 // ---------------------------------------------------------------------------
 
 describe('auth resolution — token priority', () => {
+  test('new environment prefix wins in the real CLI subprocess', async () => {
+    const env = await createTempHome()
+    registry = await startFakeRegistry({ token: 'new-token', user: { handle: 'new-prefix-user', displayName: 'New prefix' } })
+    registryB = await startFakeRegistry({ token: 'old-token', user: { handle: 'old-prefix-user', displayName: 'Old prefix' } })
+    const result = await runCli(['whoami'], {
+      HOME: env.home, USERPROFILE: env.home,
+      AI_ASSET_REGISTRY: registry.url, AI_ASSET_TOKEN: 'new-token',
+      SKILLHUB_REGISTRY: registryB.url, SKILLHUB_TOKEN: 'old-token'
+    })
+    expect(result.exitCode).toBe(0)
+    expect(result.stdout).toContain('new-prefix-user')
+  })
   test('--token flag wins over SKILLHUB_TOKEN env', async () => {
     const env = await createTempHome()
     registry = await startFakeRegistry({

@@ -7,4 +7,4 @@ services:
 networks:
   business-logs:
     external: true
-    name: ${SKILLHUB_BUSINESS_LOGS_NETWORK:-skillhub-business-logs}
+    name: ${AI_ASSET_BUSINESS_LOGS_NETWORK:-${SKILLHUB_BUSINESS_LOGS_NETWORK:-skillhub-business-logs}}

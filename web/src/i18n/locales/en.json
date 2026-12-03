@@ -86,7 +86,7 @@
     "repositoryFirstPage": "Go to first page",
     "title": "Open-source Skills",
     "sourceLabel": "PUBLIC GITHUB REPOSITORIES",
-    "description": "Explore skills from public GitHub repositories, reviewed and published by SkillHub. Each skill page shows its source, path, pinned commit, and license details.",
+    "description": "Explore skills from public GitHub repositories, reviewed and published by AI Asset. Each skill page shows its source, path, pinned commit, and license details.",
     "explore": "Browse open-source skills",
     "allSkills": "View all skills",
     "publishedCount": "Published GitHub skills",
@@ -117,7 +117,7 @@
     "installCommand": "Run in your terminal",
     "installRegistryInvalid": "The site address cannot safely be embedded in a command. Set the CLI registry manually.",
     "installCopyFailed": "Copy failed. Select and copy the command manually.",
-    "installLocalHint": "Requires SkillHub CLI. Log in first for restricted content. The CLI resolves and pins versions when it runs and asks you to choose an Agent. This page does not write local files.",
+    "installLocalHint": "Requires AI Asset CLI. Log in first for restricted content. The CLI resolves and pins versions when it runs and asks you to choose an Agent. This page does not write local files.",
     "repositoryCommandAction": "Local operation",
     "repositoryCommandActions": {
       "install": "Install skills",
@@ -166,7 +166,7 @@
       "teams": "Teams"
     },
     "whySkillHub": {
-      "title": "Why SkillHub",
+      "title": "Why AI Asset",
       "subtitle": "A private Agent skill platform designed for enterprise teams"
     },
     "badge": "Enterprise Skill Registry",
@@ -208,7 +208,7 @@
     "ctaTitle": "Ready to Get Started?",
     "ctaDescription": "Start your local development environment with a single command and experience the complete skill management workflow",
     "ctaButton": "Try Now",
-    "footerLicense": "© 2026 SkillHub. Apache License 2.0.",
+    "footerLicense": "© 2026 AI Asset. Apache License 2.0.",
     "footerDocs": "Docs",
     "footerGithub": "GitHub",
     "footerCommunity": "Community",
@@ -223,23 +223,23 @@
         "cli": "CLI"
       },
       "cli": {
-        "description": "Install the SkillHub CLI locally to run skillhub install for skills.",
+        "description": "Install the AI Asset CLI locally to run ai-asset install for skills.",
         "command": "npm i -g @astron-team/skillhub"
       },
       "agent": {
-        "description": "Send a prompt to your Agent to set up the SkillHub Registry",
-        "command": "Connect SkillHub using https://www.example.com/registry/skill.md",
-        "commandTemplate": "Connect SkillHub using {{url}}"
+        "description": "Send a prompt to your Agent to set up the AI Asset Registry",
+        "command": "Connect AI Asset using https://www.example.com/registry/skill.md",
+        "commandTemplate": "Connect AI Asset using {{url}}"
       },
       "human": {
-        "description": "Use the SkillHub CLI to search for and install Skills",
+        "description": "Use the AI Asset CLI to search for and install Skills",
         "command": "npx @astron-team/skillhub@latest search <keyword> --registry https://www.example.com",
         "commandTemplate": "npx @astron-team/skillhub@latest search <keyword> --registry {{url}}"
       },
       "steps": {
         "configureEnv": {
           "title": "1. Configure Environment Variables",
-          "description": "Configure ClawHub CLI to connect to SkillHub"
+          "description": "Configure ClawHub CLI to connect to AI Asset"
         },
         "installSkills": {
           "title": "2. Install Skills",
@@ -287,7 +287,7 @@
         "networkBoundary": "Deploy inside your organization and retain control of registry data",
         "deployment": {
           "title": "Self-hosted deployment",
-          "description": "Run SkillHub on your infrastructure with Docker Compose or the provided Kubernetes manifests, using local or S3-compatible object storage."
+          "description": "Run AI Asset on your infrastructure with Docker Compose or the provided Kubernetes manifests, using local or S3-compatible object storage."
         },
         "security": {
           "title": "Validation and review",
@@ -312,7 +312,7 @@
       },
       "cta": {
         "title": "Build your team skill registry",
-        "description": "Review the source and deployment guide, then run SkillHub in your own environment.",
+        "description": "Review the source and deployment guide, then run AI Asset in your own environment.",
         "deploy": "View source",
         "docs": "Read the docs"
       },
@@ -341,10 +341,10 @@
           "registryTab": "Registry setup",
           "discoveryTab": "Implicit discovery",
           "live": "Agent live",
-          "instruction": "Read {{url}} and follow it to configure the SkillHub Registry",
+          "instruction": "Read {{url}} and follow it to configure the AI Asset Registry",
           "instructionLead": "Copy this instruction and send it to your Agent",
           "instructionPrefix": "Read",
-          "instructionSuffix": "and follow it to configure the SkillHub Registry.",
+          "instructionSuffix": "and follow it to configure the AI Asset Registry.",
           "copyInstruction": "Copy instruction",
           "copyErrorDescription": "Select and copy the Registry setup instruction manually.",
           "steps": {
@@ -356,7 +356,7 @@
           "discovery": {
             "intentTitle": "Identify the task",
             "intentDescription": "Organize project materials into technical documentation",
-            "searchTitle": "Search SkillHub Registry",
+            "searchTitle": "Search AI Asset Registry",
             "searchDescription": "Match @semi/documentation-writer · v1.0.0",
             "readTitle": "Read skill instructions",
             "readDescription": "Confirm the input and invocation contract"
@@ -404,12 +404,12 @@
     "quickStart": {
       "title": "Quick Start",
       "subtitle": "快速开始",
-      "description": "Get started with SkillHub in just a few simple steps",
+      "description": "Get started with AI Asset in just a few simple steps",
       "tip": "💡 Tip: Visit the skill detail page for one-click install commands with environment variables",
       "steps": {
         "configureEnv": {
           "title": "1. Configure Environment Variables",
-          "description": "Configure ClawHub CLI to connect to SkillHub"
+          "description": "Configure ClawHub CLI to connect to AI Asset"
         },
         "installSkills": {
           "title": "2. Install Skills",
@@ -497,7 +497,7 @@
     "groupAccount": "Sign in with group account",
     "useOtherMethods": "Sign in with other methods",
     "or": "or",
-    "title": "Login to SkillHub",
+    "title": "Login to AI Asset",
     "subtitle": "One account for better skill collaboration",
     "eyebrow": "Welcome back",
     "configUnavailable": "Sign-in methods could not be loaded.",
@@ -529,7 +529,7 @@
     },
     "noEnterpriseMethods": "No work account login is available yet. Use a personal account for now, or contact your administrator.",
     "personalTitle": "Password login",
-    "personalHint": "Use your SkillHub username and password.",
+    "personalHint": "Use your AI Asset username and password.",
     "otherMethods": "Or continue with",
     "orgLoginHint": "For organizations with single sign-on configured",
     "externalIdentityMethods": "External identity sources",
@@ -548,7 +548,7 @@
     "submit": "Login",
     "oauthHint": "After OAuth authentication, you will be automatically redirected back to this site.",
     "enterpriseSsoTitle": "Enterprise SSO",
-    "enterpriseSsoHint": "This deployment has the compatibility layer enabled. If your browser already has a {{name}} session, you can try establishing a SkillHub session directly.",
+    "enterpriseSsoHint": "This deployment has the compatibility layer enabled. If your browser already has a {{name}} session, you can try establishing a AI Asset session directly.",
     "enterpriseSsoAutoHint": "This deployment has automatic {{name}} probing enabled. If it does not succeed, you can continue with the standard login methods.",
     "enterpriseSsoAction": "Try {{name}}",
     "enterpriseSsoSubmitting": "Trying {{name}}...",
@@ -1303,20 +1303,20 @@
   "organizationOidcLink": {
     "open": "Link organization account",
     "openFor": "Link an account for {{organizationName}}",
-    "description": "Verify your SkillHub password, then sign in through {{organizationName}} to link your account.",
+    "description": "Verify your AI Asset password, then sign in through {{organizationName}} to link your account.",
     "connection": "Organization sign-in method",
     "selectConnection": "Choose a sign-in method",
-    "password": "Current SkillHub password",
+    "password": "Current AI Asset password",
     "start": "Continue to organization sign-in",
     "starting": "Verifying…",
     "optionsError": "Could not load the sign-in methods. Please try again.",
     "unavailable": "Account linking is currently unavailable for this organization or account.",
     "startError": "Could not verify your password or start organization sign-in. Check your password and try again.",
     "linked": "Organization account linked. You can now use organization sign-in.",
-    "restart": "Choose the organization and verify your SkillHub password again to link a different account.",
+    "restart": "Choose the organization and verify your AI Asset password again to link a different account.",
     "callbackUnavailable": "Account linking could not be completed. Choose the organization to try again.",
     "confirmTitle": "Link organization account",
-    "confirmDescription": "Check the organization and account you want to link to your current SkillHub account.",
+    "confirmDescription": "Check the organization and account you want to link to your current AI Asset account.",
     "confirmAction": "Confirm link",
     "confirmUnavailable": "Could not link this account. Return to My organizations to try again.",
     "backToOrganizations": "Back to My organizations"
@@ -2098,7 +2098,7 @@
     "suiteMembershipMore": "Showing {{shown}} of {{total}} suite memberships. Remaining results are available through the paginated API.",
     "suiteMembershipUnavailable": "Currently unavailable",
     "installMethodClawhub": "ClawHub CLI",
-    "installMethodSkillhub": "SkillHub CLI",
+    "installMethodSkillhub": "AI Asset CLI",
     "installCommandUnsafeVersion": "This version cannot be represented safely in a cross-platform command. Ask the publisher to correct it.",
     "download": "Download",
     "labelsSectionTitle": "Labels",
@@ -2309,7 +2309,7 @@
     "installForAgent": {
       "button": "Install for Agent",
       "copied": "Agent prompt copied",
-      "prompt": "Follow {{guideUrl}} to connect SkillHub and install {{skill}} version {{version}} from this SkillHub."
+      "prompt": "Follow {{guideUrl}} to connect AI Asset and install {{skill}} version {{version}} from this AI Asset."
     },
     "crossSourceTwinGithub": "A skill with the same name also exists in @{{namespace}} (open-source sync).",
     "crossSourceTwinPlatform": "A skill with the same name also exists in @{{namespace}}.",
@@ -2927,7 +2927,7 @@
     "community": "Community",
     "privacy": "Privacy Policy",
     "terms": "Terms of Service",
-    "copyright": "© 2026 SkillHub. Apache-2.0."
+    "copyright": "© 2026 AI Asset. Apache-2.0."
   },
   "publish": {
     "packageFormatHint": "The ZIP root must contain SKILL.md",
@@ -2958,7 +2958,7 @@
     "examplesInvalid": "Examples format not recognized. The file is kept as an ordinary file and publishing remains available.",
     "packagePreviewFailed": "Unable to read the package. Check SKILL.md and select the package again, or retry.",
     "title": "Publish Skill",
-    "subtitle": "Upload skill package to SkillHub",
+    "subtitle": "Upload skill package to AI Asset",
     "reviewNotice": {
       "title": "Review Notice",
       "description": "Processing depends on visibility and the security scanning policy. Check the submission receipt and version status for the next step."
@@ -3761,7 +3761,7 @@
       "cancelFailed": "Failed to cancel the Bundle operation",
       "openingTask": "Opening the publishing task…",
       "taskListTitle": "Suite publishing tasks",
-      "taskListDescription": "Handle tasks that need your input first; SkillHub advances the rest automatically.",
+      "taskListDescription": "Handle tasks that need your input first; AI Asset advances the rest automatically.",
       "taskDetailTitle": "Suite publishing task",
       "taskDetailDescription": "Track member publishing and Suite draft creation outside the authoring page.",
       "backToTasks": "Back to publishing tasks",
@@ -3865,7 +3865,7 @@
       },
       "noMembers": "No member progress yet.",
       "cancelConfirmTitle": "Stop creating this Suite?",
-      "cancelConfirmDescription": "SkillHub will stop waiting for members and will not create the Suite draft. Skill versions and review tasks already created remain available and are not withdrawn.",
+      "cancelConfirmDescription": "AI Asset will stop waiting for members and will not create the Suite draft. Skill versions and review tasks already created remain available and are not withdrawn.",
       "cancelConfirmAction": "Stop creating Suite",
       "cancelledTitle": "Suite creation stopped",
       "cancelledDescription": "This task remains in history. Existing Skill versions and review tasks are not withdrawn or deleted.",
@@ -4448,15 +4448,15 @@
     "back": "Back to notification settings",
     "batchState": {
       "signInTitle": "Sign in to view email details",
-      "signInDescription": "Use the SkillHub account that received this email. After signing in, you will return to this page.",
+      "signInDescription": "Use the AI Asset account that received this email. After signing in, you will return to this page.",
       "signIn": "Sign in",
       "unavailableTitle": "These email details are unavailable",
-      "unavailableDescription": "A different SkillHub account may be signed in, or the record may have been removed. Check the current account, then reload if it is correct.",
+      "unavailableDescription": "A different AI Asset account may be signed in, or the record may have been removed. Check the current account, then reload if it is correct.",
       "currentAccount": "Current account: {{account}}",
       "switchAccount": "Sign out and switch account",
       "switchingAccount": "Signing out…",
       "switchFailed": "Sign-out failed; the account has not changed. Retry or sign out from the account menu.",
-      "accountHint": "Email details are private to the receiving SkillHub account. Accounts sharing an email address cannot view each other’s records.",
+      "accountHint": "Email details are private to the receiving AI Asset account. Accounts sharing an email address cannot view each other’s records.",
       "failureTitle": "Email details could not be loaded",
       "failureDescription": "The service is temporarily unavailable. Reload later, or return to notification settings to check the receiving account."
     },
@@ -4518,7 +4518,7 @@
     "brandTitle": "Site brand",
     "brandHelp": "Used in the navigation, homepage, footer and browser title.",
     "siteName": "Site name",
-    "defaultHelp": "Leave empty to use the default SkillHub name.",
+    "defaultHelp": "Leave empty to use the default AI Asset name.",
     "logoUrl": "Site logo",
     "faviconUrl": "Browser icon",
     "assetHelp": "Drop an image here or choose a file. PNG or JPEG, up to 2 MB and 1024 × 1024 pixels. Browser icons also use these formats. Only upload branding images suitable for public access; uploaded files are publicly readable before settings are saved.",

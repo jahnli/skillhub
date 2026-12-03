@@ -1,4 +1,4 @@
-"""Runnable examples for the SkillHub Python client.
+"""Runnable examples for the AI Asset Python client.
 
 Configure the target registry via environment variables:
 

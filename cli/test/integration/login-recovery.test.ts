@@ -71,7 +71,7 @@ describe('saved credential recovery boundaries', () => {
     const error = json ? jsonEvents(result.stderr)[0]! : undefined
     const next = json ? String((error!.details as Record<string, unknown>)?.next ?? '') : result.stderr.split('\n').find(line => line.startsWith('Next:')) ?? ''
     if (status === 401) {
-      expect(next).toContain(source === 'argument' ? 'without --token' : 'Unset SKILLHUB_TOKEN')
+      expect(next).toContain(source === 'argument' ? 'without --token' : 'Unset AI_ASSET_TOKEN and SKILLHUB_TOKEN')
       expect(next).toContain('--registry <registry>')
     } else {
       expect(result.stderr).toContain('access denied'); expect(next).not.toContain('browser')

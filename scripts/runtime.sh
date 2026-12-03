@@ -800,7 +800,7 @@ case "$COMMAND" in
     fi
     PUBLIC_URL="${SKILLHUB_PUBLIC_BASE_URL_VALUE:-http://localhost}"
     cat <<EOF
-SkillHub runtime started.
+AI Asset runtime started.
 Web UI: $PUBLIC_URL
 Backend API: http://localhost:8080
 Runtime dir: $SKILLHUB_HOME
@@ -824,7 +824,7 @@ EOF
     elif [ -d "$ANALYTICS_HOME" ]; then
       # Keep independent platform credentials and files; never strand its database.
       rm -f "$COMPOSE_FILE" "$OVERLAY_FILE" "$ENV_EXAMPLE_FILE" "$ENV_FILE"
-      echo "SkillHub files removed; independent analytics files retained in $ANALYTICS_HOME"
+      echo "AI Asset files removed; independent analytics files retained in $ANALYTICS_HOME"
     else
       rm -rf "$SKILLHUB_HOME"
     fi

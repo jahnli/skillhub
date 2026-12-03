@@ -33,7 +33,7 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 
 /**
- * Compatibility controller that exposes SkillHub content using ClawHub-style
+ * Compatibility controller that exposes AI Asset content using ClawHub-style
  * routes and payload shapes expected by legacy clients.
  */
 @RestController

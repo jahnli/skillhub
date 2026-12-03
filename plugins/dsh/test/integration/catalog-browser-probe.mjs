@@ -22,7 +22,7 @@ try {
  await later.click();
  await page.getByText(/^(Plugins|插件)$/).click();
  await page.getByText('@astron-team/skillhub-dsh',{exact:true}).first().click();
- await page.getByRole('form',{name:'SkillHub 配置'}).waitFor();
+ await page.getByRole('form',{name:'AI Asset 配置'}).waitFor();
  await selectValue(page.getByRole('combobox').nth(0), 'auto');
  await selectValue(page.getByRole('combobox').nth(1), 'show');
  await selectValue(page.getByRole('combobox').nth(2), 'auto');

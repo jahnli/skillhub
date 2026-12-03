@@ -7,7 +7,7 @@ import { resolvePublicRegistryUrl } from '@/shared/lib/registry-url'
 import { toast } from '@/shared/lib/toast'
 import { useSitePresentation, presentationText } from '@/shared/hooks/use-site-presentation'
 import { presentationItemVisible, presentationLinkUrl } from '@/shared/lib/presentation-content'
-import { APP_FRAME_CLASS_NAME } from '@/shared/lib/layout-frame'
+import { LANDING_FRAME_CLASS_NAME } from '@/shared/lib/layout-frame'
 
 type AccessMode = 'agent' | 'cli' | 'web'
 type AgentView = 'registry' | 'discovery'
@@ -174,10 +174,10 @@ function CliAccessPanel() {
           <div className="flex items-start gap-2">
             <span className="select-none font-bold text-emerald-600 dark:text-emerald-400">$</span>
             <div className="flex-1">
-              <span className="text-foreground">npx -y @astron-team/skillhub@0.1.12 --version</span>
+              <span className="text-foreground">npx -y @astron-team/skillhub@latest --version</span>
               <button data-analytics-id="guide.command.copy"
                 type="button"
-                onClick={() => handleCopy('npx -y @astron-team/skillhub@0.1.12 --version', 0)}
+                onClick={() => handleCopy('npx -y @astron-team/skillhub@latest --version', 0)}
                 className="ml-2 inline-flex items-center gap-0.5 rounded px-1.5 py-0.5 text-[10px] text-muted-foreground align-middle transition-[color,background-color,transform] hover:bg-accent hover:text-foreground active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
                 {copiedIdx === 0 ? <Check className="h-3 w-3" /> : <Copy className="h-3 w-3" />}
@@ -185,7 +185,7 @@ function CliAccessPanel() {
               </button>
             </div>
           </div>
-          <div className="pl-5 text-muted-foreground">SkillHub CLI 0.1.12</div>
+          <div className="pl-5 text-muted-foreground">AI Asset CLI</div>
         </div>
 
         {/* Search */}
@@ -193,10 +193,10 @@ function CliAccessPanel() {
           <div className="flex items-start gap-2">
             <span className="select-none font-bold text-emerald-600 dark:text-emerald-400">$</span>
             <div className="flex-1">
-              <span className="text-foreground">npx -y @astron-team/skillhub@0.1.12 search documentation-writer \</span>
+              <span className="text-foreground">npx -y @astron-team/skillhub@latest search documentation-writer \</span>
               <button data-analytics-id="guide.command.copy"
                 type="button"
-                onClick={() => handleCopy(`npx -y @astron-team/skillhub@0.1.12 search documentation-writer --registry ${registryUrl} --limit 5`, 1)}
+                onClick={() => handleCopy(`npx -y @astron-team/skillhub@latest search documentation-writer --registry ${registryUrl} --limit 5`, 1)}
                 className="ml-2 inline-flex items-center gap-0.5 rounded px-1.5 py-0.5 text-[10px] text-muted-foreground align-middle transition-[color,background-color,transform] hover:bg-accent hover:text-foreground active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
                 {copiedIdx === 1 ? <Check className="h-3 w-3" /> : <Copy className="h-3 w-3" />}
@@ -227,10 +227,10 @@ function CliAccessPanel() {
           <div className="flex items-start gap-2">
             <span className="select-none font-bold text-emerald-600 dark:text-emerald-400">$</span>
             <div className="flex-1">
-              <span className="text-foreground">npx -y @astron-team/skillhub@0.1.12 install @semi/documentation-writer \</span>
+              <span className="text-foreground">npx -y @astron-team/skillhub@latest install @semi/documentation-writer \</span>
               <button data-analytics-id="guide.command.copy"
                 type="button"
-                onClick={() => handleCopy(`npx -y @astron-team/skillhub@0.1.12 install @semi/documentation-writer --dir ./skills --registry ${registryUrl}`, 2)}
+                onClick={() => handleCopy(`npx -y @astron-team/skillhub@latest install @semi/documentation-writer --dir ./skills --registry ${registryUrl}`, 2)}
                 className="ml-2 inline-flex items-center gap-0.5 rounded px-1.5 py-0.5 text-[10px] text-muted-foreground align-middle transition-[color,background-color,transform] hover:bg-accent hover:text-foreground active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
                 {copiedIdx === 2 ? <Check className="h-3 w-3" /> : <Copy className="h-3 w-3" />}
@@ -360,7 +360,7 @@ export function LandingQuickStartSection() {
   return (
     <section id="quickstart" className="relative z-10 w-full overflow-hidden bg-secondary/70 py-16 md:py-20">
       <div className="absolute inset-0 bg-dots opacity-40" aria-hidden />
-      <div className={`relative ${APP_FRAME_CLASS_NAME}`}>
+      <div className={`relative ${LANDING_FRAME_CLASS_NAME}`}>
         <div className="mb-12 max-w-3xl">
           <p className="mb-3 text-[11px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">{t('landing.quickStart.title')}</p>
           <h2 className="mb-4 text-3xl font-medium tracking-tight text-foreground md:text-4xl">{text('title')}</h2>

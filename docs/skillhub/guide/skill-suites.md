@@ -6,8 +6,8 @@ Skill Suite（技能套装）把一组已发布 Skill 的精确版本组织成�
 
 | 类型 | 用途 | 使用方式 |
 | --- | --- | --- |
-| Skill | 一个包含 `SKILL.md` 的技能包 | `skillhub install` 安装，交给 Agent 使用 |
-| Skill Suite | 固定版本的技能集合，包含一个入口技能 | `skillhub suite install` 安装全部成员 |
+| Skill | 一个包含 `SKILL.md` 的技能包 | `ai-asset install` 安装，交给 Agent 使用 |
+| Skill Suite | 固定版本的技能集合，包含一个入口技能 | `ai-asset suite install` 安装全部成员 |
 | Suite Bundle | 作者批量上传成员和套装定义的 ZIP 或文件夹 | 在网页中导入、预览、确认，再完成发布审核 |
 
 Bundle 是[创作与导入格式](./suite-bundle)，不是安装后需要执行的程序。套装也不是工作流引擎：是否串联成员、如何分派任务，由入口及成员的 `SKILL.md` 决定。普通技能可以独立安装，不必安装它关联的所有套装。
@@ -18,21 +18,21 @@ Bundle 是[创作与导入格式](./suite-bundle)，不是安装后需要执行�
 
 ## 找到并安装套装
 
-在技能详情中查看关联套装，进入套装详情，确认入口、成员版本和可安装状态。卡片上的关联标识只表示收录关系。普通 `skillhub search` 搜索 Skill；安装同名 Suite 必须显式使用 `suite` 子命令。
+在技能详情中查看关联套装，进入套装详情，确认入口、成员版本和可安装状态。卡片上的关联标识只表示收录关系。普通 `ai-asset search` 搜索 Skill；安装同名 Suite 必须显式使用 `suite` 子命令。
 
 以下 `@team/example-suite` 是占位示例，请替换为实际坐标；需要访问受限内容时先登录对应 Registry。
 
 ```bash
-skillhub login
+ai-asset login
 # 在目标项目根目录安装给 Codex
-skillhub suite install @team/example-suite --scope project --agent codex
+ai-asset suite install @team/example-suite --scope project --agent codex
 # 或安装给 Claude Code
-skillhub suite install @team/example-suite --scope project --agent claude-code
+ai-asset suite install @team/example-suite --scope project --agent claude-code
 # 指定套装版本；用户级安装供该用户的项目使用
-skillhub suite install @team/example-suite --version 1.0.0 --scope user --agent codex
+ai-asset suite install @team/example-suite --version 1.0.0 --scope user --agent codex
 ```
 
-`--registry <url>` 可选择私有部署。服务端必须声明 `skill-suite-v1` 能力；CLI 出现 unknown command 时先检查 `skillhub version` 和 `skillhub help suite`，不要把单个 Skill 安装命令当成替代。
+`--registry <url>` 可选择私有部署。服务端必须声明 `skill-suite-v1` 能力；CLI 出现 unknown command 时先检查 `ai-asset version` 和 `ai-asset help suite`，不要把单个 Skill 安装命令当成替代。
 
 项目级 Codex 安装结果如下；Claude Code 使用 `.claude/skills`，用户级则在主目录下的对应位置：
 
@@ -52,15 +52,15 @@ skillhub suite install @team/example-suite --version 1.0.0 --scope user --agent 
 3. 阅读入口说明，补齐其要求的工具、环境变量或外部服务配置。安装技能文件不等于安装这些运行依赖。
 4. 明确请求使用入口，例如：“请使用入口技能 `<入口名称>` 完成下面的任务，并按照它的说明使用其他成员：……”
 
-套装坐标用于安装管理；调用时使用实际入口技能的名称，也可直接使用单个成员。Agent 的触发语法和加载时机由对应产品决定，SkillHub 不提供通用的 `suite run` 命令。
+套装坐标用于安装管理；调用时使用实际入口技能的名称，也可直接使用单个成员。Agent 的触发语法和加载时机由对应产品决定，AI Asset 不提供通用的 `suite run` 命令。
 
 ## 检查、升级与卸载
 
 ```bash
-skillhub suite check @team/example-suite
-skillhub suite upgrade @team/example-suite --check
-skillhub suite upgrade @team/example-suite
-skillhub suite remove @team/example-suite
+ai-asset suite check @team/example-suite
+ai-asset suite upgrade @team/example-suite --check
+ai-asset suite upgrade @team/example-suite
+ai-asset suite remove @team/example-suite
 ```
 
 `check` 显示本地成员状态和远端版本信息；`upgrade --check` 只预览变更。成员单独发布新版本不会改变已安装套装，升级遵循新 SuiteVersion 的固定成员清单。套装管理的目标应使用套装升级流程。
@@ -75,7 +75,7 @@ skillhub suite remove @team/example-suite
 
 ## 读懂本地检查结果
 
-`skillhub suite check` 同时读取本地记录和远端套装状态，不是完全离线检查。成员状态 `ok` 表示目录内容与固定 fingerprint 一致，`missing` 表示目录缺失，`modified` 表示内容已变更。只有远端最新版与已安装版本一致、已安装版本仍可安装、所有成员均为 `ok` 时，整体才显示 `current`。
+`ai-asset suite check` 同时读取本地记录和远端套装状态，不是完全离线检查。成员状态 `ok` 表示目录内容与固定 fingerprint 一致，`missing` 表示目录缺失，`modified` 表示内容已变更。只有远端最新版与已安装版本一致、已安装版本仍可安装、所有成员均为 `ok` 时，整体才显示 `current`。
 
 `--json` 中 `ok: false` 也可能表示检测到变化，不一定是命令抛出错误。脚本应检查 JSON 中的成员及远端状态，不能只看进程退出码。
 

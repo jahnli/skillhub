@@ -61,7 +61,7 @@ export async function removeCommand(skillNameArg: string, options: RemoveCommand
         throw new CliError(error.message, error.exitCode, {
           ...error.details,
           next: 'Explicit authorization required: create a token in Web with skill:delete, '
-            + 'then use `skillhub login --token <token>`. Logging in again does not grant deletion.'
+            + 'then use `ai-asset login --token <token>`. Logging in again does not grant deletion.'
         })
       }
       throw error

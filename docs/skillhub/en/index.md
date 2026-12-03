@@ -2,12 +2,12 @@
 layout: home
 
 hero:
-  name: SkillHub
+  name: AI Asset
   text: Enterprise-Grade Agent Skill Registry
   tagline: Manage your team's AI skill packages as easily as npm
   image:
     src: /diagrams/cover.png
-    alt: SkillHub
+    alt: AI Asset
   actions:
     - theme: brand
       text: Quick Start

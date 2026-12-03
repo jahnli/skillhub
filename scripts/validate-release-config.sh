@@ -16,6 +16,15 @@ while IFS= read -r raw_line || [ -n "$raw_line" ]; do
   export "$line"
 done < "$ENV_FILE"
 
+# Accept the new product prefix after loading the file, before validation/rendering.
+for ai_asset_alias_name in $(env | sed -n 's/^\(AI_ASSET_[A-Z0-9_]*\)=.*/\1/p'); do
+  eval "ai_asset_alias_value=\${$ai_asset_alias_name-}"
+  if [ -n "$ai_asset_alias_value" ]; then
+    export "SKILLHUB_${ai_asset_alias_name#AI_ASSET_}=$ai_asset_alias_value"
+  fi
+done
+unset ai_asset_alias_name ai_asset_alias_value
+
 errors=0
 warnings=0
 
@@ -172,7 +181,7 @@ validate_web_base_path_format() {
     first_segment=${first_segment%%/*}
     case "$first_segment" in
       api|oauth2|login|assets|registry|nginx-health|.well-known|runtime-config.js|_skillhub-analytics)
-        error "SKILLHUB_WEB_BASE_PATH must not start with a segment reserved by the SkillHub server ($first_segment); it would shadow the server's own Nginx location: $value"
+        error "SKILLHUB_WEB_BASE_PATH must not start with a segment reserved by the AI Asset server ($first_segment); it would shadow the server's own Nginx location: $value"
         ;;
     esac
   fi

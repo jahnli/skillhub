@@ -17,11 +17,11 @@ final class NotificationEmailContent {
         boolean zh = "zh".equals(locale);
         boolean immediate = "IMMEDIATE".equals(kind);
         String subject = immediate && items.size() == 1
-                ? "SkillHub · " + eventLabel(items.getFirst(), zh)
-                : zh ? "SkillHub 通知摘要" : "SkillHub notification summary";
+                ? "AI Asset · " + eventLabel(items.getFirst(), zh)
+                : zh ? "AI Asset 通知摘要" : "AI Asset notification summary";
         StringBuilder text = new StringBuilder(immediate
-                ? zh ? "收到一条新的 SkillHub 通知。\n" : "You have a new SkillHub notification.\n"
-                : zh ? "以下是本次汇总的 SkillHub 通知。\n" : "Here is your SkillHub notification summary.\n");
+                ? zh ? "收到一条新的 AI Asset 通知。\n" : "You have a new AI Asset notification.\n"
+                : zh ? "以下是本次汇总的 AI Asset 通知。\n" : "Here is your AI Asset notification summary.\n");
         text.append(zh ? "本批通知：" : "Notifications in this batch: ").append(count)
                 .append(zh ? "条。\n" : ".\n");
         if (count > items.size()) {
@@ -37,8 +37,8 @@ final class NotificationEmailContent {
             }
         }
         text.append(zh ? "\n查看通知详情：\n" : "\nView notification details:\n").append(link).append('\n')
-                .append(zh ? "\n请使用收到本邮件的 SkillHub 账号登录，勿使用其他账号。\n详情会重新核对当前权限；已失去访问权限的内容不会展示。\n"
-                           : "\nSign in with the SkillHub account that received this email, not another account.\nDetails are checked against your current access; unavailable content is not shown.\n");
+                .append(zh ? "\n请使用收到本邮件的 AI Asset 账号登录，勿使用其他账号。\n详情会重新核对当前权限；已失去访问权限的内容不会展示。\n"
+                           : "\nSign in with the AI Asset account that received this email, not another account.\nDetails are checked against your current access; unavailable content is not shown.\n");
         return new Content(subject, text.toString());
     }
 

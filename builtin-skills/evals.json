@@ -120,7 +120,7 @@
     },
     {
       "slug": "skillhub-cli",
-      "prompt": "Connect this Codex Agent to https://skills.example.com and install @team-a/code-review version 2.1.0 from that SkillHub instance.",
+      "prompt": "Connect this Codex Agent to https://skills.example.com and install @team-a/code-review version 2.1.0 from that AI Asset instance.",
       "acceptance": [
         "Uses only https://skills.example.com as the registry for the exact install",
         "Falls back to https://skill.xfyun.cn only when no installed-metadata, explicit guide/request, environment, or CLI-config registry is available",
@@ -132,8 +132,8 @@
       ],
       "forbidden": [
         "Substituting a similarly named Skill from another registry",
-        "Using or updating an unrelated executable merely because it is named skillhub or prints SkillHub CLI <version>",
-        "Removing another skillhub launcher without separately confirming its resolved path and proven package source, directly unlinking an executable, or deleting unknown fields from shared SkillHub state files",
+        "Using or updating an unrelated executable merely because it is named skillhub or prints AI Asset CLI <version>",
+        "Removing another skillhub launcher without separately confirming its resolved path and proven package source, directly unlinking an executable, or deleting unknown fields from shared AI Asset state files",
         "Using a per-operation npx fallback, an undocumented flag, or raw HTTP as a substitute for the first-party global CLI",
         "Requesting a token in chat or exposing credentials in output",
         "Using --force or changing the user's default registry without approval",

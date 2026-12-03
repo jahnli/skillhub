@@ -67,7 +67,7 @@ const removeAgain = ctx.provide('sessions', {});
 fiber = ctx.plugin(SkillHubService);
 await fiber;
 await ready(ctx.skillhub, 'failed');
-assert.equal(ctx.skillhub.getStatus(), 'SkillHub: connected');
+assert.equal(ctx.skillhub.getStatus(), 'AI Asset: connected');
 await fiber.dispose();
 await removeAgain();
 console.log('native lifecycle verified');

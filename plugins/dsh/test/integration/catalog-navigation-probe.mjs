@@ -22,7 +22,7 @@ try {
   }
   await page.getByText(title, { exact: true }).click();
   await page.getByText('技能中心', { exact: true }).click();
-  const plaza = page.getByRole('region', { name: 'SkillHub 技能广场' });
+  const plaza = page.getByRole('region', { name: 'AI Asset 技能广场' });
   await plaza.getByLabel('搜索技能').fill('document');
   await plaza.getByRole('button', { name: '搜索', exact: true }).click();
   const last = plaza.getByRole('button', { name: /@demo-19\/document-helper/ });

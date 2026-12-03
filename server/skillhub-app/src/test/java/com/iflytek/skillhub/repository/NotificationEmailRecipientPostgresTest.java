@@ -210,7 +210,7 @@ class NotificationEmailRecipientPostgresTest {
         return new NotificationEmailContactService(users, new NotificationEmailContactPersistence(em),
                 mock(NotificationEmailPreferenceRepository.class), mock(NotificationEmailPreferenceService.class),
                 settings, sender, new BCryptPasswordEncoder(4), manager, Clock.systemUTC(),
-                mock(NotificationEmailCancellation.class), "noreply@example.test", "SkillHub");
+                mock(NotificationEmailCancellation.class), "noreply@example.test", "AI Asset");
     }
     private static void await(CountDownLatch latch) {
         try {

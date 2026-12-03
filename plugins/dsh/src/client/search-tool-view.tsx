@@ -42,7 +42,7 @@ function SearchToolViewContent(props: ToolCallViewProps & { services: SearchView
         .catch(() => setNavigationError(t('skillhub.ui.cannotOpenMarketplace')))
         .finally(() => setOpening(false));
     }} />}
-    <header className="astron-sh-conversation-heading"><span className="astron-sh-conversation-mark"><Icon name="search" /></span><h3>{result.query || t('skillhub.ui.recentSkills')}</h3><span>SkillHub</span></header>
+    <header className="astron-sh-conversation-heading"><span className="astron-sh-conversation-mark"><Icon name="search" /></span><h3>{result.query || t('skillhub.ui.recentSkills')}</h3><span>AI Asset</span></header>
     <p className="astron-sh-conversation-caption">{t('skillhub.ui.matchCount', { total: result.total, returned: result.returned })}</p>
     {result.items.some(item => item.installation) && <p className="astron-sh-conversation-caption">{t('skillhub.ui.installStatusSnapshot')}<time dateTime={result.createdAt}>{readableDate(result.createdAt, true)}</time></p>}
     {result.items.length === 0 ? <p>{t('skillhub.ui.noMatchingSkills')}</p> : <div className="astron-sh-conversation-list">

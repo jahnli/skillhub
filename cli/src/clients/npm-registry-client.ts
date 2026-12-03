@@ -20,7 +20,8 @@ function readEnv(env: NodeJS.ProcessEnv, name: string): string | undefined {
 }
 
 function resolveRegistry(env: NodeJS.ProcessEnv): string {
-  return readEnv(env, 'SKILLHUB_NPM_REGISTRY')
+  return readEnv(env, 'AI_ASSET_NPM_REGISTRY')
+    ?? readEnv(env, 'SKILLHUB_NPM_REGISTRY')
     ?? readEnv(env, 'npm_config_registry')
     ?? readEnv(env, 'NPM_CONFIG_REGISTRY')
     ?? DEFAULT_NPM_REGISTRY

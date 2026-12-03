@@ -28,7 +28,7 @@ async function run(ctx,root,signal) {
  assert.equal(toolResult.value.items.length,1);
  let searchFixtureTitle;
     const searchHistory = toolSession.scope.session;
-    searchFixtureTitle = `SkillHub source reference fixture ${searchHistory.id.slice(-8)}`;
+    searchFixtureTitle = `AI Asset source reference fixture ${searchHistory.id.slice(-8)}`;
     await ctx.sessionController.rename({ sessionId: searchHistory.id, title: searchFixtureTitle });
     searchHistory.append('turn/start', { turn: 1 });
     searchHistory.append('step/start', { turn: 1, step: 1 });

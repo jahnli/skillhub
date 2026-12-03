@@ -28,7 +28,7 @@ try {
   await page.goto(entry, { waitUntil: 'domcontentloaded' });
   await page.getByRole('button', { name: /^(Configure later|稍后配置)$/ }).click();
   await page.getByText(title, { exact: true }).click();
-  const cards = page.getByRole('region', { name: 'SkillHub 安装结果', exact: true });
+  const cards = page.getByRole('region', { name: 'AI Asset 安装结果', exact: true });
   const turns = page.locator('button[data-turn-process]:enabled');
   for (let i = 0; i < await turns.count(); i++) {
     if (await turns.nth(i).getAttribute('aria-expanded') === 'false') await turns.nth(i).click();

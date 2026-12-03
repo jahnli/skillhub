@@ -23,7 +23,7 @@ test.describe('Landing access methods (Real API)', () => {
     await expect(agentMode).toHaveAttribute('aria-pressed', 'false')
     await expect(webMode).toHaveAttribute('aria-pressed', 'false')
 
-    await expect(page.getByText('npx -y @astron-team/skillhub@0.1.12 --version', { exact: true })).toBeVisible()
+    await expect(page.getByText('npx -y @astron-team/skillhub@latest --version', { exact: true })).toBeVisible()
     await expect(page.getByText(/npx -y @astron-team\/skillhub@0\.1\.12 search documentation-writer/)).toBeVisible()
     await expect(page.getByText(/npx -y @astron-team\/skillhub@0\.1\.12 install @semi\/documentation-writer/)).toBeVisible()
     await expect(page.getByRole('link', { name: 'CLI docs' })).toHaveAttribute(
@@ -47,7 +47,7 @@ test.describe('Landing access methods (Real API)', () => {
 
     await discoveryTab.click()
     await expect(discoveryTab).toHaveAttribute('aria-selected', 'true')
-    await expect(page.getByText('Search SkillHub Registry')).toBeVisible()
+    await expect(page.getByText('Search AI Asset Registry')).toBeVisible()
     await expect(page.getByText('Match @semi/documentation-writer · v1.0.0')).toBeVisible()
 
     const guideResponse = await page.request.get('/registry/skill.md')

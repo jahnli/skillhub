@@ -1,6 +1,6 @@
 # OpenSpec Workflow
 
-OpenSpec remains the formal workflow for large SkillHub requirements.
+OpenSpec remains the formal workflow for large AI Asset requirements.
 
 Authoritative source:
 

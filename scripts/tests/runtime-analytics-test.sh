@@ -43,7 +43,7 @@ grep -q -- 'compose.analytics-umami.yml stop' "$DOCKER_LOG" || fail 'analytics d
 ! grep -q -- 'compose.analytics-umami.yml down' "$DOCKER_LOG" || fail 'analytics down removed project'
 DOCKER_LOG="$TMP/docker.log" SKILLHUB_HOME="$TMP/home" SKILLHUB_RAW_BASE="file://$ROOT" PATH="$TMP/bin:$PATH" sh "$RUNTIME_SCRIPT" clean >"$TMP/output"
 [ -f "$TMP/home/analytics/.env" ] || fail 'clean deleted independent analytics credentials'
-[ ! -f "$TMP/home/.env.release" ] || fail 'clean left SkillHub credentials'
+[ ! -f "$TMP/home/.env.release" ] || fail 'clean left AI Asset credentials'
 
 
 # Each home is an independent instance, including custom project/network names.

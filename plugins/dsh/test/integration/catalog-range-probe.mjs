@@ -17,7 +17,7 @@ try {
   if (await welcome.isVisible()) await welcome.click();
   await later.click();
   await page.getByText('技能中心', { exact: true }).click();
-  const plaza = page.getByRole('region', { name: 'SkillHub 技能广场' });
+  const plaza = page.getByRole('region', { name: 'AI Asset 技能广场' });
   await plaza.getByText('共匹配 55 项，当前显示 20 项。', { exact: true }).waitFor();
   await plaza.getByText('当前来源仅支持首批搜索，不支持分页与排序。可输入更具体的关键词缩小范围。', { exact: true }).waitFor();
   assert.equal(await plaza.getByRole('combobox', { name: '技能排序' }).count(), 0);

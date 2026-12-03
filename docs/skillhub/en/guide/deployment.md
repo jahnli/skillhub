@@ -33,7 +33,7 @@ Repeat the original up command and check backend health and SMTP configuration. 
 
 The updated installer removes empty legacy `SPRING_MAIL_PROPERTIES_MAIL_SMTP_SSL_TRUST` overrides while preserving explicit host exceptions and certificate validation. For an older installer, remove the empty override manually before recreating the backend. Leave the variable unset by default; do not use `*`.
 
-Acceptance includes receiving a real verification code, an immediate event, a combined digest for one window, and opening email details with the receiving SkillHub account. Configuration-present indicators and healthy containers do not prove inbox delivery. Upgrades preserve private configuration; deployment seed values do not overwrite saved platform policy. See the [email operations guide (Chinese)](https://github.com/iflytek/skillhub/blob/main/docs/notification-email.md) for parameters, initial setup, rotation, disabling, and failure diagnosis.
+Acceptance includes receiving a real verification code, an immediate event, a combined digest for one window, and opening email details with the receiving AI Asset account. Configuration-present indicators and healthy containers do not prove inbox delivery. Upgrades preserve private configuration; deployment seed values do not overwrite saved platform policy. See the [email operations guide (Chinese)](https://github.com/iflytek/skillhub/blob/main/docs/notification-email.md) for parameters, initial setup, rotation, disabling, and failure diagnosis.
 
 ## Configure the instance
 
@@ -85,7 +85,7 @@ or installation; this lossy stream is not an audit or billing system.
 
 ## CLI device authorization URL
 
-`skillhub login --no-open --registry https://skills.example.com` first resolves `--token`, then `SKILLHUB_TOKEN`, then saved credentials for that registry. Device authorization starts when no token is resolved, or after the registry rejects the saved credential with HTTP 401; a rejected explicit token is reported instead of being replaced automatically. `--no-open` only disables automatic browser launch. Verify the resulting identity with `skillhub whoami --registry https://skills.example.com`.
+`ai-asset login --no-open --registry https://skills.example.com` first resolves `--token`, then `SKILLHUB_TOKEN`, then saved credentials for that registry. Device authorization starts when no token is resolved, or after the registry rejects the saved credential with HTTP 401; a rejected explicit token is reported instead of being replaced automatically. `--no-open` only disables automatic browser launch. Verify the resulting identity with `ai-asset whoami --registry https://skills.example.com`.
 
 - When `DEVICE_AUTH_VERIFICATION_URI` is unset, empty, or whitespace, the server appends `/device` to `SKILLHUB_PUBLIC_BASE_URL`, preserving sub-paths and trimming trailing slashes. For example, `https://skills.example.com/portal/` becomes `https://skills.example.com/portal/device`.
 - Without a public base URL, the compatibility fallback is `/device`, resolved by the CLI against the registry origin. Set the actual public Web URL for production, sub-path, or separate Web/API deployments.

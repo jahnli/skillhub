@@ -83,7 +83,7 @@ body='{}'
 case "$url" in
   https://public.example/actuator/health|https://public.example/actuator/prometheus)
     content_type="text/html"
-    body='<html>SkillHub</html>'
+    body='<html>AI Asset</html>'
     ;;
   */actuator/health)
     body='{"status":"UP"}'

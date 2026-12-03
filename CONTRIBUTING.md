@@ -1,8 +1,8 @@
-# Contributing to SkillHub
+# Contributing to AI Asset
 
 ## Scope
 
-SkillHub is a self-hosted registry for agent skills. Contributions should
+AI Asset is a self-hosted registry for agent skills. Contributions should
 preserve the existing architecture and product direction documented in
 [`docs/`](./docs).
 
@@ -40,7 +40,7 @@ without optional setup.
 
 ### Shared design resources
 
-The [SkillHub design core](design-system/skillhub/README.md) ships with this repository under Apache-2.0, with third-party icon notices retained. Read the relevant theme, component contracts and design rules alongside the frontend engineering conventions. The reader defaults to this versioned core; no private library, editor plugin or local cache is required.
+The [AI Asset design core](design-system/skillhub/README.md) ships with this repository under Apache-2.0, with third-party icon notices retained. Read the relevant theme, component contracts and design rules alongside the frontend engineering conventions. The reader defaults to this versioned core; no private library, editor plugin or local cache is required.
 
 ## Before You Start
 

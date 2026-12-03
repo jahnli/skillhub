@@ -1,20 +1,20 @@
 ---
 name: skillhub-cli
-description: 将 Agent 接入 SkillHub 注册中心，使用官方 SkillHub CLI 搜索、安装、列出或明确升级 SkillHub 技能。适用于接入 SkillHub、安装指定技能或管理此前从 SkillHub 安装的技能。
-version: 2.0.2
+description: 将 Agent 接入 AI Asset 注册中心，使用官方 AI Asset CLI 搜索、安装、列出或明确升级 AI Asset 技能。适用于接入 AI Asset、安装指定技能或管理此前从 AI Asset 安装的技能。
+version: 2.0.3
 license: Apache-2.0
 ---
 
-# SkillHub CLI
+# AI Asset CLI
 
-使用提供本指南的注册中心，通过第一方 `@astron-team/skillhub` CLI 接入当前 Agent 并管理 SkillHub 包。
+使用提供本指南的注册中心，通过第一方 `@astron-team/skillhub` CLI 接入当前 Agent 并管理 AI Asset 包。
 
 ## 确定注册中心
 
 编写命令前只解析一次 `<registry>`。对于已安装技能，以其旁边 `.skillhub/metadata.json` 记录的 `registry` 为准，后续搜索和升级继续使用该来源。其他情况按顺序解析：
 
 1. 用户明确选择的绝对 HTTP(S) 注册中心，包括从获取本指南的 URL 中去掉末尾 `/registry/skill.md` 得到的 base URL；
-2. `SKILLHUB_REGISTRY`；
+2. `AI_ASSET_REGISTRY`，为空时兼容 `SKILLHUB_REGISTRY`；
 3. `~/.skillhub/config.json` 中的 `registry` 字段；
 4. `https://skill.xfyun.cn`。
 
@@ -24,18 +24,18 @@ license: Apache-2.0
 
 ## 使用第一方 CLI
 
-先判断 `PATH` 中是否存在 `skillhub`。POSIX shell 使用 `command -v skillhub`，PowerShell 使用 `(Get-Command skillhub -ErrorAction SilentlyContinue).Source`。若命令不存在，全局安装最新第一方 CLI，让后续手动 `skillhub` 命令也使用该实现：
+先判断 `PATH` 中是否存在 `ai-asset` 或兼容入口 `skillhub`。POSIX shell 使用 `command -v ai-asset` / `command -v skillhub`，PowerShell 使用 `(Get-Command ai-asset -ErrorAction SilentlyContinue).Source` / `(Get-Command skillhub -ErrorAction SilentlyContinue).Source`，分别核实实际命中的启动器。若两个命令都不存在，全局安装最新第一方 CLI，让后续手动 `ai-asset` 命令也使用该实现：
 
 ```bash
 npm install --global @astron-team/skillhub
-skillhub version
+ai-asset version
 ```
 
-若命令已存在，先不要执行全局安装或更新，因为包管理器 shim 可能覆盖已有启动器。只读检查现有命令：解析 shell 实际选择的准确命令，跟随符号链接到最终目标，识别所有者和安装它的包管理器或软件包。`skillhub version` 只作为额外兼容性检查，不能证明所有权。不得仅凭命令名或输出推断身份。
+若命令已存在，先不要执行全局安装或更新，因为包管理器 shim 可能覆盖已有启动器。只读检查现有命令：解析 shell 实际选择的准确命令，跟随符号链接到最终目标，识别所有者和安装它的包管理器或软件包。若当前仅有已核实的旧版入口，先使用 `skillhub version`；新版使用 `ai-asset version`。版本输出只作为额外兼容性检查，不能证明所有权。不得仅凭命令名或输出推断身份。
 
-只有解析后的包元数据证明安装包是 `@astron-team/skillhub`，且输出符合 `SkillHub CLI <version>`，才能将现有命令视为第一方。此时接入请求授权使用同一全局 npm 命令更新到最新版，之后重新核对包来源和 `skillhub version`。
+只有解析后的包元数据证明安装包是 `@astron-team/skillhub`，且输出符合 `AI Asset CLI <version>`（旧版兼容输出为 `SkillHub CLI <version>`），才能将现有命令视为第一方。此时接入请求授权使用同一全局 npm 命令更新到最新版，之后重新核对包来源和 `ai-asset version`。
 
-若包元数据证明属于其他所有者或软件包，或版本输出不符，即使输出 `SkillHub CLI <version>` 也应视为非第一方。向用户报告解析路径、最终目标、所有者、包来源及版本输出。
+若包元数据证明属于其他所有者或软件包，或版本输出不符，即使输出 `AI Asset CLI <version>` 也应视为非第一方。向用户报告解析路径、最终目标、所有者、包来源及版本输出。
 
 只有用户另行确认移除这个已准确识别的启动器后，才可使用其包管理器支持的卸载命令，刷新命令查找，再安装第一方 CLI。绝不直接删除可执行文件链接，不移除身份未知或系统管理的命令，不提权，不编辑 shell 启动文件，也不为抢占命令而删除目录。若无法证明所有者或包来源，停止并提供解析路径与只读检查结果。
 
@@ -44,20 +44,20 @@ skillhub version
 使用本技能未列出的操作或选项前，检查所选 CLI 的两种实时帮助：
 
 ```bash
-skillhub help <command>
-skillhub <command> --help
+ai-asset help <command>
+ai-asset <command> --help
 ```
 
 仓库文档可能描述未发布行为。两种实时帮助都没有的命令或选项不可使用。npm 包需要 Node.js 18 或更新版本。
 
 ## 选择流程
 
-- **接入 SkillHub：** 确保当前 Agent 在用户范围安装了 `@semi/skillhub-cli`，再继续请求的操作。
+- **接入 AI Asset：** 确保当前 Agent 在用户范围安装了 `@semi/skillhub-cli`，再继续请求的操作。
 - **安装准确技能：** 从当前注册中心直接安装指定坐标和版本，不搜索或替换同名近似包。
 - **发现技能：** 先搜索当前注册中心；不可用或没有合适结果时，报告结果，查询其他注册中心前先询问。
 - **检查升级：** 只检查明确选择的已安装技能，不暗中升级全部安装。
 
-明确要求接入 SkillHub，授权全局安装最新第一方 CLI；不授权移除其他 `skillhub` 启动器、覆盖本地修改的技能文件、切换注册中心、发布内容、提权或删除第三方配置与凭证。移除启动器需要上述单独且针对准确目标的确认。
+明确要求接入 AI Asset，授权全局安装最新第一方 CLI；不授权移除其他 `skillhub` 启动器、覆盖本地修改的技能文件、切换注册中心、发布内容、提权或删除第三方配置与凭证。移除启动器需要上述单独且针对准确目标的确认。
 
 安装本辅助技能后，如需命名空间同步、发布、移除、修复或深入排障，读取 `references/cli-operations.md`。先执行其中的只读检查，全程保持同一注册中心。
 
@@ -66,7 +66,7 @@ skillhub <command> --help
 将 `<agent>` 替换为当前受支持的配置名称，如 `codex` 或 `claude-code`。检查一次当前注册中心的安装：
 
 ```bash
-skillhub list \
+ai-asset list \
   --agent <agent> \
   --registry <registry> \
   --json
@@ -75,7 +75,7 @@ skillhub list \
 缺少 `@semi/skillhub-cli` 时，在用户范围安装这个准确指南：
 
 ```bash
-skillhub install @semi/skillhub-cli \
+ai-asset install @semi/skillhub-cli \
   --scope user \
   --agent <agent> \
   --registry <registry> \
@@ -91,7 +91,7 @@ skillhub install @semi/skillhub-cli \
 发现技能：
 
 ```bash
-skillhub search "<query>" \
+ai-asset search "<query>" \
   --registry <registry> \
   --json
 ```
@@ -101,7 +101,7 @@ skillhub search "<query>" \
 用户已选定技能和版本时：
 
 ```bash
-skillhub install @<namespace>/<slug> \
+ai-asset install @<namespace>/<slug> \
   --version <version> \
   --scope user \
   --agent <agent> \
@@ -120,20 +120,20 @@ skillhub install @<namespace>/<slug> \
 POSIX shell：
 
 ```bash
-read -rsp "SkillHub token: " SKILLHUB_TOKEN && echo
+read -rsp "AI Asset token: " SKILLHUB_TOKEN && echo
 export SKILLHUB_TOKEN
-skillhub login --registry <registry>
+ai-asset login --registry <registry>
 unset SKILLHUB_TOKEN
-skillhub whoami --registry <registry>
+ai-asset whoami --registry <registry>
 ```
 
 PowerShell 7：
 
 ```powershell
-$env:SKILLHUB_TOKEN = Read-Host "SkillHub token" -MaskInput
-skillhub login --registry <registry>
+$env:SKILLHUB_TOKEN = Read-Host "AI Asset token" -MaskInput
+ai-asset login --registry <registry>
 Remove-Item Env:SKILLHUB_TOKEN
-skillhub whoami --registry <registry>
+ai-asset whoami --registry <registry>
 ```
 
 通过登录或权限处理 `401` 和 `403`，认证失败不构成尝试其他注册中心的授权。
@@ -143,7 +143,7 @@ skillhub whoami --registry <registry>
 变更已安装技能前先检查：
 
 ```bash
-skillhub upgrade @<namespace>/<slug> \
+ai-asset upgrade @<namespace>/<slug> \
   --registry <registry> \
   --check \
   --json

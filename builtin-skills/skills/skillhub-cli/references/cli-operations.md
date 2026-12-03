@@ -1,6 +1,6 @@
-# SkillHub CLI 操作参考
+# AI Asset CLI 操作参考
 
-按 `SKILL.md` 确定第一方 CLI 和权威注册中心后，再使用本参考。使用未列出的选项前，运行该 CLI 的 `skillhub help <command>` 和 `skillhub <command> --help`。始终使用全局安装且已核实身份的 `skillhub`，不改用逐次临时包运行器。
+按 `SKILL.md` 确定第一方 CLI 和权威注册中心后，再使用本参考。使用未列出的选项前，运行该 CLI 的 `ai-asset help <command>` 和 `ai-asset <command> --help`。始终使用全局安装且已核实身份的 `skillhub`，不改用逐次临时包运行器。
 
 ## 写入安全
 
@@ -28,12 +28,12 @@
 
 ## 升级已安装技能
 
-仅升级明确指定且由 SkillHub 管理的安装，不隐式升级全部：
+仅升级明确指定且由 AI Asset 管理的安装，不隐式升级全部：
 
 ```bash
-skillhub list --registry <registry> --json
-skillhub upgrade '@team/code-review' --registry <registry> --check --json
-skillhub upgrade '@team/code-review' --registry <registry>
+ai-asset list --registry <registry> --json
+ai-asset upgrade '@team/code-review' --registry <registry> --check --json
+ai-asset upgrade '@team/code-review' --registry <registry>
 ```
 
 写入前展示检查计划。未批准 `--force` 时，本地修改应阻止替换。不能绕过降级、来源冲突、非托管目录、指纹不符或无法保留共享版本的部分目标选择问题。
@@ -43,15 +43,15 @@ skillhub upgrade '@team/code-review' --registry <registry>
 `sync` 只用于已认证且非 `semi` 的命名空间。拉取前先检查：
 
 ```bash
-skillhub sync status --namespace team-a --dir <skills-dir> --registry <registry> --json
-skillhub sync diff --namespace team-a --dir <skills-dir> --registry <registry>
-skillhub sync pull --namespace team-a --dir <skills-dir> --registry <registry> --check
+ai-asset sync status --namespace team-a --dir <skills-dir> --registry <registry> --json
+ai-asset sync diff --namespace team-a --dir <skills-dir> --registry <registry>
+ai-asset sync pull --namespace team-a --dir <skills-dir> --registry <registry> --check
 ```
 
 非交互终端中必须明确选择每项写入：
 
 ```bash
-skillhub sync pull --namespace team-a \
+ai-asset sync pull --namespace team-a \
   --skill code-review \
   --dir <skills-dir> \
   --registry <registry>
@@ -62,7 +62,7 @@ skillhub sync pull --namespace team-a \
 上传前先验证，不创建版本：
 
 ```bash
-skillhub sync push --all \
+ai-asset sync push --all \
   --namespace team-a \
   --dir <skills-dir> \
   --registry <registry> \
@@ -76,7 +76,7 @@ skillhub sync push --all \
 检查包，要求根目录包含 `SKILL.md`。针对所选注册中心验证：
 
 ```bash
-skillhub publish ./my-skill \
+ai-asset publish ./my-skill \
   --namespace team-a \
   --visibility public \
   --registry <registry> \
@@ -90,13 +90,13 @@ skillhub publish ./my-skill \
 先列出，再用完整坐标和最窄目标筛选：
 
 ```bash
-skillhub list --agent codex --registry <registry>
-skillhub remove '@team/code-review' --agent codex --registry <registry>
+ai-asset list --agent codex --registry <registry>
+ai-asset remove '@team/code-review' --agent codex --registry <registry>
 ```
 
 仅给 slug 的移除可能匹配多个命名空间中的同名安装。远程移除具有破坏性，需确认准确注册中心、命名空间和 slug。`--hard` 只跳过交互提示，不授予权限。
 
-手动损坏或记录过期后，可用 `skillhub doctor` 重建清单。检查其结果并保留备份；它不替用户解决已安装版本冲突。
+手动损坏或记录过期后，可用 `ai-asset doctor` 重建清单。检查其结果并保留备份；它不替用户解决已安装版本冲突。
 
 ## 故障排查
 

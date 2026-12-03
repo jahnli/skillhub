@@ -68,7 +68,7 @@ try {
   await later.click();
   await page.getByText(title, { exact: true }).click();
   await page.getByText('技能中心', { exact: true }).click();
-  const plaza = page.getByRole('region', { name: 'SkillHub 技能广场' });
+  const plaza = page.getByRole('region', { name: 'AI Asset 技能广场' });
   if (mobile) await page.setViewportSize({ width: 390, height: 844 });
   await plaza.getByRole('button', { name: /document-helper/ }).click();
   assert.equal(await selectedValue(plaza.getByRole('combobox', { name: '安装范围', exact: true })), 'user');

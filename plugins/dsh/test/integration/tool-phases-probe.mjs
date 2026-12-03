@@ -14,17 +14,17 @@ try {
   await page.addLocatorHandler(page.getByRole('button', { name: /^(Configure later|稍后配置)$/ }), async locator => { await locator.click(); });
   await page.getByText(title, { exact: true }).click();
   stage = 'preparing';
-  await page.getByText('正在准备 SkillHub 搜索…', { exact: true }).waitFor();
-  await page.getByText('正在准备 SkillHub 安装请求…', { exact: true }).waitFor();
+  await page.getByText('正在准备 AI Asset 搜索…', { exact: true }).waitFor();
+  await page.getByText('正在准备 AI Asset 安装请求…', { exact: true }).waitFor();
   await page.screenshot({ path: `${output}/tool-phases-preparing.png` });
   await writeFile(join(control, 'phase-command'), 'start');
   stage = 'start';
-  await page.getByText('正在搜索 SkillHub…', { exact: true }).waitFor();
+  await page.getByText('正在搜索 AI Asset…', { exact: true }).waitFor();
   await page.getByText('正在核验技能与安装位置…', { exact: true }).waitFor();
   await page.screenshot({ path: `${output}/tool-phases-start.png` });
   await writeFile(join(control, 'phase-command'), 'result');
   stage = 'result';
-  const resultCard = page.getByRole('region', { name: 'SkillHub 搜索结果', exact: true });
+  const resultCard = page.getByRole('region', { name: 'AI Asset 搜索结果', exact: true });
   const turn = page.locator('button[data-turn-process]:enabled').last();
   await resultCard.or(turn).first().waitFor();
   if (!await resultCard.isVisible() && await turn.getAttribute('aria-expanded') === 'false') await turn.click();
@@ -32,8 +32,8 @@ try {
     const group = page.getByText(/^(Called tools|调用的工具|已调用工具)$/);
     await group.waitFor(); await group.click();
   }
-  await page.getByRole('region', { name: 'SkillHub 搜索结果', exact: true }).waitFor();
-  await page.getByRole('region', { name: 'SkillHub 安装请求未确认', exact: true }).waitFor();
+  await page.getByRole('region', { name: 'AI Asset 搜索结果', exact: true }).waitFor();
+  await page.getByRole('region', { name: 'AI Asset 安装请求未确认', exact: true }).waitFor();
   assert.equal(writes, 0); assert.deepEqual(errors, []);
   await page.screenshot({ path: `${output}/tool-phases-result.png` });
   const result = { passed: true, syntheticOfficialEvents: true, preparing: true, start: true, result: true,

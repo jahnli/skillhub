@@ -1,10 +1,10 @@
-# skillhub 技能包协议
+# AI Asset 技能包协议
 
 ## 8.1 OpenSkills 互操作边界
 
 skillhub 的目标是客户端可互操作：skillhub CLI 安装的技能可以被 Claude Code / OpenSkills 兼容客户端发现和使用，反之亦然。
 
-### 互操作层（skillhub CLI 必须兼容）
+### 互操作层（AI Asset CLI 必须兼容）
 
 - SKILL.md 格式（frontmatter + markdown body）
 - 技能包目录结构约定（SKILL.md + references/ + scripts/ + assets/）
@@ -18,7 +18,7 @@ skillhub 的目标是客户端可互操作：skillhub CLI 安装的技能可以�
 - `location` 是客户端本地安装路径，由 CLI 根据安装目录计算生成，写入 AGENTS.md
 - 服务端不生成、不修改 AGENTS.md，这是客户端职责
 
-### skillhub 私有扩展（不影响互操作）
+### AI Asset 私有扩展（不影响互操作）
 
 - `<skills_system>` / `<available_skills>` 区块格式：skillhub CLI 可自定义，但必须保证 `<skill>` 节点格式与 OpenSkills 一致
 - progressive disclosure（按需加载技能内容）：skillhub CLI 自行实现
@@ -68,9 +68,9 @@ x-astron-compliance:                 # 可选，平台私有合规元数据
 ---
 ```
 
-> 合规元数据先按 SkillHub/Astron 私有扩展实现，字段名采用 `x-astron-compliance`。
+> 合规元数据先按 AI Asset/Astron 私有扩展实现，字段名采用 `x-astron-compliance`。
 > 当前支持发布校验、版本级 `complianceSnapshot` 固化、详情展示、审核 diff 和轻量搜索投影。
-> 这些信息表示“技能作者声明的合规映射”，SkillHub 校验证据引用的格式和可追溯性，
+> 这些信息表示“技能作者声明的合规映射”，AI Asset 校验证据引用的格式和可追溯性，
 > 但不等同于第三方认证或平台背书。设计边界、分阶段实现和 Runtime 职责划分见
 > [24-compliance-metadata-design.md](24-compliance-metadata-design.md)。
 
@@ -102,11 +102,11 @@ x-astron-compliance:                 # 可选，平台私有合规元数据
 
 Runtime 集成边界：
 
-- SkillHub 是技能元数据和版本级 `complianceSnapshot` 的权威源。
+- AI Asset 是技能元数据和版本级 `complianceSnapshot` 的权威源。
 - Agent Runtime 是执行 trace 的权威源。
-- Runtime 如需在执行链路中记录合规上下文，应引用 SkillHub 返回的不可变版本 `id`
-  和 `complianceSnapshot.digest`，而不是复制或改写 SkillHub 的声明内容。
-- SkillHub 当前不记录 Agent 执行输入输出、Runtime trace 或实际调用结果。
+- Runtime 如需在执行链路中记录合规上下文，应引用 AI Asset 返回的不可变版本 `id`
+  和 `complianceSnapshot.digest`，而不是复制或改写 AI Asset 的声明内容。
+- AI Asset 当前不记录 Agent 执行输入输出、Runtime trace 或实际调用结果。
 
 ## 8.3 技能包目录结构
 
@@ -150,7 +150,7 @@ DeepSeek Harness 的 `dsh` profile 使用项目级 `./.dsh/skills/` 和用户级
 - `location` 由 CLI 根据实际安装路径计算，不由服务端提供
 - 服务端不直接生成或修改 AGENTS.md，这是客户端职责
 
-## 8.6 客户端本地元数据文件（skillhub 私有实现）
+## 8.6 客户端本地元数据文件（AI Asset 私有实现）
 
 以下为 skillhub CLI 的私有实现细节，不属于互操作协议的一部分。其他客户端可忽略此文件。
 

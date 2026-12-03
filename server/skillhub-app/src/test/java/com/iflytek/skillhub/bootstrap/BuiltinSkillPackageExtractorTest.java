@@ -27,7 +27,7 @@ class BuiltinSkillPackageExtractorTest {
                         name: skillhub-hello
                         version: 1.0.0
                         ---
-                        # SkillHub Hello
+                        # AI Asset Hello
                         """),
                 entry("README.md", "# Readme")
         );
@@ -55,7 +55,7 @@ class BuiltinSkillPackageExtractorTest {
                 name: skillhub-hello
                 version: 1.0.0
                 ---
-                # SkillHub Hello
+                # AI Asset Hello
                 """), entry("skillhub-hello/README.md", "# Readme"));
 
         SkillPackageArchiveExtractor.ExtractionResult result = extractor.extract(zip);
@@ -72,7 +72,7 @@ class BuiltinSkillPackageExtractorTest {
                 name: skillhub-hello
                 version: 1.0.0
                 ---
-                # SkillHub Hello
+                # AI Asset Hello
                 """), entry("LICENSE", "Apache-2.0"));
 
         assertThatThrownBy(() -> extractor.extract(zip))

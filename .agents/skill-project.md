@@ -3,7 +3,7 @@
 本文件只保存当前仓库差异，六个通用技能的 SKILL.md 可独立复制到其他项目。复制后按目标仓库更新本文件，不能沿用原项目远端或部署适配。用户本次明确要求优先；本文件不授权执行提交、推送或部署，也不存凭据。下列路径均相对目标仓库根目录。
 
 ```yaml
-project_name: SkillHub
+project_name: AI Asset
 git:
   push_after_commit: true
   target_branch: current
@@ -21,7 +21,7 @@ changelog:
   language: zh-CN
   stage_after_update: true
 announcement:
-  title: SkillHub 功能更新公告
+  title: AI Asset 功能更新公告
   audience: 平台使用者
   featured_topics: []
 main_upstream_deploy:

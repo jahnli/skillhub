@@ -31,7 +31,7 @@
 ```mermaid
 sequenceDiagram
     participant Go as Go 采集服务
-    participant Java as SkillHub Java
+    participant Java as AI Asset Java
     participant Stage as 临时对象存储
     Go->>Java: POST /tasks/claim
     Java-->>Go: 200 任务快照 + 当前租约 / 204 无任务

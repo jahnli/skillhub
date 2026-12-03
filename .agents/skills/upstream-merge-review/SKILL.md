@@ -1,9 +1,9 @@
 ---
 name: upstream-merge-review
-description: 只读复盘 SkillHub 已完成的上游合并，基于固定 merge commit 与最终代码说明实际合入内容、本地功能影响、UI 变化、验证及上线要求。
+description: 只读复盘 AI Asset 已完成的上游合并，基于固定 merge commit 与最终代码说明实际合入内容、本地功能影响、UI 变化、验证及上线要求。
 ---
 
-# SkillHub 上游合并交接
+# AI Asset 上游合并交接
 
 默认只读，不修改代码、日志或 Git 状态。读取[工程入口](../../../.trellis/spec/index.md)及受影响领域正文，结合[测试入口](../../../.trellis/spec/testing/index.md)判断证据范围。
 

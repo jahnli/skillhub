@@ -41,7 +41,7 @@ async function run(ctx,root,signal) {
  const content = installHistory ? [{ type: 'text', text: JSON.stringify(metadata) }] : toolResult.content;
  let searchFixtureTitle;
     const searchHistory = toolSession.scope.session;
-    searchFixtureTitle = `SkillHub unknown history fixture ${searchHistory.id.slice(-8)}`;
+    searchFixtureTitle = `AI Asset unknown history fixture ${searchHistory.id.slice(-8)}`;
     await ctx.sessionController.rename({ sessionId: searchHistory.id, title: searchFixtureTitle });
     searchHistory.append('turn/start', { turn: 1 });
     searchHistory.append('step/start', { turn: 1, step: 1 });

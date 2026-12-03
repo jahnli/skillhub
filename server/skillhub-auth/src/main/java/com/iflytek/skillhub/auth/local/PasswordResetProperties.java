@@ -10,7 +10,7 @@ public class PasswordResetProperties {
 
     private Duration codeExpiry = Duration.ofMinutes(10);
     private String emailFromAddress = "noreply@skillhub.local";
-    private String emailFromName = "SkillHub";
+    private String emailFromName = "AI Asset";
 
     public Duration getCodeExpiry() {
         return codeExpiry;

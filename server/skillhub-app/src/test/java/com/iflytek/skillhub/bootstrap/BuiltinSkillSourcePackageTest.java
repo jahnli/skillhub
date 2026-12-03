@@ -98,6 +98,6 @@ class BuiltinSkillSourcePackageTest {
             }
             current = current.getParent();
         }
-        throw new IllegalStateException("Unable to locate SkillHub repository root");
+        throw new IllegalStateException("Unable to locate AI Asset repository root");
     }
 }

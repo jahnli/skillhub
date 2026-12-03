@@ -1068,7 +1068,7 @@ class NotificationEmailDeliveryPostgresTest {
             beans.addBean("mailSender", mail);
             var realSender = new SmtpNotificationEmailSender(
                     beans.getBeanProvider(org.springframework.mail.javamail.JavaMailSender.class),
-                    "notify@example.test", "SkillHub");
+                    "notify@example.test", "AI Asset");
             dispatcher(realSender).process(claimed);
         }
         var root = repository.find(claimed.id()).orElseThrow();

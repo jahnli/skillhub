@@ -7,7 +7,7 @@ import java.util.Objects;
 import java.util.regex.Pattern;
 
 /**
- * Holds the current SkillHub request identifier independently from the logging implementation.
+ * Holds the current AI Asset request identifier independently from the logging implementation.
  *
  * <p>The thread-local value is authoritative. MDC is maintained only as a mirror for log
  * correlation.</p>

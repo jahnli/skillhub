@@ -45,8 +45,8 @@ try {
   await page.addLocatorHandler(later, async locator => { await locator.click(); });
   await page.getByText(title, { exact: true }).click();
   await page.getByText('技能中心', { exact: true }).click();
-  const plaza = page.getByRole('region', { name: 'SkillHub 技能广场', exact: true });
-  const notice = plaza.getByRole('status', { name: 'SkillHub 部分可用', exact: true });
+  const plaza = page.getByRole('region', { name: 'AI Asset 技能广场', exact: true });
+  const notice = plaza.getByRole('status', { name: 'AI Asset 部分可用', exact: true });
   const message = notice.getByText('对话技能卡片暂不可用，可在技能广场浏览和管理技能。', { exact: true });
   await message.waitFor();
   injected = await page.evaluate(() => window.__skillhubToolInjected);

@@ -1,6 +1,6 @@
 # 对象存储部署与迁移参考
 
-SkillHub 通过同一个 S3 接口连接 RustFS、PGSTY Silo 或外部 S3 服务，不需要按存储品牌修改业务代码。`local` 模式保留。本文新增的单机叠加配置不是高可用存储集群；本次验证范围是文末所列指定版本的新部署接入与业务操作，不包含生产数据迁移支持。
+AI Asset 通过同一个 S3 接口连接 RustFS、PGSTY Silo 或外部 S3 服务，不需要按存储品牌修改业务代码。`local` 模式保留。本文新增的单机叠加配置不是高可用存储集群；本次验证范围是文末所列指定版本的新部署接入与业务操作，不包含生产数据迁移支持。
 
 ## 1. 选择部署方式
 
@@ -28,7 +28,7 @@ chmod 600 .env.release
 
 配置分为两组：
 
-- `SKILLHUB_OBJECT_STORAGE_ROOT_USER` / `SKILLHUB_OBJECT_STORAGE_ROOT_PASSWORD` 仅供对象存储管理员初始化；叠加文件不会将它们传给 SkillHub server。
+- `SKILLHUB_OBJECT_STORAGE_ROOT_USER` / `SKILLHUB_OBJECT_STORAGE_ROOT_PASSWORD` 仅供对象存储管理员初始化；叠加文件不会将它们传给 AI Asset server。
 - `SKILLHUB_STORAGE_S3_ACCESS_KEY` / `SKILLHUB_STORAGE_S3_SECRET_KEY` 是单独的应用账号，限定在应用桶范围。不要复用存储 root 账号。
 
 `SKILLHUB_STORAGE_S3_ENDPOINT=http://object-storage:9000` 用于后端对象操作及 Worker 的预签名 PUT；`SKILLHUB_STORAGE_S3_PUBLIC_ENDPOINT` 用于用户下载签名。后者必须是下载方真实可达的地址；示例中的 `127.0.0.1` 仅适用于当前机器本地验证。生产环境应准备专用存储域名、TLS 与保持签名主机/路径的反向代理，不能签名后替换 URL。
@@ -50,7 +50,7 @@ scripts/storage-compose.sh --storage silo --env-file .env.release \
 
 上述命令会创建选定产品的容器和数据卷，但不会启动整个应用栈。RustFS 会先用同一固定镜像的一次性权限容器，将数据卷根目录交给其运行身份 `10001:10001`；它无网络、不持有密钥，完成后退出，不对已有对象递归修改权限。
 
-存储健康后，由存储管理员完成以下初始化。使用对应版本的官方 Console 或管理客户端，不使用 SkillHub 的业务进程代为创建账号：
+存储健康后，由存储管理员完成以下初始化。使用对应版本的官方 Console 或管理客户端，不使用 AI Asset 的业务进程代为创建账号：
 
 1. 在本地 Console `http://127.0.0.1:9001` 登录存储管理员账号。
 2. 创建私有桶 `skillhub`；已存在时核对，不清空、不重建桶。
@@ -62,7 +62,7 @@ scripts/storage-compose.sh --storage silo --env-file .env.release \
 
 ### 可选：用已验证管理客户端初始化
 
-本次使用 [PGSTY mcli RELEASE.2026-09-16T00-00-00Z](https://github.com/pgsty/mc/releases/tag/RELEASE.2026-09-16T00-00-00Z) 验证了 RustFS 1.0.3 和 Silo RELEASE.2026-10-18T00-00-00Z 的账号与策略管理。客户端安装和校验按其官方发布说明进行；`mcli` 是部署管理员工具，不是 SkillHub 的运行依赖。
+本次使用 [PGSTY mcli RELEASE.2026-09-16T00-00-00Z](https://github.com/pgsty/mc/releases/tag/RELEASE.2026-09-16T00-00-00Z) 验证了 RustFS 1.0.3 和 Silo RELEASE.2026-10-18T00-00-00Z 的账号与策略管理。客户端安装和校验按其官方发布说明进行；`mcli` 是部署管理员工具，不是 AI Asset 的运行依赖。
 
 先将 `.env.release` 中的 root、业务账号和桶参数安全注入当前管理会话。以下命令仅用于**首次创建账号**；已有账号先查询并核对，不能重复 `user add` 来重置凭证。
 
@@ -138,7 +138,7 @@ scripts/storage-compose.sh --storage silo --env-file .env.release \
 
 ## 5. Helm / Kubernetes
 
-存储独立部署和维护，SkillHub Chart 不安装 RustFS/Silo 子 Chart，不在应用卸载时删除对象存储。
+存储独立部署和维护，AI Asset Chart 不安装 RustFS/Silo 子 Chart，不在应用卸载时删除对象存储。
 
 `deploy/storage/helm-values.example.yaml` 只包含新增接入所需字段，需要合并到已有有效 values 中。使用已有 `existingSecret` 时，Chart 不创建应用 Secret；必须保留其他应用必需键，并加入：
 
@@ -227,4 +227,4 @@ RustFS 的满批临时错误不是“HTTP 200 即全部成功”；适配层会�
 
 未运行真实 Kubernetes 集群、外网 TLS/代理或远端镜像仓库同步；Helm 证据限于 lint 和模板契约。旧 `minio:latest` 仍映射既有版本，其风险与升级另行管理，不能把新增 Silo 的扫描结论套给旧别名。
 
-参考：[RustFS 官方部署资料](https://github.com/rustfs/docs.rustfs.com/blob/main/content/en/installation/container/docker.md)、[RustFS 发布](https://github.com/rustfs/rustfs/releases/tag/1.0.3)、[Silo 源仓库](https://github.com/pgsty/silo)。厂商兼容性声明不代替 SkillHub 自身验收。
+参考：[RustFS 官方部署资料](https://github.com/rustfs/docs.rustfs.com/blob/main/content/en/installation/container/docker.md)、[RustFS 发布](https://github.com/rustfs/rustfs/releases/tag/1.0.3)、[Silo 源仓库](https://github.com/pgsty/silo)。厂商兼容性声明不代替 AI Asset 自身验收。

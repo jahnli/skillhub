@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Repeatable SCIM client fixture. It talks to a temporary SkillHub Directory
+# Repeatable SCIM client fixture. It talks to a temporary AI Asset Directory
 # Connection; it does not start a long-lived service and never prints the token.
 : "${SCIM_BASE_URL:?set SCIM_BASE_URL to the /scim/v2 endpoint}"
 : "${SCIM_TOKEN:?set SCIM_TOKEN in the environment}"

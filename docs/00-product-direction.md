@@ -1,4 +1,4 @@
-# skillhub 产品定位与 MVP 范围
+# AI Asset 产品定位与 MVP 范围
 
 ## 1. 定位
 

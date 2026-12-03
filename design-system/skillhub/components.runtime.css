@@ -4,7 +4,7 @@
 
 @keyframes sh-spin-overlay { to { transform: translateY(-50%) rotate(360deg); } }
 
-/* SkillHub core snapshot; maintenance: README.md. */
+/* AI Asset core snapshot; maintenance: README.md. */
 
 .icon, .icon-16 {
   display: inline-flex;

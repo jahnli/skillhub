@@ -80,7 +80,7 @@ class NotificationEmailAdmissionPostgresTest {
         modes = new NotificationEmailPreferenceService(preferences);
         recipients = new NotificationEmailContactService(accounts, contacts, preferences, modes, settings,
                 mock(JavaMailSender.class), new BCryptPasswordEncoder(4), manager, clock, cancellation,
-                "noreply@example.test", "SkillHub");
+                "noreply@example.test", "AI Asset");
         admission = new NotificationEmailAdmissionService(settings, recipients, preferences);
         user = "admission-" + UUID.randomUUID();
         tx.executeWithoutResult(status -> {
@@ -163,7 +163,7 @@ class NotificationEmailAdmissionPostgresTest {
                 mock(AuditLogService.class), cancellation, clock);
         var recipientWithBarrier = new NotificationEmailContactService(accounts, contacts, preferences, modes,
                 settingsWithBarrier, mock(JavaMailSender.class), new BCryptPasswordEncoder(4), manager, clock,
-                cancellation, "noreply@example.test", "SkillHub");
+                cancellation, "noreply@example.test", "AI Asset");
         String barrierKey = "GLOBAL".equals(scope) ? "GLOBAL" : "USER:" + user + ":PUBLISH";
         var repository = spy(new JdbcNotificationEmailDeliveryRepository(jdbc));
         var eligibility = mock(NotificationEmailEligibility.class);

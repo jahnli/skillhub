@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-Start SkillHub in the shared local-dev Windows Terminal window.
+Start AI Asset in the shared local-dev Windows Terminal window.
 #>
 [CmdletBinding()]
 param()
@@ -8,7 +8,7 @@ param()
 $ErrorActionPreference = 'Stop'
 
 $projectId = 'skillhub'
-$projectTitle = 'SkillHub'
+$projectTitle = 'AI Asset'
 $windowName = 'local-dev'
 $stateDirectory = Join-Path $env:LOCALAPPDATA 'LocalDevTerminal'
 $statePath = Join-Path $stateDirectory 'tabs.json'
@@ -84,7 +84,7 @@ if ($listeners.Count -gt 0) {
         }
     }
     $serviceReused = $true
-    Write-Host "SkillHub backend is already running on port $backendPort; using the existing instance. Stop it first if you need to rebuild."
+    Write-Host "AI Asset backend is already running on port $backendPort; using the existing instance. Stop it first if you need to rebuild."
 } else {
 & .\mvnw.cmd -pl skillhub-app -am clean package '-DskipTests'
 if ($LASTEXITCODE -ne 0) { throw "Backend build failed with code $LASTEXITCODE." }
@@ -175,7 +175,7 @@ if (`$serviceReused) {
             }
         }
 
-        # Keep other projects in their current order; place SkillHub's two tabs last.
+        # Keep other projects in their current order; place AI Asset's two tabs last.
         $desiredTabs = @($tabs | Where-Object { $_.Id -notin @("$projectId-backend", "$projectId-frontend") }) +
             @($tabs | Where-Object { $_.Id -eq "$projectId-backend" }) +
             @($tabs | Where-Object { $_.Id -eq "$projectId-frontend" })

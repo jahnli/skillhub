@@ -18,7 +18,7 @@ class NotificationEmailContentTest {
         var mail = NotificationEmailContent.render("zh", "IMMEDIATE", 1,
                 List.of(item("SUITE_REVIEW_SUBMITTED")), "https://example.test/details/1");
         assertThat(mail.subject()).contains("新的套件审核申请待处理").doesNotContain("摘要");
-        assertThat(mail.text()).contains("本批通知：1条", "2026-11-06 02:29:39 UTC", "收到本邮件的 SkillHub 账号",
+        assertThat(mail.text()).contains("本批通知：1条", "2026-11-06 02:29:39 UTC", "收到本邮件的 AI Asset 账号",
                 "查看通知详情：\nhttps://example.test/details/1").doesNotContain("2026-11-06T", "原始通知记录数");
     }
 
@@ -28,14 +28,14 @@ class NotificationEmailContentTest {
                 List.of(item("SUITE_REVIEW_APPROVED"), item("SUITE_REVIEW_REJECTED")), "https://example.test/details/2");
         assertThat(mail.subject()).contains("summary");
         assertThat(mail.text()).contains("Notifications in this batch: 55", "limited preview", "was approved",
-                "was rejected", "current access", "SkillHub account that received this email");
+                "was rejected", "current access", "AI Asset account that received this email");
     }
 
     @Test
     void unrecognizedEventDoesNotExposeArbitraryEventText() {
         var mail = NotificationEmailContent.render("zh", "IMMEDIATE", 1,
                 List.of(item("PRIVATE_SECRET\r\n<script>")), "https://example.test/details/3");
-        assertThat(mail.subject()).isEqualTo("SkillHub · 审核进度有新通知");
+        assertThat(mail.subject()).isEqualTo("AI Asset · 审核进度有新通知");
         assertThat(mail.text()).doesNotContain("PRIVATE_SECRET", "script");
     }
 }

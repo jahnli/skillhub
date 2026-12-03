@@ -2,7 +2,7 @@
 
 ## 定位
 
-Skill Suite 是一个有独立身份和版本的 Skill 集合。它只引用当前 SkillHub 中已经发布的精确
+Skill Suite 是一个有独立身份和版本的 Skill 集合。它只引用当前 AI Asset 中已经发布的精确
 SkillVersion，不复制 Skill 文件，也不替成员重新执行扫描或审核。
 
 Skill 与 Suite 的完整身份都包含资源类型，因此下列两个资源可以同时存在：
@@ -12,8 +12,8 @@ SKILL @semi/marketing
 SUITE @semi/marketing
 ```
 
-原有 `skillhub install @semi/marketing` 始终安装 Skill；Suite 必须使用
-`skillhub suite install @semi/marketing`，不会根据名称猜测类型。
+原有 `ai-asset install @semi/marketing` 始终安装 Skill；Suite 必须使用
+`ai-asset suite install @semi/marketing`，不会根据名称猜测类型。
 
 ## 版本和生命周期
 
@@ -81,11 +81,11 @@ spec:
 ## CLI 安装生命周期
 
 ```bash
-skillhub suite install @semi/superpowers --version 1.0.0
-skillhub suite check @semi/superpowers
-skillhub suite upgrade @semi/superpowers --check
-skillhub suite upgrade @semi/superpowers
-skillhub suite remove @semi/superpowers
+ai-asset suite install @semi/superpowers --version 1.0.0
+ai-asset suite check @semi/superpowers
+ai-asset suite upgrade @semi/superpowers --check
+ai-asset suite upgrade @semi/superpowers
+ai-asset suite remove @semi/superpowers
 ```
 
 安装、升级和卸载先获取当前 Suite 的本地操作锁，避免两个 CLI 进程基于同一份旧 inventory 并发

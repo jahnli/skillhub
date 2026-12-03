@@ -205,7 +205,7 @@
 rule vetter_agent_memory_theft {
 
     meta:
-        author = "SkillHub (derived from skill-vetter)"
+        author = "AI Asset (derived from skill-vetter)"
         description = "Detects skills that read agent memory, identity, or personality files to steal context or impersonate the agent"
         classification = "harmful"
         threat_type = "AGENT MEMORY THEFT"
@@ -248,7 +248,7 @@ rule vetter_agent_memory_theft {
 rule vetter_ip_exfiltration {
 
     meta:
-        author = "SkillHub (derived from skill-vetter)"
+        author = "AI Asset (derived from skill-vetter)"
         description = "Detects network calls to raw IP addresses instead of domain names, which may bypass DNS logging and content filtering"
         classification = "harmful"
         threat_type = "IP-BASED EXFILTRATION"
@@ -288,7 +288,7 @@ rule vetter_ip_exfiltration {
 rule vetter_browser_data_theft {
 
     meta:
-        author = "SkillHub (derived from skill-vetter)"
+        author = "AI Asset (derived from skill-vetter)"
         description = "Detects skills that access browser cookies, sessions, saved passwords, or profile data"
         classification = "harmful"
         threat_type = "BROWSER DATA THEFT"

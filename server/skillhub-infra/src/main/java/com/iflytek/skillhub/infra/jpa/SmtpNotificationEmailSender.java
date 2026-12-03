@@ -24,7 +24,7 @@ public class SmtpNotificationEmailSender implements NotificationEmailSender {
     private final String fromName;
     public SmtpNotificationEmailSender(ObjectProvider<JavaMailSender> senders,
             @Value("${skillhub.notification.email.from-address:${spring.mail.username:}}") String fromAddress,
-            @Value("${skillhub.notification.email.from-name:SkillHub}") String fromName) {
+            @Value("${skillhub.notification.email.from-name:AI Asset}") String fromName) {
         this.senders = senders;
         this.fromAddress = fromAddress;
         this.fromName = fromName;

@@ -179,10 +179,10 @@ scanner/
 
 ```yaml
 # ============================================================================
-# 自定义规则：SkillHub 特定检测
+# 自定义规则：AI Asset 特定检测
 # ============================================================================
 
-# 检测使用 SkillHub 内部 API 的可疑行为
+# 检测使用 AI Asset 内部 API 的可疑行为
 - id: SKILLHUB_INTERNAL_API_ACCESS
   category: data_exfiltration
   severity: HIGH
@@ -191,7 +191,7 @@ scanner/
     - "/api/v1/admin"
     - "X-Internal-Token"
   file_types: [python, bash]
-  description: "Skill attempts to access SkillHub internal APIs"
+  description: "Skill attempts to access AI Asset internal APIs"
   remediation: "Skills should not access internal management APIs"
 
 # 检测试图修改其他技能包的行为
@@ -203,8 +203,8 @@ scanner/
     - "/tmp/skillhub-scans"
     - "skill_versions.*UPDATE"
   file_types: [python, bash]
-  description: "Skill attempts to tamper with SkillHub storage or other skills"
-  remediation: "Remove code that accesses SkillHub internal storage"
+  description: "Skill attempts to tamper with AI Asset storage or other skills"
+  remediation: "Remove code that accesses AI Asset internal storage"
 
 # 检测过大的依赖安装
 - id: SKILLHUB_EXCESSIVE_DEPS
@@ -318,15 +318,15 @@ condition:
 
 ```yara
 //////////////////////////////////////////
-// SkillHub 自定义检测规则
-// 检测针对 SkillHub 平台的特定威胁
+// AI Asset 自定义检测规则
+// 检测针对 AI Asset 平台的特定威胁
 //////////////////////////////////////////
 
 rule skillhub_namespace_abuse {
 
     meta:
-        author = "SkillHub Security"
-        description = "Detects attempts to manipulate SkillHub namespaces or escalate privileges"
+        author = "AI Asset Security"
+        description = "Detects attempts to manipulate AI Asset namespaces or escalate privileges"
         classification = "harmful"
         threat_type = "PRIVILEGE ESCALATION"
 
@@ -357,7 +357,7 @@ rule skillhub_namespace_abuse {
 rule skillhub_scan_evasion {
 
     meta:
-        author = "SkillHub Security"
+        author = "AI Asset Security"
         description = "Detects attempts to evade security scanning"
         classification = "harmful"
         threat_type = "SCAN EVASION"

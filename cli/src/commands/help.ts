@@ -5,126 +5,126 @@ import { CliError } from '../shared/errors'
 export const commands = {
   help: {
     summary: 'Show available commands',
-    usage: 'skillhub help [command] [--json]',
-    examples: ['skillhub help', 'skillhub help install', 'skillhub help --json']
+    usage: 'ai-asset help [command] [--json]',
+    examples: ['ai-asset help', 'ai-asset help install', 'ai-asset help --json']
   },
   version: {
     summary: 'Show installed CLI version',
-    usage: 'skillhub version [--json]',
-    examples: ['skillhub version', 'skillhub version --json', 'skillhub --version', 'skillhub -v']
+    usage: 'ai-asset version [--json]',
+    examples: ['ai-asset version', 'ai-asset version --json', 'skillhub --version', 'skillhub -v']
   },
   login: {
     summary: 'Log in with OAuth Device Flow or an API token',
-    usage: 'skillhub login [--token <token>] [--no-open] [--registry <url>] [--json]',
+    usage: 'ai-asset login [--token <token>] [--no-open] [--registry <url>] [--json]',
     examples: [
-      'skillhub login --registry https://skillhub.example.com',
-      'skillhub login --registry https://skillhub.example.com --no-open',
-      'skillhub login --token sk_xxx'
+      'ai-asset login --registry https://skillhub.example.com',
+      'ai-asset login --registry https://skillhub.example.com --no-open',
+      'ai-asset login --token sk_xxx'
     ]
   },
   logout: {
     summary: 'Remove local token',
-    usage: 'skillhub logout [--registry <url>] [--json]',
-    examples: ['skillhub logout']
+    usage: 'ai-asset logout [--registry <url>] [--json]',
+    examples: ['ai-asset logout']
   },
   whoami: {
     summary: 'Verify current token',
-    usage: 'skillhub whoami [--token <token>] [--registry <url>] [--json]',
-    examples: ['skillhub whoami', 'skillhub whoami --json']
+    usage: 'ai-asset whoami [--token <token>] [--registry <url>] [--json]',
+    examples: ['ai-asset whoami', 'ai-asset whoami --json']
   },
   search: {
     summary: 'Search published skills',
-    usage: 'skillhub search [query] [--limit <n>] [--registry <url>] [--token <token>] [--json]',
-    examples: ['skillhub search', 'skillhub search pdf', 'skillhub search pdf --token sk_xxx']
+    usage: 'ai-asset search [query] [--limit <n>] [--registry <url>] [--token <token>] [--json]',
+    examples: ['ai-asset search', 'ai-asset search pdf', 'ai-asset search pdf --token sk_xxx']
   },
   install: {
     summary: 'Install a skill locally',
-    usage: 'skillhub install <coordinate> [--scope <user|project>] [--namespace <slug>] [--version <v>] [--agent <profile>] [--dir <path>] [--force] [--registry <url>] [--token <token>] [--json]',
+    usage: 'ai-asset install <coordinate> [--scope <user|project>] [--namespace <slug>] [--version <v>] [--agent <profile>] [--dir <path>] [--force] [--registry <url>] [--token <token>] [--json]',
     examples: [
-      'skillhub install pdf-parser',
-      'skillhub install team/my-skill',
-      'skillhub install @team/my-skill',
-      'skillhub install team--my-skill',
-      'skillhub install pdf-parser --scope user',
-      'skillhub install pdf-parser --scope project --agent codex'
+      'ai-asset install pdf-parser',
+      'ai-asset install team/my-skill',
+      'ai-asset install @team/my-skill',
+      'ai-asset install team--my-skill',
+      'ai-asset install pdf-parser --scope user',
+      'ai-asset install pdf-parser --scope project --agent codex'
     ]
   },
   repository: {
     summary: 'Install, check or upgrade GitHub repository skills on compatible registries',
-    usage: 'skillhub repository <install|check|upgrade> <repository-id> [--scope <user|project> (install only)] [--agent <profile>] [--dir <path>] [--registry <url>] [--token <token>] [--check (upgrade only)] [--json]',
+    usage: 'ai-asset repository <install|check|upgrade> <repository-id> [--scope <user|project> (install only)] [--agent <profile>] [--dir <path>] [--registry <url>] [--token <token>] [--check (upgrade only)] [--json]',
     examples: [
-      'skillhub repository install 123456 --scope project --agent codex',
-      'skillhub repository install 123456 --dir ./skills --json',
-      'skillhub repository check 123456 --json',
-      'skillhub repository upgrade 123456 --agent codex --check'
+      'ai-asset repository install 123456 --scope project --agent codex',
+      'ai-asset repository install 123456 --dir ./skills --json',
+      'ai-asset repository check 123456 --json',
+      'ai-asset repository upgrade 123456 --agent codex --check'
     ]
   },
   suite: {
     summary: 'Manage Skill Suites on compatible registries',
-    usage: 'skillhub suite <install|check|upgrade|remove> <coordinate> [options]',
+    usage: 'ai-asset suite <install|check|upgrade|remove> <coordinate> [options]',
     examples: [
-      'skillhub suite install @semi/marketing --scope user',
-      'skillhub suite check @semi/marketing',
-      'skillhub suite upgrade @semi/marketing --check',
-      'skillhub suite remove @semi/marketing'
+      'ai-asset suite install @semi/marketing --scope user',
+      'ai-asset suite check @semi/marketing',
+      'ai-asset suite upgrade @semi/marketing --check',
+      'ai-asset suite remove @semi/marketing'
     ]
   },
   upgrade: {
     summary: 'Upgrade explicitly selected installed skills',
-    usage: 'skillhub upgrade <coordinate...> [--namespace <slug>] [--agent <profile>] [--dir <path>] [--registry <url>] [--token <token>] [--check] [--force] [--json]',
+    usage: 'ai-asset upgrade <coordinate...> [--namespace <slug>] [--agent <profile>] [--dir <path>] [--registry <url>] [--token <token>] [--check] [--force] [--json]',
     examples: [
-      'skillhub upgrade @semi/skillhub-cli',
-      'skillhub upgrade @team/code-review @team/java-guide --check --json',
-      'skillhub upgrade code-review --namespace team --agent codex'
+      'ai-asset upgrade @semi/skillhub-cli',
+      'ai-asset upgrade @team/code-review @team/java-guide --check --json',
+      'ai-asset upgrade code-review --namespace team --agent codex'
     ]
   },
   outdated: {
     summary: 'List installed skills with newer registry versions (read-only)',
-    usage: 'skillhub outdated [--namespace <slug>] [--agent <profile>] [--dir <path>] [--registry <url>] [--token <token>] [--json]',
+    usage: 'ai-asset outdated [--namespace <slug>] [--agent <profile>] [--dir <path>] [--registry <url>] [--token <token>] [--json]',
     examples: [
-      'skillhub outdated',
-      'skillhub outdated --namespace team --agent codex',
-      'skillhub outdated --json'
+      'ai-asset outdated',
+      'ai-asset outdated --namespace team --agent codex',
+      'ai-asset outdated --json'
     ]
   },
   sync: {
     summary: 'Synchronize and maintain namespace workspaces',
-    usage: 'skillhub sync pull --namespace <slug> [--skill <slug>] [options] | skillhub sync <status|diff|push> --namespace <slug> [options]',
+    usage: 'ai-asset sync pull --namespace <slug> [--skill <slug>] [options] | ai-asset sync <status|diff|push> --namespace <slug> [options]',
     examples: [
-      'skillhub sync pull --namespace team-a --skill code-review',
-      'skillhub sync status --namespace team-a --json',
-      'skillhub sync push --all --namespace team-a --submit-review'
+      'ai-asset sync pull --namespace team-a --skill code-review',
+      'ai-asset sync status --namespace team-a --json',
+      'ai-asset sync push --all --namespace team-a --submit-review'
     ]
   },
   list: {
     summary: 'List local installs',
-    usage: 'skillhub list [--agent <profile>] [--dir <path>] [--registry <url>] [--json]',
-    examples: ['skillhub list', 'skillhub list --agent codex']
+    usage: 'ai-asset list [--agent <profile>] [--dir <path>] [--registry <url>] [--json]',
+    examples: ['ai-asset list', 'ai-asset list --agent codex']
   },
   remove: {
     summary: 'Remove local or remote skill',
-    usage: 'skillhub remove <coordinate> [--agent <profile>] [--all] [--remote] [--hard] [--namespace <slug>] [--registry <url>] [--token <token>] [--json]',
+    usage: 'ai-asset remove <coordinate> [--agent <profile>] [--all] [--remote] [--hard] [--namespace <slug>] [--registry <url>] [--token <token>] [--json]',
     examples: [
-      'skillhub remove pdf-parser',
-      'skillhub remove team/my-skill',
-      'skillhub remove my-skill --namespace team',
-      'skillhub remove pdf-parser --remote --hard'
+      'ai-asset remove pdf-parser',
+      'ai-asset remove team/my-skill',
+      'ai-asset remove my-skill --namespace team',
+      'ai-asset remove pdf-parser --remote --hard'
     ]
   },
   doctor: {
     summary: 'Maintain inventory, or run explicit read-only health diagnosis',
-    usage: 'skillhub doctor [--json] | skillhub doctor --health [--offline] [--registry <url>] [--token <token>] [--json]',
-    examples: ['skillhub doctor', 'skillhub doctor --json', 'skillhub doctor --health', 'skillhub doctor --health --offline --json']
+    usage: 'ai-asset doctor [--json] | ai-asset doctor --health [--offline] [--registry <url>] [--token <token>] [--json]',
+    examples: ['ai-asset doctor', 'ai-asset doctor --json', 'ai-asset doctor --health', 'ai-asset doctor --health --offline --json']
   },
   publish: {
     summary: 'Publish a local skill package',
-    usage: 'skillhub publish <path> [--namespace <slug>] [--visibility <public|namespace-only|private>] [--changelog <text>] [--dry-run] [--registry <url>] [--token <token>] [--json]',
-    examples: ['skillhub publish ./my-skill', 'skillhub publish ./my-skill --namespace myspace', 'skillhub publish ./my-skill --changelog "Fixed the parser"']
+    usage: 'ai-asset publish <path> [--namespace <slug>] [--visibility <public|namespace-only|private>] [--changelog <text>] [--dry-run] [--registry <url>] [--token <token>] [--json]',
+    examples: ['ai-asset publish ./my-skill', 'ai-asset publish ./my-skill --namespace myspace', 'ai-asset publish ./my-skill --changelog "Fixed the parser"']
   },
   update: {
     summary: 'Check or update CLI itself',
-    usage: 'skillhub update [--check] [--json]',
-    examples: ['skillhub update --check', 'skillhub update']
+    usage: 'ai-asset update [--check] [--json]',
+    examples: ['ai-asset update --check', 'ai-asset update']
   }
 } as const
 
@@ -139,7 +139,7 @@ export async function helpCommand(args: string[]): Promise<string> {
   if (topic && !detail) {
     throw new CliError(`unknown help topic: ${topic}`, EXIT.usage, {
       topic,
-      next: 'run `skillhub help` to list available commands'
+      next: 'run `ai-asset help` to list available commands'
     })
   }
   if (json) {

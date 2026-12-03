@@ -681,7 +681,7 @@ describe('upgrade command', () => {
       USERPROFILE: env.home
     })
     expect(missing.exitCode).toBe(5)
-    expect(missing.stderr).toContain('use skillhub install')
+    expect(missing.stderr).toContain('use ai-asset install')
 
     const empty = await runCli(['upgrade'], { HOME: env.home, USERPROFILE: env.home })
     expect(empty.exitCode).toBe(5)

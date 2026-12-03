@@ -1,4 +1,4 @@
-# SkillHub 1Panel 目标与执行契约
+# AI Asset 1Panel 目标与执行契约
 
 ## 本地配置
 
@@ -47,7 +47,7 @@
 
 多文件编排确认实际 detailPath，不能把逗号拼接路径当单文件。目标配置有并发变化迹象或期间中断时重新读取，发现变动停止，避免覆盖别人操作。
 
-提交前须从目标版本文档或实际实现核实 compose/update 的拉取、重建、profile 和依赖范围；上列字段本身不提供服务级限制的证明，也不能凭空添加 services 字段。若更新会重启数据库、Redis、无关应用或启用停用 profile，且超出已有授权，停止并报告；可提出支持服务级选择的实际 API 或已明确授权的 SSH 路径，但不能擅自改用。无法核实影响范围时同样不提交。部署 SkillHub 应用不能默认授权整栈强制重建。
+提交前须从目标版本文档或实际实现核实 compose/update 的拉取、重建、profile 和依赖范围；上列字段本身不提供服务级限制的证明，也不能凭空添加 services 字段。若更新会重启数据库、Redis、无关应用或启用停用 profile，且超出已有授权，停止并报告；可提出支持服务级选择的实际 API 或已明确授权的 SSH 路径，但不能擅自改用。无法核实影响范围时同样不提交。部署 AI Asset 应用不能默认授权整栈强制重建。
 
 ## 镜像与环境变量
 
@@ -70,5 +70,5 @@
 - 一次性 storage-permissions 按本次依赖执行需要核对 exited/0，未要求执行时不能因它未重建而误报失败。
 - 后端参考 `/actuator/health` 的 JSON `status=UP`，Web 容器参考 `/nginx-health`，scanner 参考 `/health`，已启用 github-sync 参考 `/health/ready`；实际地址以目标配置、网络和反向代理为准。不假定外部可访问容器内部端口。
 - 不使用 ai-gateway 的 `/api/status` 或 `success/data.version` 判定。版本字段缺失时使用运行镜像与构建 SHA/digest 证明，不虚构应用版本。
-- 公网入口要核对真实 SkillHub 页面和实际子路径，避免将登录页/代理错误页的 HTTP 200 当作成功。
+- 公网入口要核对真实 AI Asset 页面和实际子路径，避免将登录页/代理错误页的 HTTP 200 当作成功。
 - 业务 Smoke 按项目测试规范隔离账号和数据。未执行时注明；不擅自发布/删除真实 skill 来测试。数据库回退与应用镜像回退分别评估，不自动 rollback。

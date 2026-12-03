@@ -1,5 +1,5 @@
 {{- /*
-SkillHub 应用 ConfigMap
+AI Asset 应用 ConfigMap
 */}}
 apiVersion: v1
 kind: ConfigMap

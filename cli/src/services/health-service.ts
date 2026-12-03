@@ -79,7 +79,7 @@ export async function runHealth(options: HealthOptions, dependencies: HealthDepe
     add(id, 'pass', 'STATE_READABLE', 'State file is readable and its structure is valid; write access was not tested.')
     return { value: value as Record<string, unknown>, failed: false }
   }
-  const secrets = [options.token, env.SKILLHUB_TOKEN].filter((value): value is string => Boolean(value))
+  const secrets = [options.token, env.AI_ASSET_TOKEN, env.SKILLHUB_TOKEN].filter((value): value is string => Boolean(value))
   if (!home) {
     add('home', 'fail', 'HOME_UNAVAILABLE', 'Cannot resolve the user state directory.', EXIT.filesystem)
     add('connectivity', 'skipped', 'REGISTRY_UNRESOLVED', 'Remote connectivity was not checked.')
@@ -91,14 +91,14 @@ export async function runHealth(options: HealthOptions, dependencies: HealthDepe
       || record(value.tokens) && Object.values(value.tokens).every(token => typeof token === 'string'))
     const saved = credentials.value?.tokens as Record<string, string> | undefined
     if (saved) secrets.push(...Object.values(saved).filter(Boolean))
-    if (!config.failed || options.registry || env.SKILLHUB_REGISTRY) {
+    if (!config.failed || options.registry || (env.AI_ASSET_REGISTRY || env.SKILLHUB_REGISTRY)) {
       const registry = resolveRegistry(options, env, config.value ?? {})
       try {
         const url = new URL(registry)
         if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password || url.search || url.hash
           || [...registry].some(char => char.charCodeAt(0) <= 32 || char.charCodeAt(0) === 127)) throw new Error('Unsafe registry')
         report.registry = registry
-        report.registrySource = options.registry ? 'argument' : env.SKILLHUB_REGISTRY ? 'environment' : config.value?.registry ? 'config' : 'default'
+        report.registrySource = options.registry ? 'argument' : (env.AI_ASSET_REGISTRY || env.SKILLHUB_REGISTRY) ? 'environment' : config.value?.registry ? 'config' : 'default'
         add('registry', 'pass', 'REGISTRY_SELECTED', 'The registry was resolved using the normal CLI precedence.')
       } catch {
         add('registry', 'fail', 'INVALID_REGISTRY', 'Registry must be an HTTP(S) URL without credentials, query or fragment.', EXIT.generic, 'Check the registry address; unsafe input was not displayed or contacted.')
@@ -107,7 +107,7 @@ export async function runHealth(options: HealthOptions, dependencies: HealthDepe
       add('registry', 'skipped', 'REGISTRY_UNRESOLVED', 'Configuration failed; no default registry will be contacted.')
     }
     const token = resolveToken(options, env, report.registry ? saved?.[report.registry] : undefined)
-    report.credentialSource = options.token ? 'argument' : env.SKILLHUB_TOKEN ? 'environment'
+    report.credentialSource = options.token ? 'argument' : (env.AI_ASSET_TOKEN || env.SKILLHUB_TOKEN) ? 'environment'
       : token ? 'stored' : credentials.failed ? 'unavailable' : 'none'
     const inventory = await state('inventory', report.paths.inventory!, value => { parseInventory(value); return true })
     if (inventory.value && report.registry) {
@@ -207,10 +207,10 @@ async function inspectRegistry(registry: string, token: string | undefined, sour
         message: !token ? 'No credential could be supplied; anonymous usability was not tested.'
           : status === 401 ? 'The selected credential was rejected; stored credentials were left unchanged.' : 'Identity access was denied; this does not prove the credential has expired.',
         ...(token ? { exitCode: EXIT.auth } : {}), next: status === 403 && token ? 'Check the account permissions for the selected registry; access denial does not prove that the credential has expired.'
-          : source === 'argument' ? 'Retry skillhub whoami --registry <registry> without --token; replace <registry> with the selected URL.'
-          : source === 'environment' ? 'Remove SKILLHUB_TOKEN from the environment, then run skillhub whoami --registry <registry>; replace <registry> with the selected URL.'
-            : source === 'stored' ? 'Run skillhub login --registry <registry> to replace the rejected saved credential; replace <registry> with the selected URL.'
-              : 'Run skillhub login --registry <registry> when you want to sign in; replace <registry> with the selected URL.' })
+          : source === 'argument' ? 'Retry ai-asset whoami --registry <registry> without --token; replace <registry> with the selected URL.'
+          : source === 'environment' ? 'Remove AI_ASSET_TOKEN and SKILLHUB_TOKEN from the environment, then run ai-asset whoami --registry <registry>; replace <registry> with the selected URL.'
+            : source === 'stored' ? 'Run ai-asset login --registry <registry> to replace the rejected saved credential; replace <registry> with the selected URL.'
+              : 'Run ai-asset login --registry <registry> when you want to sign in; replace <registry> with the selected URL.' })
     } else {
       checks.push({ id: 'connectivity', status: 'fail', code: status >= 300 && status < 400 ? 'REDIRECT_REFUSED' : status >= 200 && status < 300 ? 'INVALID_RESPONSE' : 'HTTP_FAILURE',
         message: status >= 200 && status < 300 ? 'The registry did not return a valid CLI identity response.' : `The identity endpoint returned HTTP ${status}; redirects were not followed.`,

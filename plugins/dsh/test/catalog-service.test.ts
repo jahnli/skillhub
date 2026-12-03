@@ -148,7 +148,7 @@ describe('native catalog service', () => {
       current = { ...current, detailTabs: { ...current.detailTabs, reviews: 'hide' } };
       expect(ctx.skillhub.getContext()).toMatchObject({ sourceRevision: connected.sourceRevision, detailTabs: { reviews: 'hide' } });
       current = { ...current, registryUrl: 'file:///tmp/private' };
-      expect(() => ctx.skillhub.getContext()).toThrow('Invalid SkillHub source address.');
+      expect(() => ctx.skillhub.getContext()).toThrow('Invalid AI Asset source address.');
       current = { ...current, registryUrl: '' };
       expect(ctx.skillhub.getContext().configured).toBe(false);
     } finally { await fiber.dispose(); }
@@ -209,7 +209,7 @@ describe('native catalog service', () => {
     try {
       await expect(ctx.skillhub.listSkills(ctx.skillhub.getContext().sourceRevision, '', new AbortController().signal))
         .rejects.toMatchObject({
-          code: 'skillhub/registry-error', message: 'SkillHub request failed.',
+          code: 'skillhub/registry-error', message: 'AI Asset request failed.',
           details: { reason: 'ANONYMOUS_DENIED', retryable: false, status: 403 },
         });
     } finally {

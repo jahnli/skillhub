@@ -1,7 +1,7 @@
 package com.iflytek.skillhub.githubsync;
 
 /**
- * Identity of one upstream Skill within a SkillHub namespace. Repository names and commits are
+ * Identity of one upstream Skill within a AI Asset namespace. Repository names and commits are
  * deliberately excluded: both can change without changing the source binding.
  */
 public record RepositorySkillCoordinate(long namespaceId, long repositoryId, String skillPath) {

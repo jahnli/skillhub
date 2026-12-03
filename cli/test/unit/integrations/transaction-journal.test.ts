@@ -25,7 +25,7 @@ async function setup(targetRoots = ['skills']) {
   const ownerId = 'session'
   const operation = (await store.accept({ ownerId, hostInstanceId: store.hostInstanceId, mode: 'new', requestKey: randomUUID(), requestDigest: operationRequestDigest({ scope: 'project' }) }, async () => ({
     kind: 'install', namespace: 'team', slug: 'writer', version: '1.0.0', targetLabel: '项目', targetPaths: targetRoots.map(dir => join(root, dir, 'writer')),
-    context: { sourceIdentity: identity.registry, sourceLabel: 'SkillHub', sourceRevision: randomUUID(), hostLabel: 'Host', initiatedFrom: 'conversation' }
+    context: { sourceIdentity: identity.registry, sourceLabel: 'AI Asset', sourceRevision: randomUUID(), hostLabel: 'Host', initiatedFrom: 'conversation' }
   })))!
   await store.update(operation.operationId, ownerId, 0, { ...operation.operation.status, phase: 'staging' })
   return { root, store, operation, ownerId }
@@ -212,7 +212,7 @@ test.each(['before-download', 'after-download'] as const)('unresolved journal in
     const pending = (await store.accept({ ownerId: 'other-session', hostInstanceId: store.hostInstanceId,
       requestKey: randomUUID(), requestDigest: operationRequestDigest({ scope: 'project' }), mode: 'new' }, async () => ({
       kind: 'install', namespace: 'team', slug: 'writer', version: '1.0.0', targetLabel: '项目', targetPaths: [target],
-      context: { sourceIdentity: identity.registry, sourceLabel: 'SkillHub', sourceRevision: randomUUID(), hostLabel: 'Host', initiatedFrom: 'conversation' }
+      context: { sourceIdentity: identity.registry, sourceLabel: 'AI Asset', sourceRevision: randomUUID(), hostLabel: 'Host', initiatedFrom: 'conversation' }
     })))!
     await store.update(pending.operationId, pending.ownerId, 0, { ...pending.operation.status, phase: 'staging' })
     const recordIntent = () => store.recordTransaction(pending.operationId, pending.ownerId, 1, { type: 'beforeMove', move: {

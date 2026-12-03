@@ -22,7 +22,8 @@
 ## 配置、身份与本地状态
 
 [registry-service.ts](../../../cli/src/services/registry-service.ts) 定义 registry 优先级：
-显式参数 → `SKILLHUB_REGISTRY` → config → 内置默认；token 为显式参数 → `SKILLHUB_TOKEN` → 对应 registry 的存储凭证。
+显式参数 → 非空 `AI_ASSET_REGISTRY` → `SKILLHUB_REGISTRY` → config → 内置默认；token 为显式参数 → 非空 `AI_ASSET_TOKEN` → `SKILLHUB_TOKEN` → 对应 registry 的存储凭证。
+主命令为 `ai-asset`，保留 `skillhub` 可执行别名和既有 `.skillhub` 状态/包协议；改名边界见[升级兼容](../../../docs/product-name-migration.md)。
 修改时同步子进程集成测试，不只测 resolver。不同 registry 凭证不能串用；登出只移除目标凭证，
 不删除其他 registry、配置或安装记录。配置写入保留不属于本次更新的字段。
 
@@ -49,7 +50,7 @@ CI 另做多平台和 Node 产物运行，其实际必需检查不因本地按�
 
 | 改动 | 现有代表用例与结果 | 容易漏掉的验证 |
 |---|---|---|
-| 未知命令的 JSON 输出 | `runCli(['foo', '--json'])`：退出码 `5`，stderr 可解析为 `{ok: false, message: 'unknown command "foo" for "skillhub"', exitCode: 5}` | 只匹配错误文字会漏掉 JSON 前混入提示或退出码被改成 `0` |
+| 未知命令的 JSON 输出 | `runCli(['foo', '--json'])`：退出码 `5`，stderr 可解析为 `{ok: false, message: 'unknown command "foo" for "ai-asset"', exitCode: 5}` | 只匹配错误文字会漏掉 JSON 前混入提示或退出码被改成 `0` |
 | token 优先级 | fake registry 仅接受显式参数的假 token，环境变量放另一假值；`whoami` 应成功返回该 registry 的用户 | 只测 resolver，不能证明命令将参数传入了 resolver |
 | registry 优先级 | 两个 fake registry 使用不同用户和 token；显式 registry 胜过环境变量，环境变量胜过 config | 不同 registry 返回相同 fixture 会掩盖请求发往错误服务的问题 |
 

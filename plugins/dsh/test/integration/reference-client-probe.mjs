@@ -44,7 +44,7 @@ try {
     && window.__coexistContexts['@cocofhu/skillhub']);
   stage = 'catalog';
   await page.getByText('技能中心', { exact: true }).click();
-  await page.getByRole('region', { name: 'SkillHub 技能广场' }).getByRole('button', { name: /document-helper/ }).waitFor();
+  await page.getByRole('region', { name: 'AI Asset 技能广场' }).getByRole('button', { name: /document-helper/ }).waitFor();
   const registrations = await page.evaluate(() => {
     const slots = window.__coexistContexts['@astron-team/skillhub-dsh'].slots;
     const names = ['main', 'sidebar.panellist', 'sidebar.footer.action', 'tool.call.toolview', 'plugins.bundle.config', 'settings.plugin.item'];
@@ -92,7 +92,7 @@ try {
     stage = `cycle-${cycle}:catalog-restored`;
     await page.getByText('技能中心', { exact: true }).click();
     restoreToggle = undefined;
-    await page.getByRole('region', { name: 'SkillHub 技能广场' }).getByRole('button', { name: /document-helper/ }).waitFor();
+    await page.getByRole('region', { name: 'AI Asset 技能广场' }).getByRole('button', { name: /document-helper/ }).waitFor();
     await unchanged();
   }
   assert.deepEqual(errors, []);

@@ -93,7 +93,7 @@ Host 保持前台运行。在另一个终端查看临时根下的 `discovery-rep
 
 发现探针在独立测试 Session 中记录真实搜索工具输出，并补充明确标注为 test-fixture 的合成 Assistant/流事件，不请求模型。报告中的 searchFixtureTitle 是对应会话标题。
 
-沿用浏览器探针的环境变量，额外设置 `DSH_SEARCH_FIXTURE_TITLE` 为报告中的标题，执行 `node test/integration/search-card-probe.mjs`。它打开该会话，展开宿主默认折叠的回合过程及 Called tools 分组，检查 SkillHub 卡片，再刷新浏览器验证历史重放。不要通过点击仅供读屏的 Completed 状态文本展开回合；探针使用宿主实际的过程按钮。探针还打开详情抽屉，校验真实展示确认响应、版本/评论内容、Escape 和关闭按钮、焦点恢复。可选设置 `DSH_STALE_FIXTURE_TITLE` 为之前 Host 运行期间生成的夹具会话标题，验证重启后旧引用被拒绝；未设置时结果 `staleHistoryRejected` 为 false，不代表此项已验证。此测试不证明模型自主调用、固定版本引用提升或安装流程已完成。
+沿用浏览器探针的环境变量，额外设置 `DSH_SEARCH_FIXTURE_TITLE` 为报告中的标题，执行 `node test/integration/search-card-probe.mjs`。它打开该会话，展开宿主默认折叠的回合过程及 Called tools 分组，检查 AI Asset 卡片，再刷新浏览器验证历史重放。不要通过点击仅供读屏的 Completed 状态文本展开回合；探针使用宿主实际的过程按钮。探针还打开详情抽屉，校验真实展示确认响应、版本/评论内容、Escape 和关闭按钮、焦点恢复。可选设置 `DSH_STALE_FIXTURE_TITLE` 为之前 Host 运行期间生成的夹具会话标题，验证重启后旧引用被拒绝；未设置时结果 `staleHistoryRejected` 为 false，不代表此项已验证。此测试不证明模型自主调用、固定版本引用提升或安装流程已完成。
 
 
 发现探针还通过真实 typertGateway 调用会话作用域详情方法，验证固定版本读取、跨会话拒绝、伪造 detailToken 拒绝和匹配的展示确认。结果 `scopedConversationDetail: true` 是该链路证据；它仅证明 Host 链路，不替代上述浏览器抽屉验证，也不构成安装授权。
@@ -116,7 +116,7 @@ Host 保持前台运行。在另一个终端查看临时根下的 `discovery-rep
 
 安装失败验证：发现探针另保存过期 selectionRef 的真实 not-confirmed 工具结果，报告字段为 `installFailureFixtureTitle`。设置 `DSH_INSTALL_FAILURE_FIXTURE_TITLE` 后，浏览器探针在成功/刷新验收后打开该会话，检查 CONTEXT_STALE 文案、没有操作 ID/查询按钮以及没有安装提交；输出 `staleSelectionFailure: true` 和 `install-tool-card-failed.png`。其他失败分支仍需分别验收。
 
-已安装验证：发现探针经真实会话 Gateway 调用 listInstalled，确认 read-only 会话可读、本地路径不外泄及其他项目隔离，成功时 `installedProjectionVerified: true`。安装卡片浏览器探针设置 `DSH_INSTALLED_LIST_PROBE=1` 后进入 SkillHub 已安装页，选择当前项目，检查版本/文件状态并刷新，输出 `installedListVerified: true` 与 `installed-list.png`。本项尚未模拟 Registry 离线或损坏本地记录。
+已安装验证：发现探针经真实会话 Gateway 调用 listInstalled，确认 read-only 会话可读、本地路径不外泄及其他项目隔离，成功时 `installedProjectionVerified: true`。安装卡片浏览器探针设置 `DSH_INSTALLED_LIST_PROBE=1` 后进入 AI Asset 已安装页，选择当前项目，检查版本/文件状态并刷新，输出 `installedListVerified: true` 与 `installed-list.png`。本项尚未模拟 Registry 离线或损坏本地记录。
 
 已安装详情：Gateway 探针核对 getInstalledDetail 返回固定版本及跨会话拒绝。浏览器已安装模式进入详情、检查正文并返回，断言焦点恢复。在线通过后，仅停止本轮本地 Registry 夹具，保留 DSH Host；额外设置 `DSH_INSTALLED_OFFLINE_PROBE=1` 重跑，检查列表和详情保留本地版本、显示远端不可用。输出 `installedOfflineVerified: true` 和 `installed-detail-offline.png`。不要停止非本轮服务来模拟离线。
 
@@ -229,7 +229,7 @@ python3 plugins/dsh/test/integration/dual-upgrade-restart.py \
 
 ### 浏览器进程关闭后的对话结果
 
-`install-history-current-probe.mjs` 设置 `DSH_PROBE_RESTART_BROWSER=1`，会在卸载后关闭 Chromium，再启动全新浏览器；确认 SkillHub sessionStorage 为空，重新打开持久会话，核对原安装成功和当前已卸载两个不同事实，无重新安装请求。
+`install-history-current-probe.mjs` 设置 `DSH_PROBE_RESTART_BROWSER=1`，会在卸载后关闭 Chromium，再启动全新浏览器；确认 AI Asset sessionStorage 为空，重新打开持久会话，核对原安装成功和当前已卸载两个不同事实，无重新安装请求。
 
 `install-browser-restart-probe.mjs` 使用尚未完成的安装工具历史夹具：Host 工具返回 accepted 后立即将原结果写入并 flush 会话，不等待安装完成。Registry 夹具可设置 `DSH_FIXTURE_DOWNLOAD_DELAY_MS=30000`。探针先确认“正在安装”，关闭 Chromium，再启动全新浏览器打开同一会话，核对相同 operationId 最终完成及当前项目记录，两个浏览器的写接口计数均为零。浏览器变量与其他对话探针一致。此能力来自持久工具结果，不表示页面升级/卸载的 sessionStorage 请求也能在全新浏览器恢复。
 
@@ -285,15 +285,15 @@ Registry 夹具设置 `DSH_FIXTURE_CATALOG_SCROLL=1` 返回 20 条不同命名�
 
 ### 插件 Host 禁用与重新启用
 
-将 `plugin-lifecycle-fixture.mjs` 复制到包外，通过官方 patch 加载，config.root 指向隔离临时 DSH 根，Registry 夹具运行在已配置地址（默认 43219）。observer 不注入 skillhub，以免目标服务释放时一起销毁。它用官方 Loader Entry.update 对唯一 SkillHub Host entry 连续执行两次禁用/恢复，finally 恢复原 disabled 值；逐阶段检查服务及两个工具移除、旧服务调用失效、启用后新来源修订、目录可读和依赖基线匹配，输出 plugin-lifecycle-result.json。
+将 `plugin-lifecycle-fixture.mjs` 复制到包外，通过官方 patch 加载，config.root 指向隔离临时 DSH 根，Registry 夹具运行在已配置地址（默认 43219）。observer 不注入 skillhub，以免目标服务释放时一起销毁。它用官方 Loader Entry.update 对唯一 AI Asset Host entry 连续执行两次禁用/恢复，finally 恢复原 disabled 值；逐阶段检查服务及两个工具移除、旧服务调用失效、启用后新来源修订、目录可读和依赖基线匹配，输出 plugin-lifecycle-result.json。
 
 此探针只证明 Host entry 生命周期。当前候选宿主在 Host entry 禁用期间仍保留该包的 Client 模块路径，不能据此认定浏览器插槽、Remote Client 或订阅已卸载。浏览器完整 Bundle 生命周期另行验证。禁止用于真实用户 Profile；本夹具会修改隔离 entry 的禁用状态，不执行技能文件写入或模型请求。
 
-`plugin-lifecycle-fixture.mjs` 支持 config.bundle=true，改用官方 pluginManager.setBundleEnabled 操作整个 Bundle；恢复阶段重新启用同一 Bundle。结果区分 Host 服务/工具与 Client graph 条目，仅前者通过不代表完整生命周期通过。`bundle-lifecycle-probe.mjs` 从官方插件页面的 Enable 开关进行两轮浏览器验收，要求禁用时 SkillHub 入口移除、启用后唯一入口恢复且搜索可用；失败时尝试在 finally 重新启用，仍须核对隔离 Profile 的 bundles 记录。排除包内旧 observer 后该浏览器验收通过，见 verification.md。
+`plugin-lifecycle-fixture.mjs` 支持 config.bundle=true，改用官方 pluginManager.setBundleEnabled 操作整个 Bundle；恢复阶段重新启用同一 Bundle。结果区分 Host 服务/工具与 Client graph 条目，仅前者通过不代表完整生命周期通过。`bundle-lifecycle-probe.mjs` 从官方插件页面的 Enable 开关进行两轮浏览器验收，要求禁用时 AI Asset 入口移除、启用后唯一入口恢复且搜索可用；失败时尝试在 finally 重新启用，仍须核对隔离 Profile 的 bundles 记录。排除包内旧 observer 后该浏览器验收通过，见 verification.md。
 
 #### Observer 隔离是制品验收前提
 
-禁止在 Profile 中直接引用 `plugins/dsh/test/integration/*.mjs`：宿主会把包内 observer 识别为 SkillHub 包的另一个 Client 来源，跳过 observer 执行也不会消除这种注册。所有 observer 先复制到包外临时目录，Profile patch 引用复制后的文件。discovery-probe 增加临时目录入口检查；生命周期探针核对 clientPath 的 realpath 必须等于隔离 Profile 安装包的 lib/client.js，禁用阶段还要求 Client graph 与 clientPath 都移除。夹具当前默认使用 skillhub-m0 Profile。
+禁止在 Profile 中直接引用 `plugins/dsh/test/integration/*.mjs`：宿主会把包内 observer 识别为 AI Asset 包的另一个 Client 来源，跳过 observer 执行也不会消除这种注册。所有 observer 先复制到包外临时目录，Profile patch 引用复制后的文件。discovery-probe 增加临时目录入口检查；生命周期探针核对 clientPath 的 realpath 必须等于隔离 Profile 安装包的 lib/client.js，禁用阶段还要求 Client graph 与 clientPath 都移除。夹具当前默认使用 skillhub-m0 Profile。
 
 历史测试根中的 m0-observer 已改为包外文件；旧 Profile 配置有备份。不要把残留源码 observer 下通过的测试直接描述为纯 tarball Client 验收。最新 clean-* 结果及 bundle-clean-* 结果是清理后复测证据；更早的故障注入、资源使用和跨平台制品出口仍需分别核对。
 
@@ -397,7 +397,7 @@ node plugins/dsh/scripts/probe-host.mjs --root "$probe_root" --probe runtime-bas
 
 `catalog-states-probe.mjs` 使用标准隔离 Host/输出/浏览器路径及 `DSH_SEARCH_FIXTURE_TITLE`，配合空安装目录和 catalog-fixture。390px 视口内暂挂列表请求，检查加载提示不会变为空列表；搜索空结果后用键盘清空，阻断 Remote 传输后用键盘重试并保留关键词，再验证卡片 Enter 打开、详情返回焦点、已安装空态、容器无横向溢出及返回会话。仅测试 Remote 传输失败展示，HTTP 匿名拒绝仍由 catalog-error-probe 和 Registry 测试覆盖。
 
-`upgrade-success-probe.mjs` 额外支持 `DSH_LIFECYCLE_MOBILE=1`：在宿主选中会话并打开 SkillHub 后切换 390px，检查非空已安装列表、升级计划、升级完成、卸载确认和卸载后空态均无横向溢出，并逐阶段截图。与 `DSH_COMPLETE_LIFECYCLE=1` 合用会保留真实文件 hash、资源、清单恢复和取消不提交断言；刷新后的宿主导航临时恢复桌面宽度，进入插件后再次缩窄。该模式不验证宿主自身的移动端导航。
+`upgrade-success-probe.mjs` 额外支持 `DSH_LIFECYCLE_MOBILE=1`：在宿主选中会话并打开 AI Asset 后切换 390px，检查非空已安装列表、升级计划、升级完成、卸载确认和卸载后空态均无横向溢出，并逐阶段截图。与 `DSH_COMPLETE_LIFECYCLE=1` 合用会保留真实文件 hash、资源、清单恢复和取消不提交断言；刷新后的宿主导航临时恢复桌面宽度，进入插件后再次缩窄。该模式不验证宿主自身的移动端导航。
 
 ### 真实工具调用的取消边界
 
@@ -428,7 +428,7 @@ node plugins/dsh/scripts/probe-host.mjs --root "$probe_root" --probe runtime-bas
 
 catalog-fixture 设置 `DSH_FIXTURE_DOWNLOAD_FAILURE=1` 时仅下载接口返回 503。将 `operation-failure-fixture.mjs` 复制到插件包外的隔离临时目录，作为 Host observer 加载并传入 `config.root`；它调用真实安装工具，验证先返回 accepted、之后 failed/files=failed/recovery=not-needed，安装目标目录不存在，再以同一 callId 调用并核验原操作编号。输出 operation-failure-ready.json，不调用模型。
 
-运行器需等待 Host 标准错误出现 `SkillHub accepted operation failed`，按该 operationId 验证事件仅包含 operationId、kind=install、code=NETWORK，且本次执行只出现一次。不得将完整 Host 日志归档，日志可能含临时访问凭证；只保存白名单结果。该故障注入仅证明 503 下载失败路径，不证明自然发生的其他失败原因。
+运行器需等待 Host 标准错误出现 `AI Asset accepted operation failed`，按该 operationId 验证事件仅包含 operationId、kind=install、code=NETWORK，且本次执行只出现一次。不得将完整 Host 日志归档，日志可能含临时访问凭证；只保存白名单结果。该故障注入仅证明 503 下载失败路径，不证明自然发生的其他失败原因。
 
 
 ### 对话入口缺失时的广场降级
@@ -438,7 +438,7 @@ catalog-fixture 设置 `DSH_FIXTURE_DOWNLOAD_FAILURE=1` 时仅下载接口返回
 
 ### 无来源且配置入口不可用
 
-`source-config-degradation-probe.mjs` 使用标准 Host/输出/浏览器参数及 `DSH_INSTALL_FIXTURE_TITLE`（只读搜索夹具会话标题）。它仅在 SkillHub Client apply 上下文隔离 configForms，并把 getContext 的成功响应投影为未配置来源；不修改 Host 的真实来源。验证同一广场页面显示恢复配置功能的说明，两次提供/移除原 configForms 服务后在配置步骤和不可用说明之间切换，不残留相反的引导。输出 source-config-degradation-result.json 和截图，浏览器写请求必须为零。该场景证明入口服务变化的同页响应，不等同于网络断线重连或实际配置保存验收。
+`source-config-degradation-probe.mjs` 使用标准 Host/输出/浏览器参数及 `DSH_INSTALL_FIXTURE_TITLE`（只读搜索夹具会话标题）。它仅在 AI Asset Client apply 上下文隔离 configForms，并把 getContext 的成功响应投影为未配置来源；不修改 Host 的真实来源。验证同一广场页面显示恢复配置功能的说明，两次提供/移除原 configForms 服务后在配置步骤和不可用说明之间切换，不残留相反的引导。输出 source-config-degradation-result.json 和截图，浏览器写请求必须为零。该场景证明入口服务变化的同页响应，不等同于网络断线重连或实际配置保存验收。
 
 
 ### 未知历史元数据与正文隔离

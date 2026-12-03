@@ -70,7 +70,7 @@ declare module '@deepseek-ai/cordis' {
   interface Context { skillhub: SkillHubService }
 }
 
-/** Native SkillHub service with session-scoped installation and read-only catalog methods. */
+/** Native AI Asset service with session-scoped installation and read-only catalog methods. */
 export class SkillHubService extends TypertRemoteService {
   static Config: typeof Config = Config;
   private readonly configuration: ReturnType<typeof Config>;
@@ -176,7 +176,7 @@ export class SkillHubService extends TypertRemoteService {
       if (registry && credential) registry = new RegistryAdapter(registry.source, fetch, 30_000, credential.token);
     }
     catch {
-      throw new RemoteError('skillhub/registry-error', 'Invalid SkillHub source address.', {
+      throw new RemoteError('skillhub/registry-error', 'Invalid AI Asset source address.', {
         reason: 'INVALID_SOURCE', retryable: false,
       });
     }
@@ -199,7 +199,7 @@ export class SkillHubService extends TypertRemoteService {
 
   @Remote
   getStatus(): string {
-    return 'SkillHub: connected';
+    return 'AI Asset: connected';
   }
 
   /** Probe an unsaved address independently of the active source and its selection state. */
@@ -217,7 +217,7 @@ export class SkillHubService extends TypertRemoteService {
       const cancelled = signal.aborted || this.lifetime.signal.aborted;
       const reason = cancelled ? 'CANCELLED' : deadline.aborted ? 'NETWORK_ERROR'
         : error instanceof RegistryError ? error.code : 'NETWORK_ERROR';
-      throw new RemoteError('skillhub/registry-error', 'SkillHub connection test failed.', {
+      throw new RemoteError('skillhub/registry-error', 'AI Asset connection test failed.', {
         reason, retryable: !cancelled && (deadline.aborted || !(error instanceof RegistryError) || error.retryable),
       });
     }
@@ -259,7 +259,7 @@ export class SkillHubService extends TypertRemoteService {
   }
 
   private accountStorageError(reason: AccountStorageError['reason']): RemoteError {
-    return new RemoteError('skillhub/account-storage-error', 'The saved SkillHub account is unavailable.', { reason, retryable: false });
+    return new RemoteError('skillhub/account-storage-error', 'The saved AI Asset account is unavailable.', { reason, retryable: false });
   }
 
   @Remote
@@ -2131,7 +2131,7 @@ export class SkillHubService extends TypertRemoteService {
   private assertSource(sourceRevision: string): void {
     this.refreshSource();
     if (sourceRevision !== this.sourceRevision || this.lifetime.signal.aborted) {
-      throw installationContextError('SOURCE', 'SkillHub source context changed.');
+      throw installationContextError('SOURCE', 'AI Asset source context changed.');
     }
   }
 
@@ -2141,7 +2141,7 @@ export class SkillHubService extends TypertRemoteService {
   ): Promise<T> {
     this.assertSource(sourceRevision);
     if (!this.registry) {
-      throw new RemoteError('skillhub/source-not-configured', 'Configure a SkillHub source first.', { retryable: false });
+      throw new RemoteError('skillhub/source-not-configured', 'Configure a AI Asset source first.', { retryable: false });
     }
     try {
       const result = await read(this.registry, AbortSignal.any([signal, this.lifetime.signal, this.accountEpoch.signal]));
@@ -2154,7 +2154,7 @@ export class SkillHubService extends TypertRemoteService {
           // Disk cleanup failure must not suppress authentication expiry or retain a live session.
           try { this.clearAccount(); } catch { /* getContext retains the source-bound cleanup warning. */ }
         }
-        throw new RemoteError('skillhub/registry-error', 'SkillHub request failed.', {
+        throw new RemoteError('skillhub/registry-error', 'AI Asset request failed.', {
           reason: error.code, retryable: error.retryable,
           ...(error.status === undefined ? {} : { status: error.status }),
           ...(error.retryAfterSeconds === undefined ? {} : { retryAfterSeconds: error.retryAfterSeconds }),

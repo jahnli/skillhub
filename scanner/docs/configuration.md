@@ -2,7 +2,7 @@
 
 ## 概述
 
-本文档详细说明 SkillHub Scanner 的所有配置项，包括基础配置、分析器配置、策略配置和运维配置。
+本文档详细说明 AI Asset Scanner 的所有配置项，包括基础配置、分析器配置、策略配置和运维配置。
 
 ## 配置文件位置
 
@@ -102,8 +102,8 @@ base-url: https://scanner.example.com
 - **默认值**：`local`
 - **环境变量**：`SKILLHUB_SECURITY_SCANNER_MODE`
 - **说明**：扫描模式
-  - `local`：Scanner 直接访问本地文件系统（适用于 Scanner 和 SkillHub 在同一主机）
-  - `upload`：通过 HTTP 上传 ZIP 文件（适用于 Scanner 和 SkillHub 分离部署）
+  - `local`：Scanner 直接访问本地文件系统（适用于 Scanner 和 AI Asset 在同一主机）
+  - `upload`：通过 HTTP 上传 ZIP 文件（适用于 Scanner 和 AI Asset 分离部署）
 
 **示例**：
 

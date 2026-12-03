@@ -7,4 +7,4 @@ services:
 networks:
   analytics:
     external: true
-    name: ${SKILLHUB_ANALYTICS_NETWORK:-skillhub-analytics}
+    name: ${AI_ASSET_ANALYTICS_NETWORK:-${SKILLHUB_ANALYTICS_NETWORK:-skillhub-analytics}}

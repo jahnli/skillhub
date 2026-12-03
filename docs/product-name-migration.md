@@ -1,0 +1,41 @@
+# AI Asset 产品名称与升级兼容
+
+产品展示名称统一为 **AI Asset**。网页、四种语言的文案、登录、邮件、服务条款、隐私政策、文档及 Agent 指南使用这一名称。
+
+## CLI 与配置
+
+CLI 新版本同时提供 `ai-asset` 和 `skillhub` 两个可执行入口，行为与状态完全共享。升级后推荐使用：
+
+```sh
+npm install -g @astron-team/skillhub
+ai-asset version
+ai-asset login --registry https://your-registry.example.com
+```
+
+npm 安装包仍为 `@astron-team/skillhub`，DSH 插件仍为 `@astron-team/skillhub-dsh`。新命令需要先发布并升级包含该入口的 CLI；尚未升级的客户端继续使用 `skillhub`。仓库、文档站和软件包 URL 保留实际可访问的地址，不推定新地址已经注册或发布。
+
+CLI 支持 `AI_ASSET_REGISTRY`、`AI_ASSET_TOKEN`、`AI_ASSET_NPM_REGISTRY`，同时兼容原有 `SKILLHUB_*`。显式命令参数优先，其次是非空的新变量、旧变量，再按原有配置/凭证/默认值规则处理。两个前缀都设置时，新变量优先；浏览器登录前应清除两个 Token 变量。
+
+Java 后端、扫描器、Go 同步服务、Web 容器及 Compose 支持把相同后缀的 `SKILLHUB_*` 改写为 `AI_ASSET_*`。Web 本地 Vite 配置支持 `AI_ASSET_DEV_API_TARGET` 和 `AI_ASSET_DEV_WEB_PORT`。发布配置校验器也接受新前缀。Helm 的 values 字段和 Spring 的 `skillhub.*` 配置键维持兼容；通过环境注入时可使用新前缀。Makefile 和其他运维脚本的专用变量仍以各自入口说明为准。
+
+浏览器运行配置提供 `window.__AI_ASSET_RUNTIME_CONFIG__`，并保留指向同一对象的 `window.__SKILLHUB_RUNTIME_CONFIG__`。分析工具提供 `window.aiAssetAnalytics`，同时兼容 `window.skillhubAnalytics`。
+
+## 已部署实例
+
+Agent 指南源版本已更新为 `skillhub-cli@2.0.3`；匿名接入指南使用新版正文。内置技能的运行清单仍指向已发布的 `2.0.2` 包，新版需要单独发布并更新清单后才会通过内置初始化分发。
+
+站点配置 `system_setting` 中的 `site.presentation` 会跨升级保留。默认名称已改为 AI Asset；部署前检查后台站点展示设置中的名称、首页多语言覆盖、Logo、favicon 和邮件发件人。若曾显式保存旧名称或旧文案，需要通过现有管理入口更新；升级不会覆盖组织自行定制的品牌。
+
+现有 Logo 图形保留，字母标记改为 AI；README 使用 `ai-asset-logo.svg`，旧素材地址继续可用。文档中的历史截图与演示视频展示拍摄时的版本，后续重新拍摄时更新；它们不代表当前界面标题。
+
+## 保留的兼容标识
+
+以下名称承担已有安装的数据、协议或工程身份，保留原值：
+
+- CLI 用户状态 `~/.skillhub`，包内 `.skillhub/metadata.json`、`.skillhub/examples.json` 及其他已定义的文件格式。
+- Java 包、Maven 模块、内部类型、插件 ID、翻译键、DOM ID、浏览器持久化键。
+- HTTP Header、Cookie、SCIM schema、ClawHub 兼容协议、既有 API 路径和权限标识。
+- 数据库、Redis 会话命名空间、数据卷、对象存储路径、Kubernetes 资源选择器、镜像仓库和监控指标。
+- 历史发布日志、归档方案、第三方 NOTICE/LICENSE 与来源记录。
+
+这些标识仍在源码中出现是兼容策略。对持久化名称或外部坐标进一步改名，必须另外设计数据迁移、双读兼容、发布顺序和回退方案；本次产品改名不迁移或重置现有数据。

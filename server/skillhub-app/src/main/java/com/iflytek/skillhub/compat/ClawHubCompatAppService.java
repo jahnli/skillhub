@@ -318,7 +318,7 @@ public class ClawHubCompatAppService {
     }
 
     public ClawHubDeleteResponse deleteSkill() {
-        // ClawHub-compatible delete is intentionally unimplemented: SkillHub
+        // ClawHub-compatible delete is intentionally unimplemented: AI Asset
         // deletion goes through its own lifecycle (archive / hard delete) with
         // explicit authorization. Returning 501 keeps the contract explicit
         // instead of silently succeeding without changing state.

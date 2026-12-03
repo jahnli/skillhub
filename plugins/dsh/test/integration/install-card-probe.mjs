@@ -29,7 +29,7 @@ page.on('request', request => {
   if (path.endsWith('/checkUpdate')) updateChecks++;
   if (path.endsWith('/executePlan')) upgradeSubmissions++;
 });
-const card = page.getByRole('region', { name: 'SkillHub 安装结果' });
+const card = page.getByRole('region', { name: 'AI Asset 安装结果' });
 async function expand() {
   if (!await card.isVisible()) {
     const process = page.locator('button[data-turn-process="1"]');
@@ -91,7 +91,7 @@ try {
   let installedListVerified = false;
   if (process.env.DSH_INSTALLED_LIST_PROBE === '1') {
     await card.getByRole('button', { name: '在已安装中查看', exact: true }).click();
-    const plaza = page.getByRole('region', { name: 'SkillHub 技能广场' });
+    const plaza = page.getByRole('region', { name: 'AI Asset 技能广场' });
     const installed = plaza.getByRole('region', { name: '已安装技能' });
     await selectValue(installed.getByRole('combobox', { name: '筛选安装范围' }), 'project');
     await installed.getByText('document-helper', { exact: true }).waitFor();
@@ -211,7 +211,7 @@ try {
   let staleSelectionFailure = false;
   if (process.env.DSH_INSTALL_FAILURE_FIXTURE_TITLE) {
     await page.getByText(process.env.DSH_INSTALL_FAILURE_FIXTURE_TITLE, { exact: true }).click();
-    const failure = page.getByRole('region', { name: 'SkillHub 安装请求未确认' });
+    const failure = page.getByRole('region', { name: 'AI Asset 安装请求未确认' });
     if (!await failure.isVisible()) {
       const processButton = page.locator('button[data-turn-process="1"]');
       await processButton.waitFor();

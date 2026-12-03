@@ -1,13 +1,13 @@
 # Built-in Skills
 
-This directory contains the reviewed source used to build SkillHub's official starter Skill
+This directory contains the reviewed source used to build AI Asset's official starter Skill
 packages. Each child of `skills/` is a complete package; generated ZIP files are release artifacts
 and are not committed.
 
 The reviewed collection contains general-purpose Skills and focused operational Skills maintained
-for SkillHub itself. Every package includes:
+for AI Asset itself. Every package includes:
 
-- a `SKILL.md` adapted for SkillHub;
+- a `SKILL.md` adapted for AI Asset;
 - `LICENSE.txt` and `NOTICE.md` with provenance;
 - only the scripts and references required at runtime.
 
@@ -40,6 +40,11 @@ Every released package is pinned in the runtime manifest. A clean deployment ini
 packages alongside the existing built-in Skills in the public `@semi` namespace. Newly reviewed
 source packages remain outside the runtime manifest until their immutable CDN artifact and matching
 SHA-256 are available.
+
+The AI Asset guide is reviewed as `skillhub-cli@2.0.3`. Its source and the anonymous
+bootstrap route share the updated instructions. The runtime manifest retains the published
+`2.0.2` archive until a new artifact is released. The historical archive test fixture is
+documented in [the fixture notice](../server/skillhub-app/src/test/resources/builtin-skills/README.md).
 
 Removing a package from the reviewed collection and runtime manifest stops future built-in
 initialization of that package. It does not delete already published skills, existing installations,

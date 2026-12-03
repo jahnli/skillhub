@@ -31,7 +31,7 @@ try {
   await page.getByText(workspace,{exact:true}).click();
  }
  await page.getByText(fixture.searchFixtureTitle,{exact:true}).click();
- const card=page.getByRole('region',{name:'SkillHub 搜索结果'});
+ const card=page.getByRole('region',{name:'AI Asset 搜索结果'});
  if(!await card.isVisible()) { const process=page.locator('button[data-turn-process="1"]'); await process.waitFor(); if(await process.getAttribute('aria-expanded')==='false') await process.click(); }
  if(!await card.isVisible()) { const tools=page.getByText('Called tools',{exact:true}); await tools.waitFor(); await tools.click(); }
  await card.waitFor();
@@ -49,7 +49,7 @@ try {
  if (process.env.DSH_PLAZA_INSTALL_PROBE === '1') {
   if (process.env.DSH_INSTALL_PROBE !== '1') throw new Error('Plaza probe requires installation probe mode');
   await page.getByText('技能中心', { exact: true }).click();
-  const plaza = page.getByRole('region', { name: 'SkillHub 技能广场' });
+  const plaza = page.getByRole('region', { name: 'AI Asset 技能广场' });
   await plaza.getByRole('button', { name: /document-helper/ }).click();
   await selectValue(plaza.getByRole('combobox', { name: '安装范围', exact: true }), 'project');
   await plaza.getByRole('button', { name: '安装到当前项目', exact: true }).click();

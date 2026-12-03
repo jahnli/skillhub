@@ -1,5 +1,5 @@
 {{- /*
-SkillHub Helm Chart 模板辅助函数
+AI Asset Helm Chart 模板辅助函数
 */}}
 
 {{- /* 名称 */}}

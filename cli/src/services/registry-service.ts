@@ -5,7 +5,7 @@ export function resolveRegistry(
   env: NodeJS.ProcessEnv,
   config: { registry?: string | undefined }
 ): string {
-  return normalizeRegistry(args.registry || env.SKILLHUB_REGISTRY || config.registry || DEFAULT_REGISTRY)
+  return normalizeRegistry(args.registry || env.AI_ASSET_REGISTRY || env.SKILLHUB_REGISTRY || config.registry || DEFAULT_REGISTRY)
 }
 
 export type TokenSource = 'argument' | 'environment' | 'stored'
@@ -21,7 +21,8 @@ export function resolveTokenWithSource(
   storedToken?: string | undefined
 ): ResolvedToken | undefined {
   if (args.token) return { token: args.token, source: 'argument' }
-  if (env.SKILLHUB_TOKEN) return { token: env.SKILLHUB_TOKEN, source: 'environment' }
+  const token = env.AI_ASSET_TOKEN || env.SKILLHUB_TOKEN
+  if (token) return { token, source: 'environment' }
   if (storedToken) return { token: storedToken, source: 'stored' }
   return undefined
 }

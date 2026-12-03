@@ -20,11 +20,11 @@ test.each([
 test('unknown or malformed errors use safe fallback messages', () => {
   for (const details of [undefined, null, 'private diagnostic', { reason: 'private diagnostic' }, { reason: {} }]) {
     expect(catalogErrorMessage({ code: 'skillhub/registry-error', details }))
-      .toBe('无法读取 SkillHub，请检查来源地址或稍后重试。');
+      .toBe('无法读取 AI Asset，请检查来源地址或稍后重试。');
   }
   expect(catalogErrorMessage({ code: 'private diagnostic' })).toBe('请求失败，请稍后重试。');
   expect(catalogErrorMessage({ code: 'skillhub/context-stale' })).toContain('来源已变化');
-  expect(catalogErrorMessage({ code: 'skillhub/source-not-configured' })).toContain('设置 SkillHub 地址');
+  expect(catalogErrorMessage({ code: 'skillhub/source-not-configured' })).toContain('设置 AI Asset 地址');
 });
 
 test('local favorites errors explain recovery without exposing file paths or upstream diagnostics', () => {
@@ -45,7 +45,7 @@ test('rate limit hints only interpolate a validated wait duration', () => {
     .toContain('至少 30 秒后手动重试');
   for (const retryAfterSeconds of [-1, 0, 1.5, Infinity, 'private diagnostic']) {
     expect(catalogErrorMessage({ code: 'skillhub/registry-error', details: { reason: 'RATE_LIMITED', retryAfterSeconds } }))
-      .toBe('SkillHub 来源暂时限流，请稍后重试。');
+      .toBe('AI Asset 来源暂时限流，请稍后重试。');
   }
 });
 

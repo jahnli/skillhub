@@ -1,4 +1,4 @@
-# skillhub 认证与授权设计
+# AI Asset 认证与授权设计
 
 ## 0. 身份标识约束
 
@@ -516,7 +516,7 @@ Suite／Bundle 原要求 publish 的路由保持旧授权，Suite 删除仍需 d
 返回现有空间和 `currentUserRole`，包括没有技能的空间，Token 需 read。
 
 CLI 重新登录不再获得 delete。需要远端删除时可使用网页默认创建的个人 Token，
-再运行 `skillhub login --token <token>`；不会自动换发更宽 Token。已有旧凭据保留原能力。
+再运行 `ai-asset login --token <token>`；不会自动换发更宽 Token。已有旧凭据保留原能力。
 
 Bundle 在创建操作时持久化发起方式和能力快照；恢复与重试只沿用原授权，不继承 worker／重试者权限。
 历史空快照没有可关联操作 ID 的可靠授权证据，遇到 PRIVATE 确认保持 `BLOCKED_RETRYABLE`

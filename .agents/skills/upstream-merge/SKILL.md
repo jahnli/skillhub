@@ -1,11 +1,11 @@
 ---
 name: upstream-merge
-description: 为 SkillHub 合并上游更新或续接未完成合并，保护本地定制，审查冲突及自动合并并完成适用验证。用于同步上游代码，不自动授权提交、推送或部署。
+description: 为 AI Asset 合并上游更新或续接未完成合并，保护本地定制，审查冲突及自动合并并完成适用验证。用于同步上游代码，不自动授权提交、推送或部署。
 ---
 
-# SkillHub 上游合并
+# AI Asset 上游合并
 
-先读[工程入口](../../../.trellis/spec/index.md)、[工作流](../../../.trellis/spec/workflow/index.md)和[测试入口](../../../.trellis/spec/testing/index.md)，按受影响领域读取正文。工程和业务规则引用仓库契约，不将参考项目的 Go 主程序、登录策略或功能排除规则搬入 SkillHub。
+先读[工程入口](../../../.trellis/spec/index.md)、[工作流](../../../.trellis/spec/workflow/index.md)和[测试入口](../../../.trellis/spec/testing/index.md)，按受影响领域读取正文。工程和业务规则引用仓库契约，不将参考项目的 Go 主程序、登录策略或功能排除规则搬入 AI Asset。
 
 ## 来源与接续
 

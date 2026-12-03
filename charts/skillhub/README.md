@@ -1,4 +1,4 @@
-# SkillHub Helm Chart
+# AI Asset Helm Chart
 
 企业级 AI 技能中心私有化部署方案，基于 Kubernetes 和 Helm。
 
@@ -46,7 +46,7 @@ redis:
 helm dependency build ./charts/skillhub
 kubectl create namespace skillhub
 
-helm -n skillhub upgrade -i skillhub ./charts/skillhub \
+helm -n ai-asset upgrade -i skillhub ./charts/skillhub \
   -f values-production.yaml \
   --set publicBaseUrl=https://skills.example.com
 ```
@@ -135,7 +135,7 @@ ANALYTICS_SMOKE_WEB_URL=http://127.0.0.1:18082 \
 ### 高可用模式
 
 ```bash
-helm -n skillhub upgrade -i skillhub ./charts/skillhub \
+helm -n ai-asset upgrade -i skillhub ./charts/skillhub \
   -f values-production.yaml \
   --set postgresql.architecture=replication \
   --set postgresql.auth.replicationPassword=your-replication-password \
@@ -145,7 +145,7 @@ helm -n skillhub upgrade -i skillhub ./charts/skillhub \
 ### 外部数据库模式
 
 ```bash
-helm -n skillhub upgrade -i skillhub ./charts/skillhub \
+helm -n ai-asset upgrade -i skillhub ./charts/skillhub \
   -f values-production.yaml \
   --set postgresql.enabled=false \
   --set redis.enabled=false \
@@ -182,7 +182,7 @@ helm -n skillhub upgrade -i skillhub ./charts/skillhub \
 | `skillhub-storage-s3-secret-key` | 否 | S3 Secret Key |
 
 ```bash
-helm -n skillhub upgrade -i skillhub ./charts/skillhub \
+helm -n ai-asset upgrade -i skillhub ./charts/skillhub \
   -f values-production.yaml \
   --set existingSecret=my-custom-secret
 ```
@@ -237,7 +237,7 @@ redis:
 
 ```bash
 # 差异化副本配置
-helm -n skillhub upgrade -i skillhub ./charts/skillhub \
+helm -n ai-asset upgrade -i skillhub ./charts/skillhub \
   -f values-production.yaml \
   --set server.replicaCount=3 \
   --set server.storage.accessMode=ReadWriteMany \
@@ -260,7 +260,7 @@ helm -n skillhub upgrade -i skillhub ./charts/skillhub \
 
 ### 私有镜像仓库
 
-使用私有仓库时，需要分别覆盖 SkillHub 镜像、依赖等待镜像和 Bitnami 子 Chart
+使用私有仓库时，需要分别覆盖 AI Asset 镜像、依赖等待镜像和 Bitnami 子 Chart
 镜像。以下示例中的数据库镜像标签均为明确版本，不使用 `latest`：
 
 ```yaml
@@ -358,7 +358,7 @@ kubectl create secret docker-registry private-registry \
 | Redis | replication | 1 Master + 2 Replicas，角色和数据复制正常 |
 | Redis | replication + Sentinel | 3 个 Sentinel 节点 master 视图一致，Server 可通过 Sentinel 读写 |
 
-上述支持表示 Chart 能够全新部署目标架构，并为 SkillHub 配置正确的写节点或
+上述支持表示 Chart 能够全新部署目标架构，并为 AI Asset 配置正确的写节点或
 Sentinel 地址。Chart **不负责数据库架构切换时的数据迁移**，也不承诺仅修改
 `architecture` 或 `sentinel.enabled` 就能保留已有数据。已有数据的 PostgreSQL
 standalone → replication、Redis standalone/replication → Sentinel 等切换，必须由
@@ -390,7 +390,7 @@ Sentinel。节点地址由副本数自动生成，不需要手动配置。由于
 内置模式下关闭 Redisson 的 Sentinel 地址一致性检查：
 
 ```bash
-helm -n skillhub upgrade -i skillhub ./charts/skillhub \
+helm -n ai-asset upgrade -i skillhub ./charts/skillhub \
   -f values-production.yaml \
   --set redis.architecture=replication \
   --set redis.sentinel.enabled=true
@@ -403,7 +403,7 @@ helm -n skillhub upgrade -i skillhub ./charts/skillhub \
 `SKILLHUB_REDIS_SENTINEL_CHECK_SENTINELS_LIST=false`：
 
 ```bash
-helm -n skillhub upgrade -i skillhub ./charts/skillhub \
+helm -n ai-asset upgrade -i skillhub ./charts/skillhub \
   -f values-production.yaml \
   --set redis.enabled=false \
   --set externalRedis.password=redis-password \
@@ -424,7 +424,7 @@ server:
 ### 外部 Redis Cluster
 
 Chart 不创建内置 Redis Cluster。生产环境的 Cluster 由云 Redis 或独立运维系统
-提供，SkillHub 通过标准 Spring Boot 配置连接。至少配置一个 seed 节点，且
+提供，AI Asset 通过标准 Spring Boot 配置连接。至少配置一个 seed 节点，且
 Cluster 通告的所有节点地址都必须能从 Server Pod 访问：
 
 ```yaml
@@ -452,7 +452,7 @@ Redisson 使用同一节点、ACL、TLS 与超时配置并自行处理 Cluster �
 通过 `existingSecret` 的 `redis-password` 提供：
 
 ```bash
-helm -n skillhub upgrade -i skillhub ./charts/skillhub \
+helm -n ai-asset upgrade -i skillhub ./charts/skillhub \
   -f values-production.yaml \
   --set redis.enabled=false \
   --set existingSecret=skillhub-production-secret \
@@ -484,7 +484,7 @@ helm -n skillhub upgrade -i skillhub ./charts/skillhub \
 
 ```bash
 # 默认使用本地 PVC
-helm -n skillhub upgrade -i skillhub ./charts/skillhub \
+helm -n ai-asset upgrade -i skillhub ./charts/skillhub \
   -f values-production.yaml
 ```
 
@@ -506,7 +506,7 @@ helm -n skillhub upgrade -i skillhub ./charts/skillhub \
 | `s3.secretKey` | Secret Key | `""` |
 
 ```bash
-helm -n skillhub upgrade -i skillhub ./charts/skillhub \
+helm -n ai-asset upgrade -i skillhub ./charts/skillhub \
   -f values-production.yaml \
   --set s3.enabled=true \
   --set s3.bucket=your-bucket \
@@ -519,7 +519,7 @@ helm -n skillhub upgrade -i skillhub ./charts/skillhub \
 ### Ingress + TLS
 
 ```bash
-helm -n skillhub upgrade -i skillhub ./charts/skillhub \
+helm -n ai-asset upgrade -i skillhub ./charts/skillhub \
   -f values-production.yaml \
   --set ingress.enabled=true \
   --set-json 'ingress.hosts=[{"host":"skills.example.com","paths":[{"path":"/","pathType":"Prefix"}]}]' \
@@ -570,7 +570,7 @@ ingress:
 ### 自动扩缩容
 
 ```bash
-helm -n skillhub upgrade -i skillhub ./charts/skillhub \
+helm -n ai-asset upgrade -i skillhub ./charts/skillhub \
   -f values-production.yaml \
   --set server.autoscaling.enabled=true \
   --set server.autoscaling.minReplicas=2 \

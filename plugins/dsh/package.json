@@ -154,7 +154,7 @@
     "node": ">=24.2.0",
     "dsh": ">=0.2.0-rc.2"
   },
-  "description": "Native SkillHub browsing and local skill management for DeepSeek Harness",
+  "description": "Native AI Asset browsing and local skill management for DeepSeek Harness",
   "repository": {
     "type": "git",
     "url": "https://github.com/iflytek/skillhub.git",

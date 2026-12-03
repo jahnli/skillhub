@@ -278,7 +278,7 @@ for reserved in /api/ /oauth2/ /login/ /assets/ /registry/ /nginx-health/ /.well
   reserved_base_env="$tmp/reserved-base.env"
   write_env "$reserved_base_env" "release-download-secret-32-bytes-minimum"
   printf 'SKILLHUB_WEB_BASE_PATH=%s\n' "$reserved" >>"$reserved_base_env"
-  expect_fail "$reserved_base_env" "reserved by the SkillHub server"
+  expect_fail "$reserved_base_env" "reserved by the AI Asset server"
 done
 
 # A same-origin API base that disagrees with the web base path routes to the wrong prefix.

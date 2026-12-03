@@ -1,8 +1,9 @@
 {
   "name": "@astron-team/skillhub",
   "version": "0.3.1",
-  "description": "Manage and install skills for AI coding agents",
+  "description": "AI Asset CLI: manage and install skills for AI coding agents",
   "keywords": [
+    "ai-asset",
     "skillhub",
     "ai",
     "coding-agent",
@@ -23,6 +24,7 @@
   "type": "module",
   "packageManager": "bun@1.3.13",
   "bin": {
+    "ai-asset": "./dist/index.js",
     "skillhub": "./dist/index.js"
   },
   "files": [

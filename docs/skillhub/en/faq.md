@@ -1,8 +1,8 @@
 # FAQ
 
-## Q: What is the difference between SkillHub and ClawHub?
+## Q: What is the difference between AI Asset and ClawHub?
 
-A: SkillHub provides a self-hosted registry, namespace permissions, publication review, scanning and audit. Third-party capabilities change; do not assume another service lacks review or scanning. See [OpenClaw integration](https://github.com/iflytek/skillhub/blob/main/docs/openclaw-integration-en.md) for compatibility.
+A: AI Asset provides a self-hosted registry, namespace permissions, publication review, scanning and audit. Third-party capabilities change; do not assume another service lacks review or scanning. See [OpenClaw integration](https://github.com/iflytek/skillhub/blob/main/docs/openclaw-integration-en.md) for compatibility.
 
 ## Q: How do I back up data?
 
@@ -36,26 +36,26 @@ A: Use the first-party CLI:
 
 ```bash
 npm install -g @astron-team/skillhub
-skillhub search pdf
+ai-asset search pdf
 ```
 
-Follow [Quick Start](./quickstart.html) to select a registry, scope, and Agent. Publishing and restricted resources require login. See [OpenClaw integration](https://github.com/iflytek/skillhub/blob/main/docs/openclaw-integration-en.md) for compatibility boundaries; do not mix its publish protocol with SkillHub CLI.
+Follow [Quick Start](./quickstart.html) to select a registry, scope, and Agent. Publishing and restricted resources require login. See [OpenClaw integration](https://github.com/iflytek/skillhub/blob/main/docs/openclaw-integration-en.md) for compatibility boundaries; do not mix its publish protocol with AI Asset CLI.
 
 ## Q: How do I configure HTTPS?
 
 A: Terminate TLS at an external proxy forwarding to the published Web port (`WEB_PORT=80` by default in release Compose). Web already proxies backend routes. Set the real `SKILLHUB_PUBLIC_BASE_URL`, preserve the original Host and forwarded protocol, and validate login and cookies. See [deployment](./guide/deployment.html).
 
-## Q: How do I monitor SkillHub?
+## Q: How do I monitor AI Asset?
 
 A: The base configuration exposes `/actuator/health` and `/actuator/info`. `/actuator/metrics` is not the Prometheus text endpoint; neither that endpoint nor Prometheus export is enabled by default in the base configuration. Correlate logs and audit events using `requestId`. See the [observability guide](https://github.com/iflytek/skillhub/blob/main/docs/observability-developer-guide.md) for explicit integration configuration.
 
 ## Q: Does it support multi-tenancy?
 
-A: SkillHub achieves logical multi-tenant isolation through namespaces. Each namespace acts as a tenant with its own members, permissions, and skill packages.
+A: AI Asset achieves logical multi-tenant isolation through namespaces. Each namespace acts as a tenant with its own members, permissions, and skill packages.
 
-For physical isolation, you can deploy a separate SkillHub instance for each tenant.
+For physical isolation, you can deploy a separate AI Asset instance for each tenant.
 
-## Q: How do I upgrade SkillHub?
+## Q: How do I upgrade AI Asset?
 
 A: Follow the [deployment guide](./guide/deployment.html), select a target version, and back up the database, skill storage, and configuration. After upgrading, verify health, login, and representative skill operations. Flyway migrations mean that rolling back an image alone is not necessarily a database rollback.
 
@@ -65,7 +65,7 @@ A: Inspect the actual error and `requestId`, then check permissions, name valida
 
 ## Q: How do I search for or operate on a skill package within a specific namespace?
 
-A: Select the namespace in the UI. To install with the CLI, use `skillhub install @team/example-skill`, replacing the coordinate with a real resource. `skillhub search` searches skills; `skillhub suite install` installs suites. Exporting and reimporting is not a search troubleshooting step.
+A: Select the namespace in the UI. To install with the CLI, use `ai-asset install @team/example-skill`, replacing the coordinate with a real resource. `ai-asset search` searches skills; `ai-asset suite install` installs suites. Exporting and reimporting is not a search troubleshooting step.
 
 ## Q: What is the recommended deployment method? Can I pull the images and deploy manually?
 
@@ -112,11 +112,11 @@ Expanding the visibility of an already published private skill is a separate pat
 
 Sources: [runtime script](https://github.com/iflytek/skillhub/blob/main/scripts/runtime.sh), [new-upload rules](https://github.com/iflytek/skillhub/blob/main/server/skillhub-domain/src/main/java/com/iflytek/skillhub/domain/skill/service/SkillPublishService.java), and [visibility-change rules](https://github.com/iflytek/skillhub/blob/main/server/skillhub-domain/src/main/java/com/iflytek/skillhub/domain/skill/service/SkillVisibilityService.java).
 
-## Q: Is SkillHub's security scanning (Skill Scanner) developed in-house by iFLYTEK? What license does it use?
+## Q: Is AI Asset's security scanning (Skill Scanner) developed in-house by iFLYTEK? What license does it use?
 
-A: SkillHub has built-in security scanning. The scanner integration, task orchestration, audit persistence, and deployment integration are implemented by the iFLYTEK team; the underlying scanning service uses Cisco's [cisco-ai-skill-scanner](https://github.com/cisco-ai-defense/skill-scanner) (Apache License 2.0, copyright Cisco).
+A: AI Asset has built-in security scanning. The scanner integration, task orchestration, audit persistence, and deployment integration are implemented by the iFLYTEK team; the underlying scanning service uses Cisco's [cisco-ai-skill-scanner](https://github.com/cisco-ai-defense/skill-scanner) (Apache License 2.0, copyright Cisco).
 
-## Q: Which version of cisco-ai-skill-scanner does SkillHub use?
+## Q: Which version of cisco-ai-skill-scanner does AI Asset use?
 
 A: `scanner/Dockerfile` pins `cisco-ai-skill-scanner==2.1.0`. The Scanner image uses glibc Linux and supports `linux/amd64` and `linux/arm64`.
 
@@ -136,7 +136,7 @@ A: First deploy the Server release that is compatible with the 2.1.0 protocol. W
 
 During the mixed-version window, keep AI Defense disabled in both upload and local modes (the default is `SKILLHUB_SCANNER_USE_AI_DEFENSE=false`). If AI Defense must remain enabled before the upgrade, configure its credential directly in the old Scanner environment using the variable supported by that Scanner version; never put an AI Defense key in URL query parameters or request bodies.
 
-## Q: How do I troubleshoot a `registry returned 400` error from `skillhub publish` (CLI)?
+## Q: How do I troubleshoot a `registry returned 400` error from `ai-asset publish` (CLI)?
 
 A: A 400 usually means backend validation failed. Common causes:
 
@@ -161,7 +161,7 @@ A: The package root directory must contain a `SKILL.md` file, whose frontmatter 
 
 A: It is not recommended. Pre-publish validation detects what look like hard-coded tokens or secrets and blocks the publish or asks for confirmation (see the `registry returned 400` checklist above). Since v0.2.20, false positives for ordinary identifiers, function results, property access and string expressions have been reduced. This is a heuristic check covering only some file types and credential formats: it cannot guarantee that all real secrets are detected and does not automatically redact them. Check for and remove real credentials yourself before publishing.
 
-Instead, reference only the environment variable names or placeholders the skill needs, document the required credentials in `SKILL.md`, and let users configure the real values in the agent environment that runs the skill. SkillHub does not currently store or inject secrets for skills.
+Instead, reference only the environment variable names or placeholders the skill needs, document the required credentials in `SKILL.md`, and let users configure the real values in the agent environment that runs the skill. AI Asset does not currently store or inject secrets for skills.
 
 ## Q: Publishing fails with "package validation failed / malformed input" — what do I do?
 
@@ -181,7 +181,7 @@ Recreate the containers for the change to take effect; `restart` alone does not 
 
 A: Compatibility depends on the command. Basic CLI support does not imply support for Device Flow, Suites or sync. Check CLI version and target-server release notes. Suites require the server to advertise `skill-suite-v1`. See [CLI](./guide/cli.html).
 
-## Q: Which PostgreSQL versions does SkillHub support?
+## Q: Which PostgreSQL versions does AI Asset support?
 
 A: Compose, the one-click installer and the Kustomize manifests (`deploy/k8s/`) default to PostgreSQL 16 (`postgres:16-alpine`). The Helm chart pins its bundled Bitnami PostgreSQL image by digest; that digest is currently PostgreSQL 18.4, which is outside the verified range below. For a verified version, use an external PostgreSQL 16/17 instance or override `postgresql.image` accordingly.
 
@@ -190,15 +190,15 @@ A: Compose, the one-click installer and the Kustomize manifests (`deploy/k8s/`) 
 
 To use PostgreSQL 17, set `POSTGRES_IMAGE` (for example `postgres:17-alpine`) or connect to an external PostgreSQL 17 instance. An existing PostgreSQL 16 data directory cannot be reused by 17; a major-version move needs `pg_dump`/`pg_restore` or `pg_upgrade`, rehearsed on a copy first.
 
-## Q: Does SkillHub support MySQL?
+## Q: Does AI Asset support MySQL?
 
 A: Currently only PostgreSQL is supported; MySQL is not supported.
 
-## Q: Can SkillHub be used to distribute Plugins?
+## Q: Can AI Asset be used to distribute Plugins?
 
 A: Not supported for now.
 
-## Q: How do I check the SkillHub version? How do I customize it (e.g. change the logo)?
+## Q: How do I check the AI Asset version? How do I customize it (e.g. change the logo)?
 
 A:
 
@@ -208,7 +208,7 @@ A:
 docker image inspect ghcr.io/iflytek/skillhub-server:latest --format '{{index .Config.Labels "org.opencontainers.image.version"}}'
 ```
 
-- Check the CLI version: `skillhub version`.
+- Check the CLI version: `ai-asset version`.
 - For customization (e.g. changing the logo), it is recommended to fork the latest code, modify it, and build your own Docker image.
 
 ## Q: The page loads, but the login / register APIs return 502?
@@ -262,7 +262,7 @@ API_PORT=18080
 
 After changing ports, also set `SKILLHUB_PUBLIC_BASE_URL` to the real access URL including the new port (for example `http://your-host:8081`); otherwise login callbacks and other redirects may break. Then change to the actual runtime directory containing `.env.release` and `compose.release.yml`, and recreate the containers with `up -d --force-recreate` as described in the previous answer.
 
-## Q: What external dependencies does SkillHub require at runtime?
+## Q: What external dependencies does AI Asset require at runtime?
 
 A: PostgreSQL and Redis are required. Object storage supports both `local` and S3, controlled by `SKILLHUB_STORAGE_PROVIDER`. `.env.release.example` explicitly selects `local`, but if the variable is completely unset when using `compose.release.yml`, the Compose fallback is `s3`. Set it explicitly; S3 is recommended for production (configured via `SKILLHUB_STORAGE_S3_*`). Only PostgreSQL is supported as the database — MySQL is not.
 
@@ -270,7 +270,7 @@ The release Compose file already bundles PostgreSQL and Redis, bound to `127.0.0
 
 ## Q: What should I do when PostgreSQL reports `operation not permitted` while writing `postmaster.pid` or `pg_wal`?
 
-A: SkillHub's default Compose and `runtime.sh` use a Docker named volume (`postgres_data`), so host-directory permissions normally do not need manual changes. This error is more common after replacing that volume with a host bind mount, such as `/data/skillhub/postgres:/var/lib/postgresql/data`.
+A: AI Asset's default Compose and `runtime.sh` use a Docker named volume (`postgres_data`), so host-directory permissions normally do not need manual changes. This error is more common after replacing that volume with a host bind mount, such as `/data/skillhub/postgres:/var/lib/postgresql/data`.
 
 Check the following in order:
 
@@ -289,7 +289,7 @@ A `USER_ADMIN` can manage user status and assign platform roles other than `SUPE
 
 ## Q: How do I install multiple skills in bulk?
 
-A: Use [Suites](./guide/skill-suites.html) and `skillhub suite install` for pinned members managed together, `skillhub sync pull` for team workspaces, or separate `skillhub install` commands for unrelated skills. Suite Bundle is an authoring import format, not a local installation command.
+A: Use [Suites](./guide/skill-suites.html) and `ai-asset suite install` for pinned members managed together, `ai-asset sync pull` for team workspaces, or separate `ai-asset install` commands for unrelated skills. Suite Bundle is an authoring import format, not a local installation command.
 
 ## Q: Where do I submit a saved Skill Suite draft for review, and why is the button missing or disabled?
 
@@ -311,7 +311,7 @@ Put execution order, member-call instructions and result validation in the **ent
 A: You can get help through the following channels:
 
 - **GitHub Issues**: https://github.com/iflytek/skillhub/issues
-- **Online Docs**: [SkillHub](./index.html)
+- **Online Docs**: [AI Asset](./index.html)
 - **Documentation**: Refer to the project README.md
 - **Community Discussions**: https://github.com/iflytek/skillhub/discussions
 

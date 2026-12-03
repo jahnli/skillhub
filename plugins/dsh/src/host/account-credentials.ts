@@ -12,7 +12,7 @@ function unlinkIfPresent(file: string): void {
 }
 export class AccountStorageError extends Error {
   constructor(readonly reason: 'SAVE_FAILED' | 'RESTORE_FAILED' | 'CLEAR_FAILED') {
-    super('The saved SkillHub account is unavailable.');
+    super('The saved AI Asset account is unavailable.');
     this.name = 'AccountStorageError';
   }
 }

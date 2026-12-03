@@ -30,7 +30,7 @@ const trustedTargetPaths = targets.map(target => join(target.rootDir, 'writer'))
 const accepted = (await operations.accept({ ownerId: 'session', hostInstanceId: operations.hostInstanceId, mode: 'new',
   requestKey: randomUUID(), requestDigest: operationRequestDigest({ version: '2.0.0' }) }, async () => ({
   kind: firstInstall ? 'install' : 'upgrade', namespace: 'team', slug: 'writer', version: '2.0.0', targetLabel: 'Both', targetPaths: trustedTargetPaths,
-  context: { sourceIdentity: identity.registry, sourceLabel: 'SkillHub', sourceRevision: randomUUID(), hostLabel: 'Host', initiatedFrom: 'plaza' }
+  context: { sourceIdentity: identity.registry, sourceLabel: 'AI Asset', sourceRevision: randomUUID(), hostLabel: 'Host', initiatedFrom: 'plaza' }
 })))!
 await operations.update(accepted.operationId, accepted.ownerId, accepted.revision, { ...accepted.operation.status, phase: 'staging' })
 await writeFile(join(root, 'fixture.json'), JSON.stringify({ operationId: accepted.operationId, ownerId: accepted.ownerId,

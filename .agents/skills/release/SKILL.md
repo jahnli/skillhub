@@ -1,9 +1,9 @@
 ---
 name: release
-description: 串联 SkillHub 多组件镜像发布、1Panel 部署及结果核验。用于全自动发布或明确要求构建镜像后更新服务；CLI/npm、Helm 和 GitHub Release 不属于默认范围。
+description: 串联 AI Asset 多组件镜像发布、1Panel 部署及结果核验。用于全自动发布或明确要求构建镜像后更新服务；CLI/npm、Helm 和 GitHub Release 不属于默认范围。
 ---
 
-# SkillHub 应用发布
+# AI Asset 应用发布
 
 创建或解释技能不执行发布。用户明确调用本流程即授权一次镜像发布及其成功后对选定 1Panel 目标的更新、拉取和应用服务重建；不自动提交、推送、创建标签、发布公告或发布 npm 包。
 

@@ -2,6 +2,18 @@ import { describe, expect, test } from 'bun:test'
 import { NpmRegistryClient } from '../../../src/clients/npm-registry-client'
 
 describe('NpmRegistryClient', () => {
+  test('prefers the new product registry override over legacy variables', async () => {
+    let requestedUrl = ''
+    const client = new NpmRegistryClient((async (input: RequestInfo | URL) => {
+      requestedUrl = String(input)
+      return Response.json({ version: '1.2.3' })
+    }) as typeof fetch, 10_000, {
+      AI_ASSET_NPM_REGISTRY: 'https://new.example/npm/',
+      SKILLHUB_NPM_REGISTRY: 'https://legacy.example/npm/'
+    })
+    await expect(client.latestVersion()).resolves.toBe('1.2.3')
+    expect(requestedUrl).toBe('https://new.example/npm/%40astron-team%2Fskillhub/latest')
+  })
   test('uses npm_config_registry when checking the latest version', async () => {
     let requestedUrl = ''
     const successfulFetch = (async (input: RequestInfo | URL) => {
@@ -16,7 +28,7 @@ describe('NpmRegistryClient', () => {
     expect(requestedUrl).toBe('https://registry.npmmirror.com/%40astron-team%2Fskillhub/latest')
   })
 
-  test('uses SkillHub registry override before npm registry env vars', async () => {
+  test('uses AI Asset registry override before npm registry env vars', async () => {
     let requestedUrl = ''
     const successfulFetch = (async (input: RequestInfo | URL) => {
       requestedUrl = String(input)

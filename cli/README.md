@@ -1,6 +1,8 @@
-# SkillHub CLI
+# AI Asset CLI
 
-SkillHub CLI is the official command-line tool for SkillHub, designed for searching, installing, managing, and publishing Agent skill packages.
+`ai-asset` is the primary executable; `skillhub` remains a compatible alias. Both use the published `@astron-team/skillhub` package and the existing `~/.skillhub` state. `AI_ASSET_REGISTRY`, `AI_ASSET_TOKEN` and `AI_ASSET_NPM_REGISTRY` take precedence over their nonempty legacy `SKILLHUB_*` counterparts. The alias is available after upgrading to a release that includes it. See [upgrade compatibility](../docs/product-name-migration.md).
+
+AI Asset CLI is the official command-line tool for AI Asset, designed for searching, installing, managing, and publishing Agent skill packages.
 
 ## 📦 Installation
 
@@ -19,22 +21,22 @@ bun add -g @astron-team/skillhub
 
 ```bash
 # Log in interactively with OAuth Device Flow
-skillhub login
+ai-asset login
 
 # Search skills
-skillhub search pdf
+ai-asset search pdf
 
 # Install skill to Agent directory
-skillhub install pdf-parser --agent codex
+ai-asset install pdf-parser --agent codex
 
 # List installed skills
-skillhub list
+ai-asset list
 
 # Publish skill
-skillhub publish ./my-skill --namespace myspace
+ai-asset publish ./my-skill --namespace myspace
 
 # Synchronize a team workspace
-skillhub sync pull --namespace myspace
+ai-asset sync pull --namespace myspace
 ```
 
 ## Presentation metadata for published packages
@@ -56,13 +58,13 @@ metadata:
 The active registry is resolved in the following priority order:
 
 1. `--registry <url>` command-line argument
-2. `SKILLHUB_REGISTRY` environment variable
+2. `AI_ASSET_REGISTRY`, falling back to `SKILLHUB_REGISTRY`
 3. `registry` in `~/.skillhub/config.json`
 4. Default value `https://skill.xfyun.cn`
 
 ```bash
 # Temporarily use another registry
-skillhub search pdf --registry https://skillhub.example.com
+ai-asset search pdf --registry https://skillhub.example.com
 
 # Set via environment variable (Linux/macOS)
 export SKILLHUB_REGISTRY=https://skillhub.example.com
@@ -86,24 +88,24 @@ retain that prefix when following application-relative download URLs.
 
 ## 🔐 Authentication
 
-`skillhub login` resolves a token from arguments, environment variables, or saved credentials for the selected registry, and starts OAuth Device Flow when none is resolved. A saved credential that the registry rejects with HTTP 401 does not dead-end the command: `login` reports it and continues with Device Flow, leaving the saved credential on disk until a new login succeeds. A token supplied by `--token` or `SKILLHUB_TOKEN` is never replaced automatically: the CLI names the rejected input and explains how to retry without it. HTTP 403 is a permission denial and does not start a new login. Token resolution priority for
+`ai-asset login` resolves a token from arguments, environment variables, or saved credentials for the selected registry, and starts OAuth Device Flow when none is resolved. A saved credential that the registry rejects with HTTP 401 does not dead-end the command: `login` reports it and continues with Device Flow, leaving the saved credential on disk until a new login succeeds. A token supplied by `--token` or `SKILLHUB_TOKEN` is never replaced automatically: the CLI names the rejected input and explains how to retry without it. HTTP 403 is a permission denial and does not start a new login. Token resolution priority for
 explicit token-based login and all other authenticated commands is:
 
 1. `--token <token>` command-line argument
-2. `SKILLHUB_TOKEN` environment variable
+2. `AI_ASSET_TOKEN`, falling back to `SKILLHUB_TOKEN`
 3. Token stored in `~/.skillhub/credentials.json` (per registry)
 
 ### Login
 
 ```bash
 # Interactive login: opens the registry's verification page and displays a user code
-skillhub login
+ai-asset login
 
 # Interactive login on a remote/headless terminal
-skillhub login --no-open --registry https://skillhub.example.com
+ai-asset login --no-open --registry https://skillhub.example.com
 
 # Non-interactive login with an API token
-skillhub login --token sk_xxx --registry https://skillhub.example.com
+ai-asset login --token sk_xxx --registry https://skillhub.example.com
 ```
 
 During interactive login, complete authentication in the browser and enter the displayed user code.
@@ -120,34 +122,34 @@ Explicit private confirmation needs `skill:publish-private`; management needs `s
 Account or namespace roles do not broaden token capabilities.
 
 After logging in again, remote removal needs an explicitly authorized `skill:delete` token.
-Create it using the Web Custom preset, then run `skillhub login --token <token>`.
+Create it using the Web Custom preset, then run `ai-asset login --token <token>`.
 The CLI reports this next step for missing-delete errors and never reissues a broader token.
 Existing legacy tokens retain their stored scopes and route authorization until replaced.
 `whoami` shows effective capabilities, legacy compatibility and expiration; older servers remain supported.
 
-Both files are updated non-destructively: SkillHub CLI changes only its own `tokens` and `registry`
+Both files are updated non-destructively: AI Asset CLI changes only its own `tokens` and `registry`
 fields and preserves unknown fields written by other compatible tools. This allows tools that share
 the `~/.skillhub` directory to keep independently named state in the same JSON documents.
 
 ### Check Current Identity
 
 ```bash
-skillhub whoami
+ai-asset whoami
 
 # Check specific registry
-skillhub whoami --registry https://skillhub.example.com
+ai-asset whoami --registry https://skillhub.example.com
 
 # Temporarily use different token
-skillhub whoami --token sk_other
+ai-asset whoami --token sk_other
 ```
 
 ### Logout
 
 ```bash
-skillhub logout
+ai-asset logout
 
 # Logout from specific registry
-skillhub logout --registry https://skillhub.example.com
+ai-asset logout --registry https://skillhub.example.com
 ```
 
 Logout only removes the token for the specified registry, preserving registry configuration and installation records.
@@ -156,16 +158,16 @@ Logout only removes the token for the specified registry, preserving registry co
 
 ```bash
 # Keyword search
-skillhub search pdf
+ai-asset search pdf
 
 # Search with a one-off token
-skillhub search pdf --token sk_xxx
+ai-asset search pdf --token sk_xxx
 
 # List all skills (empty query)
-skillhub search "" --limit 50
+ai-asset search "" --limit 50
 
 # JSON output
-skillhub search pdf --json
+ai-asset search pdf --json
 ```
 
 Output format: `namespace/slug  version  summary`
@@ -188,43 +190,43 @@ conflicting value is rejected instead of silently overriding the coordinate.
 
 ```bash
 # Install to auto-detected Agent directory
-skillhub install pdf-parser
+ai-asset install pdf-parser
 
 # Equivalent namespaced coordinates
-skillhub install team/my-skill
-skillhub install @team/my-skill
-skillhub install team--my-skill
+ai-asset install team/my-skill
+ai-asset install @team/my-skill
+ai-asset install team--my-skill
 
 # Choose install scope explicitly
-skillhub install pdf-parser --scope user
-skillhub install pdf-parser --scope project --agent codex
+ai-asset install pdf-parser --scope user
+ai-asset install pdf-parser --scope project --agent codex
 
 # Specify namespace for a bare slug (default: semi)
-skillhub install pdf-parser --namespace myspace
+ai-asset install pdf-parser --namespace myspace
 
 # Specify version
-skillhub install pdf-parser --version 1.2.0
+ai-asset install pdf-parser --version 1.2.0
 
 # Install to specific Agent
-skillhub install pdf-parser --agent codex
+ai-asset install pdf-parser --agent codex
 
 # Install to AStudio's fixed user-level directory
-skillhub install pdf-parser --agent astudio
+ai-asset install pdf-parser --agent astudio
 
 # Install to Pi's user-level directory (use --scope project for the project directory)
-skillhub install pdf-parser --agent pi
+ai-asset install pdf-parser --agent pi
 
 # Install to DeepSeek Harness (use --scope project from the repository root for project skills)
-skillhub install pdf-parser --agent dsh
+ai-asset install pdf-parser --agent dsh
 
 # Install to multiple Agents
-skillhub install pdf-parser --agent codex --agent claude-code
+ai-asset install pdf-parser --agent codex --agent claude-code
 
 # Install to custom directory
-skillhub install pdf-parser --dir ~/.claude/skills
+ai-asset install pdf-parser --dir ~/.claude/skills
 
-# Reinstall a SkillHub-managed installation from the same source
-skillhub install pdf-parser --force
+# Reinstall a AI Asset-managed installation from the same source
+ai-asset install pdf-parser --force
 ```
 
 ### Install Target Resolution
@@ -271,7 +273,7 @@ Most Agents have both project-level and user-level skills directories. Use `--sc
 
 For a custom path or an unsupported Agent directory, use `--dir` to specify the installation path. In interactive user scope, the `generic` target is offered alongside detected Agent targets. AStudio appears in that selector when `~/.acode/skills/` exists. When `--scope user|project` finds no matching agent directory, the CLI falls back to the `_fallback_` row above.
 
-DeepSeek Harness resolves project skills from the nearest Git repository root, while SkillHub CLI uses the current directory for project-scoped profiles. Run `--scope project --agent dsh` from the repository root. If `DSH_HOME` overrides the default `~/.dsh`, install with `--dir "$DSH_HOME/skills"`.
+DeepSeek Harness resolves project skills from the nearest Git repository root, while AI Asset CLI uses the current directory for project-scoped profiles. Run `--scope project --agent dsh` from the repository root. If `DSH_HOME` overrides the default `~/.dsh`, install with `--dir "$DSH_HOME/skills"`.
 
 ### File Structure After Installation
 
@@ -305,19 +307,19 @@ the published ZIP and is excluded when a managed directory is published again.
 
 ## ⬆️ Upgrade Installed Skills
 
-`upgrade` only operates on explicitly selected, SkillHub-managed local installations. It never
+`upgrade` only operates on explicitly selected, AI Asset-managed local installations. It never
 installs a missing Skill and has no implicit upgrade-all mode.
 
 ```bash
 # Preview without changing files
-skillhub upgrade @semi/skillhub-cli --check
+ai-asset upgrade @semi/skillhub-cli --check
 
 # Upgrade one or a bounded list of installed Skills
-skillhub upgrade @semi/skillhub-cli
-skillhub upgrade @team/code-review @team/java-guide
+ai-asset upgrade @semi/skillhub-cli
+ai-asset upgrade @team/code-review @team/java-guide
 
 # Machine-readable plan
-skillhub upgrade @team/code-review --check --json
+ai-asset upgrade @team/code-review --check --json
 ```
 
 The source identity is `registry + namespace + slug`. `--force` may replace local changes only when
@@ -337,21 +339,21 @@ must be reinstalled before upgrade because its original working directory cannot
 
 ### Find Outdated Skills
 
-`outdated` is read-only discovery. It checks every SkillHub-managed installation that `list` shows
+`outdated` is read-only discovery. It checks every AI Asset-managed installation that `list` shows
 for the effective registry, asks that registry for the current version, and prints the installations
 with a newer version. It never downloads packages, writes files or upgrades anything; applying an
-update stays an explicit `skillhub upgrade <coordinate>`.
+update stays an explicit `ai-asset upgrade <coordinate>`.
 
 ```bash
 # Installations with newer versions in the effective registry
-skillhub outdated
+ai-asset outdated
 
 # Narrow the check like list/upgrade
-skillhub outdated --namespace team --agent codex
-skillhub outdated --dir ./.agents/skills --registry https://skillhub.example.com
+ai-asset outdated --namespace team --agent codex
+ai-asset outdated --dir ./.agents/skills --registry https://skillhub.example.com
 
 # Machine-readable report, e.g. for an Agent session hook
-skillhub outdated --json
+ai-asset outdated --json
 ```
 
 Example output:
@@ -360,7 +362,7 @@ Example output:
 Outdated: 2 with newer versions, 0 unknown, 0 failed, 3 checked
 patch      @team/code-review 1.0.0 -> 1.0.1  codex  /work/repo/.agents/skills/code-review [local changes: 1 file]
 major      @semi/example-skill 1.4.2 -> 2.0.0  claude  /home/user/.claude/skills/example-skill
-Run "skillhub upgrade <coordinate> --check" to review an upgrade; nothing was changed.
+Run "ai-asset upgrade <coordinate> --check" to review an upgrade; nothing was changed.
 ```
 
 `change` compares the installed and registry versions with semver:
@@ -420,27 +422,27 @@ Use namespace synchronization to maintain explicitly selected skills from one te
 
 ```bash
 # Interactively select new or updated skills in a TTY
-skillhub sync pull --namespace team-a
+ai-asset sync pull --namespace team-a
 
 # Non-interactive/CI pull: repeat --skill for every explicit target
-skillhub sync pull --namespace team-a --skill code-review --skill java-guide
+ai-asset sync pull --namespace team-a --skill code-review --skill java-guide
 
 # Use an explicit workspace directory and target
-skillhub sync pull --namespace team-a --skill code-review --dir ./.claude/skills
+ai-asset sync pull --namespace team-a --skill code-review --dir ./.claude/skills
 
 # Check without downloading
-skillhub sync pull --namespace team-a --check
+ai-asset sync pull --namespace team-a --check
 
 # Show local edits and remote updates
-skillhub sync status --namespace team-a --json
-skillhub sync diff --namespace team-a
+ai-asset sync status --namespace team-a --json
+ai-asset sync diff --namespace team-a
 
 # Remove only an explicitly selected, unchanged managed skill that no longer exists remotely
-skillhub sync pull --namespace team-a --skill retired-guide --prune
+ai-asset sync pull --namespace team-a --skill retired-guide --prune
 
 # Validate and upload every local skill for review
-skillhub sync push --all --namespace team-a --dry-run
-skillhub sync push --all --namespace team-a --submit-review
+ai-asset sync push --all --namespace team-a --dry-run
+ai-asset sync push --all --namespace team-a --submit-review
 ```
 
 The default workspace is `<cwd>/.agents/skills`. In an interactive TTY, pull presents a multi-select list; an empty
@@ -454,7 +456,7 @@ Sync compares both the published version and package fingerprint. An exact match
 while a newer version is `update-available` even when its content is unchanged. An older remote
 version, an unorderable version pair, or changed remote content without a version bump is `blocked`.
 `--force` cannot bypass these release-safety checks; verify the release and use an explicit
-`skillhub install` when replacement is intentional.
+`ai-asset install` when replacement is intentional.
 
 Workspace push is non-overwriting: an existing namespace/slug/version is reported as a conflict, including versions that are still uploaded or pending review. Other skills in the same `--all` run continue processing.
 
@@ -466,11 +468,11 @@ Installation downloads Skill files; it does not execute a task. Open the target 
 
 ```bash
 # Replace with a real Suite coordinate
-skillhub suite install @team/example-suite --scope project --agent codex
-skillhub suite check @team/example-suite
-skillhub suite upgrade @team/example-suite --check
-skillhub suite upgrade @team/example-suite
-skillhub suite remove @team/example-suite
+ai-asset suite install @team/example-suite --scope project --agent codex
+ai-asset suite check @team/example-suite
+ai-asset suite upgrade @team/example-suite --check
+ai-asset suite upgrade @team/example-suite
+ai-asset suite remove @team/example-suite
 ```
 
 ## 📋 Local Management
@@ -479,46 +481,46 @@ skillhub suite remove @team/example-suite
 
 ```bash
 # List all installed skills
-skillhub list
+ai-asset list
 
 # Filter by Agent
-skillhub list --agent codex
+ai-asset list --agent codex
 
 # Filter by multiple Agents
-skillhub list --agent codex --agent claude-code
+ai-asset list --agent codex --agent claude-code
 
 # Filter by directory
-skillhub list --dir ~/.codex/skills
+ai-asset list --dir ~/.codex/skills
 
 # JSON output
-skillhub list --json
+ai-asset list --json
 ```
 
 ### Remove Skills
 
 ```bash
 # A bare slug removes matching local installations across namespaces
-skillhub remove pdf-parser
+ai-asset remove pdf-parser
 
 # A namespaced coordinate removes only that namespace
-skillhub remove myspace/pdf-parser
-skillhub remove @myspace/pdf-parser
-skillhub remove myspace--pdf-parser
+ai-asset remove myspace/pdf-parser
+ai-asset remove @myspace/pdf-parser
+ai-asset remove myspace--pdf-parser
 
 # Equivalent precise local removal with an explicit namespace
-skillhub remove pdf-parser --namespace myspace
+ai-asset remove pdf-parser --namespace myspace
 
 # Remove only specific Agent's installation
-skillhub remove pdf-parser --agent codex
+ai-asset remove pdf-parser --agent codex
 
 # Remove all targets (skip interactive confirmation)
-skillhub remove pdf-parser --all
+ai-asset remove pdf-parser --all
 
 # Remove remote skill (requires authentication, prompts for confirmation)
-skillhub remove pdf-parser --remote --namespace myspace
+ai-asset remove pdf-parser --remote --namespace myspace
 
 # Skip remote deletion confirmation
-skillhub remove pdf-parser --remote --hard --namespace myspace
+ai-asset remove pdf-parser --remote --hard --namespace myspace
 ```
 
 > Parameter exclusivity rules:
@@ -529,7 +531,7 @@ skillhub remove pdf-parser --remote --hard --namespace myspace
 ### Rebuild Local Inventory
 
 ```bash
-skillhub doctor
+ai-asset doctor
 ```
 
 `doctor` performs the following operations:
@@ -544,9 +546,9 @@ Versions are tracked per target. Doctor reports recovery problems; it does not d
 ### Read-only Health Diagnosis
 
 ```bash
-skillhub doctor --health
-skillhub doctor --health --registry https://skillhub.example.com --json
-skillhub doctor --health --offline --json
+ai-asset doctor --health
+ai-asset doctor --health --registry https://skillhub.example.com --json
+ai-asset doctor --health --offline --json
 ```
 
 `--health` selects diagnosis instead of inventory maintenance. It reports the actual config,
@@ -582,16 +584,16 @@ the installed-update check.
 
 ```bash
 # Publish directory (auto-packaged as zip)
-skillhub publish ./my-skill --namespace myspace
+ai-asset publish ./my-skill --namespace myspace
 
 # Publish existing zip file
-skillhub publish ./my-skill.zip --namespace myspace
+ai-asset publish ./my-skill.zip --namespace myspace
 
 # Specify visibility
-skillhub publish ./my-skill --namespace myspace --visibility private
+ai-asset publish ./my-skill --namespace myspace --visibility private
 
 # Record what changed in this version (shown in the skill's version list)
-skillhub publish ./my-skill --namespace myspace --changelog "Fixed the parser, added a regression test"
+ai-asset publish ./my-skill --namespace myspace --changelog "Fixed the parser, added a regression test"
 ```
 
 Visibility options:
@@ -607,10 +609,10 @@ skill is finally published. Check the Web page for the final publish or review s
 
 ```bash
 # Check for new version
-skillhub update --check
+ai-asset update --check
 
 # Execute update
-skillhub update
+ai-asset update
 ```
 
 Update mechanism:
@@ -623,6 +625,9 @@ Update mechanism:
 
 | Variable | Description | Priority |
 |----------|-------------|----------|
+| `AI_ASSET_REGISTRY` | Default registry URL | Below `--registry`, above `SKILLHUB_REGISTRY` |
+| `AI_ASSET_TOKEN` | API token | Below `--token`, above `SKILLHUB_TOKEN` |
+| `AI_ASSET_NPM_REGISTRY` | npm registry used for CLI update checks | Above `SKILLHUB_NPM_REGISTRY` and npm registry settings |
 | `SKILLHUB_REGISTRY` | Default registry URL | Lower than `--registry` parameter |
 | `SKILLHUB_TOKEN` | API token | Lower than `--token` parameter, higher than stored token |
 
@@ -639,25 +644,25 @@ Update mechanism:
 
 | Command | Description |
 |---------|-------------|
-| `skillhub help [command]` | Display help information |
-| `skillhub version [--json]`, `skillhub --version`, `skillhub -v` | Display CLI version |
-| `skillhub login [--no-open] [--token <token>] [--registry <url>] [--json]` | Log in with OAuth Device Flow or an API token |
-| `skillhub logout [--registry <url>] [--json]` | Remove token for specified registry |
-| `skillhub whoami [--registry <url>] [--token <token>] [--json]` | Validate current token and display user information |
-| `skillhub search [query] [--registry <url>] [--token <token>] [--limit <n>] [--json]` | Search published skills |
-| `skillhub install <coordinate> [--scope <user\|project>] [--namespace <slug>] [--version <v>] [--agent <profile>] [--dir <path>] [--force] [--registry <url>] [--token <token>] [--json]` | Install a skill |
-| `skillhub upgrade <coordinate...> [--namespace <slug>] [--agent <profile>] [--dir <path>] [--registry <url>] [--token <token>] [--check] [--force] [--json]` | Upgrade explicitly selected installed skills |
-| `skillhub outdated [--namespace <slug>] [--agent <profile>] [--dir <path>] [--registry <url>] [--token <token>] [--json]` | List installed skills with newer registry versions (read-only) |
-| `skillhub list [--agent <profile>] [--dir <path>] [--registry <url>] [--json]` | List installed skills |
-| `skillhub remove <coordinate> [--agent <profile>] [--all] [--remote] [--hard] [--namespace <slug>] [--registry <url>] [--token <token>] [--json]` | Remove a skill |
-| `skillhub doctor [--json]` | Scan project metadata and merge into inventory, preserving entries outside the scan |
-| `skillhub doctor --health [--offline] [--registry <url>] [--token <token>] [--json]` | Read-only health diagnosis; does not repair inventory or start login |
-| `skillhub publish <path> [--namespace <slug>] [--visibility <v>] [--changelog <text>] [--registry <url>] [--token <token>] [--json]` | Publish a skill |
-| `skillhub sync pull --namespace <slug> [--skill <slug>]... [options]` | Pull explicitly selected skills from a team namespace |
-| `skillhub sync <status\|diff\|push> --namespace <slug> [options]` | Inspect or push a team namespace workspace |
-| `skillhub suite <install\|check\|upgrade\|remove> <coordinate> [options]` | Manage a pinned Skill Suite installation |
-| `skillhub repository <install\|check\|upgrade> <repository-id> [options]` | Manage GitHub repository skills on registries that expose a compatible installation plan |
-| `skillhub update [--check] [--json]` | Check or execute CLI self-update |
+| `ai-asset help [command]` | Display help information |
+| `ai-asset version [--json]`, `skillhub --version`, `skillhub -v` | Display CLI version |
+| `ai-asset login [--no-open] [--token <token>] [--registry <url>] [--json]` | Log in with OAuth Device Flow or an API token |
+| `ai-asset logout [--registry <url>] [--json]` | Remove token for specified registry |
+| `ai-asset whoami [--registry <url>] [--token <token>] [--json]` | Validate current token and display user information |
+| `ai-asset search [query] [--registry <url>] [--token <token>] [--limit <n>] [--json]` | Search published skills |
+| `ai-asset install <coordinate> [--scope <user\|project>] [--namespace <slug>] [--version <v>] [--agent <profile>] [--dir <path>] [--force] [--registry <url>] [--token <token>] [--json]` | Install a skill |
+| `ai-asset upgrade <coordinate...> [--namespace <slug>] [--agent <profile>] [--dir <path>] [--registry <url>] [--token <token>] [--check] [--force] [--json]` | Upgrade explicitly selected installed skills |
+| `ai-asset outdated [--namespace <slug>] [--agent <profile>] [--dir <path>] [--registry <url>] [--token <token>] [--json]` | List installed skills with newer registry versions (read-only) |
+| `ai-asset list [--agent <profile>] [--dir <path>] [--registry <url>] [--json]` | List installed skills |
+| `ai-asset remove <coordinate> [--agent <profile>] [--all] [--remote] [--hard] [--namespace <slug>] [--registry <url>] [--token <token>] [--json]` | Remove a skill |
+| `ai-asset doctor [--json]` | Scan project metadata and merge into inventory, preserving entries outside the scan |
+| `ai-asset doctor --health [--offline] [--registry <url>] [--token <token>] [--json]` | Read-only health diagnosis; does not repair inventory or start login |
+| `ai-asset publish <path> [--namespace <slug>] [--visibility <v>] [--changelog <text>] [--registry <url>] [--token <token>] [--json]` | Publish a skill |
+| `ai-asset sync pull --namespace <slug> [--skill <slug>]... [options]` | Pull explicitly selected skills from a team namespace |
+| `ai-asset sync <status\|diff\|push> --namespace <slug> [options]` | Inspect or push a team namespace workspace |
+| `ai-asset suite <install\|check\|upgrade\|remove> <coordinate> [options]` | Manage a pinned Skill Suite installation |
+| `ai-asset repository <install\|check\|upgrade> <repository-id> [options]` | Manage GitHub repository skills on registries that expose a compatible installation plan |
+| `ai-asset update [--check] [--json]` | Check or execute CLI self-update |
 
 ### Choosing commands and preserving compatibility
 
@@ -696,13 +701,13 @@ No automatic command substitution or new aliases are introduced.
 
 ```bash
 # Verify token validity
-skillhub whoami
+ai-asset whoami
 
 # Re-login interactively
-skillhub login
+ai-asset login
 
 # Or use a token for non-interactive automation
-skillhub login --token sk_xxx
+ai-asset login --token sk_xxx
 ```
 
 For structured registry failures, the CLI prints the server's public `msg` and
@@ -717,18 +722,18 @@ request ID when asking a registry operator to investigate.
 curl 'https://skill.xfyun.cn/api/cli/v1/skills/search?q=test&limit=1'
 
 # Use alternative registry
-skillhub search test --registry https://skillhub.example.com
+ai-asset search test --registry https://skillhub.example.com
 ```
 
 ### Installation Directory Conflict
 
 ```bash
 # Use --force to overwrite
-skillhub install pdf-parser --force # same SkillHub source only
+ai-asset install pdf-parser --force # same AI Asset source only
 
 # Or remove first then install
-skillhub remove pdf-parser
-skillhub install pdf-parser
+ai-asset remove pdf-parser
+ai-asset install pdf-parser
 ```
 
 `--force` does not bypass source ownership. Move or explicitly remove an unmanaged or different-source
@@ -738,12 +743,12 @@ directory before installing another Skill with the same visible slug.
 
 ```bash
 # Rebuild inventory
-skillhub doctor
+ai-asset doctor
 ```
 
 ## 📚 Documentation
 
-- [SkillHub Homepage](https://skill.xfyun.cn)
+- [AI Asset Homepage](https://skill.xfyun.cn)
 - [GitHub Repository](https://github.com/iflytek/skillhub)
 - [CLI Documentation](https://github.com/iflytek/skillhub/blob/main/docs/skillhub/en/guide/cli.md)
 - [Issue Tracker](https://github.com/iflytek/skillhub/issues)
@@ -818,12 +823,12 @@ restore the entry through the compatible manager before publishing a disabled in
 Open a repository on the registry's **Open-source skills → Repositories** page and expand **Install repository skills**. Copy its stable repository ID from the command:
 
 ```bash
-skillhub repository install 123456 --scope project --agent codex --registry https://skillhub.example.com
+ai-asset repository install 123456 --scope project --agent codex --registry https://skillhub.example.com
 # Or select an explicit installation root (cannot combine with --scope/--agent):
-skillhub repository install 123456 --dir ./skills --json
+ai-asset repository install 123456 --dir ./skills --json
 ```
 
-This requires a registry with the repository install-plan endpoint. Public repositories support anonymous reads; a supplied Token must have `skill:read`. Use `skillhub login --registry ...` for restricted content. Registry and credential precedence are the same as individual installation.
+This requires a registry with the repository install-plan endpoint. Public repositories support anonymous reads; a supplied Token must have `skill:read`. Use `ai-asset login --registry ...` for restricted content. Registry and credential precedence are the same as individual installation.
 
 SaaS and self-hosted registries can expose different GitHub synchronization features. The CLI does
 not infer repository support from the hostname or from the presence of GitHub-synced skills.
@@ -845,9 +850,9 @@ If an inventory commit is indeterminate or rollback is incomplete, the batch sto
 ## Check and upgrade installed repository skills
 
 ```bash
-skillhub repository check 123456 --registry https://skillhub.example.com --json
-skillhub repository upgrade 123456 --agent codex --registry https://skillhub.example.com --check
-skillhub repository upgrade 123456 --agent codex --registry https://skillhub.example.com
+ai-asset repository check 123456 --registry https://skillhub.example.com --json
+ai-asset repository upgrade 123456 --agent codex --registry https://skillhub.example.com --check
+ai-asset repository upgrade 123456 --agent codex --registry https://skillhub.example.com
 ```
 
 `check` and `upgrade --check` are read-only. `--agent` and/or `--dir` filter existing targets; `--scope` applies only to installation. New upstream members are not automatically installed. Local files for removed, hidden or unavailable members are not deleted. A per-Skill provenance hint lets the CLI explain that a previously installed member no longer appears in the accessible published plan without guessing why it is hidden. Older metadata without this hint stays readable and can match verified current members.

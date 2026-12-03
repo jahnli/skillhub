@@ -48,7 +48,7 @@ try {
   await writeFile(`${output}/ready.json`, JSON.stringify({ browserReady: true, mode }));
   await openSession();
   const stop = page.getByRole('button', { name: /^(Stop generating|停止生成)$/ }).first();
-  const card = page.getByRole('region', { name: 'SkillHub 安装结果', exact: true });
+  const card = page.getByRole('region', { name: 'AI Asset 安装结果', exact: true });
   const deadline = Date.now() + 120000;
   let operationId;
   if (mode === 'before') {

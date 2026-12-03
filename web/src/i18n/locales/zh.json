@@ -86,7 +86,7 @@
     "repositoryFirstPage": "返回第一页",
     "title": "开源 Skills",
     "sourceLabel": "GITHUB 公开仓库",
-    "description": "浏览来自公开 GitHub 仓库、经过 SkillHub 审核发布的 Skills。每项 Skill 均可查看来源仓库、路径、固定提交和许可证信息。",
+    "description": "浏览来自公开 GitHub 仓库、经过 AI Asset 审核发布的 Skills。每项 Skill 均可查看来源仓库、路径、固定提交和许可证信息。",
     "explore": "浏览开源 Skills",
     "allSkills": "查看全部 Skills",
     "publishedCount": "已发布的 GitHub Skills",
@@ -117,7 +117,7 @@
     "installCommand": "在终端运行",
     "installRegistryInvalid": "站点地址无法安全生成为命令，请在 CLI 中手动指定 registry。",
     "installCopyFailed": "复制失败，请手动选择命令复制。",
-    "installLocalHint": "需要已安装 SkillHub CLI。受限内容请先登录；CLI 执行时重新解析并固定版本，选择目标 Agent，本页不会写入本地文件。",
+    "installLocalHint": "需要已安装 AI Asset CLI。受限内容请先登录；CLI 执行时重新解析并固定版本，选择目标 Agent，本页不会写入本地文件。",
     "repositoryCommandAction": "操作方式",
     "repositoryCommandActions": {
       "install": "安装 Skill",
@@ -166,7 +166,7 @@
       "teams": "团队"
     },
     "whySkillHub": {
-      "title": "为什么选择 SkillHub",
+      "title": "为什么选择 AI Asset",
       "subtitle": "专为企业打造的私有化 Agent Skill 管理平台"
     },
     "badge": "企业级 Skill 注册中心",
@@ -208,7 +208,7 @@
     "ctaTitle": "准备好开始了吗？",
     "ctaDescription": "一条命令即可启动本地开发环境，体验完整的 Skill 管理流程",
     "ctaButton": "立即体验",
-    "footerLicense": "© 2026 SkillHub。Apache License 2.0。",
+    "footerLicense": "© 2026 AI Asset。Apache License 2.0。",
     "footerDocs": "文档",
     "footerGithub": "GitHub",
     "footerCommunity": "社区",
@@ -223,23 +223,23 @@
         "cli": "CLI"
       },
       "cli": {
-        "description": "安装 SkillHub CLI 到本地，后续可运行 skillhub install 安装 Skill",
+        "description": "安装 AI Asset CLI 到本地，后续可运行 ai-asset install 安装 Skill",
         "command": "npm i -g @astron-team/skillhub"
       },
       "agent": {
-        "description": "发送提示词给你的 Agent，以设置SkillHub Registry",
-        "command": "请根据 https://www.example.com/registry/skill.md 接入 SkillHub",
-        "commandTemplate": "请根据 {{url}} 接入 SkillHub"
+        "description": "发送提示词给你的 Agent，以设置AI Asset Registry",
+        "command": "请根据 https://www.example.com/registry/skill.md 接入 AI Asset",
+        "commandTemplate": "请根据 {{url}} 接入 AI Asset"
       },
       "human": {
-        "description": "使用 SkillHub CLI 搜索和安装 Skills",
+        "description": "使用 AI Asset CLI 搜索和安装 Skills",
         "command": "npx @astron-team/skillhub@latest search <keyword> --registry https://www.example.com",
         "commandTemplate": "npx @astron-team/skillhub@latest search <keyword> --registry {{url}}"
       },
       "steps": {
         "configureEnv": {
           "title": "1. 配置环境变量",
-          "description": "设置 ClawHub CLI 连接到 SkillHub"
+          "description": "设置 ClawHub CLI 连接到 AI Asset"
         },
         "installSkills": {
           "title": "2. 安装 Skill",
@@ -287,7 +287,7 @@
         "networkBoundary": "部署在企业环境中，自主管理 Registry 数据",
         "deployment": {
           "title": "自托管部署",
-          "description": "使用 Docker Compose 或仓库提供的 Kubernetes 清单部署 SkillHub，并选择本地或 S3 兼容对象存储。"
+          "description": "使用 Docker Compose 或仓库提供的 Kubernetes 清单部署 AI Asset，并选择本地或 S3 兼容对象存储。"
         },
         "security": {
           "title": "校验与审核",
@@ -312,7 +312,7 @@
       },
       "cta": {
         "title": "构建团队自己的 Skill Registry",
-        "description": "查看源代码和部署文档，然后在自己的环境中运行 SkillHub。",
+        "description": "查看源代码和部署文档，然后在自己的环境中运行 AI Asset。",
         "deploy": "查看源码",
         "docs": "查看文档"
       },
@@ -341,10 +341,10 @@
           "registryTab": "Registry 配置",
           "discoveryTab": "隐式发现",
           "live": "Agent 实时",
-          "instruction": "阅读 {{url}}，并按照说明完成 SkillHub Registry 的配置",
+          "instruction": "阅读 {{url}}，并按照说明完成 AI Asset Registry 的配置",
           "instructionLead": "复制以下指令，发送给 Agent 即可完成配置",
           "instructionPrefix": "阅读",
-          "instructionSuffix": "，并按照说明完成 SkillHub Registry 的配置。",
+          "instructionSuffix": "，并按照说明完成 AI Asset Registry 的配置。",
           "copyInstruction": "复制指令",
           "copyErrorDescription": "请手动选择并复制这条 Registry 配置指令。",
           "steps": {
@@ -356,7 +356,7 @@
           "discovery": {
             "intentTitle": "识别任务意图",
             "intentDescription": "需要梳理项目资料并生成技术文档",
-            "searchTitle": "检索 SkillHub Registry",
+            "searchTitle": "检索 AI Asset Registry",
             "searchDescription": "匹配 @semi/documentation-writer · v1.0.0",
             "readTitle": "读取 Skill 说明",
             "readDescription": "确认输入格式和调用方式"
@@ -404,12 +404,12 @@
     "quickStart": {
       "title": "快速开始",
       "subtitle": "Quick Start",
-      "description": "只需几个简单步骤，即可开始使用 SkillHub",
+      "description": "只需几个简单步骤，即可开始使用 AI Asset",
       "tip": "💡 提示：访问 Skill 详情页可获取带环境变量的一键复制安装命令",
       "steps": {
         "configureEnv": {
           "title": "1. 配置环境变量",
-          "description": "设置 ClawHub CLI 连接到 SkillHub"
+          "description": "设置 ClawHub CLI 连接到 AI Asset"
         },
         "installSkills": {
           "title": "2. 安装 Skill",
@@ -495,7 +495,7 @@
     "groupAccount": "集团账号登录",
     "useOtherMethods": "使用其他方式登录",
     "or": "或",
-    "title": "登录 SkillHub",
+    "title": "登录 AI Asset",
     "subtitle": "一个账号，开启更高效的 Skill 协作",
     "eyebrow": "欢迎回来",
     "configUnavailable": "暂时无法获取登录方式。",
@@ -527,7 +527,7 @@
     },
     "noEnterpriseMethods": "当前还没有可用的企业登录入口。你可以先使用个人账号登录，或联系管理员开通。",
     "personalTitle": "账号密码登录",
-    "personalHint": "使用 SkillHub 用户名和密码登录。",
+    "personalHint": "使用 AI Asset 用户名和密码登录。",
     "otherMethods": "或使用以下方式登录",
     "orgLoginHint": "适用于已配置企业单点登录的组织",
     "externalIdentityMethods": "外部身份源",
@@ -546,7 +546,7 @@
     "submit": "登录",
     "oauthHint": "使用 OAuth 登录时，认证完成后会自动返回当前站点。",
     "enterpriseSsoTitle": "企业单点登录",
-    "enterpriseSsoHint": "当前部署已启用兼容接入层。若浏览器中已存在 {{name}} 会话，可直接尝试建立 SkillHub 登录态。",
+    "enterpriseSsoHint": "当前部署已启用兼容接入层。若浏览器中已存在 {{name}} 会话，可直接尝试建立 AI Asset 登录态。",
     "enterpriseSsoAutoHint": "当前部署已启用自动 {{name}} 探测。若未成功，你仍可继续使用现有登录方式。",
     "enterpriseSsoAction": "尝试 {{name}} 登录",
     "enterpriseSsoSubmitting": "正在尝试 {{name}} 登录...",
@@ -1300,20 +1300,20 @@
   "organizationOidcLink": {
     "open": "绑定企业账号",
     "openFor": "为 {{organizationName}} 绑定企业账号",
-    "description": "先验证当前 SkillHub 密码，再通过 {{organizationName}} 的身份服务登录。",
+    "description": "先验证当前 AI Asset 密码，再通过 {{organizationName}} 的身份服务登录。",
     "connection": "组织登录方式",
     "selectConnection": "选择登录方式",
-    "password": "当前 SkillHub 密码",
+    "password": "当前 AI Asset 密码",
     "start": "继续前往组织登录",
     "starting": "正在验证…",
     "optionsError": "暂时无法获取登录方式，请重试。",
     "unavailable": "当前组织或账号暂未开放绑定。",
     "startError": "无法验证密码或发起组织登录，请核对密码后重试。",
-    "linked": "企业账号已绑定。下次可通过组织登录进入 SkillHub。",
-    "restart": "要换个企业账号，请重新选择组织并验证 SkillHub 密码。",
+    "linked": "企业账号已绑定。下次可通过组织登录进入 AI Asset。",
+    "restart": "要换个企业账号，请重新选择组织并验证 AI Asset 密码。",
     "callbackUnavailable": "账号绑定未完成。请重新选择组织后重试。",
     "confirmTitle": "绑定企业账号",
-    "confirmDescription": "请核对要与当前 SkillHub 账号绑定的组织和企业账号。",
+    "confirmDescription": "请核对要与当前 AI Asset 账号绑定的组织和企业账号。",
     "confirmAction": "确认绑定",
     "confirmUnavailable": "未能绑定此账号。请返回「我的组织」重试。",
     "backToOrganizations": "返回我的组织"
@@ -2091,7 +2091,7 @@
     "suiteMembershipMore": "已显示 {{shown}} 个，共 {{total}} 个所属套件；其余结果可通过分页接口读取。",
     "suiteMembershipUnavailable": "当前不可安装",
     "installMethodClawhub": "ClawHub CLI",
-    "installMethodSkillhub": "SkillHub CLI",
+    "installMethodSkillhub": "AI Asset CLI",
     "installCommandUnsafeVersion": "该版本号无法安全地生成跨平台命令，请联系发布者修正版本号。",
     "download": "下载",
     "labelsSectionTitle": "标签管理",
@@ -2302,7 +2302,7 @@
     "installForAgent": {
       "button": "安装到 Agent",
       "copied": "安装指令已复制",
-      "prompt": "请根据 {{guideUrl}} 接入 SkillHub，并从该 SkillHub 安装 {{skill}} 的 {{version}} 版本。"
+      "prompt": "请根据 {{guideUrl}} 接入 AI Asset，并从该 AI Asset 安装 {{skill}} 的 {{version}} 版本。"
     },
     "crossSourceTwinGithub": "该 Skill 在 @{{namespace}} 还有同名版本（开源同步）。",
     "crossSourceTwinPlatform": "该 Skill 在 @{{namespace}} 还有同名版本。",
@@ -2919,7 +2919,7 @@
     "community": "社区",
     "privacy": "隐私政策",
     "terms": "服务条款",
-    "copyright": "© 2026 SkillHub. Apache-2.0."
+    "copyright": "© 2026 AI Asset. Apache-2.0."
   },
   "publish": {
     "packageFormatHint": "ZIP 根目录需包含 SKILL.md",
@@ -2950,7 +2950,7 @@
     "examplesInvalid": "未识别案例格式，文件将保留为普通文件，不影响发布。",
     "packagePreviewFailed": "无法读取 Skill 包，请检查 SKILL.md 后重新选择，或重试。",
     "title": "发布 Skill",
-    "subtitle": "上传 Skill 包到 SkillHub",
+    "subtitle": "上传 Skill 包到 AI Asset",
     "reviewNotice": {
       "title": "发布审核说明",
       "description": "提交后的处理取决于可见性和安全扫描策略。请以本次提交回执及版本状态为准。"
@@ -3854,7 +3854,7 @@
       },
       "noMembers": "暂无成员进度。",
       "cancelConfirmTitle": "停止创建这个套件？",
-      "cancelConfirmDescription": "停止后，SkillHub 不再等待成员或创建套件草稿。已经创建的 Skill 版本和已经提交的审核任务不会撤回，仍可在 Skill 审核中继续处理。",
+      "cancelConfirmDescription": "停止后，AI Asset 不再等待成员或创建套件草稿。已经创建的 Skill 版本和已经提交的审核任务不会撤回，仍可在 Skill 审核中继续处理。",
       "cancelConfirmAction": "停止创建套件",
       "cancelledTitle": "套件创建已停止",
       "cancelledDescription": "任务记录会保留。已创建的 Skill 版本和审核任务仍然存在，不会自动撤回或删除。",
@@ -4437,15 +4437,15 @@
     "back": "返回通知设置",
     "batchState": {
       "signInTitle": "登录后查看邮件明细",
-      "signInDescription": "请使用接收这封邮件时的 SkillHub 账号登录，登录后将返回此页。",
+      "signInDescription": "请使用接收这封邮件时的 AI Asset 账号登录，登录后将返回此页。",
       "signIn": "登录查看",
       "unavailableTitle": "暂时无法查看这封邮件的明细",
-      "unavailableDescription": "可能登录了不同的 SkillHub 账号，或记录已被清理。请核对当前账号；若账号无误，可重新加载。",
+      "unavailableDescription": "可能登录了不同的 AI Asset 账号，或记录已被清理。请核对当前账号；若账号无误，可重新加载。",
       "currentAccount": "当前账号：{{account}}",
       "switchAccount": "退出并切换账号",
       "switchingAccount": "正在退出…",
       "switchFailed": "退出失败，尚未切换账号。请重试或从右上角账号菜单退出。",
-      "accountHint": "邮件明细仅对接收该邮件的 SkillHub 账号开放。两个账号使用同一邮箱，也不能互相查看邮件明细。",
+      "accountHint": "邮件明细仅对接收该邮件的 AI Asset 账号开放。两个账号使用同一邮箱，也不能互相查看邮件明细。",
       "failureTitle": "邮件明细加载失败",
       "failureDescription": "暂时无法连接服务。请稍后重新加载，或返回通知设置查看当前收件账号。"
     },
@@ -4507,7 +4507,7 @@
     "brandTitle": "站点品牌",
     "brandHelp": "统一用于导航、首页、页脚和浏览器标题。",
     "siteName": "站点名称",
-    "defaultHelp": "留空时使用默认名称 SkillHub。",
+    "defaultHelp": "留空时使用默认名称 AI Asset。",
     "logoUrl": "站点 Logo",
     "faviconUrl": "浏览器图标",
     "assetHelp": "拖放图片或选择文件。支持 PNG、JPEG，最大 2 MB，尺寸不超过 1024 × 1024。浏览器图标也使用上述格式。仅上传可公开展示的品牌图片；上传后文件即可公开读取，无需等待保存设置。",

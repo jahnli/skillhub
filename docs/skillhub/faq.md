@@ -1,8 +1,8 @@
 # 常见问题
 
-## Q: SkillHub 和 ClawHub 有什么区别？
+## Q: AI Asset 和 ClawHub 有什么区别？
 
-A: SkillHub 提供自托管注册中心、命名空间权限、发布审核、安全扫描和审计。第三方服务的能力会变化，不应将“无审核/无扫描”作为固定比较结论。兼容范围见 [OpenClaw 集成](https://github.com/iflytek/skillhub/blob/main/docs/openclaw-integration.md)。
+A: AI Asset 提供自托管注册中心、命名空间权限、发布审核、安全扫描和审计。第三方服务的能力会变化，不应将“无审核/无扫描”作为固定比较结论。兼容范围见 [OpenClaw 集成](https://github.com/iflytek/skillhub/blob/main/docs/openclaw-integration.md)。
 
 ## Q: 如何备份数据？
 
@@ -36,26 +36,26 @@ A: 优先使用第一方 CLI：
 
 ```bash
 npm install -g @astron-team/skillhub
-skillhub search pdf
+ai-asset search pdf
 ```
 
-按 [快速开始](./quickstart.html) 选择注册中心、安装位置和 Agent。发布和受限资源访问需要登录。ClawHub 兼容接口的范围见 [集成说明](https://github.com/iflytek/skillhub/blob/main/docs/openclaw-integration.md)，不要将其发布协议与 SkillHub CLI 混用。
+按 [快速开始](./quickstart.html) 选择注册中心、安装位置和 Agent。发布和受限资源访问需要登录。ClawHub 兼容接口的范围见 [集成说明](https://github.com/iflytek/skillhub/blob/main/docs/openclaw-integration.md)，不要将其发布协议与 AI Asset CLI 混用。
 
 ## Q: 如何配置 HTTPS？
 
 A: 在外部代理终止 TLS，并转发到实际映射的 Web 端口（release Compose 默认 `WEB_PORT=80`），Web 已代理后端路由。设置真实 `SKILLHUB_PUBLIC_BASE_URL`，正确传递原始 Host 和代理协议头，并验证登录与 Cookie。见 [部署指南](./guide/deployment.html)。
 
-## Q: 如何监控 SkillHub？
+## Q: 如何监控 AI Asset？
 
 A: 默认配置暴露 `/actuator/health` 和 `/actuator/info`。`/actuator/metrics` 不是 Prometheus 文本接口，当前基础配置也未默认暴露它或启用 Prometheus 导出。结合服务日志、审计记录和请求的 `requestId` 排查；监控接入需要单独核对部署配置，见 [可观测性指南](https://github.com/iflytek/skillhub/blob/main/docs/observability-developer-guide.md)。
 
 ## Q: 支持多租户吗？
 
-A: SkillHub 通过命名空间实现了逻辑上的多租户隔离。每个命名空间相当于一个租户，拥有独立的成员、权限和技能包。
+A: AI Asset 通过命名空间实现了逻辑上的多租户隔离。每个命名空间相当于一个租户，拥有独立的成员、权限和技能包。
 
-如果需要物理隔离，可以为每个租户部署独立的 SkillHub 实例。
+如果需要物理隔离，可以为每个租户部署独立的 AI Asset 实例。
 
-## Q: 如何升级 SkillHub？
+## Q: 如何升级 AI Asset？
 
 A: 按 [部署与升级指南](./guide/deployment.html) 选择目标版本，先备份数据库、技能存储和配置，再升级并验证健康、登录及代表性技能操作。Flyway 会执行数据库迁移；不能仅凭容器启动成功认定升级成功，也不能假设降级镜像即可回滚数据库。
 
@@ -65,7 +65,7 @@ A: 先查看页面或接口的错误信息和 `requestId`，核对当前账号�
 
 ## Q: 如何搜索或操作指定命名空间中的技能包（Skill）？
 
-A: 在网页中选择命名空间；CLI 安装可使用 `skillhub install @team/example-skill`，其中坐标应替换成真实资源。`skillhub search` 搜索技能，`skillhub suite install` 安装套装。命名空间迁移与搜索不是同一操作，不需要通过导出再导入来解决搜索问题。
+A: 在网页中选择命名空间；CLI 安装可使用 `ai-asset install @team/example-skill`，其中坐标应替换成真实资源。`ai-asset search` 搜索技能，`ai-asset suite install` 安装套装。命名空间迁移与搜索不是同一操作，不需要通过导出再导入来解决搜索问题。
 
 ## Q: 推荐的部署方式是什么？可以自己拉镜像手动部署吗？
 
@@ -115,11 +115,11 @@ A: `runtime.sh --no-scanner` 会关闭注册中心扫描开关，并不启动扫
 
 依据：[部署脚本](https://github.com/iflytek/skillhub/blob/main/scripts/runtime.sh)、[新上传规则](https://github.com/iflytek/skillhub/blob/main/server/skillhub-domain/src/main/java/com/iflytek/skillhub/domain/skill/service/SkillPublishService.java)与[范围变更规则](https://github.com/iflytek/skillhub/blob/main/server/skillhub-domain/src/main/java/com/iflytek/skillhub/domain/skill/service/SkillVisibilityService.java)。
 
-## Q: SkillHub 的安全扫描（Skill Scanner）是讯飞自研的吗？使用什么协议？
+## Q: AI Asset 的安全扫描（Skill Scanner）是讯飞自研的吗？使用什么协议？
 
-A: SkillHub 内置安全扫描能力。其中扫描接入、任务编排、审计落库和部署集成由讯飞团队实现；底层扫描服务使用 Cisco 的 [cisco-ai-skill-scanner](https://github.com/cisco-ai-defense/skill-scanner)（Apache License 2.0，版权归 Cisco）。
+A: AI Asset 内置安全扫描能力。其中扫描接入、任务编排、审计落库和部署集成由讯飞团队实现；底层扫描服务使用 Cisco 的 [cisco-ai-skill-scanner](https://github.com/cisco-ai-defense/skill-scanner)（Apache License 2.0，版权归 Cisco）。
 
-## Q: SkillHub 使用的 cisco-ai-skill-scanner 是哪个版本？
+## Q: AI Asset 使用的 cisco-ai-skill-scanner 是哪个版本？
 
 A: `scanner/Dockerfile` 已固定使用 `cisco-ai-skill-scanner==2.1.0`。Scanner 镜像基于 glibc Linux，支持 `linux/amd64` 和 `linux/arm64`。
 
@@ -139,7 +139,7 @@ A: 必须先部署兼容 2.1.0 协议的 Server，在旧 Scanner 仍运行时排
 
 混合版本期间，upload 和 local mode 都应保持 AI Defense 关闭（默认 `SKILLHUB_SCANNER_USE_AI_DEFENSE=false`）。如果升级前必须继续使用 AI Defense，应按旧 Scanner 版本支持的环境变量把凭据直接配置到旧 Scanner 环境中；不要把 AI Defense key 放入 URL query 参数或请求体。
 
-## Q: 使用 CLI `skillhub publish` 报错 `registry returned 400` 怎么排查？
+## Q: 使用 CLI `ai-asset publish` 报错 `registry returned 400` 怎么排查？
 
 A: 400 通常是后端校验未通过。常见原因：
 
@@ -164,7 +164,7 @@ A: 技能包根目录必须包含一个 `SKILL.md` 文件，且其 frontmatter �
 
 A: 不建议。发布前校验会识别疑似硬编码的 token / secret，并拦截或要求确认（见上文 `registry returned 400` 的排查项）；自 v0.2.20 起，已减少对普通标识符、函数返回值、属性访问和字符串表达式的误报。这只是针对部分文件类型和凭据格式的启发式校验，不能保证发现所有真实密钥，也不会自动脱敏；发布前仍需自行检查并移除真实凭据。
 
-推荐做法是：技能包里只写需要的环境变量名或占位符，并在 `SKILL.md` 中说明需要配置哪些凭据，由使用方在运行 Skill 的 Agent 环境中配置真实值。目前 SkillHub 不提供为 Skill 托管或注入密钥的功能。
+推荐做法是：技能包里只写需要的环境变量名或占位符，并在 `SKILL.md` 中说明需要配置哪些凭据，由使用方在运行 Skill 的 Agent 环境中配置真实值。目前 AI Asset 不提供为 Skill 托管或注入密钥的功能。
 
 ## Q: 发布时报“技能包校验失败 / malformed input”怎么办？
 
@@ -184,7 +184,7 @@ SKILLHUB_PUBLISH_MAX_FILE_COUNT=500
 
 A: 兼容性取决于具体命令。旧版本支持基础 CLI 不代表支持 Device Flow、Suite 或同步；请核对 CLI 版本与目标服务端发行说明。Suite 要求服务端声明 `skill-suite-v1`。见 [CLI 指南](./guide/cli.html)。
 
-## Q: SkillHub 支持哪些 PostgreSQL 版本？
+## Q: AI Asset 支持哪些 PostgreSQL 版本？
 
 A: Compose、一键部署和 Kustomize 清单（`deploy/k8s/`）默认使用 PostgreSQL 16（`postgres:16-alpine`）。Helm Chart 内置的 Bitnami PostgreSQL 镜像按 digest 固定，当前该 digest 对应 PostgreSQL 18.4，不在下面的已验证范围内；需要已验证版本时请改用外部 PostgreSQL 16/17，或把 `postgresql.image` 覆盖为对应版本。
 
@@ -193,15 +193,15 @@ A: Compose、一键部署和 Kustomize 清单（`deploy/k8s/`）默认使用 Pos
 
 改用 PostgreSQL 17 时设置 `POSTGRES_IMAGE`（例如 `postgres:17-alpine`）或连接外部 PostgreSQL 17 实例。已有 PostgreSQL 16 数据目录不能直接给 17 使用，跨大版本迁移需要 `pg_dump`/`pg_restore` 或 `pg_upgrade`，请先在副本上验证。
 
-## Q: SkillHub 支持 MySQL 数据库吗？
+## Q: AI Asset 支持 MySQL 数据库吗？
 
 A: 目前仅支持 PostgreSQL，暂不支持 MySQL。
 
-## Q: SkillHub 可以用来分发 Plugin 吗？
+## Q: AI Asset 可以用来分发 Plugin 吗？
 
 A: 暂不支持。
 
-## Q: 如何查看 SkillHub 的版本？想做定制（如修改 logo）怎么办？
+## Q: 如何查看 AI Asset 的版本？想做定制（如修改 logo）怎么办？
 
 A:
 
@@ -211,7 +211,7 @@ A:
 docker image inspect ghcr.io/iflytek/skillhub-server:latest --format '{{index .Config.Labels "org.opencontainers.image.version"}}'
 ```
 
-- 查看 CLI 版本：`skillhub version`。
+- 查看 CLI 版本：`ai-asset version`。
 - 如需定制（如修改 logo 等），建议基于最新代码进行二次开发并自行构建 docker 镜像。
 
 ## Q: 页面能打开，但登录 / 注册接口返回 502？
@@ -265,7 +265,7 @@ API_PORT=18080
 
 修改端口后，请同步把 `SKILLHUB_PUBLIC_BASE_URL` 改成包含新端口的实际访问地址（例如 `http://your-host:8081`），否则登录回调等跳转可能出错。然后进入 `.env.release` 与 `compose.release.yml` 所在的实际运行目录，按上一条的方法用 `up -d --force-recreate` 重建容器。
 
-## Q: SkillHub 运行时需要哪些外部依赖？
+## Q: AI Asset 运行时需要哪些外部依赖？
 
 A: 必需 PostgreSQL 和 Redis；对象存储支持 `local` 与 S3 两种模式，由 `SKILLHUB_STORAGE_PROVIDER` 控制。`.env.release.example` 显式配置为 `local`，但如果使用 `compose.release.yml` 时完全没有设置该变量，Compose 的回退值是 `s3`。建议始终显式设置；生产环境推荐使用 S3（通过 `SKILLHUB_STORAGE_S3_*` 配置）。数据库仅支持 PostgreSQL，暂不支持 MySQL。
 
@@ -273,7 +273,7 @@ A: 必需 PostgreSQL 和 Redis；对象存储支持 `local` 与 S3 两种模式�
 
 ## Q: PostgreSQL 容器写入 `postmaster.pid` 或 `pg_wal` 时报告 `operation not permitted` 怎么办？
 
-A: SkillHub 默认的 Compose 和 `runtime.sh` 使用 Docker named volume（`postgres_data`），通常不需要手工处理宿主机目录权限。这个错误更常见于将 PostgreSQL 数据目录改成宿主机 bind mount，例如 `/data/skillhub/postgres:/var/lib/postgresql/data`。
+A: AI Asset 默认的 Compose 和 `runtime.sh` 使用 Docker named volume（`postgres_data`），通常不需要手工处理宿主机目录权限。这个错误更常见于将 PostgreSQL 数据目录改成宿主机 bind mount，例如 `/data/skillhub/postgres:/var/lib/postgresql/data`。
 
 按以下顺序排查：
 
@@ -292,7 +292,7 @@ A: 外部登录先按实例现有准入策略处理。首次创建且状态为 `
 
 ## Q: 如何批量安装多个技能包？
 
-A: 需要固定成员版本并统一升级时，使用 [技能套装](./guide/skill-suites.html) 的 `skillhub suite install`。同步团队命名空间工作区时，使用 [CLI](./guide/cli.html) 的 `skillhub sync pull`。若只是独立安装几个无关技能，可分别运行 `skillhub install`；Suite Bundle 是发布者的导入格式，不是本地安装命令。
+A: 需要固定成员版本并统一升级时，使用 [技能套装](./guide/skill-suites.html) 的 `ai-asset suite install`。同步团队命名空间工作区时，使用 [CLI](./guide/cli.html) 的 `ai-asset sync pull`。若只是独立安装几个无关技能，可分别运行 `ai-asset install`；Suite Bundle 是发布者的导入格式，不是本地安装命令。
 
 ## Q: 技能套装保存草稿后，在哪里提交审核？按钮不显示或不可用怎么办？
 
@@ -314,7 +314,7 @@ A: 不会。概述说明套装适用任务、成员分工和使用边界，供�
 A: 可以通过以下方式获取帮助：
 
 - **GitHub Issues**: https://github.com/iflytek/skillhub/issues
-- **在线文档**：[SkillHub](./index.html)
+- **在线文档**：[AI Asset](./index.html)
 - **文档**: 参考项目 README.md
 - **社区讨论**: https://github.com/iflytek/skillhub/discussions
 

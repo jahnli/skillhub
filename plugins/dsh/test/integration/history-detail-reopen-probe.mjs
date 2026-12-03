@@ -22,7 +22,7 @@ try {
   const session = page.getByText(title, { exact: true });
   if (!await session.isVisible()) await page.getByText(process.env.DSH_SEARCH_FIXTURE_WORKSPACE ?? 'project', { exact: true }).click();
   await session.click();
-  const card = page.getByRole('region', { name: 'SkillHub 搜索结果' });
+  const card = page.getByRole('region', { name: 'AI Asset 搜索结果' });
   if (!await card.isVisible()) {
     const process = page.locator('button[data-turn-process="1"]');
     await process.waitFor();

@@ -12,7 +12,7 @@ import { validateReviewSearch } from '@/features/review/review-route-search'
 import { legacyGithubMarketSearch, validateMarketSearch } from '@/features/search/market-route-search'
 
 /**
- * Central route registry for the SkillHub web app.
+ * Central route registry for the AI Asset web app.
  *
  * This file keeps route declarations, auth redirects, role-based wrappers, and search-param
  * normalization in one place so route behavior remains explicit.

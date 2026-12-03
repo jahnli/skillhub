@@ -14,7 +14,7 @@ test.each(['uninstall', 'remove-stale-record'] as const)('durable %s journal enf
     let record = (await store.accept({ hostInstanceId: store.hostInstanceId, ownerId: 'session', requestKey: randomUUID(),
       requestDigest: operationRequestDigest({ kind }), mode: 'new' }, async () => ({ kind, namespace: 'demo', slug: 'writer',
       version: '1.0.0', targetLabel: 'Project', targetPaths: [path],
-      context: { sourceIdentity: 'https://registry.example', sourceLabel: 'SkillHub', sourceRevision: 'revision',
+      context: { sourceIdentity: 'https://registry.example', sourceLabel: 'AI Asset', sourceRevision: 'revision',
         hostLabel: 'Host', initiatedFrom: 'plaza' } })))!
     record = await store.update(record.operationId, record.ownerId, record.revision, { ...record.operation.status, phase: 'revalidating' })
     const item = { registry: 'https://registry.example', namespace: 'demo', slug: 'writer',
@@ -38,7 +38,7 @@ test.each(['uninstall', 'remove-stale-record'] as const)('durable %s journal enf
       const contender = (await store.accept({ hostInstanceId: store.hostInstanceId, ownerId: 'other-session',
         requestKey: randomUUID(), requestDigest: operationRequestDigest({ kind: 'install' }), mode: 'new' }, async () => ({
         kind: 'install', namespace: 'demo', slug: 'writer', version: '1.0.0', targetLabel: 'Project', targetPaths: [path],
-        context: { sourceIdentity: 'https://registry.example', sourceLabel: 'SkillHub', sourceRevision: 'revision',
+        context: { sourceIdentity: 'https://registry.example', sourceLabel: 'AI Asset', sourceRevision: 'revision',
           hostLabel: 'Host', initiatedFrom: 'plaza' } })))!
       await store.update(contender.operationId, contender.ownerId, contender.revision, { ...contender.operation.status, phase: 'staging' })
       await expect(store.assertTargetsAvailable([path], contender)).rejects.toMatchObject({ code: 'TARGET_RECOVERY_REQUIRED' })

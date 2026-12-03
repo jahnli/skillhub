@@ -1,5 +1,5 @@
 # Independent Compose project. Only Umami joins the shared external network.
-name: ${SKILLHUB_ANALYTICS_PROJECT:-skillhub-analytics}
+name: ${AI_ASSET_ANALYTICS_PROJECT:-${SKILLHUB_ANALYTICS_PROJECT:-skillhub-analytics}}
 services:
   analytics-postgres:
     image: postgres:16-alpine
@@ -36,4 +36,4 @@ volumes:
 networks:
   analytics:
     external: true
-    name: ${SKILLHUB_ANALYTICS_NETWORK:-skillhub-analytics}
+    name: ${AI_ASSET_ANALYTICS_NETWORK:-${SKILLHUB_ANALYTICS_NETWORK:-skillhub-analytics}}

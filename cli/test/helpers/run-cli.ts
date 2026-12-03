@@ -11,7 +11,7 @@ function sanitizeProcessEnv(): Record<string, string> {
   const cleaned: Record<string, string> = {}
   for (const [key, value] of Object.entries(process.env)) {
     if (typeof value !== 'string') continue
-    if (key.startsWith('SKILLHUB_')) continue
+    if (key.startsWith('SKILLHUB_') || key.startsWith('AI_ASSET_')) continue
     cleaned[key] = value
   }
   return cleaned

@@ -36,7 +36,7 @@ export function apply(ctx, config) {
 async function fixture(root, name) {
   const path = join(root, name);
   await mkdir(join(path, 'references'), { recursive: true });
-  await writeFile(join(path, 'SKILL.md'), `---\nname: ${name}\ndescription: Isolated SkillHub M0 fixture.\n---\n\nRead references/note.md. M0 fixture.\n`);
+  await writeFile(join(path, 'SKILL.md'), `---\nname: ${name}\ndescription: Isolated AI Asset M0 fixture.\n---\n\nRead references/note.md. M0 fixture.\n`);
   await writeFile(join(path, 'references/note.md'), 'M0 resource');
   return path;
 }
@@ -303,7 +303,7 @@ async function run(ctx, root, signal) {
       assert.equal(await readFile(join(process.env.DSH_HOME, 'skills/document-helper/references/note.md'), 'utf8'), 'Native installation resource');
     }
     const installHistory = toolSession.scope.session;
-    installFixtureTitle = `SkillHub install fixture ${installHistory.id.slice(-8)}`;
+    installFixtureTitle = `AI Asset install fixture ${installHistory.id.slice(-8)}`;
     await ctx.sessionController.rename({ sessionId: installHistory.id, title: installFixtureTitle });
     installHistory.append('turn/start', { turn: 1 });
     installHistory.append('step/start', { turn: 1, step: 1 });
@@ -334,7 +334,7 @@ async function run(ctx, root, signal) {
     assert.equal(failureResult.value.code, 'CONTEXT_STALE');
     assert.equal(failureResult.value.operationId, undefined);
     assert.deepEqual(failureResult.meta, failureResult.value);
-    installFailureFixtureTitle = `SkillHub failed install fixture ${failureHistory.id.slice(-8)}`;
+    installFailureFixtureTitle = `AI Asset failed install fixture ${failureHistory.id.slice(-8)}`;
     await ctx.sessionController.rename({ sessionId: failureHistory.id, title: installFailureFixtureTitle });
     failureHistory.append('turn/start', { turn: 1 });
     failureHistory.append('step/start', { turn: 1, step: 1 });
@@ -404,18 +404,18 @@ async function run(ctx, root, signal) {
     assert.equal(missingContext.isError, true);
     // Durable synthetic fixture: real tool output, no model invocation.
     const session = options.scope.session;
-    searchFixtureTitle = `SkillHub search fixture ${session.id.slice(-8)}`;
+    searchFixtureTitle = `AI Asset search fixture ${session.id.slice(-8)}`;
     await ctx.sessionController.rename({ sessionId: session.id, title: searchFixtureTitle });
     session.append('turn/start', { turn: 1 });
     session.append('step/start', { turn: 1, step: 1 });
     session.append('assistant/message', { turn: 1, step: 1, stream: [
-      { type: 'text-chunks', time0: Date.now(), index: 0, dt: [0], texts: ['SkillHub integration fixture — no model was called.'] },
+      { type: 'text-chunks', time0: Date.now(), index: 0, dt: [0], texts: ['AI Asset integration fixture — no model was called.'] },
       { type: 'tool-call-chunks', time0: Date.now(), index: 1, dt: [0], id: 'skillhub-native-search-probe',
         name: 'astron_skillhub_search', args: [JSON.stringify({ q: 'document' })] },
     ], message: {
       id: 'skillhub-fixture-assistant', role: 'assistant',
       source: { kind: 'model', provider: 'test-fixture', model: 'test-fixture' },
-      content: [{ type: 'text', text: 'SkillHub integration fixture — no model was called.' },
+      content: [{ type: 'text', text: 'AI Asset integration fixture — no model was called.' },
         { type: 'tool-call', id: 'skillhub-native-search-probe', name: 'astron_skillhub_search', arguments: JSON.stringify({ q: 'document' }) }],
     } }, { surfaceOp: 'append' });
     session.append('tool/call', { turn: 1, step: 1, callId: 'skillhub-native-search-probe',

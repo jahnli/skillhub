@@ -191,7 +191,7 @@ describe('auth commands', () => {
   })
 
   // Regression for #1119: a saved credential that the registry rejects must not
-  // strand the user in a retry loop until they discover `skillhub logout`.
+  // strand the user in a retry loop until they discover `ai-asset logout`.
   // Login falls through to Device Flow so the account can be recovered in place.
   test('login replaces a rejected saved credential by starting device flow', async () => {
     const env = await createTempHome()

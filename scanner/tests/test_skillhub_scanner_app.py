@@ -236,6 +236,14 @@ class SkillHubScannerAppTest(unittest.IsolatedAsyncioTestCase):
 
         self.assertEqual(123456, module._router_stub.MAX_UPLOAD_SIZE_BYTES)
 
+    async def test_new_product_environment_prefix_takes_precedence(self):
+        module = _load_module({
+            "AI_ASSET_SCANNER_MAX_UPLOAD_SIZE_BYTES": "234567",
+            "SKILLHUB_SCANNER_MAX_UPLOAD_SIZE_BYTES": "123456",
+        })
+        self.addCleanup(shutil.rmtree, module._test_temp_parent)
+        self.assertEqual(234567, module._router_stub.MAX_UPLOAD_SIZE_BYTES)
+
     async def test_upload_limit_accepts_integral_scientific_notation(self):
         module = _load_module({"SKILLHUB_SCANNER_MAX_UPLOAD_SIZE_BYTES": "1.1010048e+08"})
         self.addCleanup(shutil.rmtree, module._test_temp_parent)

@@ -25,7 +25,7 @@ async function run(ctx,root,signal) {
  const resolved=await ctx.sessionController.resolveAgent(created.sessionId);
  if ('error' in resolved) throw resolved.error;
  const history = resolved.agent.session;
- const title = `SkillHub tool phases fixture ${history.id.slice(-8)}`;
+ const title = `AI Asset tool phases fixture ${history.id.slice(-8)}`;
  await ctx.sessionController.rename({ sessionId: history.id, title });
  const calls = [
    { id: 'search-'+randomUUID(), name: 'astron_skillhub_search', args: {q:'document'} },

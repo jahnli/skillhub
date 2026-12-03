@@ -5,7 +5,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import java.util.Optional;
 
 /**
- * Extension point for establishing a SkillHub session from an external passive session,
+ * Extension point for establishing a AI Asset session from an external passive session,
  * such as an SSO cookie already present on the request.
  */
 public interface PassiveSessionAuthenticator {

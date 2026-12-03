@@ -1,6 +1,6 @@
 # 邮件通知接入与使用
 
-SkillHub 可以通过部署方的 SMTP 服务发送业务通知。邮件与站内通知独立：关闭站内通知不会关闭邮件，删除站内消息也不会删除邮件批次明细。升级后邮件通知及所有用户的邮件类别默认关闭，不会自动给旧账号订阅。
+AI Asset 可以通过部署方的 SMTP 服务发送业务通知。邮件与站内通知独立：关闭站内通知不会关闭邮件，删除站内消息也不会删除邮件批次明细。升级后邮件通知及所有用户的邮件类别默认关闭，不会自动给旧账号订阅。
 
 SMTP 连接、TLS 和企业邮箱接入方式见 [SMTP 配置指南](19-smtp-password-reset-email-setup.md)。该指南中的密码重置验证码配置仍属于密码重置；业务通知与通知邮箱验证码使用本页说明的独立发件人配置，不改变登录或注册流程。
 
@@ -54,7 +54,7 @@ SPRING_MAIL_SMTP_AUTH=true
 SPRING_MAIL_SMTP_STARTTLS_ENABLE=false
 SPRING_MAIL_PROPERTIES_MAIL_SMTP_SSL_ENABLE=true
 SKILLHUB_NOTIFICATION_EMAIL_FROM_ADDRESS=notifications@example.com
-SKILLHUB_NOTIFICATION_EMAIL_FROM_NAME=SkillHub
+SKILLHUB_NOTIFICATION_EMAIL_FROM_NAME=AI Asset
 SKILLHUB_NOTIFICATION_EMAIL_ENABLED=false
 SKILLHUB_NOTIFICATION_EMAIL_DIGEST_WINDOW_MINUTES=60
 SKILLHUB_NOTIFICATION_EMAIL_PUBLIC_BASE_URL=https://skills.example.com
@@ -88,7 +88,7 @@ curl -fsSL https://imageless.oss-cn-beijing.aliyuncs.com/runtime.sh | sh -s -- u
 1. 超级管理员打开 **系统配置 → 业务邮件通知**，核对“SMTP 配置存在”，设置真实 Web 站点根地址和摘要窗口后启用。子路径必须包含在站点地址中，不能使用仅服务器自身可访问的 `localhost` 或 `127.0.0.1`；该地址不会自动配置 DNS、证书或反向代理。
 2. 测试账号进入 **通知设置**，核对该账号的脱敏邮箱，获取并填写通知邮箱验证码。真实邮箱收到验证码且页面显示“已验证”后，才证明应用到收件邮箱的该条路径可用；后台显示“SMTP 配置存在”不能替代这个验证。
 3. 将一个测试类别设为即时，产生一次新的发布或审核事件；核对真实收件、投递记录及邮件链接。再将该类别设为摘要，在同一窗口内产生两条事件并等窗口结束，核对合并内容。
-4. 用收到邮件的同一 SkillHub 账号打开明细，核对跳转目标；换另一个账号应被拒绝。测试结束后恢复测试偏好，再由用户自主订阅。
+4. 用收到邮件的同一 AI Asset 账号打开明细，核对跳转目标；换另一个账号应被拒绝。测试结束后恢复测试偏好，再由用户自主订阅。
 
 ### 升级、轮换与关闭
 
@@ -129,7 +129,7 @@ curl -fsSL https://imageless.oss-cn-beijing.aliyuncs.com/runtime.sh | sh -s -- u
 
 套件审核结果通知发送给本次申请的提交者；批准和拒绝均产生独立结果通知，入口为“我的审核进度”。站内结果通知不要求邮箱验证，但仍受站内“审核”类别开关控制。业务邮件还必须同时满足平台已启用、该账号当前邮箱已验证、邮件“审核”类别设为即时或摘要；只配置 SMTP 不会自动订阅用户。
 
-即时邮件主题直接说明事项，摘要按窗口汇总。正文仅包含类别、固定事件类型说明、时间及数量，不复制资源名称、简介、概述或审核意见。邮件明细绑定收件的 SkillHub 账号；用其他账号打开同一链接不会获得访问权限，页面可退出切换账号。
+即时邮件主题直接说明事项，摘要按窗口汇总。正文仅包含类别、固定事件类型说明、时间及数量，不复制资源名称、简介、概述或审核意见。邮件明细绑定收件的 AI Asset 账号；用其他账号打开同一链接不会获得访问权限，页面可退出切换账号。
 
 “发布”类别同时包含作者的发布结果和订阅技能更新，建议使用摘要；目前不能为这两类分别设置频率。“审核”包括技能、套件及个人资料审核，并非只有技能审核。套件待审邮件按具体审核任务核对当前权限，任务撤回、处理或审核权被撤销后，尚未授权的项不再投递；邮件不复制套件名称或概述。密码重置、通知邮箱验证码等安全邮件始终即时发送，不参与业务摘要。
 
@@ -162,7 +162,7 @@ Compose 继续使用 `.env.release` 与 `compose.release.yml`。以下为本功�
 | `SKILLHUB_NOTIFICATION_EMAIL_DIGEST_WINDOW_MINUTES` | `60`，范围 5–1440 | 仅初始化缺失的数据库设置，之后用后台 |
 | `SKILLHUB_NOTIFICATION_EMAIL_PUBLIC_BASE_URL` | 回退 `SKILLHUB_PUBLIC_BASE_URL` | 仅初始化缺失的数据库设置，之后用后台 |
 | `SKILLHUB_NOTIFICATION_EMAIL_FROM_ADDRESS` | Compose / application 缺省时回退 `SPRING_MAIL_USERNAME` | 部署侧；建议显式设置获 SMTP 许可的发件人 |
-| `SKILLHUB_NOTIFICATION_EMAIL_FROM_NAME` | `SkillHub` | 部署侧 |
+| `SKILLHUB_NOTIFICATION_EMAIL_FROM_NAME` | `AI Asset` | 部署侧 |
 | `SPRING_MAIL_SMTP_CONNECTION_TIMEOUT_MS` | `5000`，连接超时毫秒 | 部署侧，共享 SMTP，也影响密码重置 |
 | `SPRING_MAIL_SMTP_READ_TIMEOUT_MS` | `10000`，读取超时毫秒 | 部署侧，共享 SMTP |
 | `SPRING_MAIL_SMTP_WRITE_TIMEOUT_MS` | `10000`，写入超时毫秒 | 部署侧，共享 SMTP |
@@ -182,7 +182,7 @@ SKILLHUB_NOTIFICATION_EMAIL_ENABLED=false
 SKILLHUB_NOTIFICATION_EMAIL_DIGEST_WINDOW_MINUTES=60
 SKILLHUB_NOTIFICATION_EMAIL_PUBLIC_BASE_URL=https://skills.example.com/skillhub
 SKILLHUB_NOTIFICATION_EMAIL_FROM_ADDRESS=notifications@example.com
-SKILLHUB_NOTIFICATION_EMAIL_FROM_NAME=SkillHub
+SKILLHUB_NOTIFICATION_EMAIL_FROM_NAME=AI Asset
 SPRING_MAIL_SMTP_CONNECTION_TIMEOUT_MS=5000
 SPRING_MAIL_SMTP_READ_TIMEOUT_MS=10000
 SPRING_MAIL_SMTP_WRITE_TIMEOUT_MS=10000
@@ -200,7 +200,7 @@ notificationEmail:
   digestWindowMinutes: 60
   publicBaseUrl: "https://skills.example.com/skillhub"
   fromAddress: "notifications@example.com"
-  fromName: "SkillHub"
+  fromName: "AI Asset"
 server:
   extraEnv:
     - name: SPRING_MAIL_HOST

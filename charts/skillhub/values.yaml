@@ -1,5 +1,5 @@
 # ============================================================================
-# SkillHub Helm Chart 全局配置
+# AI Asset Helm Chart 全局配置
 # ============================================================================
 
 # ============================================================================
@@ -44,7 +44,7 @@ notificationEmail:
   digestWindowMinutes: 60
   publicBaseUrl: ""
   fromAddress: ""
-  fromName: SkillHub
+  fromName: AI Asset
 
 builtinSkills:
   enabled: true

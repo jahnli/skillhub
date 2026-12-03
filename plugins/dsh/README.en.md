@@ -1,8 +1,8 @@
-# SkillHub for DeepSeek Harness
+# AI Asset for DeepSeek Harness
 
 [中文](README.md)
 
-A native DSH plugin for anonymous skill browsing, conversation search and installation, and local upgrade/removal. Open **技能中心** (Skill Center) in the DSH sidebar. The installation core is bundled; a separate SkillHub CLI installation is unnecessary.
+A native DSH plugin for anonymous skill browsing, conversation search and installation, and local upgrade/removal. Open **技能中心** (Skill Center) in the DSH sidebar. The installation core is bundled; a separate AI Asset CLI installation is unnecessary.
 
 Version `0.2.0` adds source-aware installation status to catalog cards and conversation results, including recorded versions, user/project scopes and abnormal records. Conversation status is a query-time snapshot. No matching record does not exclude manual or other-source installations, and file presence does not prove DSH activation. Matching uses Registry source, namespace and slug; a same-named directory from another source is not claimed.
 
@@ -20,11 +20,11 @@ Version `0.4.0` uses the independent `dsh-v0.4.0` tag. It adds versioned example
 
 `0.6.4` is publicly released, fixing installation rejection caused solely by an unlisted DSH RC. It uses minimum-version DSH admission without an upper DSH bound, while retaining actual dependency-graph, required-capability, permission and filesystem transaction checks. Development dependencies and regression targets remain separately pinned. The interface and inventory format are unchanged.
 
-`0.7.0` is the current release, delivering signed-in state from [#1114](https://github.com/iflytek/skillhub/pull/1114): connect an account with a personal API token, save it per Profile and source and restore it after restart (DPAPI-encrypted on Windows), plus namespace skill and member management and drag-and-drop ZIP upload. Namespace management needs the token's `namespace:manage` permission and a SkillHub server that includes it (SaaS does). Shared inventory remains v2 and no CLI upgrade is required. Check npm for public availability.
+`0.7.0` is the current release, delivering signed-in state from [#1114](https://github.com/iflytek/skillhub/pull/1114): connect an account with a personal API token, save it per Profile and source and restore it after restart (DPAPI-encrypted on Windows), plus namespace skill and member management and drag-and-drop ZIP upload. Namespace management needs the token's `namespace:manage` permission and a AI Asset server that includes it (SaaS does). Shared inventory remains v2 and no CLI upgrade is required. Check npm for public availability.
 
 ## Sign in and manage namespaces
 
-Open **Sign in** in the skill center and enter a personal API token issued by the configured SkillHub site. Use a personal DSH Host/profile. Successful sign-in saves the account in that Host's Profile by default; restarting the app or plugin restores it and verifies it with the issuing source. Windows uses DPAPI CurrentUser and writes ciphertext only; POSIX retains owner-only directory and file permissions. Profiles, full source addresses and deployment prefixes remain separate. Tokens never enter browser storage or ordinary configuration. Embedded Hosts without trusted Profile context remain memory-only. Save failures are reported and never fall back to plaintext Windows storage. Users of earlier memory-only or global-storage candidates need to sign in once again.
+Open **Sign in** in the skill center and enter a personal API token issued by the configured AI Asset site. Use a personal DSH Host/profile. Successful sign-in saves the account in that Host's Profile by default; restarting the app or plugin restores it and verifies it with the issuing source. Windows uses DPAPI CurrentUser and writes ciphertext only; POSIX retains owner-only directory and file permissions. Profiles, full source addresses and deployment prefixes remain separate. Tokens never enter browser storage or ordinary configuration. Embedded Hosts without trusted Profile context remain memory-only. Save failures are reported and never fall back to plaintext Windows storage. Users of earlier memory-only or global-storage candidates need to sign in once again.
 
 Use **重新连接** to retry a temporary connection or local restore failure. HTTP 403, network failures and temporary service errors keep the saved credential; HTTP 401 or an identity mismatch clears the connection. **断开连接** also removes the current source's saved record. If disk cleanup fails, the current session still disconnects and a persistent warning offers **清除保存的登录** to retry. Restarting before that warning is cleared may restore the original record. Expired or revoked tokens require sign-in again; the plugin does not renew them automatically.
 
@@ -157,14 +157,14 @@ The Loader entry ID is `astron-skillhub`; `skillhub` is the Host/Remote service 
 
 ## Configure a Registry
 
-Open DSH **Plugins → @astron-team/skillhub-dsh → SkillHub 设置**.
+Open DSH **Plugins → @astron-team/skillhub-dsh → AI Asset 设置**.
 
 1. Select, add or edit a source in the **技能来源** card. Use an HTTP(S) instance base address. A deployment subpath is allowed; credentials, query parameters, fragments and API endpoint suffixes are not.
 2. Select **测试连接** (Test connection) to test the current draft URL without saving it. The result reports public catalog or basic-search availability and elapsed time. Requests have a 10-second timeout; failures can be retried. Editing the address clears the previous result. Success does not establish download or all optional-module availability.
 3. Open **页面显示** (Page display) to choose visibility for versions, security audit and reviews. Switching tabs retains the draft and does not save it.
 4. Select **保存配置** (Save). After the saved confirmation, open **技能中心** and search for a public test skill.
 
-Configure and switch sources under the **技能来源** tab in SkillHub settings. Selection and management share a single list; adding or editing reveals inline fields. Disconnecting takes effect only after saving and preserves installed skills. Both tabs share Save and Reset, applying all pending edits together. Select a saved source and save to apply it; the Skill Center header does not show a source selector. The active source is shared across pages and conversations of the same Profile/plugin instance. Configuration revision checks reject conflicting edits rather than overwriting another page.
+Configure and switch sources under the **技能来源** tab in AI Asset settings. Selection and management share a single list; adding or editing reveals inline fields. Disconnecting takes effect only after saving and preserves installed skills. Both tabs share Save and Reset, applying all pending edits together. Select a saved source and save to apply it; the Skill Center header does not show a source selector. The active source is shared across pages and conversations of the same Profile/plugin instance. Configuration revision checks reject conflicting edits rather than overwriting another page.
 
 Switching preserves existing installations. Installed skills from other trusted sources remain locally usable and manageable, including availability checks, enable/disable and removal; only the current source participates in update checks and upgrades. Same-name skills from different sources remain distinct. Removing the active saved source disconnects without deleting installations; old-source details never borrow current-market content.
 

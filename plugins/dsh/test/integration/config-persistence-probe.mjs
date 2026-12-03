@@ -20,7 +20,7 @@ try {
   await page.getByRole('button', { name: 'Configure later', exact: true }).click();
   await page.getByText('Plugins', { exact: true }).click();
   await page.getByText('@astron-team/skillhub-dsh', { exact: true }).first().click();
-  const form = page.getByRole('form', { name: 'SkillHub 配置' });
+  const form = page.getByRole('form', { name: 'AI Asset 配置' });
   await form.waitFor();
   if (phase === 'save') {
     for (let index = 0; index < modes.length; index++) await selectValue(form.getByRole('combobox').nth(index), modes[index]);
@@ -31,7 +31,7 @@ try {
   if (phase === 'verify') {
     const before = (await requests()).length;
     await page.getByText('技能中心', { exact: true }).click();
-    const plaza = page.getByRole('region', { name: 'SkillHub 技能广场' });
+    const plaza = page.getByRole('region', { name: 'AI Asset 技能广场' });
     await plaza.getByRole('button', { name: /document-helper/ }).click();
     await plaza.getByRole('tab', { name: '详情', exact: true }).waitFor();
     assert.equal(await plaza.getByRole('tab', { name: '版本', exact: true }).count(), 0);

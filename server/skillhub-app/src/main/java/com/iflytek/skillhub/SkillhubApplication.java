@@ -10,7 +10,7 @@ import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 
 /**
- * Main Spring Boot entry point for the SkillHub backend application.
+ * Main Spring Boot entry point for the AI Asset backend application.
  */
 @SpringBootApplication
 @EnableConfigurationProperties({

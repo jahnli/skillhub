@@ -187,7 +187,7 @@ public class PasswordResetService {
         SimpleMailMessage message = new SimpleMailMessage();
         message.setFrom(resolveFromAddress());
         message.setTo(email);
-        message.setSubject("SkillHub password reset verification code");
+        message.setSubject("AI Asset password reset verification code");
         message.setText(buildVerificationCodeBody(code));
         try {
             mailSender.send(message);
@@ -208,7 +208,7 @@ public class PasswordResetService {
 
     private String buildVerificationCodeBody(String code) {
         long expiryMinutes = Math.max(1L, properties.getCodeExpiry().toMinutes());
-        return "Your administrator initiated a SkillHub password reset. Enter this code at /reset-password on your SkillHub site: " + code
+        return "Your administrator initiated a AI Asset password reset. Enter this code at /reset-password on your AI Asset site: " + code
                 + "\n\nThis code expires in " + expiryMinutes + " minutes."
                 + "\n\nIf you did not request a password reset, please ignore this email.";
     }

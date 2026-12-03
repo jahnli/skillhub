@@ -9,7 +9,7 @@ import org.springframework.core.env.Environment;
 import org.springframework.util.StringUtils;
 
 /**
- * Validates tracing mode combinations that SkillHub can determine at startup.
+ * Validates tracing mode combinations that AI Asset can determine at startup.
  */
 @Configuration(proxyBeanMethods = false)
 @EnableConfigurationProperties(SkillHubObservabilityProperties.class)
@@ -42,7 +42,7 @@ public class SkillHubTracingConfiguration {
         }
         if (mode == TracingMode.EXTERNAL_AGENT) {
             log.warn(
-                    "External tracing agent mode selected. SkillHub cannot verify the agent "
+                    "External tracing agent mode selected. AI Asset cannot verify the agent "
                             + "identity; deployment must provide exactly one tracing agent"
             );
         }

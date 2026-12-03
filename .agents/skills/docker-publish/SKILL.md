@@ -1,9 +1,9 @@
 ---
 name: docker-publish
-description: 为 SkillHub 触发已确认 GitHub 仓库的镜像发布工作流，跟踪同一次运行并核实各组件的实际标签、digest 和结果。用于构建发布 Docker 镜像。
+description: 为 AI Asset 触发已确认 GitHub 仓库的镜像发布工作流，跟踪同一次运行并核实各组件的实际标签、digest 和结果。用于构建发布 Docker 镜像。
 ---
 
-# SkillHub 镜像发布
+# AI Asset 镜像发布
 
 读取[部署规范](../../../.trellis/spec/deployment/index.md)、[部署手册](../../../docs/09-deployment.md)及实际工作流。创建、修改、解释技能不触发发布。执行发布请求授权一次工作流运行，不自动提交、推送、创建标签、启用工作流或部署。
 

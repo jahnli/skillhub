@@ -19,7 +19,7 @@ try {
   }
   await page.getByText(title, { exact: true }).click();
   await page.getByText('技能中心', { exact: true }).click();
-  const plaza = page.getByRole('region', { name: 'SkillHub 技能广场' });
+  const plaza = page.getByRole('region', { name: 'AI Asset 技能广场' });
   await plaza.getByRole('tab', { name: '已安装', exact: true }).click();
   const scope = plaza.getByRole('combobox', { name: '筛选安装范围' });
   const keyword = plaza.getByRole('searchbox', { name: '过滤已安装技能' });

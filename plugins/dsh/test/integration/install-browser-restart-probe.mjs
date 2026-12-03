@@ -20,7 +20,7 @@ async function open() {
   assert.equal(await page.evaluate(() => Object.keys(sessionStorage).filter(key => key.startsWith('skillhub:')).length), 0);
   await page.getByRole('button', { name: 'Configure later', exact: true }).click();
   await page.getByText(title, { exact: true }).click();
-  const card = page.getByRole('region', { name: 'SkillHub 安装结果', exact: true });
+  const card = page.getByRole('region', { name: 'AI Asset 安装结果', exact: true });
   if (!await card.isVisible()) {
     const process = page.locator('button[data-turn-process="1"]');
     if (await process.getAttribute('aria-expanded') === 'false') await process.click();

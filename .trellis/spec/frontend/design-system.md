@@ -1,6 +1,6 @@
 # 主题、组件与设计规范
 
-可见 UI 修改默认对照仓库中的[SkillHub核心设计系统](../../../design-system/skillhub/README.md)，无需用户点名 Skill。
+可见 UI 修改默认对照仓库中的[AI Asset核心设计系统](../../../design-system/skillhub/README.md)，无需用户点名 Skill。
 主题、44份完整组件契约、规范与组件预览随分支提供，不依赖私人目录或缓存。
 用户指定其他设计目标时记录实际来源；纯类型、请求逻辑或文案小修按影响选读。
 

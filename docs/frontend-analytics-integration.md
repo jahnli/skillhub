@@ -13,7 +13,7 @@
 
 ## 2. 复用已有 Umami
 
-前提：SkillHub 已正常部署；Web 镜像包含本功能；有可达的 Umami 3.4.1。
+前提：AI Asset 已正常部署；Web 镜像包含本功能；有可达的 Umami 3.4.1。
 先在 Umami 创建网站，拿到公开的网站 UUID。管理员密码、API token 不要放入前端配置。
 确认 Web 容器能够访问平台的 HTTP(S) origin。HTTPS 证书需由镜像的系统 CA 信任。
 自签名平台需先按组织规范配置受信任 CA，不要关闭证书验证。
@@ -111,7 +111,7 @@ product 只接受小写字母开头，后接小写字母、数字或下划线，
 保存在 localStorage 的 `skillhub.analytics.datafinder.browser-id`，作为 user_unique_id 和 web_id。
 这支持同一浏览器的 UV 统计，不等于无身份数据；由部署方决定是否可接受。
 清除该键会使后续可持久化的采集生成新 ID。存储不可用时，当前页只用内存 ID。
-不绑定 SkillHub 登录账号，不读取账号 ID。页面只发送模板，不发送实际 URL 或参数值。
+不绑定 AI Asset 登录账号，不读取账号 ID。页面只发送模板，不发送实际 URL 或参数值。
 仍有 IP、User-Agent 等传输元数据。沿用第 8 节的日志、权限、保留和授权审核要求。
 每次发送最长三秒，无 SDK、批量等待、事件持久化或重试。已发出的请求不能由 stop 撤回。
 
@@ -119,7 +119,7 @@ product 只接受小写字母开头，后接小写字母、数字或下划线，
 
 无需克隆仓库。选择包含本功能的已审核 tag 或提交 SHA，下载同版本脚本和配套文件；
 下面的 `SKILLHUB_REF` 须替换为实际版本，并在后续所有命令的 shell 中保留。
-`--ref`（或环境变量 `SKILLHUB_REF`）固定文件来源，`--version` 单独选择 SkillHub 镜像标签；两者需匹配，不能把文件版本当作镜像版本。
+`--ref`（或环境变量 `SKILLHUB_REF`）固定文件来源，`--version` 单独选择 AI Asset 镜像标签；两者需匹配，不能把文件版本当作镜像版本。
 `runtime.sh` 从 GitHub raw 获取 `compose.release.yml`、`.env.release.example`，在启用时获取
 `compose.release.analytics.yml`，在部署统计平台时获取 `compose.analytics-umami.yml`。
 这些文件保存在 `--home` 指定目录。新版脚本在默认 `--aliyun` 模式下，仅三个核心文件继续来自 OSS；
@@ -159,11 +159,11 @@ sh runtime.sh analytics-enable --home "$HOME/skillhub-runtime" --website-id "<�
 `analytics-enable` 会立即以 `consent=granted` 开启采集；仅在部署方确认允许后执行。
 若需要逐用户同意，先按第 2、5 节配置 `denied` 并接入同意组件，不先运行此开启命令。
 脚本把公开 JSON 和内部 origin `http://umami:3000` 写入 `.env.release`，只重建 Web。
-Web 和 Umami 通过外部网络互通；SkillHub server/数据库只留在 SkillHub 默认网络。
+Web 和 Umami 通过外部网络互通；AI Asset server/数据库只留在 AI Asset 默认网络。
 以后 `runtime.sh up` 自动带 Web 网络 overlay，容器重建仍可连通。
 两个项目各自执行 `up`/`analytics-up`、`down`/`analytics-down`、`pull`/`analytics-pull`。
 `analytics-down` 仅 stop，数据卷和密钥保留；重新运行 `analytics-up` 即恢复。
-`down` 不停 Umami；`clean` 停止 SkillHub 并删除其生成的运行文件，存在 `analytics/` 时保留该目录、
+`down` 不停 Umami；`clean` 停止 AI Asset 并删除其生成的运行文件，存在 `analytics/` 时保留该目录、
 凭证和独立项目标识，不停止统计平台、不删数据卷。执行前分别备份业务配置、
 `analytics/.env` 和统计数据库；`clean` 后重新 `up` 需恢复业务配置，再启用采集。
 旧版本生成的 `analytics/.env` 若缺少标识，会从原 `.env.release` 迁入；若原文件已经丢失，
@@ -197,7 +197,7 @@ sh runtime.sh analytics-enable --home "$HOME/skillhub-runtime" \
 ## 4. Helm：独立统计部署单元
 
 以下命令从检出的同一已审核版本仓库根目录运行；Chart、values schema 和 Kubernetes 清单应来自该版本。
-SkillHub Chart 不依赖 Umami。自建平台可先部署独立的 `deploy/k8s/analytics-umami/umami.yaml`。
+AI Asset Chart 不依赖 Umami。自建平台可先部署独立的 `deploy/k8s/analytics-umami/umami.yaml`。
 示例以 `stats` namespace、默认 StorageClass 的 PVC 为基础。先创建独立 namespace 和 Secret：
 
 ```sh
@@ -217,11 +217,11 @@ kubectl -n stats port-forward svc/umami 8300:3000
 使用 32 字节以上的独立随机密钥；数据库 URL 的口令若含特殊字符需 URL 编码。
 Secret 文件不入库，不把密钥直接放在命令行或 Helm values。管理入口仅 port-forward，
 使用 `http://127.0.0.1:8300` 改默认口令、创建网站、取得 UUID。
-PVC 独立于 SkillHub Release；更新 Umami 镜像或密钥须单独滚动统计 Deployment，
+PVC 独立于 AI Asset Release；更新 Umami 镜像或密钥须单独滚动统计 Deployment，
 Postgres 大版本升级先备份数据库并按其升级流程迁移。删除 Deployment 不删除 PVC；
 删除 namespace/PVC 会删除数据，须先做可恢复备份。
 
-以下针对已安装的 SkillHub Release。首次安装先按 [Chart README](https://github.com/iflytek/skillhub/blob/main/charts/skillhub/README.md) 完成业务安装，
+以下针对已安装的 AI Asset Release。首次安装先按 [Chart README](https://github.com/iflytek/skillhub/blob/main/charts/skillhub/README.md) 完成业务安装，
 已有平台可跳过上面的自建平台步骤。保留安装时的生产 values 和固定 Secret，在原 values 中增加以下内容：
 
 ```yaml
@@ -339,7 +339,7 @@ curl -i http://localhost/_skillhub-analytics/api/websites
 
 1. runtime-config 为 no-store；原 API/auth 键仍在；不得包含 upstream。
 2. 开启且 granted 时 script.js 应是 JS 200；未注册路径应为 404。
-3. 新开 SkillHub 页面，Network 保留日志。先看到应用挂载，再按需加载 controller、adapter
+3. 新开 AI Asset 页面，Network 保留日志。先看到应用挂载，再按需加载 controller、adapter
    和 script.js。不会自动发送 pageview。
 4. 搜索框输入本地测试文字，点击搜索，再按 Enter 搜索。每次应各有一条 api/send，页面正常跳转。
 5. 检查真正出站 JSON，只允许 `{type:'event',payload:{website,name,data:{event}}}`。
@@ -387,7 +387,7 @@ sh runtime.sh analytics-down --home "$HOME/skillhub-runtime"
 ```
 
 Helm 自建平台可单独缩容 `kubectl -n stats scale deployment/umami --replicas=0`，
-恢复时将副本数改回 1；SkillHub Release 保持运行，PVC 保留。
+恢复时将副本数改回 1；AI Asset Release 保持运行，PVC 保留。
 Compose 删除统计数据需另行备份、确认后只处理对应项目的 `analytics_postgres_data` 卷，
 不要使用整个项目的 `down -v`。
 

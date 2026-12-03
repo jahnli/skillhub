@@ -1,6 +1,6 @@
 # Claude + Codex Parallel Workflow
 
-This document defines the recommended way to run Claude and Codex in parallel on SkillHub without letting them overwrite each other.
+This document defines the recommended way to run Claude and Codex in parallel on AI Asset without letting them overwrite each other.
 
 Legacy aliases `agent-worktrees` and `agent-sync` still work as compatibility shims, but the canonical command set is `parallel-init`, `parallel-sync`, `parallel-up`, and `parallel-down`.
 

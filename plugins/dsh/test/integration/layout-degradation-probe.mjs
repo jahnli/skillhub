@@ -49,7 +49,7 @@ try {
   await page.getByRole('button', { name: /^(Configure later|稍后配置)$/ }).click();
   await page.getByText(title, { exact: true }).click();
   if (searchOnly) {
-    const card = page.getByRole('region', { name: 'SkillHub 搜索结果', exact: true });
+    const card = page.getByRole('region', { name: 'AI Asset 搜索结果', exact: true });
     const turn = page.locator('button[data-turn-process]:enabled').last();
     if (await turn.getAttribute('aria-expanded') === 'false') await turn.click();
     if (!await card.isVisible()) await page.getByText(/^(Called tools|调用的工具|已调用工具)$/).click();
@@ -83,7 +83,7 @@ try {
     await writeFile(`${output}/layout-search-degradation-result.json`, JSON.stringify(result, null, 2));
     console.log(JSON.stringify(result));
   } else {
-  const card = page.getByRole('region', { name: 'SkillHub 安装结果', exact: true });
+  const card = page.getByRole('region', { name: 'AI Asset 安装结果', exact: true });
   const turn = page.locator('button[data-turn-process]:enabled').last();
   if (await turn.getAttribute('aria-expanded') === 'false') await turn.click();
   if (!await card.isVisible()) await page.getByText(/^(Called tools|调用的工具|已调用工具)$/).click();
@@ -91,16 +91,16 @@ try {
   injected = await page.evaluate(() => window.__skillhubLayoutInjected);
   assert.equal(injected, 1);
   assert.equal(await page.getByText('技能中心', { exact: true }).count(), 0);
-  await page.getByRole('status', { name: 'SkillHub 部分可用', exact: true }).getByText('技能广场入口暂不可用，可继续使用对话中的技能卡片。', { exact: true }).waitFor();
+  await page.getByRole('status', { name: 'AI Asset 部分可用', exact: true }).getByText('技能广场入口暂不可用，可继续使用对话中的技能卡片。', { exact: true }).waitFor();
   await card.getByRole('button', { name: '在已安装中查看', exact: true }).click();
-  await card.getByText('SkillHub 广场入口暂不可用，请在此卡片查询原操作。', { exact: true }).waitFor();
+  await card.getByText('AI Asset 广场入口暂不可用，请在此卡片查询原操作。', { exact: true }).waitFor();
   await expandInstallRecord(card);
     await card.getByRole('button', { name: '查询原操作', exact: true }).click();
   await card.getByText('技能文件安装完成。', { exact: true }).waitFor();
   for (let cycle = 0; cycle < 2; cycle++) {
     await page.evaluate(() => window.__skillhubLayoutProbe.enable());
     await page.getByText('技能中心', { exact: true }).waitFor();
-    await page.getByRole('status', { name: 'SkillHub 部分可用', exact: true }).waitFor({ state: 'hidden' });
+    await page.getByRole('status', { name: 'AI Asset 部分可用', exact: true }).waitFor({ state: 'hidden' });
     await card.getByRole('button', { name: '在已安装中查看', exact: true }).click();
     await page.getByRole('button', { name: '返回会话', exact: true }).waitFor();
     await page.getByRole('button', { name: '返回会话', exact: true }).click();

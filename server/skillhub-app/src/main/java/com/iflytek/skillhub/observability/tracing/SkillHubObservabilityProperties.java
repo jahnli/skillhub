@@ -3,7 +3,7 @@ package com.iflytek.skillhub.observability.tracing;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 
 /**
- * Startup-time observability choices owned by SkillHub.
+ * Startup-time observability choices owned by AI Asset.
  */
 @ConfigurationProperties(prefix = "skillhub.observability")
 public class SkillHubObservabilityProperties {

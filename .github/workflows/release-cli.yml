@@ -111,7 +111,7 @@ jobs:
         working-directory: cli
         run: |
           node dist/index.js version
-          RUNTIME_VERSION=$(node dist/index.js version | sed -E 's/^SkillHub CLI //')
+          RUNTIME_VERSION=$(node dist/index.js version --json | node -e 'let input="";process.stdin.on("data",chunk=>input+=chunk);process.stdin.on("end",()=>process.stdout.write(JSON.parse(input).version));')
           if [ "$RUNTIME_VERSION" != "${{ steps.extract.outputs.version }}" ]; then
             echo "Version mismatch: runtime=$RUNTIME_VERSION, tag=${{ steps.extract.outputs.version }}"
             exit 1
@@ -272,7 +272,7 @@ jobs:
 
           # Generate release notes
           cat > release-notes.md <<EOF
-          # SkillHub CLI ${VERSION}
+          # AI Asset CLI ${VERSION}
 
           ## Installation
 
@@ -289,7 +289,7 @@ jobs:
 
           ## Verify installation
           \`\`\`bash
-          skillhub version
+          ai-asset version
           \`\`\`
 
           ## Changes

@@ -8,7 +8,7 @@ const errors = [];
 page.on('pageerror', error => errors.push(error.message));
 try {
   await page.goto(entry);
-  const settings = page.getByRole('form', { name: 'SkillHub 配置' });
+  const settings = page.getByRole('form', { name: 'AI Asset 配置' });
   const save = () => settings.getByRole('button', { name: '保存配置', exact: true }).click();
   const sourceTab = () => settings.getByRole('tab', { name: '技能来源', exact: true }).click();
   const displayTab = () => settings.getByRole('tab', { name: '页面显示', exact: true }).click();

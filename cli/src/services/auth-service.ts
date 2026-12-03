@@ -112,7 +112,7 @@ export class AuthService {
       }
     }
 
-    throw new CliError('device authorization expired', EXIT.auth, { registry, next: 'run `skillhub login` again' })
+    throw new CliError('device authorization expired', EXIT.auth, { registry, next: 'run `ai-asset login` again' })
   }
 
   async logout(registry: string): Promise<void> {

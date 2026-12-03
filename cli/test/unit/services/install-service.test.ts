@@ -698,7 +698,7 @@ describe('installSkill', () => {
       targets: [{ agent: 'codex', rootDir, scope: 'project', source: 'explicit' }],
       force: true,
       home
-    })).rejects.toThrow('cannot verify SkillHub ownership')
+    })).rejects.toThrow('cannot verify AI Asset ownership')
     expect(await readFile(join(skillDir, 'SKILL.md'), 'utf-8')).toBe('# Manual')
     expect(await readFile(metadataPath, 'utf-8')).toBe(metadataBefore)
     expect(await exists(join(home, '.skillhub', 'inventory.json'))).toBe(false)
@@ -719,7 +719,7 @@ describe('installSkill', () => {
       registry: 'http://registry.test', namespace: 'semi', slug: 'demo',
       targets: [{ agent: 'codex', rootDir, scope: 'project', source: 'explicit' }],
       force: true, home
-    })).rejects.toThrow('cannot verify SkillHub ownership')
+    })).rejects.toThrow('cannot verify AI Asset ownership')
     expect(await readFile(join(skillDir, 'local.txt'), 'utf-8')).toBe('keep')
     expect(await exists(join(home, '.skillhub', 'inventory.json'))).toBe(false)
   })

@@ -59,9 +59,9 @@ function registryGuidePlugin(): Plugin {
 }
 
 export default defineConfig(({ mode }) => {
-  const devEnv = loadEnv(mode, __dirname, 'SKILLHUB_DEV_')
-  const backendTarget = devEnv.SKILLHUB_DEV_API_TARGET ?? 'http://localhost:8080'
-  const webPort = Number(devEnv.SKILLHUB_DEV_WEB_PORT || '3000')
+  const devEnv = loadEnv(mode, __dirname, ['AI_ASSET_DEV_', 'SKILLHUB_DEV_'])
+  const backendTarget = devEnv.AI_ASSET_DEV_API_TARGET || devEnv.SKILLHUB_DEV_API_TARGET || 'http://localhost:8080'
+  const webPort = Number(devEnv.AI_ASSET_DEV_WEB_PORT || devEnv.SKILLHUB_DEV_WEB_PORT || '3000')
   if (!Number.isInteger(webPort) || webPort < 1 || webPort > 65535) {
     throw new Error('SKILLHUB_DEV_WEB_PORT must be an integer between 1 and 65535')
   }

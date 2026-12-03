@@ -25,7 +25,7 @@ async function run(ctx, root, signal) {
   const resolved = await ctx.sessionController.resolveAgent(created.sessionId);
   if ('error' in resolved) throw resolved.error;
   const agent = resolved.agent;
-  const title = 'SkillHub concurrent ' + randomUUID();
+  const title = 'AI Asset concurrent ' + randomUUID();
   await ctx.sessionController.rename({ sessionId: created.sessionId, title });
   agent.session.append('turn/start', { turn: 1 });
   agent.session.append('step/start', { turn: 1, step: 1 });

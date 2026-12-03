@@ -14,8 +14,14 @@ from pathlib import Path
 from typing import NoReturn
 
 
+def _product_env(name: str, default: str = "") -> str:
+    """Prefer AI_ASSET_* while preserving deployed SKILLHUB_* configuration."""
+    alias = name.replace("SKILLHUB_", "AI_ASSET_", 1)
+    return os.getenv(alias) or os.getenv(name, default)
+
+
 _RUNTIME_TEMP_ROOT = Path(
-    os.getenv("SKILLHUB_SCANNER_RUNTIME_TEMP_ROOT", "/tmp/skillhub-scanner-runtime")
+    _product_env("SKILLHUB_SCANNER_RUNTIME_TEMP_ROOT", "/tmp/skillhub-scanner-runtime")
 )
 
 
@@ -60,10 +66,10 @@ from skill_scanner.cli import cli as _upstream_cli
 
 
 _upstream_router = import_module("skill_scanner.api.router")
-_MAX_CONCURRENT_SCANS = max(1, int(os.getenv("SKILLHUB_SCANNER_MAX_CONCURRENT_SCANS", "1")))
-_HARD_TIMEOUT_SECONDS = max(1, int(os.getenv("SKILLHUB_SCANNER_HARD_TIMEOUT_SECONDS", "930")))
+_MAX_CONCURRENT_SCANS = max(1, int(_product_env("SKILLHUB_SCANNER_MAX_CONCURRENT_SCANS", "1")))
+_HARD_TIMEOUT_SECONDS = max(1, int(_product_env("SKILLHUB_SCANNER_HARD_TIMEOUT_SECONDS", "930")))
 _upstream_router.MAX_UPLOAD_SIZE_BYTES = _parse_upload_size_bytes(
-    os.getenv("SKILLHUB_SCANNER_MAX_UPLOAD_SIZE_BYTES", "110100480")
+    _product_env("SKILLHUB_SCANNER_MAX_UPLOAD_SIZE_BYTES", "110100480")
 )
 _active_scans = 0
 _active_scans_guard = asyncio.Lock()

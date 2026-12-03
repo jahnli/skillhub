@@ -34,7 +34,7 @@ async function fixture(lostCommitAcknowledgment = false, replacement = false, re
     const operation = (await operations.accept({ ownerId: 'session', hostInstanceId: operations.hostInstanceId,
       requestKey: randomUUID(), requestDigest: operationRequestDigest({ scope: 'both' }), mode: 'new' }, async () => ({
       kind: 'install', namespace: 'team', slug: 'writer', version: '1.0.0', targetLabel: 'Both', targetPaths: trustedTargetPaths,
-      context: { sourceIdentity: identity.registry, sourceLabel: 'SkillHub', sourceRevision: randomUUID(), hostLabel: 'Host', initiatedFrom: 'plaza' }
+      context: { sourceIdentity: identity.registry, sourceLabel: 'AI Asset', sourceRevision: randomUUID(), hostLabel: 'Host', initiatedFrom: 'plaza' }
     })))!
     await operations.update(operation.operationId, operation.ownerId, operation.revision, { ...operation.operation.status, phase: 'staging' })
     const observer = await createInstallTransactionObserver(operations, operation.operationId, operation.ownerId)

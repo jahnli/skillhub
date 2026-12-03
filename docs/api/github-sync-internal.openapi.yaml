@@ -1,6 +1,6 @@
 openapi: 3.0.3
 info:
-  title: SkillHub GitHub Sync Internal API
+  title: AI Asset GitHub Sync Internal API
   version: 1.0.0
   description: |
     Java 控制面供 Go 采集服务使用的设计合同；任务领取、续租、发现批次、规则预览、凭证下发与额度/失效回报、逐包准入、上传、摄入回报、失败诊断及仓库结算已分阶段实现。

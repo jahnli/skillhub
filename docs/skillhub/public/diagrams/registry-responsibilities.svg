@@ -9,7 +9,7 @@
 <text x="32" y="82" font-family="system-ui,sans-serif" font-size="15" fill="#334155">声明用途、依赖和版本</text>
 <path d="M180 96 V112" stroke="#475569" stroke-width="1.7" marker-end="url(#arrow)"/>
 <rect x="18" y="118" width="324" height="74" rx="8" fill="#ffffff" stroke="#64748b"/>
-<text x="32" y="142" font-family="system-ui,sans-serif" font-size="18" font-weight="600" fill="#0f172a">2  SkillHub 注册中心</text>
+<text x="32" y="142" font-family="system-ui,sans-serif" font-size="18" font-weight="600" fill="#0f172a">2  AI Asset 注册中心</text>
 <text x="32" y="164" font-family="system-ui,sans-serif" font-size="15" fill="#334155">管理版本、权限、扫描与审核</text>
 <text x="32" y="182" font-family="system-ui,sans-serif" font-size="15" fill="#334155">提供搜索与文件分发</text>
 <path d="M180 196 V212" stroke="#475569" stroke-width="1.7" marker-end="url(#arrow)"/>

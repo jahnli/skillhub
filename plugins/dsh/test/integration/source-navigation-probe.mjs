@@ -19,7 +19,7 @@ try {
   }
   await page.getByText(title, { exact: true }).click();
   await page.getByText('技能中心', { exact: true }).click();
-  const plaza = page.getByRole('region', { name: 'SkillHub 技能广场' });
+  const plaza = page.getByRole('region', { name: 'AI Asset 技能广场' });
   await plaza.getByRole('tab', { name: '已安装', exact: true }).click();
   const scope = plaza.getByRole('combobox', { name: '筛选安装范围' });
   const keyword = plaza.getByRole('searchbox', { name: '过滤已安装技能' });
@@ -32,7 +32,7 @@ try {
   const source = async (address) => {
     await page.getByText('Plugins', { exact: true }).click();
     await page.getByText('@astron-team/skillhub-dsh', { exact: true }).first().click();
-    const form = page.getByRole('form', { name: 'SkillHub 配置' });
+    const form = page.getByRole('form', { name: 'AI Asset 配置' });
     await form.getByRole('textbox', { name: 'Registry 地址' }).fill(address);
     await form.getByRole('button', { name: '保存配置', exact: true }).click();
     await form.getByText('配置已保存。', { exact: true }).waitFor();

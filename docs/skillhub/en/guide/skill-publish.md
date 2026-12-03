@@ -124,18 +124,18 @@ Web names are stored in platform version metadata without rewriting `SKILL.md` o
 ### Upload with the CLI
 
 ```bash
-# Configure the SkillHub registry
+# Configure the AI Asset registry
 export SKILLHUB_REGISTRY=https://skillhub.example.com
 export SKILLHUB_TOKEN=YOUR_API_TOKEN
 
 # Publish to default namespace
-skillhub publish ./my-skill
+ai-asset publish ./my-skill
 
 # Publish to specific namespace
-skillhub publish ./my-skill --namespace my-team
+ai-asset publish ./my-skill --namespace my-team
 ```
 
-> The ClawHub CLI publish and sync protocols are not compatible with SkillHub. Use the SkillHub CLI above for publishing.
+> The ClawHub CLI publish and sync protocols are not compatible with AI Asset. Use the AI Asset CLI above for publishing.
 
 ### Upload through the web
 
@@ -225,8 +225,8 @@ x-astron-compliance:
 
 Important boundaries:
 
-- This is an author declaration, not a SkillHub endorsement or third-party certification.
-- SkillHub validates the structure, duplicate mappings, packaged evidence paths, and external URL format.
+- This is an author declaration, not a AI Asset endorsement or third-party certification.
+- AI Asset validates the structure, duplicate mappings, packaged evidence paths, and external URL format.
 - After publishing, the declaration is normalized into the version-level `complianceSnapshot` with a stable `digest`.
 - Review pages show the diff when a later version adds, removes, or changes compliance declarations.
 - Searching for `mitre-attack`, `T1059`, or the declaration title can discover the matching skill.

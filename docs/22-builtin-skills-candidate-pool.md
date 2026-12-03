@@ -1,10 +1,10 @@
-# SkillHub 内置 Skills 候选池
+# AI Asset 内置 Skills 候选池
 
-> 目标：从公开来源中筛出 30～50 个可合法再分发、真实可用的 Skill，随 SkillHub 默认部署提供。
+> 目标：从公开来源中筛出 30～50 个可合法再分发、真实可用的 Skill，随 AI Asset 默认部署提供。
 >
 > 初筛日期：2026-07-30
 >
-> 建设原则与验收标准见：[SkillHub 内置优质 Skills 建设计划](./21-official-starter-skills-plan.md)
+> 建设原则与验收标准见：[AI Asset 内置优质 Skills 建设计划](./21-official-starter-skills-plan.md)
 >
 > 首轮审计结果见：[内置 Skill 候选第一轮质量与安全实测报告](./23-builtin-skills-first-round-test-report.md)
 
@@ -201,7 +201,7 @@ B25 的核心行程生成实测失败，并会把敏感旅行画像写入宿主�
 2. 检查 `SKILL.md` frontmatter、脚本、二进制资源、下载行为、凭据和文件访问。
 3. 只做必要适配；修改后标明为衍生版本，不冒充上游原作。
 4. 在声明支持的 Agent 中完成至少一个真实任务，并记录输入、预期结果和实际结果。
-5. 运行 SkillHub 包校验、安全扫描和人工审查。
+5. 运行 AI Asset 包校验、安全扫描和人工审查。
 6. 使用新版本号打包，上传不可变的官方 CDN URL。
 7. 将不可变 URL 和制品 SHA-256 写入
    `server/skillhub-app/src/main/resources/builtin-skills/manifest.json`，在干净部署中验证同步、下载和安装。

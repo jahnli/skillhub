@@ -54,7 +54,7 @@ try {
       await page.getByText(process.env.DSH_INSTALL_FIXTURE_WORKSPACE, { exact: true }).click();
     }
     await page.getByText(title, { exact: true }).click();
-    const card = page.getByRole('region', { name: 'SkillHub 安装结果' });
+    const card = page.getByRole('region', { name: 'AI Asset 安装结果' });
     if (!await card.isVisible()) {
       const turn = page.locator('button[data-turn-process]:enabled').last();
       if (await turn.getAttribute('aria-expanded') === 'false') await turn.click();

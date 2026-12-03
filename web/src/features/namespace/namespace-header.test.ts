@@ -27,7 +27,7 @@ describe('NamespaceHeader', () => {
   const baseNamespace: Namespace = {
     id: 1,
     slug: 'skillhub',
-    displayName: 'SkillHub',
+    displayName: 'AI Asset',
     type: 'GLOBAL',
     status: 'ACTIVE',
     avatarUrl: 'https://example.com/avatar.png',

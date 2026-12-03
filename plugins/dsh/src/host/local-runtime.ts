@@ -50,7 +50,7 @@ export class LocalRuntime {
   constructor(private readonly open: () => Promise<NativeRuntime> = openLocalRuntime,
     private readonly assertWritableHost: () => void = assertHostDependencies,
     private readonly reportFailure: (diagnostic: OperationDiagnostic) => void = diagnostic => {
-      console.warn('SkillHub accepted operation failed', diagnostic);
+      console.warn('AI Asset accepted operation failed', diagnostic);
     }) {}
 
   start(): Promise<void> {

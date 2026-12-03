@@ -119,8 +119,8 @@ func healthHandler(counters *worker.Counters) http.Handler {
 
 func loadConfig() (config, error) {
 	var settings config
-	settings.JavaURL = os.Getenv("SKILLHUB_GITHUB_SYNC_JAVA_URL")
-	settings.Token = os.Getenv("SKILLHUB_GITHUB_SYNC_SERVICE_TOKEN")
+	settings.JavaURL = productEnv("SKILLHUB_GITHUB_SYNC_JAVA_URL")
+	settings.Token = productEnv("SKILLHUB_GITHUB_SYNC_SERVICE_TOKEN")
 	settings.HealthAddr = valueOrDefault("SKILLHUB_GITHUB_SYNC_HEALTH_ADDR", ":8090")
 	var err error
 	if settings.Pool.DiscoveryWorkers, err = positiveInt("SKILLHUB_GITHUB_SYNC_DISCOVERY_WORKERS", 1); err != nil {
@@ -142,8 +142,8 @@ func loadConfig() (config, error) {
 	if err != nil || settings.Pool.PollInterval < time.Second {
 		return config{}, errors.New("invalid poll interval")
 	}
-	settings.Pool.Repository.TempRoot = os.Getenv("SKILLHUB_GITHUB_SYNC_TEMP_ROOT")
-	settings.Pool.Repository.AllowedS3Hosts = splitHosts(os.Getenv("SKILLHUB_GITHUB_SYNC_ALLOWED_S3_HOSTS"))
+	settings.Pool.Repository.TempRoot = productEnv("SKILLHUB_GITHUB_SYNC_TEMP_ROOT")
+	settings.Pool.Repository.AllowedS3Hosts = splitHosts(productEnv("SKILLHUB_GITHUB_SYNC_ALLOWED_S3_HOSTS"))
 	settings.Pool.Repository.MaxWorkspaceBytes, err = positiveBytes("SKILLHUB_GITHUB_SYNC_MAX_WORKSPACE_BYTES")
 	if err != nil {
 		return config{}, err
@@ -181,7 +181,7 @@ func loadConfig() (config, error) {
 }
 
 func valueOrDefault(name, fallback string) string {
-	if value := os.Getenv(name); value != "" {
+	if value := productEnv(name); value != "" {
 		return value
 	}
 	return fallback
@@ -196,7 +196,7 @@ func positiveInt(name string, fallback int) (int, error) {
 }
 
 func positiveBytes(name string) (int64, error) {
-	value, err := strconv.ParseInt(os.Getenv(name), 10, 64)
+	value, err := strconv.ParseInt(productEnv(name), 10, 64)
 	if err != nil || value < 1 {
 		return 0, errors.New("invalid workspace byte budget")
 	}
@@ -204,7 +204,7 @@ func positiveBytes(name string) (int64, error) {
 }
 
 func nonnegativeBytes(name string) (int64, error) {
-	value, err := strconv.ParseInt(os.Getenv(name), 10, 64)
+	value, err := strconv.ParseInt(productEnv(name), 10, 64)
 	if err != nil || value < 0 {
 		return 0, errors.New("invalid minimum free byte budget")
 	}
@@ -222,4 +222,14 @@ func splitHosts(value string) []string {
 		}
 	}
 	return hosts
+}
+
+// New product variables take precedence; existing deployments keep working.
+func productEnv(name string) string {
+	if strings.HasPrefix(name, "SKILLHUB_") {
+		if value := os.Getenv("AI_ASSET_" + strings.TrimPrefix(name, "SKILLHUB_")); value != "" {
+			return value
+		}
+	}
+	return os.Getenv(name)
 }

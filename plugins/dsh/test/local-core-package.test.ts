@@ -168,7 +168,7 @@ console.log('packed core verified');
     const node = Bun.which('node');
     if (!node) throw new Error('Node is required for the packed runtime check');
     // Remove all casing variants on Windows: no inherited executable lookup may
-    // supply Bun or SkillHub CLI to the standalone installation operation.
+    // supply Bun or AI Asset CLI to the standalone installation operation.
     const env = Object.fromEntries(Object.entries(process.env).filter(([key]) =>
       !['path', 'node_path', 'node_options'].includes(key.toLowerCase())));
     const child = await runStage('node-probe', [node, 'probe.mjs'], { cwd: root,

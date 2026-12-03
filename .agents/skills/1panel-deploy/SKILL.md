@@ -1,9 +1,9 @@
 ---
 name: 1panel-deploy
-description: 通过 1Panel API 将已核实的多组件镜像部署到 SkillHub 编排，或只读查询部署版本。目标、鉴权与服务映射从项目本地配置读取，保留数据及现有配置并核验结果。
+description: 通过 1Panel API 将已核实的多组件镜像部署到 AI Asset 编排，或只读查询部署版本。目标、鉴权与服务映射从项目本地配置读取，保留数据及现有配置并核验结果。
 ---
 
-# SkillHub 1Panel 部署
+# AI Asset 1Panel 部署
 
 先读[部署规范](../../../.trellis/spec/deployment/index.md)、[部署手册](../../../docs/09-deployment.md)，以及 [1Panel 目标与执行契约](references/targets-and-api.md)。配置契约是本技能新增的接入方式，不表示项目已存在面板或完成过部署。
 

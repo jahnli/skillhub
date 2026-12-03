@@ -5,8 +5,8 @@ import com.iflytek.skillhub.domain.skill.validation.PackageEntry;
 import org.junit.jupiter.api.Test;
 
 import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
-import java.nio.file.Path;
+import java.util.zip.ZipInputStream;
+import java.util.ArrayList;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -50,14 +50,22 @@ class BuiltinSkillPackageCorrectionsTest {
     }
 
     private List<PackageEntry> originalEntries() throws Exception {
-        Path directory = Path.of("../../builtin-skills/skills/skillhub-cli");
-        return List.of(original(directory, "SKILL.md", "@semi", "@global"),
-                original(directory, "references/cli-operations.md", "`semi`", "`global`"));
-    }
-
-    private PackageEntry original(Path directory, String path, String current, String previous) throws Exception {
-        byte[] bytes = Files.readString(directory.resolve(path)).replace("\r\n", "\n")
-                .replace(current, previous).getBytes(StandardCharsets.UTF_8);
-        return new PackageEntry(path, bytes, bytes.length, "text/markdown");
+        // Published correction digests must use historical bytes, never the evolving guide.
+        List<PackageEntry> entries = new ArrayList<>();
+        try (var input = getClass().getResourceAsStream("/builtin-skills/skillhub-cli-2.0.2.zip")) {
+            assertThat(input).isNotNull();
+            byte[] archive = input.readAllBytes();
+            assertThat(java.util.HexFormat.of().formatHex(
+                    java.security.MessageDigest.getInstance("SHA-256").digest(archive))).isEqualTo(ARCHIVE_SHA);
+            try (var zip = new ZipInputStream(new java.io.ByteArrayInputStream(archive))) {
+                for (var entry = zip.getNextEntry(); entry != null; entry = zip.getNextEntry()) {
+                    if (entry.getName().equals("SKILL.md") || entry.getName().equals("references/cli-operations.md")) {
+                        byte[] bytes = zip.readAllBytes();
+                        entries.add(new PackageEntry(entry.getName(), bytes, bytes.length, "text/markdown"));
+                    }
+                }
+            }
+        }
+        return entries;
     }
 }

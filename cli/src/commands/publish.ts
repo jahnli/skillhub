@@ -42,7 +42,7 @@ export async function publishCommand(path: string, options: PublishCommandOption
   }
 
   if (!token) {
-    throw new CliError('authentication required for publish', EXIT.auth, { next: 'run `skillhub login`' })
+    throw new CliError('authentication required for publish', EXIT.auth, { next: 'run `ai-asset login`' })
   }
 
   // Create or read archive

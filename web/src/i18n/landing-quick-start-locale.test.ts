@@ -7,15 +7,15 @@ import zh from './locales/zh.json'
 
 describe('landing quick start locales', () => {
   it('uses localized agent setup prompts for chinese, english, and russian', () => {
-    expect(zh.landing.quickStart.agent.command).toBe('请根据 https://www.example.com/registry/skill.md 接入 SkillHub')
-    expect(en.landing.quickStart.agent.command).toBe('Connect SkillHub using https://www.example.com/registry/skill.md')
-    expect(ru.landing.quickStart.agent.command).toBe('Подключите SkillHub по инструкции https://www.example.com/registry/skill.md')
+    expect(zh.landing.quickStart.agent.command).toBe('请根据 https://www.example.com/registry/skill.md 接入 AI Asset')
+    expect(en.landing.quickStart.agent.command).toBe('Connect AI Asset using https://www.example.com/registry/skill.md')
+    expect(ru.landing.quickStart.agent.command).toBe('Подключите AI Asset по инструкции https://www.example.com/registry/skill.md')
   })
 
   it('provides command templates with url placeholder for dynamic rendering', () => {
-    expect(zh.landing.quickStart.agent.commandTemplate).toBe('请根据 {{url}} 接入 SkillHub')
-    expect(en.landing.quickStart.agent.commandTemplate).toBe('Connect SkillHub using {{url}}')
-    expect(ru.landing.quickStart.agent.commandTemplate).toBe('Подключите SkillHub по инструкции {{url}}')
+    expect(zh.landing.quickStart.agent.commandTemplate).toBe('请根据 {{url}} 接入 AI Asset')
+    expect(en.landing.quickStart.agent.commandTemplate).toBe('Connect AI Asset using {{url}}')
+    expect(ru.landing.quickStart.agent.commandTemplate).toBe('Подключите AI Asset по инструкции {{url}}')
     expect(zh.landing.quickStart.human.commandTemplate).toContain('--registry {{url}}')
     expect(en.landing.quickStart.human.commandTemplate).toContain('--registry {{url}}')
     expect(ru.landing.quickStart.human.commandTemplate).toContain('--registry {{url}}')
@@ -40,7 +40,7 @@ describe('landing quick start locales', () => {
 
   it('keeps the native CLI guide bound to the selected registry', () => {
     expect(skillGuideTemplate).toContain('name: skillhub-cli')
-    expect(skillGuideTemplate).toContain('version: 2.0.2')
+    expect(skillGuideTemplate).toContain('version: 2.0.3')
     expect(skillGuideTemplate).toContain('npm install --global @astron-team/skillhub')
     expect(skillGuideTemplate).not.toContain('@astron-team/skillhub@0.1.12')
     expect(skillGuideTemplate).toContain('`~/.skillhub/config.json` 中的 `registry` 字段')
@@ -50,11 +50,11 @@ describe('landing quick start locales', () => {
     expect(skillGuideTemplate).toContain('绝不直接删除可执行文件链接')
     expect(skillGuideTemplate).toContain('先不要执行全局安装或更新')
     expect(skillGuideTemplate).toContain('解析后的包元数据证明')
-    expect(skillGuideTemplate).toContain('即使输出 `SkillHub CLI <version>`')
+    expect(skillGuideTemplate).toContain('即使输出 `AI Asset CLI <version>`')
     expect(skillGuideTemplate).toContain('不授权移除其他 `skillhub` 启动器')
     expect(skillGuideTemplate).toContain('下文 `<registry>` 是待替换的值')
     expect(skillGuideTemplate.replace(/\r\n/g, '\n')).toContain([
-      'skillhub install @semi/skillhub-cli \\',
+      'ai-asset install @semi/skillhub-cli \\',
       '  --scope user',
     ].join('\n'))
     expect(skillGuideTemplate).toContain('PowerShell 7')
@@ -65,9 +65,9 @@ describe('landing quick start locales', () => {
   it('exposes CLI install command in both locales', () => {
     expect(zh.landing.quickStart.tabs.cli).toBe('CLI')
     expect(zh.landing.quickStart.cli.command).toBe('npm i -g @astron-team/skillhub')
-    expect(zh.landing.quickStart.cli.description).toBe('安装 SkillHub CLI 到本地，后续可运行 skillhub install 安装 Skill')
+    expect(zh.landing.quickStart.cli.description).toBe('安装 AI Asset CLI 到本地，后续可运行 ai-asset install 安装 Skill')
     expect(en.landing.quickStart.tabs.cli).toBe('CLI')
     expect(en.landing.quickStart.cli.command).toBe('npm i -g @astron-team/skillhub')
-    expect(en.landing.quickStart.cli.description).toBe('Install the SkillHub CLI locally to run skillhub install for skills.')
+    expect(en.landing.quickStart.cli.description).toBe('Install the AI Asset CLI locally to run ai-asset install for skills.')
   })
 })

@@ -12,7 +12,7 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.core.task.support.ContextPropagatingTaskDecorator;
 
 /**
- * Defines the context captured by SkillHub-managed asynchronous executors.
+ * Defines the context captured by AI Asset-managed asynchronous executors.
  */
 @Configuration(proxyBeanMethods = false)
 public class SkillHubContextPropagationConfiguration {

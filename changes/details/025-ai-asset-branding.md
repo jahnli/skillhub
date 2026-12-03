@@ -1,0 +1,35 @@
+# 产品名称统一为 AI Asset
+
+日期：2026-12-03
+
+## 展示名称与入口
+
+产品默认名称为 `AI Asset`。网页标题、导航、登录及账号页面、四种语言文案、邮件默认发件人和正文、服务条款、隐私政策、OpenAPI 标题、DSH 插件展示、文档及 Agent 指南使用该名称。前端默认品牌集中在 `web/src/shared/lib/brand.ts`。SVG 标记更新为 AI，README 使用 `ai-asset-logo.svg`，旧素材路径保留。
+
+CLI 同时提供 `ai-asset` 和 `skillhub` 两个入口，共享行为、凭证和安装状态。新版帮助及命令示例使用 `ai-asset`；旧版客户端仍可使用 `skillhub`。npm 包仍为 `@astron-team/skillhub`，DSH 插件包仍为 `@astron-team/skillhub-dsh`。新入口须在发布并升级 CLI 后才能使用，当前源码改动不表示软件包已经发布。
+
+## 配置优先级与兼容
+
+- CLI 接受 `AI_ASSET_REGISTRY`、`AI_ASSET_TOKEN`、`AI_ASSET_NPM_REGISTRY`；显式命令参数优先，其次为非空的新前缀变量、旧前缀变量，再按原有存储配置及默认值处理。空的新变量不覆盖旧值；浏览器登录前须清除两个前缀的 Token 变量。
+- Java 后端、扫描器、Go 同步服务、Web 容器和 Compose 为原有 `SKILLHUB_*` 提供相同后缀的 `AI_ASSET_*` 别名，新前缀非空时优先。发布配置校验器接受新前缀。Spring 配置键、Helm values 字段及其他运维脚本的专用变量仍遵循各自入口契约。
+- Vite 开发配置接受 `AI_ASSET_DEV_API_TARGET`、`AI_ASSET_DEV_WEB_PORT` 并兼容旧变量。
+- 浏览器配置提供 `window.__AI_ASSET_RUNTIME_CONFIG__`，与旧的 `window.__SKILLHUB_RUNTIME_CONFIG__` 指向同一对象；分析入口提供 `window.aiAssetAnalytics`，保留 `window.skillhubAnalytics`。
+
+## 现有站点与指南分发
+
+已保存的 `site.presentation`、自定义 Logo、首页多语言覆盖和邮件发件人配置跨升级保留。管理员须通过现有站点设置检查历史品牌，升级不会覆盖组织自定义内容。历史截图和视频保留拍摄时版本。
+
+Agent 指南源和匿名接入指南采用 `skillhub-cli@2.0.3`。内置初始化运行清单仍固定已发布的 `2.0.2` CDN 包；新版须单独发布并更新清单后分发。历史包校正继续使用固定版本、原始 ZIP 及文件哈希，不以新版指南替换已发布版本的内容。
+
+Java 包、模块和类型名、翻译键、插件 ID、Header/Cookie、API 路径、`.skillhub` 状态及包格式、数据库和缓存命名空间、数据卷、对象键、镜像仓库与监控标识保持兼容。实际上游 URL、许可证来源及历史发布记录保留。进一步变更持久化或协议名称需要独立迁移方案；本次不迁移或重置用户数据。
+
+## 主要相关文件
+
+- `web/src/shared/lib/brand.ts`、`web/src/i18n/locales/`、`web/src/features/site-presentation/`、`web/src/pages/`：默认品牌、翻译及展示。
+- `cli/package.json`、`cli/src/index.ts`、`cli/src/services/registry-service.ts`、`cli/src/clients/npm-registry-client.ts`：双命令入口和配置优先级。
+- `server/skillhub-app/src/main/java/com/iflytek/skillhub/config/ProductEnvironmentPostProcessor.java`、`server/skillhub-app/src/main/resources/META-INF/spring.factories`：后端环境变量兼容。
+- `scanner/skillhub_scanner_app.py`、`github-sync-go/cmd/github-sync/main.go`、`web/docker-entrypoint.d/10-product-environment.envsh`、`compose.release.yml`、`scripts/validate-release-config.sh`：各组件及发布配置别名。
+- `builtin-skills/catalog.json`、`builtin-skills/skills/skillhub-cli/`、`web/src/docs/skill.md.template`：新版指南；`server/skillhub-app/src/test/resources/builtin-skills/` 保留经过哈希验证的历史包样本。
+- [升级兼容说明](../../docs/product-name-migration.md)：部署前检查和保留标识的完整边界。
+
+相关前端、CLI 构建及定向回归已通过。全量测试仍有既有失败与环境限制；本条不表示容器集成、部署或新版包发布已完成。
