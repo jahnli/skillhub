@@ -2970,6 +2970,7 @@
     "namespace": "Namespace",
     "selectNamespace": "Select namespace",
     "visibility": "Visibility",
+    "privateVisibilityRestricted": "Only super admins can publish a private skill.",
     "visibilityOptions": {
       "public": "Public",
       "namespaceOnly": "Namespace Only",

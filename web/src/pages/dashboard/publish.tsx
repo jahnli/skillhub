@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useNavigate, useSearch } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
+import { useAuth } from '@/features/auth/use-auth'
 import { UploadZone } from '@/features/publish/upload-zone'
 import { packageFolderAsZip } from '@/features/publish/folder-zip'
 import {
@@ -50,6 +51,8 @@ const EMPTY_NAMESPACE_VALUE = '__select_namespace__'
 
 export function PublishPage() {
   const { t } = useTranslation()
+  const { hasRole } = useAuth()
+  const canChoosePrivate = hasRole('SUPER_ADMIN')
   const navigate = useNavigate()
   const search = useSearch({ from: '/dashboard/publish' })
   const prefill = normalizePublishPrefill(search)
@@ -179,7 +182,8 @@ export function PublishPage() {
   const avatarUnavailable = !!updateSlug && (avatarTarget.isLoading || avatarTarget.isError)
   const isBusy = publishMutation.isPending || isSavingAvatar
   const avatarOnly = isUpdate && !selectedFile
-  const canSubmit = resourceReady && !ownerReadOnly && !isPackaging && (!selectedFile || packagePreview.isSuccess) && displayName.trim().length <= 200 && (avatarOnly || (!shortInvalid && !overviewInvalid && !readingOverview && !readingPublished && !publishedFailed)) && !!namespaceSlug && avatarEdit.ready && !avatarUnavailable && !isBusy && (selectedFile !== null || (isUpdate && avatarEdit.action !== 'KEEP'))
+  const privateVisibilityRestricted = visibility === 'PRIVATE' && !canChoosePrivate
+  const canSubmit = resourceReady && (avatarOnly || !privateVisibilityRestricted) && !ownerReadOnly && !isPackaging && (!selectedFile || packagePreview.isSuccess) && displayName.trim().length <= 200 && (avatarOnly || (!shortInvalid && !overviewInvalid && !readingOverview && !readingPublished && !publishedFailed)) && !!namespaceSlug && avatarEdit.ready && !avatarUnavailable && !isBusy && (selectedFile !== null || (isUpdate && avatarEdit.action !== 'KEEP'))
   const selectedNamespace = namespaces?.find((ns) => ns.slug === namespaceSlug)
   const namespaceOnlyLabel = selectedNamespace?.type === 'GLOBAL'
     ? t('publish.visibilityOptions.loggedInUsersOnly')
@@ -349,6 +353,7 @@ export function PublishPage() {
   const missingFields = [
     { id: 'publish-package-section', invalid: !selectedFile, label: 'publish.file' },
     { id: 'namespace', invalid: !namespaceSlug, label: 'publish.namespace' },
+    { id: 'visibility', invalid: privateVisibilityRestricted, label: 'publish.visibility' },
     { id: 'skill-short-description', invalid: shortInvalid, label: 'publish.shortDescription' },
     { id: 'skill-overview-label', invalid: overviewInvalid, label: 'publish.overview' },
   ].filter(field => field.invalid)
@@ -458,21 +463,29 @@ export function PublishPage() {
                   <SelectTrigger data-analytics-id="skill.publish.namespace.interact" id="namespace" aria-invalid={attempted && !namespaceSlug}><SelectValue /></SelectTrigger>
                   <SelectContent>
                     <SelectItem data-analytics-id="skill.publish.namespace.clear" value={EMPTY_NAMESPACE_VALUE}>{t('publish.selectNamespace')}</SelectItem>
-                    {namespaces?.map(ns => <SelectItem data-analytics-id="skill.publish.namespace.select" key={ns.slug} value={ns.slug}>{ns.displayName} (@{ns.slug})</SelectItem>)}
+                    {namespaces?.map(ns => (
+                      <SelectItem data-analytics-id="skill.publish.namespace.select" key={ns.slug} value={ns.slug}>
+                        {ns.type === 'GLOBAL' ? t('myNamespaces.globalDisplayName') : ns.displayName} (@{ns.slug})
+                      </SelectItem>
+                    ))}
                   </SelectContent>
                 </Select>}
               </div>
               <div className="space-y-3">
                 <Label htmlFor="visibility">{t('publish.visibility')} <span className="text-destructive">*</span></Label>
                 <Select value={visibility} onValueChange={setVisibility} disabled={ownerReadOnly || isBusy || avatarOnly}>
-                  <SelectTrigger data-analytics-id="skill.publish.visibility.interact" id="visibility" aria-describedby="publish-visibility-help"><SelectValue /></SelectTrigger>
+                  <SelectTrigger data-analytics-id="skill.publish.visibility.interact" id="visibility" aria-invalid={!avatarOnly && privateVisibilityRestricted} aria-describedby="publish-visibility-help"><SelectValue /></SelectTrigger>
                   <SelectContent>
                     <SelectItem data-analytics-id="skill.publish.visibility.public" value="PUBLIC">{t('publish.visibilityOptions.public')}</SelectItem>
                     <SelectItem data-analytics-id="skill.publish.visibility.namespace" value="NAMESPACE_ONLY">{namespaceOnlyLabel}</SelectItem>
-                    <SelectItem data-analytics-id="skill.publish.visibility.private" value="PRIVATE">{t('publish.visibilityOptions.private')}</SelectItem>
+                    {(canChoosePrivate || privateVisibilityRestricted) && (
+                      <SelectItem data-analytics-id="skill.publish.visibility.private" value="PRIVATE" disabled={!canChoosePrivate}>
+                        {t('publish.visibilityOptions.private')}
+                      </SelectItem>
+                    )}
                   </SelectContent>
                 </Select>
-                <p id="publish-visibility-help" className="text-xs leading-5 text-muted-foreground">{t('publish.reviewNotice.description')}</p>
+                <p id="publish-visibility-help" className="text-xs leading-5 text-muted-foreground">{t(!avatarOnly && privateVisibilityRestricted ? 'publish.privateVisibilityRestricted' : 'publish.reviewNotice.description')}</p>
               </div>
             </div>
           </aside>

@@ -52,12 +52,14 @@ import org.springframework.boot.test.mock.mockito.SpyBean;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockMultipartFile;
+import org.springframework.mock.web.MockPart;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.ResultActions;
 import org.testcontainers.containers.PostgreSQLContainer;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
@@ -158,7 +160,7 @@ class TokenCapabilityFlowIntegrationTest {
         membership.setRole(role);
         memberships.save(membership);
         String token = token("skill:read", "skill:submit");
-        SkillVersion uploaded = upload(prefix, token, "1.0.0");
+        SkillVersion uploaded = uploadPrivateCandidate(token, "1.0.0");
         assertThat(uploaded.getStatus()).isEqualTo(SkillVersionStatus.UPLOADED);
         clearInvocations(storage);
         http.perform(post(route(prefix, "/confirm-publish")).header("Authorization", bearer(token))
@@ -186,16 +188,14 @@ class TokenCapabilityFlowIntegrationTest {
     @Test
     void visibilityChangeDenialLeavesVersionsVisibilityAndLatestPointerUnchanged() throws Exception {
         String token = token("skill:read", "skill:submit");
-        SkillVersion uploaded = upload("/api/v1", token, "1.0.0");
+        SkillVersion uploaded = uploadPrivateCandidate(token, "1.0.0");
         Skill skill = skills.findById(uploaded.getSkillId()).orElseThrow();
         skill.setVisibility(SkillVisibility.NAMESPACE_ONLY);
         skills.save(skill);
         int before = versions.findBySkillId(skill.getId()).size();
         Long latest = skill.getLatestVersionId();
         clearInvocations(storage);
-        var response = http.perform(multipart("/api/v1/skills/" + namespace.getSlug() + "/publish")
-                        .file(archive("2.0.0")).param("visibility", "PRIVATE").param("confirmWarnings", "true")
-                        .header("Authorization", bearer(token)))
+        var response = cliPublish(token, "2.0.0", "PRIVATE")
                 .andExpect(status().isForbidden()).andReturn().getResponse().getContentAsString();
         assertThat(response).contains("skill:manage");
         Skill unchanged = skills.findById(skill.getId()).orElseThrow();
@@ -210,7 +210,7 @@ class TokenCapabilityFlowIntegrationTest {
     void superAdminTokenCannotAutoPublishButLegacyCanExplicitlyConfirm(String writeScope) throws Exception {
         superAdmin();
         String token = token("skill:read", writeScope);
-        SkillVersion uploaded = upload("/api/v1", token, "1.0.0");
+        SkillVersion uploaded = uploadPrivateCandidate(token, "1.0.0");
         assertThat(uploaded.getStatus()).isEqualTo(SkillVersionStatus.UPLOADED);
         var request = http.perform(post(route("/api/v1", "/confirm-publish"))
                 .header("Authorization", bearer(token)).contentType(MediaType.APPLICATION_JSON)
@@ -224,7 +224,7 @@ class TokenCapabilityFlowIntegrationTest {
     @ValueSource(strings = {"/api/v1", "/api/web"})
     void ordinaryLegacyTokenConfirmsAndPrivateRereleaseRemainsUploaded(String prefix) throws Exception {
         String legacy = token("skill:read", "skill:publish");
-        SkillVersion uploaded = upload(prefix, legacy, "1.0.0");
+        SkillVersion uploaded = uploadPrivateCandidate(legacy, "1.0.0");
         http.perform(post(route(prefix, "/confirm-publish")).header("Authorization", bearer(legacy))
                         .contentType(MediaType.APPLICATION_JSON).content("{\"version\":\"1.0.0\"}"))
                 .andExpect(status().isOk());
@@ -245,7 +245,7 @@ class TokenCapabilityFlowIntegrationTest {
     void rereleaseMustNotNarrowVisibilityWithoutManageAfterConcurrentExpansion(String prefix, String authority) throws Exception {
         String candidate = authority.equals("MANAGE")
                 ? token("skill:read", "skill:submit", "skill:manage") : token("skill:read", "skill:submit");
-        SkillVersion source = upload(prefix, candidate, "1.0.0");
+        SkillVersion source = uploadPrivateCandidate(candidate, "1.0.0");
         http.perform(post(route(prefix, "/confirm-publish"))
                         .header("Authorization", bearer(token("skill:publish-private")))
                         .contentType(MediaType.APPLICATION_JSON)
@@ -339,7 +339,7 @@ class TokenCapabilityFlowIntegrationTest {
     @ParameterizedTest
     @ValueSource(strings = {"UNKNOWN", "CANDIDATE", "LEGACY", "SESSION"})
     void bundleRecoveryUsesOnlyPersistedAuthorityAndPrivilegedRetryCannotRepairIt(String source) throws Exception {
-        SkillVersion uploaded = upload("/api/v1", token("skill:read", "skill:submit"), "1.0.0");
+        SkillVersion uploaded = uploadPrivateCandidate(token("skill:read", "skill:submit"), "1.0.0");
         String previewId = UUID.randomUUID().toString();
         String operationId = UUID.randomUUID().toString();
         Instant now = Instant.now();
@@ -434,14 +434,12 @@ class TokenCapabilityFlowIntegrationTest {
     @ParameterizedTest
     @ValueSource(strings = {"PRIVATE", "NAMESPACE_ONLY"})
     void submitAndManageAllowVisibilityChangesWithoutBypassingReview(String target) throws Exception {
-        SkillVersion uploaded = upload("/api/v1", token("skill:read", "skill:submit"), "1.0.0");
+        SkillVersion uploaded = uploadPrivateCandidate(token("skill:read", "skill:submit"), "1.0.0");
         Skill skill = skills.findById(uploaded.getSkillId()).orElseThrow();
         skill.setVisibility(target.equals("PRIVATE") ? SkillVisibility.NAMESPACE_ONLY : SkillVisibility.PRIVATE);
         skills.save(skill);
         when(scanner.isEnabled()).thenReturn(true);
-        http.perform(multipart("/api/v1/skills/" + namespace.getSlug() + "/publish").file(archive("2.0.0"))
-                        .param("visibility", target).param("confirmWarnings", "true")
-                        .header("Authorization", bearer(token("skill:read", "skill:submit", "skill:manage"))))
+        cliPublish(token("skill:read", "skill:submit", "skill:manage"), "2.0.0", target)
                 .andExpect(status().isOk());
         SkillVisibility current = skills.findById(skill.getId()).orElseThrow().getVisibility();
         assertThat(current).isEqualTo(SkillVisibility.PRIVATE);
@@ -501,13 +499,19 @@ class TokenCapabilityFlowIntegrationTest {
         }
     }
 
-    private SkillVersion upload(String prefix, String token, String version) throws Exception {
-        String response = http.perform(multipart(prefix + "/skills/" + namespace.getSlug() + "/publish")
-                        .file(archive(version)).param("visibility", "PRIVATE").param("confirmWarnings", "true")
-                        .header("Authorization", bearer(token)))
+    private SkillVersion uploadPrivateCandidate(String token, String version) throws Exception {
+        String response = cliPublish(token, version, "PRIVATE")
                 .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
-        long skillId = json.readTree(response).path("data").path("skillId").asLong();
-        return versions.findBySkillIdAndVersion(skillId, version).orElseThrow();
+        String slug = json.readTree(response).path("data").path("slug").asText();
+        var skill = skills.findByNamespaceIdAndSlugAndOwnerId(namespace.getId(), slug, actor).orElseThrow();
+        return versions.findBySkillIdAndVersion(skill.getId(), version).orElseThrow();
+    }
+
+    private ResultActions cliPublish(String token, String version, String visibility) throws Exception {
+        var visibilityPart = new MockPart("visibility", visibility.getBytes(StandardCharsets.UTF_8));
+        visibilityPart.getHeaders().setContentType(MediaType.TEXT_PLAIN);
+        return http.perform(multipart("/api/cli/v1/skills/" + namespace.getSlug() + "/publish")
+                .file(archive(version)).part(visibilityPart).header("Authorization", bearer(token)));
     }
 
     private String route(String prefix, String suffix) {

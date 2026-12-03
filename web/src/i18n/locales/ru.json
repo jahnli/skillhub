@@ -2930,6 +2930,7 @@
     "namespace": "Пространство имён",
     "selectNamespace": "Выберите пространство имён",
     "visibility": "Видимость",
+    "privateVisibilityRestricted": "Только суперадминистраторы могут публиковать приватные навыки.",
     "visibilityOptions": {
       "public": "Публичный",
       "namespaceOnly": "Только пространство имён",

@@ -5,6 +5,7 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 
 import com.iflytek.skillhub.domain.skill.validation.PackageEntry;
 import org.mockito.ArgumentMatchers;
@@ -30,6 +31,9 @@ import java.util.Set;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -63,8 +67,9 @@ class SkillPublishControllerTest {
     @MockBean
     private SkillHubMetrics skillHubMetrics;
 
-    @Test
-    void publish_recordsMetricsAfterSuccess() throws Exception {
+    @ParameterizedTest
+    @EnumSource(value = SkillVisibility.class, names = {"PUBLIC", "PRIVATE"})
+    void publish_recordsMetricsAfterSuccess(SkillVisibility visibility) throws Exception {
         SkillVersion version = new SkillVersion(12L, "1.0.0", "usr_1");
         version.setStatus(SkillVersionStatus.PENDING_REVIEW);
         version.setFileCount(1);
@@ -75,7 +80,7 @@ class SkillPublishControllerTest {
             eq("semi"),
             ArgumentMatchers.<List<PackageEntry>>any(),
             eq("usr_1"),
-            eq(SkillVisibility.PUBLIC),
+            eq(visibility),
             eq(Set.of("SUPER_ADMIN")),
             eq(false)))
             .willReturn(new SkillPublishService.PublishResult(12L, "demo-skill", version));
@@ -103,7 +108,7 @@ class SkillPublishControllerTest {
 
         mockMvc.perform(multipart("/api/v1/skills/semi/publish")
                 .file(file)
-                .param("visibility", "PUBLIC")
+                .param("visibility", visibility.name())
                 .with(authentication(auth))
                 .with(csrf()))
             .andExpect(status().isOk())
@@ -112,6 +117,25 @@ class SkillPublishControllerTest {
             .andExpect(jsonPath("$.data.slug").value("demo-skill"));
 
         verify(skillHubMetrics).incrementSkillPublish("semi", "PENDING_REVIEW");
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"USER", "SKILL_ADMIN"})
+    void publish_rejectsPrivateVisibilityWithoutSuperAdminRole(String role) throws Exception {
+        var principal = new PlatformPrincipal("private-" + role, "publisher", "publisher@example.com",
+                "", "local", Set.of(role));
+        var auth = new UsernamePasswordAuthenticationToken(principal, null,
+                List.of(new SimpleGrantedAuthority("ROLE_" + role)));
+        var file = new MockMultipartFile("file", "skill.zip", "application/zip", buildZipBytes());
+
+        for (String base : List.of("/api/v1", "/api/web")) {
+            mockMvc.perform(multipart(base + "/skills/semi/publish").file(file)
+                    .param("visibility", "PRIVATE").with(authentication(auth)).with(csrf()))
+                    .andExpect(status().isForbidden())
+                    .andExpect(jsonPath("$.code").value(403));
+        }
+
+        verifyNoInteractions(skillPublishService, skillHubMetrics);
     }
 
     @Test

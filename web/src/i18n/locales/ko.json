@@ -2952,6 +2952,7 @@
     "namespace": "네임스페이스",
     "selectNamespace": "네임스페이스 선택",
     "visibility": "공개 범위",
+    "privateVisibilityRestricted": "슈퍼 관리자만 비공개 스킬을 게시할 수 있습니다.",
     "visibilityOptions": {
       "public": "공개",
       "namespaceOnly": "네임스페이스 전용",

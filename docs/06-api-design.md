@@ -344,7 +344,8 @@ Token 写入需 `skill:manage`，仍需维护权限。扩大范围走统一审�
 
 发布状态约束：
 
-- 普通用户上传 PRIVATE 技能：启用扫描时先进入 `SCANNING`，扫描完成后进入 `UPLOADED`；关闭扫描时直接进入 `UPLOADED`。
+- Web 发布接口及其 `/api/v1/skills/{namespace}/publish` 别名只允许 `SUPER_ADMIN` 提交 `PRIVATE`，其他用户提交该值返回 HTTP 403。
+- 普通用户通过 CLI 或兼容接口上传 PRIVATE 候选：启用扫描时先进入 `SCANNING`，扫描完成后进入 `UPLOADED`；关闭扫描时直接进入 `UPLOADED`。
 - 普通用户上传 PUBLIC / NAMESPACE_ONLY 技能必须启用扫描，先进入 `SCANNING`，扫描完成后进入 `PENDING_REVIEW`。扫描执行失败与扫描发现风险是不同结果，不能把进入待审等同于通过安全验收。
 - `SUPER_ADMIN` 会话保留免人工审核直发行为，不绕过扫描和安装门禁；
   Token 上传 PRIVATE 不直发，需显式确认且具备 `skill:publish-private`。

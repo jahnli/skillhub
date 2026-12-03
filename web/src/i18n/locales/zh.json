@@ -2962,6 +2962,7 @@
     "namespace": "命名空间",
     "selectNamespace": "选择命名空间",
     "visibility": "可见性",
+    "privateVisibilityRestricted": "只有超级管理员可以发布私有 Skill。",
     "visibilityOptions": {
       "public": "公开",
       "namespaceOnly": "仅命名空间",
