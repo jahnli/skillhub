@@ -135,7 +135,7 @@ export function Layout() {
         <div className={isSplitAuthRoute ? 'flex items-center' : APP_HEADER_CONTENT_CLASS_NAME}>
         {!isSplitAuthRoute ? (
           <Link data-analytics-id="navigation.home.open" to="/" className="flex min-w-0 max-w-[min(40vw,18rem)] items-center gap-2 text-xl font-semibold tracking-tight" style={{ color: 'hsl(var(--foreground))' }}>
-            {presentation.logoUrl ? <BrandMark className="h-8 w-8 shrink-0" /> : null}
+            <BrandMark className="h-8 w-8 shrink-0" alt="" />
             <span className="truncate" title={presentation.siteName ?? PRODUCT_NAME}>{presentation.siteName ?? PRODUCT_NAME}</span>
           </Link>
         ) : null}
