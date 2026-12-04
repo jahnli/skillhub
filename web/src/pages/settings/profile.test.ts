@@ -8,6 +8,7 @@ vi.mock('react-i18next', async () => {
     ...actual,
     useTranslation: () => ({
       t: (key: string) => key,
+      i18n: { language: 'en' },
     }),
   }
 })
@@ -20,6 +21,16 @@ vi.mock('@tanstack/react-query', () => ({
   useQuery: () => cachedProfile,
 }))
 
+vi.mock('@tanstack/react-router', () => ({
+  Link: ({ to, children }: { to: string; children: React.ReactNode }) => React.createElement('a', { href: to }, children),
+}))
+
+vi.mock('@/shared/hooks/use-user-queries', () => ({
+  useMySkills: () => ({ data: { total: 12 } }),
+  useMyStarsPage: () => ({ data: { total: 0 } }),
+  useMySubscriptionsPage: () => ({}),
+}))
+
 vi.mock('@/api/client', () => ({
   profileApi: {
     getProfile: vi.fn(),
@@ -27,13 +38,21 @@ vi.mock('@/api/client', () => ({
 }))
 
 vi.mock('@/features/auth/use-auth', () => ({
-  useAuth: () => ({ user: { displayName: 'Test', avatarUrl: null, email: 'test@test.com', canChangePassword: true } }),
+  useAuth: () => ({ user: { userId: 'test-account', displayName: 'Test', avatarUrl: null, email: 'test@test.com', canChangePassword: true } }),
 }))
 
 import { renderToStaticMarkup } from 'react-dom/server'
 import { ProfileSettingsPage } from './profile'
 
 describe('ProfileSettingsPage', () => {
+  it('uses the shared 3D badge and links activity totals, preserving zero and unavailable states', () => {
+    const html = renderToStaticMarkup(React.createElement(ProfileSettingsPage))
+    expect(html).toMatch(/data-comp="semi-intl\/avatar\/[^"/]+\/AvatarCard3D"/)
+    for (const [path, count] of [['skills', '12'], ['stars', '0'], ['subscriptions', '—']]) {
+      expect(html).toMatch(new RegExp(`<a href="/dashboard/${path}">(?:(?!</a>).)*>${count}<`))
+    }
+  })
+
   it('shows employee fields from the self-profile response', () => {
     cachedProfile.data = { company: 'Example', department: 'Operations', employeeNumber: '00123', jobTitle: 'Engineer', phone: '+86-123' }
     try {
@@ -55,7 +74,7 @@ describe('ProfileSettingsPage', () => {
     }
   })
 
-  it('shows each department path once alongside external identifiers and hides retired profile fields', () => {
+  it('shows each department path once and hides identity-provider identifiers', () => {
     cachedProfile.data = { department: 'Operations / Training', casdoorProfile: {
       departmentValue: [
         { name: 'Training', department_id: 'dept-42', leaders: [{ leader_id: 'leader-1' }],
@@ -65,7 +84,7 @@ describe('ProfileSettingsPage', () => {
       username: 'legacy-casdoor-login',
       bio: 'I work in training.', title: 'legacy-title', homepage: 'legacy-homepage',
       avatarCover: 'legacy-cover', registerType: 'legacy-registration',
-      groups: ['Engineering', 'Quality'], externalUserId: '0017', openId: 'open-example', jobLevel: 'L2',
+      groups: ['0017', 'open-example', 'Engineering', 'Quality'], externalUserId: '0017', openId: 'open-example', jobLevel: 'L2',
     } }
     try {
       const html = renderToStaticMarkup(React.createElement(ProfileSettingsPage))
@@ -73,10 +92,10 @@ describe('ProfileSettingsPage', () => {
       expect(html).toContain('Operations / Training\nServices / Support')
       expect(html).toContain('profile.department')
       expect(html).not.toContain('profile.casdoor.departmentValue')
-      for (const text of ['profile.casdoor.bio', 'I work in training.', '0017', 'open-example', 'L2']) {
+      for (const text of ['I work in training.', 'L2']) {
         expect(html).toContain(text)
       }
-      for (const hidden of ['Engineering', 'Quality', 'dept-42', 'parent-1', 'leader-1', 'department_path_infos', 'Support / Support']) {
+      for (const hidden of ['0017', 'open-example', 'Engineering', 'Quality', 'dept-42', 'parent-1', 'leader-1', 'department_path_infos', 'Support / Support']) {
         expect(html).not.toContain(hidden)
       }
       expect(html).not.toContain('profile.casdoor.username')

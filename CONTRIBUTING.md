@@ -54,7 +54,7 @@ Prerequisites:
 
 - Docker and Docker Compose
 - Java 21
-- For the web frontend: Node.js 22.13+ (22.x, default in `.nvmrc`) or 24.x, and the pnpm version declared in `web/package.json`. Other Node.js majors are not supported for frontend development (see #991).
+- For the web frontend: Node.js 22.18+ (22.x) or 24.11+ (24.x, default in `.nvmrc`), and the pnpm version declared in `web/package.json`. Other Node.js majors are not supported for frontend development (see #991).
 
 Use `nvm install && nvm use` from the repository root, then enable Corepack (`corepack enable`). Frontend dependency installation enforces this Node.js range via `web/.npmrc`; CI builds and tests both supported majors. CLI and integration packages retain their own runtime requirements.
 
