@@ -66,8 +66,9 @@ test('shows employment, account times and the full copyable ID beneath the name'
   await expect(page.getByRole('columnheader')).toHaveCount(7)
   const row = page.getByRole('row').filter({ hasText: 'Alex Lee' })
   const identity = row.getByRole('cell').first()
-  await expect(identity).toContainText(user.username)
-  await expect(identity.getByText(id)).toBeVisible()
+  const avatar = identity.locator('[data-comp^="semi-intl/avatar/"][data-comp$="/UserAvatar"]')
+  await expect(avatar.getByText(user.username, { exact: true })).toBeVisible()
+  await expect(avatar.getByText(id, { exact: true })).toBeVisible()
   await identity.getByRole('button', { name: 'Copy user ID for Alex Lee' }).click()
   await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe(id)
   const department = row.getByRole('cell').nth(2).getByText(user.department, { exact: true })
@@ -289,4 +290,21 @@ test('lets a super admin read personal fields without an account section', async
   await expect(card.getByText('1990-05-06')).toBeVisible()
   await expect(card.locator('details, summary')).toHaveCount(0)
   await expect(card.getByText('open-account-01')).toHaveCount(0)
+})
+
+test('omits missing employment and personal fields from the avatar card', async ({ page }) => {
+  await page.route('**/api/v1/admin/users?*', route => route.fulfill({ json: {
+    code: 0,
+    data: {
+      items: [{ ...user, jobLevel: ' ', hireDate: null, email: '', department: 'Platform',
+        profile: { departmentPaths: ['  '], employeeNumber: '', jobTitle: '  ', company: ' ' } }],
+      total: 1, page: 0, size: 20,
+    },
+  } }))
+  await page.reload()
+  await page.getByRole('button', { name: 'View profile for Alex Lee' }).hover()
+  const card = page.getByRole('dialog')
+  await expect(card.locator('dt')).toHaveText(['Department'])
+  await expect(card.locator('dd')).toHaveText(['Platform'])
+  await expect(card.locator('.si-profile-company, .si-profile-description')).toHaveCount(0)
 })

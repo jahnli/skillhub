@@ -2,7 +2,6 @@ import { CalendarDays, ClipboardCheck, Crown, History, MoreHorizontal, Pencil, S
 import { useTranslation } from 'react-i18next'
 import type { AdminUser } from '@/features/admin/use-admin-users'
 import { AdminUserAvatar } from './admin-user-avatar'
-import { CopyButton } from '@/shared/components/copy-button'
 import { formatLocalDateTime } from '@/shared/lib/date-time'
 import { Button } from '@/shared/ui/button'
 import {
@@ -51,32 +50,10 @@ export function AdminUserRow({ user, approving, onApprove, onEdit, onToggle, onR
   return (
     <TableRow className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-2 gap-y-1 p-3 md:table-row md:p-0 [&>td]:max-md:p-0">
       <TableCell className="col-start-1 row-start-1 md:sticky md:left-0 md:z-[1] md:bg-card">
-        <div className="flex items-center gap-2.5">
-          <AdminUserAvatar
-            user={user}
-            roles={user.platformRoles.map((role) => (platformRoleOptions[role] ? t(platformRoleOptions[role].label) : role))}
-          />
-          <div className="min-w-0 md:max-w-48">
-            <Tooltip text={user.username} onlyWhenTruncated>
-              <div className="truncate font-medium" tabIndex={0}>
-                {user.username}
-              </div>
-            </Tooltip>
-            <div className="flex items-center gap-1">
-              <Tooltip text={user.userId} onlyWhenTruncated>
-                <span className="truncate font-mono text-xs text-muted-foreground" tabIndex={0}>
-                  {user.userId}
-                </span>
-              </Tooltip>
-              <CopyButton
-                analyticsId="admin.user.identifier.copy"
-                text={user.userId}
-                ariaLabel={t('adminUsers.copyUserId', { username: user.username })}
-                className="h-6 shrink-0 border-0 bg-transparent px-1 text-xs text-muted-foreground shadow-none"
-              />
-            </div>
-          </div>
-        </div>
+        <AdminUserAvatar
+          user={user}
+          roles={user.platformRoles.map((role) => (platformRoleOptions[role] ? t(platformRoleOptions[role].label) : role))}
+        />
       </TableCell>
       <TableCell className="col-span-2 row-start-2">
         <Tooltip text={user.email || '—'} onlyWhenTruncated>

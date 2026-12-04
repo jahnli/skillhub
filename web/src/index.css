@@ -690,3 +690,23 @@
 .container-tray .item-idle:hover {
   background: hsl(var(--accent));
 }
+
+.si-identity.admin-user-identity {
+  --si-text: hsl(var(--foreground));
+  --si-muted: hsl(var(--muted-foreground));
+}
+
+.si-hover-card.admin-user-profile {
+  --si-text: hsl(var(--popover-foreground));
+  --si-muted: hsl(var(--muted-foreground));
+  --si-surface: hsl(var(--popover));
+  --si-border: hsl(var(--border));
+  z-index: 50;
+  width: 24rem;
+  max-height: min(48rem, var(--available-height));
+  overscroll-behavior: contain;
+}
+
+.admin-user-profile :is(.si-profile-fields dd, .si-profile-description) {
+  white-space: pre-line;
+}
