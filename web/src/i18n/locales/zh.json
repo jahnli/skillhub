@@ -1933,6 +1933,9 @@
     "nextPage": "下一页"
   },
   "profile": {
+    "workDetails": "任职与联系方式",
+    "loadError": "个人资料加载失败。",
+    "noDetails": "暂无任职或联系信息。",
     "company": "公司",
     "department": "部门",
     "casdoor": {

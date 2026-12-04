@@ -6,7 +6,7 @@ This document describes the recommended workflow for developing AI Asset locally
 
 - Docker Desktop (for dependency services and staging)
 - Java 21 (for running the backend locally)
-- Node.js 22.13+ (22.x) or 24.x, and the pnpm version declared in `web/package.json` (frontend)
+- Node.js 22.18+ (22.x) or 24.11+ (24.x), and the pnpm version declared in `web/package.json` (frontend)
 - Bun for CLI development; see [`cli/README.md`](../cli/README.md)
 - `gh` CLI (for creating pull requests): https://cli.github.com/
 

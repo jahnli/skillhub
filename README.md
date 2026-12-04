@@ -180,7 +180,7 @@ ai-asset list
 ### Prerequisites
 
 - Docker & Docker Compose for container dependencies and release deployments
-- For source development: Java 21, Node.js 22.13+ (22.x) or 24.x, and the pnpm version declared in `web/package.json`
+- For source development: Java 21, Node.js 22.18+ (22.x) or 24.11+ (24.x), and the pnpm version declared in `web/package.json`
 - For CLI development: Bun (see [`cli/README.md`](cli/README.md))
 
 ### Local Development

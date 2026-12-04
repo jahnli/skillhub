@@ -1,0 +1,12 @@
+.si-card-3d.profile-lanyard::before {
+  left: 3rem;
+  right: 3rem;
+  bottom: 2rem;
+  height: 1.75rem;
+  background: rgb(23 37 84 / 10%);
+  filter: blur(24px);
+}
+
+.dark .si-card-3d.profile-lanyard::before {
+  background: rgb(0 0 0 / 30%);
+}

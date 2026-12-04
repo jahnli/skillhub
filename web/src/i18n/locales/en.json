@@ -1938,6 +1938,9 @@
     "nextPage": "Next"
   },
   "profile": {
+    "workDetails": "Work and contact details",
+    "loadError": "Could not load your profile.",
+    "noDetails": "No work or contact details available.",
     "company": "Company",
     "department": "Department",
     "casdoor": {

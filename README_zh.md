@@ -167,7 +167,7 @@ ai-asset list
 ### 前置要求
 
 - Java 21+
-- 前端开发：Node.js 22.13+（22.x，默认）或 24.x；pnpm 版本以 `web/package.json` 为准。可在仓库根目录执行 `nvm install && nvm use` 选择默认版本。
+- 前端开发：Node.js 22.18+（22.x）或 24.11+（24.x，默认）；pnpm 版本以 `web/package.json` 为准。可在仓库根目录执行 `nvm install && nvm use` 选择默认版本。
 - Docker & Docker Compose
 - Make
 
