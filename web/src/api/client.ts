@@ -75,6 +75,15 @@ export { ApiError }
 
 export const WEB_API_PREFIX = '/api/web'
 
+export const skillPublisherApi = {
+  getProfile(namespace: string, slug: string, skillId: number, signal?: AbortSignal) {
+    return fetchJson<components['schemas']['SkillPublisherProfileResponse']>(
+      `${WEB_API_PREFIX}/skills/${encodeURIComponent(namespace)}/${encodeURIComponent(slug)}/publisher?skillId=${skillId}`,
+      { signal },
+    )
+  },
+}
+
 type RuntimeConfig = {
   apiBaseUrl?: string
   appBaseUrl?: string

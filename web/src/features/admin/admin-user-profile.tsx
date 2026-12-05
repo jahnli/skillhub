@@ -7,21 +7,18 @@ export function getAdminUserHoverCard(user: AdminUser, roles: string[], t: TFunc
   const profile = user.profile
   const department = profile?.departmentPaths?.map(path => path.trim()).filter(Boolean).join('\n') || user.department
   const details = [
-    [t('profile.department'), department],
-    [t('adminUsers.profileJobLevel'), user.jobLevel],
-    [t('adminUsers.hireDate'), user.hireDate],
-    [t('profile.email'), user.email],
-    [t('profile.employeeNumber'), profile?.employeeNumber],
-    [t('adminUsers.profileJobTitle'), profile?.jobTitle],
-    [t('adminUsers.profileJobDescription'), profile?.jobDescription],
-    [t('profile.phone'), profile?.phone],
-    [t('adminUsers.profileBirthday'), profile?.birthday],
-    [t('profile.casdoor.ethnicity'), profile?.ethnicity],
+    ['department', t('profile.department'), department],
+    ['jobLevel', t('adminUsers.profileJobLevel'), user.jobLevel],
+    ['hireDate', t('adminUsers.hireDate'), user.hireDate],
+    ['email', t('profile.email'), user.email],
+    ['employeeNumber', t('profile.employeeNumber'), profile?.employeeNumber],
+    ['jobTitle', t('adminUsers.profileJobTitle'), profile?.jobTitle],
+    ['jobDescription', t('adminUsers.profileJobDescription'), profile?.jobDescription],
+    ['phone', t('profile.phone'), profile?.phone],
+    ['birthday', t('adminUsers.profileBirthday'), profile?.birthday],
+    ['ethnicity', t('profile.casdoor.ethnicity'), profile?.ethnicity],
   ] as const
-  const fields = details.flatMap(([label, raw]) => {
-    const value = raw?.trim()
-    return value ? [{ label, value }] : []
-  })
+  const fields = details.map(([key, label, value]) => ({ key, label, value }))
   const name = user.username.trim()
   const userId = user.userId.trim()
   const avatarUrl = user.avatarUrl?.trim()
@@ -52,6 +49,6 @@ export function getAdminUserHoverCard(user: AdminUser, roles: string[], t: TFunc
     ...(company && { company }),
     ...(description && { description }),
     ...(badges.length > 0 && { badges }),
-    ...(fields.length > 0 && { fields }),
+    fields,
   }
 }

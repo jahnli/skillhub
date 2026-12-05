@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { SkillSummary } from '@/api/types'
 import { SkillCard } from './skill-card'
@@ -17,7 +17,10 @@ const skill: SkillSummary = {
   downloadCount: 0, starCount: 0, ratingCount: 0,
   updatedAt: '2026-11-11T00:00:00Z', canSubmitPromotion: false,
 }
-afterEach(cleanup)
+afterEach(() => {
+  cleanup()
+  document.getElementById('skillhub-portals')?.remove()
+})
 
 describe('SkillCard identity across discovery pages', () => {
   it.each(['market', 'default'] as const)('shows the owner photo independently of the skill image in %s cards', variant => {
@@ -63,5 +66,58 @@ describe('SkillCard identity across discovery pages', () => {
     render(<>{skills.map(item => <SkillCard key={item.id} skill={item} />)}</>)
     const colors = skills.map(item => screen.getAllByText(item.displayName).find(node => node.getAttribute('aria-hidden') === 'true')!.className)
     expect(new Set(colors).size).toBeGreaterThanOrEqual(6)
+  })
+})
+
+describe.each(['market', 'default'] as const)('%s publisher preview', variant => {
+  it('opens from the name, uses the shared portal and does not navigate when reading the card', async () => {
+    const portal = document.createElement('div')
+    portal.id = 'skillhub-portals'
+    document.body.append(portal)
+    const onClick = vi.fn()
+    const view = render(<SkillCard variant={variant} onClick={onClick} skill={{
+      ...skill, ownerId: 'opaque-internal-id', ownerDisplayName: 'Alice', ownerAvatarUrl: '/people/alice.png',
+    }} />)
+    const name = screen.getByText('Alice')
+    const identity = name.closest<HTMLElement>('.si-identity-inline')!
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(identity.dataset.comp).toMatch(/\/UserAvatarInline$/)
+    fireEvent.mouseOver(name)
+    fireEvent.mouseEnter(identity)
+    const card = await screen.findByRole('dialog', { name: 'skillCard.publisherProfile' })
+    expect(portal.contains(card)).toBe(true)
+    expect(view.container.contains(card)).toBe(false)
+    expect(within(card).getByText('Alice')).toBeDefined()
+    expect(within(card).getByRole('img').getAttribute('src')).toBe('/registry/people/alice.png')
+    expect(card.textContent).not.toContain('opaque-internal-id')
+    expect(card.querySelector('.si-profile-account, .si-profile-fields')).toBeNull()
+    fireEvent.click(within(card).getByText('Alice'))
+    expect(onClick).not.toHaveBeenCalled()
+    fireEvent.keyDown(identity, { key: 'Escape' })
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    fireEvent.click(screen.getByRole('heading', { name: 'Weather' }))
+    expect(onClick).toHaveBeenCalledOnce()
+  })
+
+  it('opens on keyboard focus and closes with Escape without opening the skill', async () => {
+    const onClick = vi.fn()
+    render(<SkillCard variant={variant} onClick={onClick} skill={{ ...skill, ownerDisplayName: 'Alice' }} />)
+    const identity = screen.getByText('Alice').closest<HTMLElement>('.si-identity-inline')!
+    expect(identity.tabIndex).toBe(0)
+    act(() => identity.focus())
+    const card = await screen.findByRole('dialog', { name: 'skillCard.publisherProfile' })
+    expect(within(card).getByText('Alice')).toBeDefined()
+    fireEvent.keyDown(identity, { key: 'Escape' })
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    expect(document.activeElement).toBe(identity)
+    expect(onClick).not.toHaveBeenCalled()
+  })
+
+  it('uses the localized built-in publisher name and omits absent identities', () => {
+    const view = render(<SkillCard variant={variant} skill={{ ...skill, ownerId: 'builtin-skill-publisher', ownerDisplayName: 'Unlocalized system name' }} />)
+    expect(screen.getByText('skillCard.builtinPublisher')).toBeDefined()
+    expect(screen.queryByText('Unlocalized system name')).toBeNull()
+    view.rerender(<SkillCard variant={variant} skill={{ ...skill, ownerDisplayName: '  ' }} />)
+    expect(view.container.querySelector('.si-identity-inline')).toBeNull()
   })
 })

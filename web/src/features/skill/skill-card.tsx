@@ -1,6 +1,9 @@
 import { formatSkillCoordinate } from '@/shared/lib/skill-coordinate'
 import { formatNamespaceLabel } from '@/shared/lib/builtin-namespace'
 import type { SkillSummary } from '@/api/types'
+import { buildApiUrl } from '@/api/client'
+import { SkillPublisher } from './skill-publisher'
+import '@semi-intl/avatar/styles.css'
 import { useTranslation } from 'react-i18next'
 import { useAuth } from '@/features/auth/use-auth'
 import { useStarredIdSet } from '@/features/social/use-star'
@@ -10,7 +13,6 @@ import { useCopyToClipboard } from '@/shared/lib/clipboard'
 import { toast } from 'sonner'
 import { NamespaceBadge } from '@/shared/components/namespace-badge'
 import { SkillAvatar } from './skill-avatar'
-import { UserAvatar } from '@/shared/components/user-avatar'
 import { getHeadlineVersion } from '@/shared/lib/skill-lifecycle'
 import { formatCompactCount } from '@/shared/lib/number-format'
 import { formatRelativeTime } from '@/shared/lib/format-relative-time'
@@ -45,7 +47,14 @@ export function SkillCard({ skill, onClick, highlightStarred = true, analyticsId
   const namespaceLabel = formatNamespaceLabel(skill.namespace, skill.namespaceDisplayName, t('myNamespaces.typeGlobal'))
   const ownerDisplayName = skill.ownerId === 'builtin-skill-publisher'
     ? t('skillCard.builtinPublisher')
-    : skill.ownerDisplayName
+    : skill.ownerDisplayName?.trim()
+  const ownerImageUrl = skill.ownerAvatarUrl?.trim()
+  const ownerAvatarUrl = ownerImageUrl?.startsWith('/') && !ownerImageUrl.startsWith('//')
+    ? buildApiUrl(ownerImageUrl)
+    : ownerImageUrl || undefined
+  const publisher = ownerDisplayName ? (
+    <SkillPublisher skill={skill} name={ownerDisplayName} avatarUrl={ownerAvatarUrl} />
+  ) : null
   const coordinate = formatSkillCoordinate(skill.namespace, skill.slug)
   const copyCoordinateLabel = `${t('skillDetail.copyCoordinate')}: ${coordinate}`
   const copyCoordinateButton = (
@@ -217,9 +226,8 @@ export function SkillCard({ skill, onClick, highlightStarred = true, analyticsId
               </span>
             ) : null}
             {ownerDisplayName && (
-              <span className="inline-flex min-w-0 flex-1 items-center gap-1" title={ownerDisplayName}>
-                <UserAvatar name={ownerDisplayName} url={skill.ownerAvatarUrl} />
-                <span className="truncate">{ownerDisplayName}</span>
+              <span className="inline-flex min-w-0 flex-1 items-center">
+                {publisher}
               </span>
             )}
             {skill.source === 'github' || skill.source === 'platform' ? (
@@ -232,9 +240,8 @@ export function SkillCard({ skill, onClick, highlightStarred = true, analyticsId
         ) : (ownerDisplayName || skill.updatedAt) && (
           <div className="mt-2 pt-2 border-t border-border/50 flex flex-wrap items-center gap-x-3 gap-y-2 text-xs text-muted-foreground">
             {ownerDisplayName && (
-              <span className="flex min-w-0 flex-1 items-center gap-1" title={ownerDisplayName}>
-                <UserAvatar name={ownerDisplayName} url={skill.ownerAvatarUrl} />
-                <span className="truncate">{ownerDisplayName}</span>
+              <span className="flex min-w-0 flex-1 items-center">
+                {publisher}
               </span>
             )}
             {skill.updatedAt && (

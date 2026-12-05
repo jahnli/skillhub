@@ -696,6 +696,27 @@
   --si-muted: hsl(var(--muted-foreground));
 }
 
+.si-identity.skill-publisher-identity {
+  --si-text: hsl(var(--muted-foreground));
+  --si-muted: hsl(var(--muted-foreground));
+  --si-accent: hsl(var(--primary));
+}
+
+.si-hover-card.skill-publisher-profile {
+  --si-text: hsl(var(--popover-foreground));
+  --si-muted: hsl(var(--muted-foreground));
+  --si-surface: hsl(var(--popover));
+  --si-border: hsl(var(--border));
+  /* Match Gateway's profile card without changing other Asset surfaces. */
+  width: 20rem;
+  border-radius: 1rem;
+  overscroll-behavior: contain;
+}
+
+.si-hover-positioner:has(.skill-publisher-profile) {
+  z-index: 50;
+}
+
 .si-hover-card.admin-user-profile {
   --si-text: hsl(var(--popover-foreground));
   --si-muted: hsl(var(--muted-foreground));
@@ -707,6 +728,6 @@
   overscroll-behavior: contain;
 }
 
-.admin-user-profile :is(.si-profile-fields dd, .si-profile-description) {
+:is(.admin-user-profile, .skill-publisher-profile) :is(.si-profile-fields dd, .si-profile-description) {
   white-space: pre-line;
 }

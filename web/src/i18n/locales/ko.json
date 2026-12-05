@@ -1936,6 +1936,8 @@
       "openId": "외부 Open ID",
       "bio": "자기소개",
       "gender": "성별",
+      "genderMale": "남성",
+      "genderFemale": "여성",
       "birthday": "생일",
       "ethnicity": "민족",
       "id": "Casdoor 식별자"
@@ -2787,6 +2789,7 @@
   "skillCard": {
     "copyFailed": "복사하지 못했습니다. 다시 시도하세요.",
     "builtinPublisher": "기본 스킬 게시자",
+    "publisherProfile": "{{name}}의 게시자 프로필",
     "source": {
       "platform": "플랫폼 스킬",
       "github": "GitHub"

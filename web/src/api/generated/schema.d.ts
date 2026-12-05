@@ -5373,6 +5373,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/web/skills/{namespace}/{slug}/publisher": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getSkillPublisherProfile"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/skills/{namespace}/{slug}/labels": {
         parameters: {
             query?: never;
@@ -11833,6 +11849,37 @@ export interface components {
             fingerprint?: string;
             matched?: boolean;
             downloadUrl?: string;
+        };
+        ApiResponseSkillPublisherProfileResponse: {
+            /** Format: int32 */
+            code?: number;
+            msg?: string;
+            data?: components["schemas"]["SkillPublisherProfileResponse"];
+            /** Format: date-time */
+            timestamp?: string;
+            requestId?: string;
+            errorCode?: string;
+            errorArgs?: string[];
+        };
+        SkillPublisherProfileResponse: {
+            displayName?: string;
+            avatarUrl?: string;
+            email?: string;
+            company?: string;
+            department?: string;
+            departmentPaths?: string[];
+            employeeNumber?: string;
+            jobTitle?: string;
+            jobLevel?: string;
+            hireDate?: string;
+            jobDescription?: string;
+            bio?: string;
+            gender?: string;
+            phone?: string;
+            birthday?: string;
+            ethnicity?: string;
+            username?: string;
+            platformRoles?: string[];
         };
         ApiResponseSkillDetailResponse: {
             /** Format: int32 */
@@ -24923,6 +24970,31 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ApiResponseResolveVersionResponse"];
+                };
+            };
+        };
+    };
+    getSkillPublisherProfile: {
+        parameters: {
+            query?: {
+                skillId?: number;
+            };
+            header?: never;
+            path: {
+                namespace: string;
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseSkillPublisherProfileResponse"];
                 };
             };
         };

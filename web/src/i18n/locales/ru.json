@@ -2018,6 +2018,8 @@
       "openId": "Внешний Open ID",
       "bio": "О себе",
       "gender": "Пол",
+      "genderMale": "Мужской",
+      "genderFemale": "Женский",
       "birthday": "Дата рождения",
       "ethnicity": "Этническая принадлежность",
       "id": "Идентификатор Casdoor"
@@ -3332,6 +3334,7 @@
   "skillCard": {
     "copyFailed": "Не удалось скопировать. Повторите попытку.",
     "builtinPublisher": "Издатель встроенных навыков",
+    "publisherProfile": "Профиль издателя {{name}}",
     "source": {
       "platform": "Навыки платформы",
       "github": "GitHub"

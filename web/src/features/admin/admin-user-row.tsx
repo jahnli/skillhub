@@ -1,4 +1,4 @@
-import { CalendarDays, ClipboardCheck, Crown, History, MoreHorizontal, Pencil, ScanEye, Shield, User, UserCog, UserPlus, type LucideIcon } from 'lucide-react'
+import { CalendarDays, History, MoreHorizontal, Pencil, Shield, UserPlus } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import type { AdminUser } from '@/features/admin/use-admin-users'
 import { AdminUserAvatar } from './admin-user-avatar'
@@ -13,13 +13,8 @@ import {
 import { TableCell, TableRow } from '@/shared/ui/table'
 import { Tooltip } from '@/shared/ui/tooltip'
 
-export const platformRoleOptions: Record<string, { label: string; icon: LucideIcon }> = {
-  USER: { label: 'adminUsers.roleUser', icon: User },
-  SKILL_ADMIN: { label: 'adminUsers.roleReviewer', icon: ClipboardCheck },
-  USER_ADMIN: { label: 'adminUsers.roleUserAdmin', icon: UserCog },
-  AUDITOR: { label: 'adminUsers.roleAuditor', icon: ScanEye },
-  SUPER_ADMIN: { label: 'adminUsers.roleSuperAdmin', icon: Crown },
-}
+import { platformRoleOptions } from '@/shared/lib/platform-role-options'
+export { platformRoleOptions } from '@/shared/lib/platform-role-options'
 
 const statusLabels: Record<string, string> = {
   ACTIVE: 'adminUsers.statusActive',

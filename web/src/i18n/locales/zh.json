@@ -1946,6 +1946,8 @@
       "openId": "外部 Open ID",
       "bio": "自我介绍",
       "gender": "性别",
+      "genderMale": "男",
+      "genderFemale": "女",
       "birthday": "生日",
       "ethnicity": "民族",
       "id": "Casdoor 标识符"
@@ -2797,6 +2799,7 @@
   "skillCard": {
     "copyFailed": "复制失败，请重试",
     "builtinPublisher": "内置 Skill 发布者",
+    "publisherProfile": "{{name}} 的发布者资料",
     "source": {
       "platform": "平台 Skills",
       "github": "GitHub"

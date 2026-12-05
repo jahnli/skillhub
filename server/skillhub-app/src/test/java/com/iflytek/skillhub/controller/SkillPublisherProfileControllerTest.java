@@ -1,0 +1,169 @@
+package com.iflytek.skillhub.controller;
+
+import com.iflytek.skillhub.auth.rbac.PlatformPrincipal;
+import com.iflytek.skillhub.auth.entity.IdentityBinding;
+import com.iflytek.skillhub.auth.entity.Role;
+import com.iflytek.skillhub.auth.entity.UserRoleBinding;
+import com.iflytek.skillhub.auth.local.LocalCredential;
+import com.iflytek.skillhub.auth.local.LocalCredentialRepository;
+import com.iflytek.skillhub.auth.repository.IdentityBindingRepository;
+import com.iflytek.skillhub.auth.repository.UserRoleBindingRepository;
+import com.iflytek.skillhub.domain.namespace.NamespaceMemberRepository;
+import com.iflytek.skillhub.domain.shared.exception.DomainForbiddenException;
+import com.iflytek.skillhub.domain.shared.exception.DomainNotFoundException;
+import com.iflytek.skillhub.domain.skill.service.SkillQueryService;
+import com.iflytek.skillhub.domain.user.UserAccount;
+import com.iflytek.skillhub.domain.user.UserAccountRepository;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.web.servlet.MockMvc;
+import static org.mockito.ArgumentMatchers.*;
+import static org.mockito.Mockito.*;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.authentication;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+
+@SpringBootTest
+@AutoConfigureMockMvc
+@ActiveProfiles("test")
+class SkillPublisherProfileControllerTest {
+    private static final String ENDPOINT = "/api/web/skills/team/demo/publisher";
+    @Autowired private MockMvc mvc;
+    @MockBean private SkillQueryService skills;
+    @MockBean private UserAccountRepository users;
+    @MockBean private NamespaceMemberRepository members;
+    @MockBean private LocalCredentialRepository credentials;
+    @MockBean private IdentityBindingRepository identities;
+    @MockBean private UserRoleBindingRepository roles;
+
+    private UsernamePasswordAuthenticationToken viewer() {
+        var principal = new PlatformPrincipal("viewer", "Viewer", "viewer@example.test", null, "local", Set.of("USER"));
+        return new UsernamePasswordAuthenticationToken(principal, null, List.of(new SimpleGrantedAuthority("ROLE_USER")));
+    }
+
+    private void visibleSkill() {
+        var detail = new SkillQueryService.SkillDetailDTO(7L, "demo", "Demo", "publisher", "Alice",
+                "Summary", "PUBLIC", "ACTIVE", 0L, 0, 0, null, 0, false, 1L, null, null,
+                false, false, true, true, null, null, null, null, "PUBLISHED", null, null);
+        when(skills.getSkillDetail(eq("team"), eq("demo"), eq(7L), eq("viewer"), anyMap(), eq(Set.of("USER"))))
+                .thenReturn(detail);
+    }
+
+    @Test void authenticatedViewerGetsAllPersonalFieldsButNoInternalIdentityData() throws Exception {
+        visibleSkill();
+        var publisher = new UserAccount("publisher", "Alice", "alice@example.test", "/avatar.png");
+        publisher.updateEmployeeProfile("Example", "Engineering", "E100", "Engineer", "555-0100");
+        publisher.updateCasdoorProfile(Map.ofEntries(
+                Map.entry("jobLevel", "P6"), Map.entry("hireDate", "2020-01-02"),
+                Map.entry("jobDescription", "Build tools"), Map.entry("bio", "Hello"),
+                Map.entry("gender", "female"), Map.entry("birthday", "1990-01-02"),
+                Map.entry("ethnicity", "Example ethnicity"), Map.entry("externalUserId", "private-external-id"),
+                Map.entry("openId", "private-open-id"), Map.entry("id", "private-oidc-id"),
+                Map.entry("departmentValue", List.of(Map.of("department_name", "Tools", "department_path_infos",
+                        List.of(Map.of("department_name", "Engineering")))))));
+        when(users.findById("publisher")).thenReturn(Optional.of(publisher));
+        when(identities.findByUserId("publisher")).thenReturn(List.of(
+                new IdentityBinding("publisher", "casdoor", "private-subject", "alice.account")));
+        Role role = mock(Role.class);
+        when(role.getCode()).thenReturn("SUPER_ADMIN");
+        when(roles.findByUserId("publisher")).thenReturn(List.of(new UserRoleBinding("publisher", role)));
+        mvc.perform(get(ENDPOINT).param("skillId", "7").with(authentication(viewer())))
+                .andExpect(status().isOk()).andExpect(header().string("Cache-Control", "no-store"))
+                .andExpect(jsonPath("$.data.displayName").value("Alice"))
+                .andExpect(jsonPath("$.data.username").value("alice.account"))
+                .andExpect(jsonPath("$.data.platformRoles[0]").value("SUPER_ADMIN"))
+                .andExpect(jsonPath("$.data.avatarUrl").value("/avatar.png"))
+                .andExpect(jsonPath("$.data.company").value("Example"))
+                .andExpect(jsonPath("$.data.department").value("Engineering"))
+                .andExpect(jsonPath("$.data.departmentPaths[0]").value("Engineering / Tools"))
+                .andExpect(jsonPath("$.data.employeeNumber").value("E100"))
+                .andExpect(jsonPath("$.data.jobTitle").value("Engineer"))
+                .andExpect(jsonPath("$.data.jobLevel").value("P6"))
+                .andExpect(jsonPath("$.data.hireDate").value("2020-01-02"))
+                .andExpect(jsonPath("$.data.jobDescription").value("Build tools"))
+                .andExpect(jsonPath("$.data.bio").value("Hello"))
+                .andExpect(jsonPath("$.data.email").value("alice@example.test"))
+                .andExpect(jsonPath("$.data.phone").value("555-0100"))
+                .andExpect(jsonPath("$.data.gender").value("female"))
+                .andExpect(jsonPath("$.data.birthday").value("1990-01-02"))
+                .andExpect(jsonPath("$.data.ethnicity").value("Example ethnicity"))
+                .andExpect(jsonPath("$.data.externalUserId").doesNotExist())
+                .andExpect(jsonPath("$.data.openId").doesNotExist())
+                .andExpect(jsonPath("$.data.id").doesNotExist())
+                .andExpect(jsonPath("$.data.status").doesNotExist())
+                .andExpect(jsonPath("$.data.pendingChanges").doesNotExist());
+    }
+
+    @Test void localAccountUsesSavedUsernameWithoutCredentialData() throws Exception {
+        visibleSkill();
+        when(users.findById("publisher")).thenReturn(Optional.of(new UserAccount("publisher", "Alice", null, null)));
+        when(credentials.findByUserId("publisher")).thenReturn(Optional.of(
+                new LocalCredential("publisher", "local.alice", "private-password-hash")));
+        mvc.perform(get(ENDPOINT).param("skillId", "7").with(authentication(viewer())))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.username").value("local.alice"))
+                .andExpect(jsonPath("$.data.platformRoles[0]").value("USER"))
+                .andExpect(jsonPath("$.data.passwordHash").doesNotExist());
+    }
+
+    @Test void anonymousViewerCannotReadDirectory() throws Exception {
+        mvc.perform(get(ENDPOINT).param("skillId", "7")).andExpect(status().isUnauthorized());
+        verifyNoInteractions(skills);
+        verify(users, never()).findById("publisher");
+        verifyNoInteractions(credentials, identities, roles);
+    }
+
+    @Test void deniedSkillCannotRevealPublisherEvenWithForgedUserParameter() throws Exception {
+        when(skills.getSkillDetail(eq("team"), eq("demo"), eq(7L), eq("viewer"), anyMap(), anySet()))
+                .thenThrow(new DomainForbiddenException("error.auth.forbidden"));
+        mvc.perform(get(ENDPOINT).param("skillId", "7").param("userId", "publisher").with(authentication(viewer())))
+                .andExpect(status().isForbidden());
+        verify(users, never()).findById("publisher");
+        verifyNoInteractions(credentials, identities, roles);
+    }
+
+    @Test void missingOrHiddenSkillDoesNotLookUpPublisher() throws Exception {
+        when(skills.getSkillDetail(eq("team"), eq("demo"), eq(7L), eq("viewer"), anyMap(), anySet()))
+                .thenThrow(new DomainNotFoundException("error.skill.notFound"));
+        mvc.perform(get(ENDPOINT).param("skillId", "7").with(authentication(viewer())))
+                .andExpect(status().isNotFound());
+        verify(users, never()).findById("publisher");
+    }
+
+    @Test void emptyPersonalFieldsAreOmitted() throws Exception {
+        visibleSkill();
+        when(users.findById("publisher")).thenReturn(Optional.of(new UserAccount("publisher", "Alice", null, null)));
+        mvc.perform(get(ENDPOINT).param("skillId", "7").with(authentication(viewer())))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.data.displayName").value("Alice"))
+                .andExpect(jsonPath("$.data.username").doesNotExist())
+                .andExpect(jsonPath("$.data.phone").doesNotExist()).andExpect(jsonPath("$.data.bio").doesNotExist());
+    }
+
+    @Test void missingPublisherReturnsNotFound() throws Exception {
+        visibleSkill();
+        when(users.findById("publisher")).thenReturn(Optional.empty());
+        mvc.perform(get(ENDPOINT).param("skillId", "7").with(authentication(viewer())))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test void publishesTypedProfileContract() throws Exception {
+        var response = mvc.perform(get("/v3/api-docs")).andExpect(status().isOk())
+                .andExpect(jsonPath("$.paths['/api/web/skills/{namespace}/{slug}/publisher'].get").exists())
+                .andExpect(jsonPath("$.components.schemas.SkillPublisherProfileResponse.properties.phone.type").value("string"))
+                .andReturn().getResponse();
+        Files.writeString(Path.of("target", "publisher-openapi.json"), response.getContentAsString(StandardCharsets.UTF_8));
+    }
+}

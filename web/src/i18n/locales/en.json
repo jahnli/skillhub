@@ -1951,6 +1951,8 @@
       "openId": "External open ID",
       "bio": "Bio",
       "gender": "Gender",
+      "genderMale": "Male",
+      "genderFemale": "Female",
       "birthday": "Birthday",
       "ethnicity": "Ethnicity",
       "id": "Casdoor identifier"
@@ -2805,6 +2807,7 @@
   "skillCard": {
     "copyFailed": "Copy failed. Please try again.",
     "builtinPublisher": "Built-in Skill Publisher",
+    "publisherProfile": "Publisher profile for {{name}}",
     "source": {
       "platform": "Platform skills",
       "github": "GitHub"
