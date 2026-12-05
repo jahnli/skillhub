@@ -6,13 +6,13 @@ import { CopyButton } from '@/shared/components/copy-button'
 import { getPortalContainer } from '@/shared/lib/portal-container'
 import { Button } from '@/shared/ui/button'
 import { Tooltip } from '@/shared/ui/tooltip'
-import { getAdminUserHoverCard } from './admin-user-profile'
+import { getAdminUserProfile } from './admin-user-profile'
 import type { AdminUser } from './use-admin-users'
 
-export function AdminUserAvatar({ user, roles }: { user: AdminUser; roles: string[] }) {
-  const { t } = useTranslation()
+export function AdminUserAvatar({ user }: { user: AdminUser }) {
+  const { t, i18n } = useTranslation()
   const [mode, setMode] = useState<'closed' | 'preview' | 'pinned'>('closed')
-  const card = getAdminUserHoverCard(user, roles, t)
+  const card = getAdminUserProfile(user)
   const label = t('adminUsers.viewProfile', { username: user.username })
   return (
     <UserAvatar
@@ -21,8 +21,8 @@ export function AdminUserAvatar({ user, roles }: { user: AdminUser; roles: strin
       className="admin-user-identity md:max-w-60"
       nameClassName="font-medium"
       userIdClassName="flex items-center gap-1"
-      hoverCard={card}
-      hoverClassName="admin-user-profile"
+      profile={card}
+      locale={i18n.resolvedLanguage || i18n.language}
       preview={{
         open: mode !== 'closed',
         label,

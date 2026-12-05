@@ -47,7 +47,6 @@ export function AdminUserRow({ user, approving, onApprove, onEdit, onToggle, onR
       <TableCell className="col-start-1 row-start-1 md:sticky md:left-0 md:z-[1] md:bg-card">
         <AdminUserAvatar
           user={user}
-          roles={user.platformRoles.map((role) => (platformRoleOptions[role] ? t(platformRoleOptions[role].label) : role))}
         />
       </TableCell>
       <TableCell className="col-span-2 row-start-2">

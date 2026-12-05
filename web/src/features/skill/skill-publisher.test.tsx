@@ -2,9 +2,8 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import type { TFunction } from 'i18next'
 import type { SkillPublisherProfile, SkillSummary, User } from '@/api/types'
-import { getPublisherHoverCard, SkillPublisher } from './skill-publisher'
+import { getPublisherProfile, SkillPublisher } from './skill-publisher'
 
 const mocks = vi.hoisted(() => ({ getProfile: vi.fn(), user: null as User | null }))
 vi.mock('@/api/client', () => ({
@@ -14,7 +13,7 @@ vi.mock('@/api/client', () => ({
 vi.mock('@/features/auth/use-auth', () => ({ useAuth: () => ({ user: mocks.user }) }))
 vi.mock('react-i18next', async original => ({
   ...await original<typeof import('react-i18next')>(),
-  useTranslation: () => ({ t: (key: string) => key }),
+  useTranslation: () => ({ t: (key: string) => key, i18n: { language: 'zh-CN' } }),
 }))
 
 const skill: SkillSummary = {
@@ -74,12 +73,12 @@ describe('publisher directory card', () => {
     expect(card.textContent).toContain('Engineering / Tools\nEngineering / Platform')
     expect(card.textContent).not.toContain('Fallback')
     expect(within(card).getByRole('img').getAttribute('src')).toBe('/registry/alice.png')
-    expect(within(card).getByLabelText('profile.casdoor.genderFemale')).toBeDefined()
-    expect(within(card).getByLabelText('adminUsers.roleSuperAdmin')).toBeDefined()
+    expect(within(card).getByLabelText('女')).toBeDefined()
+    expect(within(card).getByLabelText('超级管理员')).toBeDefined()
     expect(Array.from(card.querySelectorAll('dt'), el => el.textContent)).toEqual([
-      'profile.department', 'profile.casdoor.jobLevel', 'profile.casdoor.hireDate', 'profile.email',
-      'profile.employeeNumber', 'profile.jobTitle', 'profile.casdoor.jobDescription', 'profile.phone',
-      'profile.casdoor.birthday', 'profile.casdoor.ethnicity',
+      '部门', '岗位职级', '入职日期', '邮箱',
+      '工号', '职务', '职位描述', '手机号',
+      '出生日期', '民族',
     ])
   })
 
@@ -156,14 +155,14 @@ describe('publisher directory card', () => {
   })
 
   it('passes raw fields to semi-intl and keeps the legacy department when paths are empty', () => {
-    const t = ((key: string) => key) as TFunction
-    const card = getPublisherHoverCard({ displayName: ' Alice ', department: ' Tools ', departmentPaths: [' '],
-      phone: ' ', email: '', company: ' ', bio: '\n' }, t)
-    expect(card.fields).toContainEqual({ key: 'department', label: 'profile.department', value: ' Tools ' })
-    expect(card.fields).toContainEqual({ key: 'phone', label: 'profile.phone', value: ' ' })
-    expect(card.fields).toHaveLength(10)
-    expect(card.name).toBe('Alice')
-    expect(card.company).toBe('')
-    expect(card.description).toBe('')
+    const card = getPublisherProfile({ displayName: ' Alice ', department: ' Tools ', departmentPaths: [' '],
+      phone: ' ', email: '', company: ' ', bio: '\n' })
+    expect(card.department).toBe(' Tools ')
+    expect(card.phone).toBe(' ')
+    expect(card.name).toBe(' Alice ')
+    expect(card.company).toBe(' ')
+    expect(card.description).toBe('\n')
+    expect(card).not.toHaveProperty('fields')
+    expect(card).not.toHaveProperty('badges')
   })
 })
