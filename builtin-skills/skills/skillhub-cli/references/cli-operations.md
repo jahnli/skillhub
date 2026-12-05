@@ -20,7 +20,7 @@
 
 ## 坐标与目标
 
-支持 `slug`、`namespace/slug`、`@namespace/slug` 和 `namespace--slug`。仅给 slug 时默认解析到 `semi`，除非 `--namespace` 指定其他命名空间。已知时使用完整坐标。
+完整坐标统一为公共空间 `@semi/slug` 或部门空间 `@semi/namespace/slug`，不兼容旧部门坐标 `@namespace/slug`、`namespace/slug` 或 `namespace--slug`。支持裸技能名 `slug`。仅给 slug 时默认解析到 `semi`，除非 `--namespace` 指定其他命名空间。已知时使用完整坐标。
 
 使用实时帮助列出的 Agent 配置，多目标重复 `--agent`。不支持的 Agent 使用用户选择的绝对 `--dir`，不将 `--dir` 与 `--scope` 或 `--agent` 组合。
 
@@ -32,8 +32,8 @@
 
 ```bash
 ai-asset list --registry <registry> --json
-ai-asset upgrade '@team/code-review' --registry <registry> --check --json
-ai-asset upgrade '@team/code-review' --registry <registry>
+ai-asset upgrade '@semi/team/code-review' --registry <registry> --check --json
+ai-asset upgrade '@semi/team/code-review' --registry <registry>
 ```
 
 写入前展示检查计划。未批准 `--force` 时，本地修改应阻止替换。不能绕过降级、来源冲突、非托管目录、指纹不符或无法保留共享版本的部分目标选择问题。
@@ -91,7 +91,7 @@ ai-asset publish ./my-skill \
 
 ```bash
 ai-asset list --agent codex --registry <registry>
-ai-asset remove '@team/code-review' --agent codex --registry <registry>
+ai-asset remove '@semi/team/code-review' --agent codex --registry <registry>
 ```
 
 仅给 slug 的移除可能匹配多个命名空间中的同名安装。远程移除具有破坏性，需确认准确注册中心、命名空间和 slug。`--hard` 只跳过交互提示，不授予权限。

@@ -1,3 +1,4 @@
+import { formatSkillCoordinate } from '@/shared/lib/skill-coordinate'
 import { useEffect, useId, useRef, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useNavigate, useSearch } from '@tanstack/react-router'
@@ -393,7 +394,7 @@ export function PublishPage() {
         </div>}
         {ownerReadOnly && <p role="status" className="rounded-lg border bg-muted/20 p-3 text-sm text-muted-foreground">{t('mySkills.ownerReadOnly')}</p>}
         {prefill.resubmitSkill && prefill.resubmitVersion && <div className="rounded-xl border border-amber-500/25 bg-amber-500/5 p-4">
-          <h2 className="text-sm font-semibold">{t('publish.resubmitNotice.title', { skill: `@${prefill.namespace}/${prefill.resubmitSkill}`, version: prefill.resubmitVersion })}</h2>
+          <h2 className="text-sm font-semibold">{t('publish.resubmitNotice.title', { skill: formatSkillCoordinate(prefill.namespace, prefill.resubmitSkill), version: prefill.resubmitVersion })}</h2>
           <p className="mt-1 text-sm text-muted-foreground">{t('publish.resubmitNotice.description')}</p>
         </div>}
 
@@ -612,7 +613,7 @@ export function PublishPage() {
             })
           }}
         />
-        <ConfirmDialog open={confirmOpen} onOpenChange={setConfirmOpen} title={t('publish.confirmDetails')} description={<span className="whitespace-pre-line">{[displayName, `@${namespaceSlug}/${packagePreview.data?.name}@${packagePreview.data?.version}`, `${t('publish.visibility')}: ${visibility === 'PUBLIC' ? t('publish.visibilityOptions.public') : visibility === 'PRIVATE' ? t('publish.visibilityOptions.private') : namespaceOnlyLabel}`, previewShortDescription, t('publish.reviewNotice.description')].join('\n\n')}</span>} confirmText={t('publish.confirm')} cancelText={t('publish.backToEdit')} onConfirm={() => { if (!canSubmit) return; setConfirmOpen(false); void handlePublish() }} />
+        <ConfirmDialog open={confirmOpen} onOpenChange={setConfirmOpen} title={t('publish.confirmDetails')} description={<span className="whitespace-pre-line">{[displayName, packagePreview.data?.name ? `${formatSkillCoordinate(namespaceSlug, packagePreview.data.name)}@${packagePreview.data.version}` : '', `${t('publish.visibility')}: ${visibility === 'PUBLIC' ? t('publish.visibilityOptions.public') : visibility === 'PRIVATE' ? t('publish.visibilityOptions.private') : namespaceOnlyLabel}`, previewShortDescription, t('publish.reviewNotice.description')].join('\n\n')}</span>} confirmText={t('publish.confirm')} cancelText={t('publish.backToEdit')} onConfirm={() => { if (!canSubmit) return; setConfirmOpen(false); void handlePublish() }} />
         <ConfirmDialog confirmAnalyticsId={avatarOnly ? undefined : 'skill.publish.confirm'} cancelAnalyticsId={avatarOnly ? undefined : 'skill.publish.cancel'}
           open={warningDialogOpen}
           onOpenChange={setWarningDialogOpen}

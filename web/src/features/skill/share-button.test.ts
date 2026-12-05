@@ -14,7 +14,7 @@ describe('buildShareText', () => {
     const lines = result.split('\n')
 
     expect(lines).toHaveLength(3)
-    expect(lines[0]).toBe('my-skill')
+    expect(lines[0]).toBe('@semi/my-skill')
     expect(lines[1]).toBe('Test description')
     expect(lines[2]).toBe('https://skill.example.com/space/semi/my-skill')
   })
@@ -24,7 +24,7 @@ describe('buildShareText', () => {
     const lines = result.split('\n')
 
     expect(lines).toHaveLength(3)
-    expect(lines[0]).toBe('team-alpha/my-skill')
+    expect(lines[0]).toBe('@semi/team-alpha/my-skill')
     expect(lines[1]).toBe('Test description')
     expect(lines[2]).toBe('https://skill.example.com/space/team-alpha/my-skill')
   })

@@ -1,3 +1,4 @@
+import { formatSkillCoordinate } from '../coordinate.js';
 import { OperationSurfaceStyles } from './operation-styles.js';
 import { ChangePreview, type ChangeServices } from './change-preview.js';
 import { canCollapseHistory } from './operation-presentation.js';
@@ -163,7 +164,7 @@ function LegacyUpgradeControl({ services, sourceRevision, source, item, eligible
     </DialogContent>
   </Dialog>}</div>;
   const content = <section aria-label={t('skillhub.ui.upgradeSkill')} style={{ border: '1px solid #8885', borderRadius: 12, padding: 16, marginBlock: 16 }}>
-    <h3>{t('skillhub.ui.upgradeSkillIdentity', { namespace: item.namespace, slug: item.slug })}</h3>
+    <h3>{t('skillhub.ui.upgradeSkillIdentity', { coordinate: formatSkillCoordinate(item.namespace, item.slug) })}</h3>
     <HostWriteStatus state={writableHost} />
     {!attempt && <>
       {!plan.data && <button ref={trigger} disabled={!writableHost.canWrite || plan.isPending} onClick={() => plan.mutate()}>{plan.isPending ? t('skillhub.ui.verifyingUpgradeScope') : t('skillhub.ui.generateUpgradePlan')}</button>}
@@ -236,7 +237,7 @@ export function UpgradeConfirmationSummary({ item, plan, targetVersion }: {
   item: { namespace: string; slug: string; version?: string; scope: string }; plan: UpgradePlanView | undefined; targetVersion?: string;
 }) {
   const t = useT();
-  return <><div className="astron-sh-removal-identity"><SkillAvatar namespace={item.namespace} slug={item.slug} /><div><strong>{item.slug}</strong><p>@{item.namespace}/{item.slug}</p></div></div>
+  return <><div className="astron-sh-removal-identity"><SkillAvatar namespace={item.namespace} slug={item.slug} /><div><strong>{item.slug}</strong><p>{formatSkillCoordinate(item.namespace, item.slug)}</p></div></div>
     <div className="astron-sh-upgrade-versions"><span>v{plan?.currentVersion ?? item.version}</span><span aria-label={t('skillhub.ui.upgradeTo')}>→</span><strong>{plan?.candidateVersion || targetVersion ? `v${plan?.candidateVersion ?? targetVersion}` : t('skillhub.ui.checkingNewVersion')}</strong></div>
     <p className="astron-sh-removal-impact">{plan?.targets.length ? t('skillhub.ui.updateScope', { scopes: plan.targets.map(target => target.scope === 'user' ? t('skillhub.ui.allProjectsCurrentUser') : t('skillhub.ui.thisProjectOnly')).join('、') }) : t('skillhub.ui.verifyFilesBeforeUpdate')}</p></>;
 }

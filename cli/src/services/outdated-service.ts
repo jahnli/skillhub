@@ -1,3 +1,4 @@
+import { formatSkillCoordinate } from '../shared/skill-name-parser'
 import { SkillHubClient, type ResolveResponse } from '../clients/skillhub-client'
 import { InventoryStore, type InventoryItem, type InventoryTarget } from '../stores/inventory-store'
 import { inspectTargets, matchesTargetFilters } from './upgrade-service'
@@ -77,7 +78,7 @@ export async function findOutdatedSkills(options: OutdatedOptions): Promise<Outd
       }
       const remote = await lookup
       const base = {
-        coordinate: `@${item.namespace}/${item.slug}`,
+        coordinate: formatSkillCoordinate(item.namespace, item.slug),
         registry: item.registry,
         agent: target.agent,
         installDir: target.installDir,

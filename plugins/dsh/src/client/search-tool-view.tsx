@@ -1,3 +1,4 @@
+import { formatSkillCoordinate } from '../coordinate.js';
 import { NativeControlStyles } from './native-control-styles.js';
 import type { ToolCallViewProps } from '@deepseek-ai/dsh-client-ui-tool/client';
 import { useState } from 'react';
@@ -47,7 +48,7 @@ function SearchToolViewContent(props: ToolCallViewProps & { services: SearchView
     {result.items.some(item => item.installation) && <p className="astron-sh-conversation-caption">{t('skillhub.ui.installStatusSnapshot')}<time dateTime={result.createdAt}>{readableDate(result.createdAt, true)}</time></p>}
     {result.items.length === 0 ? <p>{t('skillhub.ui.noMatchingSkills')}</p> : <div className="astron-sh-conversation-list">
       {result.items.map(item => <Card key={item.selectionRef} className="astron-sh-conversation-skill">
-        <div className="astron-sh-conversation-identity"><SkillAvatar slug={item.slug} namespace={item.namespace} /><div><h4>{item.slug}</h4><p title={`@${item.namespace}/${item.slug}`}>@{item.namespace}/{item.slug}<span> · v{item.latestVersion}</span></p></div></div>
+        <div className="astron-sh-conversation-identity"><SkillAvatar slug={item.slug} namespace={item.namespace} /><div><h4>{item.slug}</h4><p title={formatSkillCoordinate(item.namespace, item.slug)}>{formatSkillCoordinate(item.namespace, item.slug)}<span> · v{item.latestVersion}</span></p></div></div>
         <div className="astron-sh-conversation-summary"><p id={`skillhub-candidate-${item.selectionRef}`} title={item.summary}>{item.summary || t('skillhub.ui.noSummary')}</p>
           <InstallationStatus installation={item.installation} snapshot /></div>
         <Button variant="outline" className="astron-sh-conversation-detail-action" aria-label={t('skillhub.ui.viewSkillDetail')} aria-describedby={`skillhub-candidate-${item.selectionRef}`} onClick={() => setSelection(item.selectionRef)}>{t('skillhub.ui.viewDetails')}<Icon name="arrow" /></Button>

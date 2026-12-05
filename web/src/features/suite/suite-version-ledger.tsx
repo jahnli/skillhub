@@ -1,3 +1,4 @@
+import { formatSkillCoordinate } from '@/shared/lib/skill-coordinate'
 import { useState } from 'react'
 import { ChevronDown, ChevronRight } from 'lucide-react'
 import { Link } from '@tanstack/react-router'
@@ -224,9 +225,9 @@ function ExpandedVersion({
                           search={{ returnTo, version: member.version }}
                           className="truncate font-mono text-primary hover:text-primary hover:underline"
                         >
-                          @{member.namespace}/{member.slug}
+                          {formatSkillCoordinate(member.namespace, member.slug)}
                         </Link>
-                      ) : <span className="truncate font-mono">@{member.namespace}/{member.slug}</span>}
+                      ) : <span className="truncate font-mono">{formatSkillCoordinate(member.namespace, member.slug)}</span>}
                       <span className="block min-w-0 truncate font-mono" title={`v${member.version}`}>{`v${member.version}`}</span>
                       <span>{member.entry ? t('suite.entrySkill') : t('suite.management.memberRole')}</span>
                       <span className={cn(

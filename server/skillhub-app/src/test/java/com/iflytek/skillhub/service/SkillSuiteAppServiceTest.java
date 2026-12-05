@@ -480,7 +480,7 @@ class SkillSuiteAppServiceTest {
         assertThat(exception.messageCode()).isEqualTo("error.suite.members.invalid");
         assertThat((String) exception.messageArgs()[0])
                 .contains("@semi/missing@1.0.0")
-                .contains("@private-team/restricted@2.0.0")
+                .contains("@semi/private-team/restricted@2.0.0")
                 .doesNotContain("error.skill.version.notFound")
                 .doesNotContain("error.skill.access.denied");
         verify(draftService, never()).create(any(), any());

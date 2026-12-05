@@ -1,90 +1,46 @@
 import { describe, expect, test } from 'bun:test'
-import { parseSkillName, resolveSkillName } from '../../../src/shared/skill-name-parser'
+import { formatSkillCoordinate, hasExplicitNamespace, parseSkillName, resolveSkillName } from '../../../src/shared/skill-name-parser'
 import { EXIT } from '../../../src/shared/constants'
 import { CliError } from '../../../src/shared/errors'
 
 function expectUsageError(callback: () => unknown): void {
   let error: unknown
-  try {
-    callback()
-  } catch (caught) {
-    error = caught
-  }
+  try { callback() } catch (caught) { error = caught }
   expect(error).toBeInstanceOf(CliError)
   expect((error as CliError).exitCode).toBe(EXIT.usage)
 }
 
-describe('parseSkillName', () => {
+describe('group-qualified coordinates', () => {
   test.each([
-    ['my-skill', { namespace: 'semi', slug: 'my-skill' }],
-    ['team/my-skill', { namespace: 'team', slug: 'my-skill' }],
-    ['@team/my-skill', { namespace: 'team', slug: 'my-skill' }],
-    ['team--my-skill', { namespace: 'team', slug: 'my-skill' }]
-  ])('parses %s', (skillName, expected) => {
-    expect(parseSkillName(skillName)).toEqual(expected)
-  })
-
-  test('preserves double dashes after the coordinate separator', () => {
-    expect(parseSkillName('namespace--slug--with--dashes')).toEqual({
-      namespace: 'namespace',
-      slug: 'slug--with--dashes'
-    })
-  })
-
-  test('preserves the custom default namespace for a bare slug', () => {
-    expect(parseSkillName('api-gateway', 'myorg')).toEqual({
-      namespace: 'myorg',
-      slug: 'api-gateway'
-    })
+    ['@semi/git-commit-push', 'semi', 'git-commit-push'],
+    ['@semi/eed/git-commit-push', 'eed', 'git-commit-push'],
+    ['@semi/hr/git-commit-push', 'hr', 'git-commit-push'],
+    ['@semi/研发/代码审查', '研发', '代码审查'],
+  ])('resolves and formats %s', (coordinate, namespace, slug) => {
+    expect(parseSkillName(coordinate)).toEqual({ namespace, slug })
+    expect(formatSkillCoordinate(namespace, slug)).toBe(coordinate)
+    expect(hasExplicitNamespace(coordinate)).toBe(true)
+    expect(resolveSkillName(coordinate, namespace)).toEqual({ namespace, slug })
   })
 
   test.each([
-    '',
-    '@team',
-    'team/',
-    '/my-skill',
-    '--my-skill',
-    'team--',
-    'team/my-skill/extra',
-    '@team/my-skill/extra',
-    'team--my-skill/extra'
-  ])('rejects malformed coordinate %p', (skillName) => {
-    expectUsageError(() => parseSkillName(skillName))
-  })
-})
-
-describe('resolveSkillName', () => {
-  test.each(['@global/my-skill', 'global/my-skill', 'global--my-skill'])('does not alias the old namespace input %s', (coordinate) => {
-    expect(parseSkillName(coordinate)).toEqual({ namespace: 'global', slug: 'my-skill' })
-    expect(resolveSkillName(coordinate)).toEqual({ namespace: 'global', slug: 'my-skill' })
+    '', '@eed/git-commit-push', 'eed/git-commit-push', 'eed--git-commit-push',
+    '@team/my-skill', '@global/my-skill', '@semi', '@semi/', '@semi//skill',
+    '@semi/eed/', '@semi/eed/skill/extra', '@semi/semi/skill', '@semi/../skill',
+    '@semi/eed/skill@1.0.0', '@semi/eed/skill name', '@semi/EED/skill',
+  ])('rejects legacy or malformed input %p', coordinate => {
+    expectUsageError(() => parseSkillName(coordinate))
   })
 
-  test('uses semi for a bare slug without an explicit namespace', () => {
-    expect(resolveSkillName('my-skill')).toEqual({
-      namespace: 'semi',
-      slug: 'my-skill'
-    })
+  test('retains bare-name selection and explicit namespace options', () => {
+    expect(parseSkillName('my-skill')).toEqual({ namespace: 'semi', slug: 'my-skill' })
+    expect(parseSkillName('my-skill', 'eed')).toEqual({ namespace: 'eed', slug: 'my-skill' })
+    expect(resolveSkillName('my-skill', 'hr')).toEqual({ namespace: 'hr', slug: 'my-skill' })
+    expect(hasExplicitNamespace('my-skill')).toBe(false)
   })
 
-  test('uses an explicit namespace for a bare slug', () => {
-    expect(resolveSkillName('my-skill', 'team')).toEqual({
-      namespace: 'team',
-      slug: 'my-skill'
-    })
-  })
-
-  test.each([
-    'team/my-skill',
-    '@team/my-skill',
-    'team--my-skill'
-  ])('accepts matching --namespace for %s', (skillName) => {
-    expect(resolveSkillName(skillName, 'team')).toEqual({
-      namespace: 'team',
-      slug: 'my-skill'
-    })
-  })
-
-  test('rejects a coordinate that conflicts with --namespace', () => {
-    expectUsageError(() => resolveSkillName('@team/my-skill', 'other'))
+  test('does not allow --namespace to redirect a full coordinate', () => {
+    expectUsageError(() => resolveSkillName('@semi/eed/my-skill', 'hr'))
+    expectUsageError(() => resolveSkillName('@semi/my-skill', 'eed'))
   })
 })

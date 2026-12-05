@@ -1,3 +1,4 @@
+import { formatSkillCoordinate } from '@/shared/lib/skill-coordinate'
 import { useMemo } from 'react'
 import { isBuiltinNamespace } from '@/shared/lib/builtin-namespace'
 import { useTranslation } from 'react-i18next'
@@ -21,7 +22,7 @@ export function buildInstallTarget(namespace: string, slug: string): string {
 }
 
 export function buildSkillhubCoordinate(namespace: string, slug: string): string {
-  return `@${namespace}/${slug}`
+  return formatSkillCoordinate(namespace, slug)
 }
 
 /** Restrict copied commands to version tokens that are safe across common shells. */

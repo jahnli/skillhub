@@ -1,3 +1,4 @@
+import { formatSkillCoordinate } from '../coordinate.js';
 import type { InstalledSkillList } from '../host/types.js';
 import { CardDescription } from './ui.js';
 import { useT } from './use-t.js';
@@ -19,7 +20,7 @@ export function InstalledCardMetadata({ items, compact = false }: { items: Item[
   const identity = items[0];
   if (!identity) return null;
   const versions = installedCardVersions(items, t);
-  return <CardDescription className="skillhub-installed-version" title={identity.sourceKind === 'local-import' ? versions.title : `@${identity.namespace}/${identity.slug} · ${versions.title}`}>
-    {compact ? identity.sourceKind === 'local-import' ? t('skillhub.install.localSkill') : versions.label : identity.sourceKind === 'local-import' ? versions.label : `${versions.label} · @${identity.namespace}/${identity.slug}`}
+  return <CardDescription className="skillhub-installed-version" title={identity.sourceKind === 'local-import' ? versions.title : `${formatSkillCoordinate(identity.namespace, identity.slug)} · ${versions.title}`}>
+    {compact ? identity.sourceKind === 'local-import' ? t('skillhub.install.localSkill') : versions.label : identity.sourceKind === 'local-import' ? versions.label : `${versions.label} · ${formatSkillCoordinate(identity.namespace, identity.slug)}`}
   </CardDescription>;
 }

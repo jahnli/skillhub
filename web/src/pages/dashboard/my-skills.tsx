@@ -1,3 +1,4 @@
+import { formatSkillCoordinate } from '@/shared/lib/skill-coordinate'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Archive, ArrowUpRight, Copy, Download, Eye, GitCompareArrows, Globe, Info, LockKeyhole, MoreHorizontal, Package, Plus, RotateCcw, Search, Trash2, Undo2, Upload, UserRound, Users } from 'lucide-react'
 import styles from './my-skills.module.css'
@@ -510,7 +511,7 @@ export function MySkillsPage() {
               // promotion.revocation.required until the revocation is approved.
               const promotionRole = skill.managementState?.promotionRole
               const canHardDelete = writable && !promotionRole && (skill.status === 'ARCHIVED' || !publishedVersion)
-              const coordinate = `@${skill.namespace}/${skill.slug}`
+              const coordinate = formatSkillCoordinate(skill.namespace, skill.slug)
               const visibilityLabel = t(`publish.visibilityOptions.${skill.visibility === 'PRIVATE' ? 'private' : skill.visibility === 'NAMESPACE_ONLY' ? 'namespaceOnly' : 'public'}`)
               const versionLabel = preview && publishedVersion
                 ? t('mySkills.versionDifference', { version: preview.version, published: publishedVersion.version })

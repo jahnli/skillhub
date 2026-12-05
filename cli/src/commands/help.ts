@@ -42,9 +42,7 @@ export const commands = {
     usage: 'ai-asset install <coordinate> [--scope <user|project>] [--namespace <slug>] [--version <v>] [--agent <profile>] [--dir <path>] [--force] [--registry <url>] [--token <token>] [--json]',
     examples: [
       'ai-asset install pdf-parser',
-      'ai-asset install team/my-skill',
-      'ai-asset install @team/my-skill',
-      'ai-asset install team--my-skill',
+      'ai-asset install @semi/team/my-skill',
       'ai-asset install pdf-parser --scope user',
       'ai-asset install pdf-parser --scope project --agent codex'
     ]
@@ -74,7 +72,7 @@ export const commands = {
     usage: 'ai-asset upgrade <coordinate...> [--namespace <slug>] [--agent <profile>] [--dir <path>] [--registry <url>] [--token <token>] [--check] [--force] [--json]',
     examples: [
       'ai-asset upgrade @semi/skillhub-cli',
-      'ai-asset upgrade @team/code-review @team/java-guide --check --json',
+      'ai-asset upgrade @semi/team/code-review @semi/team/java-guide --check --json',
       'ai-asset upgrade code-review --namespace team --agent codex'
     ]
   },
@@ -106,7 +104,7 @@ export const commands = {
     usage: 'ai-asset remove <coordinate> [--agent <profile>] [--all] [--remote] [--hard] [--namespace <slug>] [--registry <url>] [--token <token>] [--json]',
     examples: [
       'ai-asset remove pdf-parser',
-      'ai-asset remove team/my-skill',
+      'ai-asset remove @semi/team/my-skill',
       'ai-asset remove my-skill --namespace team',
       'ai-asset remove pdf-parser --remote --hard'
     ]

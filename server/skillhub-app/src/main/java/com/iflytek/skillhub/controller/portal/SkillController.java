@@ -168,7 +168,9 @@ public class SkillController extends BaseApiController {
                 detail.publishedVersion() == null ? null
                         : githubSkillSourceQueryRepository.findPublishedVersion(detail.publishedVersion().id())
                                 .orElse(null),
-                skillWebUrls.detail(namespace, detail.slug())
+                skillWebUrls.detail(namespace, detail.slug()),
+                detail.namespaceDisplayName(),
+                detail.publishedVersionCount()
         );
 
         return ok("response.success.read", response);

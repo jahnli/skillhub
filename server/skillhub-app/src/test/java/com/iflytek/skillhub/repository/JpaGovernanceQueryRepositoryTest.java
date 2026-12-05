@@ -224,7 +224,7 @@ class JpaGovernanceQueryRepositoryTest {
 
         assertThat(responses).hasSize(1);
         assertThat(responses.get(0).type()).isEqualTo("REVIEW");
-        assertThat(responses.get(0).title()).isEqualTo("team-a/avatar-only");
+        assertThat(responses.get(0).title()).isEqualTo("@semi/team-a/avatar-only");
         assertThat(responses.get(0).namespace()).isEqualTo("team-a");
         assertThat(responses.get(0).skillSlug()).isEqualTo("avatar-only");
     }

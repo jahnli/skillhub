@@ -2058,6 +2058,7 @@
     "viewThisVersion": "查看此版本",
     "tabFiles": "文件",
     "tabVersions": "版本",
+    "tabVersionsWithPublishedCount": "版本 · 已发布 {{count}} 个",
     "noReadme": "暂无 README",
     "readmeUnavailable": "README 暂时不可用，请稍后重试或重新上传该 Skill 版本。",
     "documentationSource": "来源：{{path}}",

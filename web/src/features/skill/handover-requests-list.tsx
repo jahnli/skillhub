@@ -1,3 +1,4 @@
+import { formatSkillCoordinate } from '@/shared/lib/skill-coordinate'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Check, X } from 'lucide-react'
@@ -58,7 +59,7 @@ export function HandoverRequestsList({ direction }: { direction: HandoverDirecti
   return (
     <div className="space-y-3">
       {items.map((item) => {
-        const coordinate = item.namespaceSlug && item.skillSlug ? `@${item.namespaceSlug}/${item.skillSlug}` : ''
+        const coordinate = item.namespaceSlug && item.skillSlug ? formatSkillCoordinate(item.namespaceSlug, item.skillSlug) : ''
         return (
           <Card key={item.id} data-analytics-id={direction === 'received' ? 'handover.request.received' : 'handover.request.sent'} className="p-4">
             <div className="flex flex-wrap items-start justify-between gap-3">
@@ -74,7 +75,7 @@ export function HandoverRequestsList({ direction }: { direction: HandoverDirecti
                 </p>
                 {item.reason && <p className="text-xs text-muted-foreground">{item.reason}</p>}
                 {item.globalCopyNamespace && item.globalCopySlug && (
-                  <p className="text-xs text-muted-foreground">{t('handover.globalCopyNote', { coordinate: `@${item.globalCopyNamespace}/${item.globalCopySlug}` })}</p>
+                  <p className="text-xs text-muted-foreground">{t('handover.globalCopyNote', { coordinate: formatSkillCoordinate(item.globalCopyNamespace, item.globalCopySlug) })}</p>
                 )}
                 {item.skillStatus === 'ARCHIVED' && <p className="text-xs text-muted-foreground">{t('handover.archivedNote')}</p>}
                 {item.skillHidden && <p className="text-xs text-muted-foreground">{t('handover.hiddenNote')}</p>}

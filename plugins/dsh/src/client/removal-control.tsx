@@ -1,3 +1,4 @@
+import { formatSkillCoordinate } from '../coordinate.js';
 import { OperationSurfaceStyles } from './operation-styles.js';
 import { canCollapseHistory } from './operation-presentation.js';
 import { OperationDetails } from './operation-details.js';
@@ -141,7 +142,7 @@ export function RemovalControl({ services, sourceRevision, source, item, eligibl
   </Dialog>;
   if (presentation === 'dialog') return <div ref={setContainer} className="skillhub-controls"><NativeControlStyles /><OperationSurfaceStyles />{container && confirmation}</div>;
   const content = <section aria-label={t('skillhub.mgmt.uninstallOperationAria', { slug: item.slug })} style={{ border: '1px solid #8885', borderRadius: 12, padding: 16, marginBlock: 16 }}>
-    <h3>{stale ? t('skillhub.mgmt.cleanUpStaleRecords') : t('skillhub.mgmt.actionUninstall')} @{item.namespace}/{item.slug}</h3>
+    <h3>{stale ? t('skillhub.mgmt.cleanUpStaleRecords') : t('skillhub.mgmt.actionUninstall')} {formatSkillCoordinate(item.namespace, item.slug)}</h3>
     <HostWriteStatus state={writableHost} />
     {!attempt && <>
       <button ref={trigger} disabled={!writableHost.canWrite || plan.isPending || !eligible} onClick={() => { setError(null); setDialogOpen(true); plan.mutate(); }}>{plan.isPending ? t('skillhub.mgmt.verifyingOperationScope') : stale ? t('skillhub.mgmt.cleanUpStaleRecords') : t('skillhub.mgmt.uninstallThisLocation')}</button>
@@ -205,7 +206,7 @@ export function RemovalConfirmationSummary({ item, version, stale }: {
 }) {
   const t = useT();
   return <><div className="astron-sh-removal-identity"><SkillAvatar namespace={item.namespace} slug={item.slug} /><div>
-    <strong>{item.slug}</strong><p>@{item.namespace}/{item.slug}{version ? ` · v${version}` : ''}</p></div></div>
+    <strong>{item.slug}</strong><p>{formatSkillCoordinate(item.namespace, item.slug)}{version ? ` · v${version}` : ''}</p></div></div>
     <div className="astron-sh-removal-scope"><span>{t('skillhub.mgmt.removalScope')}</span><strong>{item.scope === 'user' ? t('skillhub.mgmt.allProjectsCurrentUserFull') : t('skillhub.mgmt.thisProjectOnly')}</strong></div>
     <p className="astron-sh-removal-impact">{stale ? t('skillhub.mgmt.removalImpactStale') : item.scope === 'user' ? t('skillhub.mgmt.removalImpactUser') : t('skillhub.mgmt.removalImpactProject')}</p></>;
 }

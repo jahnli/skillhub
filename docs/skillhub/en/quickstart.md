@@ -3,7 +3,7 @@
 Start in the project directory you will open in Codex, with Node.js 18 or later and npm. Public skills are available from the default registry.
 
 1. Install the CLI with `npm install -g @astron-team/skillhub`, then run `ai-asset search pdf` to find a PDF skill.
-2. Copy a skill coordinate from the results. Replace `@team/example-skill` in `ai-asset install @team/example-skill --scope project --agent codex` with that coordinate.
+2. Copy a skill coordinate from the results. Replace `@semi/team/example-skill` in `ai-asset install @semi/team/example-skill --scope project --agent codex` with that coordinate.
 3. Open the same project in Codex. Ask it to use the skill by name on a sample file and check the output against the skill description.
 
 ![Sequence for selecting a registry, installing files, checking discovery and assessing execution](/diagrams/first-install-flow-en.svg)
@@ -21,7 +21,7 @@ Run commands in a terminal and first change to the project root that the target 
 | Installation scope | `project` or `user` | This page selects project scope explicitly; user scope is under the home directory and does not imply automatic discovery by every Agent |
 | Target Agent | This page uses `codex` | Use `claude-code` for Claude Code; the selection must match the Agent opening the project |
 
-`skillhub.example.com` and `@team/example-skill` are placeholders, not guaranteed resources. Replace them with the actual instance address and a coordinate returned by search. Runtime requirements and options are defined by the [CLI manifest](https://github.com/iflytek/skillhub/blob/main/cli/package.json) and [command definitions](https://github.com/iflytek/skillhub/blob/main/cli/src/index.ts).
+`skillhub.example.com` and `@semi/team/example-skill` are placeholders, not guaranteed resources. Replace them with the actual instance address and a coordinate returned by search. Runtime requirements and options are defined by the [CLI manifest](https://github.com/iflytek/skillhub/blob/main/cli/package.json) and [command definitions](https://github.com/iflytek/skillhub/blob/main/cli/src/index.ts).
 
 ## 1. Install the CLI and select a registry
 
@@ -68,7 +68,7 @@ When no Token is available from command arguments, environment variables or the 
 Run from the target project root after replacing the placeholder coordinate:
 
 ```bash
-ai-asset install @team/example-skill --scope project --agent codex
+ai-asset install @semi/team/example-skill --scope project --agent codex
 ai-asset list --agent codex --json
 ```
 
@@ -108,7 +108,7 @@ Installation does not execute skills or configure external tools. For cooperatio
 The following command uses an invalid scope to demonstrate rejection by local argument validation:
 
 ```bash
-ai-asset install @team/example-skill --scope invalid --agent codex
+ai-asset install @semi/team/example-skill --scope invalid --agent codex
 ```
 
 The expected standard-error output is shown below, with exit code 5. The command stops before reading installation configuration or downloading files, so it does not install the example skill:
@@ -133,8 +133,8 @@ Restore `--scope project` and substitute a real coordinate before installation. 
 After these checks, inspect an upgrade plan before choosing to apply it:
 
 ```bash
-ai-asset upgrade @team/example-skill --check
-ai-asset upgrade @team/example-skill
+ai-asset upgrade @semi/team/example-skill --check
+ai-asset upgrade @semi/team/example-skill
 ```
 
 Local changes, shared directories or source protections may block an upgrade, so the plan must be read first. Do not add `--force` by default. This page ends with first use of one skill. Removal, version management and full options are in the [CLI reference](./guide/cli.html); authoring and deployment tasks start from the [documentation navigator](./guide/index.html).

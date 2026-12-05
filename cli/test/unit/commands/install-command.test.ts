@@ -176,7 +176,7 @@ describe('installCommand dependency injection', () => {
       }
     }
 
-    await installCommand('@team/my-skill', {
+    await installCommand('@semi/team/my-skill', {
       registry: 'http://localhost',
       token: 'sk'
     }, deps)
@@ -200,7 +200,7 @@ describe('installCommand dependency injection', () => {
     }
 
     try {
-      await installCommand('@team/my-skill', {
+      await installCommand('@semi/team/my-skill', {
         namespace: 'other',
         registry: 'http://localhost',
         token: 'sk'

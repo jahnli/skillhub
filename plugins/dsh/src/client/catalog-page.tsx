@@ -1,3 +1,4 @@
+import { formatSkillCoordinate } from '../coordinate.js';
 import { AccountWorkspace, type AccountPageName } from './account-workspace.js';
 import { AppearanceToggle } from './appearance-toggle.js';
 import { sameRegistry } from './registry-config.js';
@@ -358,7 +359,7 @@ function Catalog({ remote, navigation, onReturn, onSettings, installation, insta
     <NativeControlStyles /><WorkbenchStyles /><UiAvailabilityNotice availability={availability} />
     {favoriteUndo && favoriteUndo.revision === revision && tab === 'browse' && createPortal(<aside className="skillhub-controls astron-sh-management-notice" aria-label={t('skillhub.catalog.favoriteNotice', { name: favoriteUndo.item.displayName || favoriteUndo.item.slug })}>
       <div role="status"><strong>{t('skillhub.catalog.favoriteRemoved')}</strong> <Button size="sm" variant="ghost" disabled={!favorites.ready} aria-disabled={favorites.saving || undefined} aria-busy={favorites.saving || undefined} onClick={() => { void undoFavorite(); }}>{t('skillhub.catalog.undo')}</Button>
-        <p className="astron-sh-favorite-undo-name" title={`@${favoriteUndo.item.namespace}/${favoriteUndo.item.slug}`}>{favoriteUndo.item.displayName || favoriteUndo.item.slug}</p></div>
+        <p className="astron-sh-favorite-undo-name" title={formatSkillCoordinate(favoriteUndo.item.namespace, favoriteUndo.item.slug)}>{favoriteUndo.item.displayName || favoriteUndo.item.slug}</p></div>
       <Button size="icon" variant="ghost" aria-label={t('skillhub.catalog.closeFavoriteNotice')} onClick={() => { const focused = document.activeElement; setFavoriteUndo(null); returnFavoriteNoticeFocus(focused, favoriteFeedbackGeneration.current); }}>×</Button>
     </aside>, scroller.current?.closest('dialog') ?? document.body)}
     {upgradeCandidate && installed && <UpgradeControl key={`${installed.sessionId}:${upgradeCandidate.revision}:${upgradeCandidate.item.itemKey}`} presentation="dialog" eligible
@@ -400,7 +401,7 @@ function Catalog({ remote, navigation, onReturn, onSettings, installation, insta
           <Button className="astron-sh-detail-back" variant="ghost" onClick={back}><Icon name="arrow-left" />{t('skillhub.catalog.backToPlaza')}</Button>
           <div className="astron-sh-detail-heading"><SkillAvatar name={sourceMatches ? detail.data?.title || selected.displayName : selected.displayName} slug={selected.slug} namespace={selected.namespace} />
             <div className="astron-sh-detail-identity"><h2 ref={heading} tabIndex={-1}>{sourceMatches ? detail.data?.title || selected.displayName || selected.slug : selected.displayName || selected.slug}</h2>
-              <p>@{selected.namespace}/{selected.slug} · {selected.latestVersion}</p></div>
+              <p>{formatSkillCoordinate(selected.namespace, selected.slug)} · {selected.latestVersion}</p></div>
             <div className="astron-sh-detail-actions">{sourceMatches && detail.data && !detail.isError && <Button size="sm" variant="ghost" className="astron-sh-manage-installations" onClick={() => detailContent.current?.showManagement()}><Icon name="folder-open" />{t('skillhub.catalog.manageInstallations')}</Button>}{sourceMatches && favoriteAction({ ...selected, displayName: detail.data?.title || selected.displayName, summary: detail.data?.summary ?? selected.summary }, true)}{sourceMatches && installation && <MarketCardActions label={t('skillhub.catalog.useSkill')} records={inventory.data?.items.filter(item => sameRegistry(item.registry, context.data.registryUrl) && item.namespace === selected.namespace && item.slug === selected.slug) ?? []}
               sourceRevision={revision!} services={installed} verified={!!inventory.data && !inventory.isError && inventory.data.complete && !inventory.data.unavailable.length}
               onInstall={() => setInstallCandidate({ item: selected, revision: revision! })} />}</div></div>

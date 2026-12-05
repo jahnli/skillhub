@@ -1,3 +1,4 @@
+import { formatSkillCoordinate } from '@/shared/lib/skill-coordinate'
 import { useEffect, useState } from 'react'
 import { useNavigate } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
@@ -97,7 +98,7 @@ export function MySuitesPage() {
                       className="flex max-w-full items-center gap-2 text-left text-xs font-semibold hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
                       <Boxes className="h-3.5 w-3.5 shrink-0 text-muted-foreground" aria-hidden="true" /><span className="truncate">{item.displayName}</span>
                     </button>
-                    <p className="mt-1 truncate pl-5 font-mono text-[11px] text-muted-foreground">@{item.namespace}/{item.slug}</p>
+                    <p className="mt-1 truncate pl-5 font-mono text-[11px] text-muted-foreground">{formatSkillCoordinate(item.namespace, item.slug)}</p>
                     {item.summary && <p className="mt-0.5 truncate pl-5 text-[11px] text-muted-foreground">{item.summary}</p>}
                   </div>
                   <span className="pl-5 font-mono text-[11px] sm:pl-0">v{item.version}</span>

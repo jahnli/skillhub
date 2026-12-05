@@ -130,7 +130,7 @@ describe('upgrade command', () => {
     registries.push(registry)
     const rootDir = join(env.cwd, 'skills')
     await mkdir(rootDir, { recursive: true })
-    await runCli(['install', '@team/code-review', '--dir', rootDir, '--registry', registry.url], {
+    await runCli(['install', '@semi/team/code-review', '--dir', rootDir, '--registry', registry.url], {
       HOME: env.home,
       USERPROFILE: env.home
     })
@@ -140,7 +140,7 @@ describe('upgrade command', () => {
     Object.assign(skill, makeSkill('# v2'))
 
     const blocked = await runCli([
-      'upgrade', '@team/code-review', '--registry', registry.url, '--agent', 'custom', '--check', '--json'
+      'upgrade', '@semi/team/code-review', '--registry', registry.url, '--agent', 'custom', '--check', '--json'
     ], { HOME: env.home, USERPROFILE: env.home })
     expect(blocked.exitCode).toBe(6)
     expect(JSON.parse(blocked.stdout).items[0]).toMatchObject({ action: 'blocked' })
@@ -148,7 +148,7 @@ describe('upgrade command', () => {
     expect(await readFile(join(rootDir, 'code-review', 'SKILL.md'), 'utf-8')).toBe('# locally edited')
 
     const forced = await runCli([
-      'upgrade', '@team/code-review', '--registry', registry.url, '--force', '--json'
+      'upgrade', '@semi/team/code-review', '--registry', registry.url, '--force', '--json'
     ], { HOME: env.home, USERPROFILE: env.home })
     expect(forced.exitCode).toBe(0)
     expect(await readFile(join(rootDir, 'code-review', 'SKILL.md'), 'utf-8')).toBe('# v2')
@@ -320,11 +320,11 @@ describe('upgrade command', () => {
     const rootB = join(env.cwd, 'b')
     await mkdir(rootA, { recursive: true })
     await mkdir(rootB, { recursive: true })
-    await runCli(['install', '@team-a/demo', '--dir', rootA, '--registry', registryA.url], {
+    await runCli(['install', '@semi/team-a/demo', '--dir', rootA, '--registry', registryA.url], {
       HOME: env.home,
       USERPROFILE: env.home
     })
-    await runCli(['install', '@team-b/demo', '--dir', rootB, '--registry', registryB.url], {
+    await runCli(['install', '@semi/team-b/demo', '--dir', rootB, '--registry', registryB.url], {
       HOME: env.home,
       USERPROFILE: env.home
     })
@@ -341,15 +341,15 @@ describe('upgrade command', () => {
       USERPROFILE: env.home
     })
     expect(selected.exitCode).toBe(0)
-    expect(selected.stdout).toContain('@team-a/demo')
+    expect(selected.stdout).toContain('@semi/team-a/demo')
 
-    const fullCoordinate = await runCli(['upgrade', '@team-a/demo', '--check'], {
+    const fullCoordinate = await runCli(['upgrade', '@semi/team-a/demo', '--check'], {
       HOME: env.home,
       USERPROFILE: env.home
     })
     expect(fullCoordinate.exitCode).toBe(0)
-    expect(fullCoordinate.stdout).toContain('@team-a/demo')
-    expect(fullCoordinate.stdout).not.toContain('@team-b/demo')
+    expect(fullCoordinate.stdout).toContain('@semi/team-a/demo')
+    expect(fullCoordinate.stdout).not.toContain('@semi/team-b/demo')
 
     const noNamespaceMatch = await runCli(['upgrade', 'demo', '--namespace', 'missing', '--check'], {
       HOME: env.home,

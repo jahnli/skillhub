@@ -4,7 +4,7 @@ This page covers team namespace creation, membership maintenance and lifecycle g
 
 ## Prerequisites and Responsibilities
 
-A namespace supplies the ownership segment of a Skill coordinate, such as `@team/example-skill`. This is an example coordinate, not a guaranteed available resource. The namespace slug is immutable after creation; authorized operators can change its display name.
+A namespace supplies the ownership segment of a Skill coordinate, such as `@semi/team/example-skill`. This is an example coordinate, not a guaranteed available resource. The namespace slug is immutable after creation; authorized operators can change its display name.
 
 | Operation | Required identity | Entry and decision basis |
 | --- | --- | --- |

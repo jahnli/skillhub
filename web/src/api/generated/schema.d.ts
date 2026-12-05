@@ -11884,6 +11884,12 @@ export interface components {
              * @description Absolute public skill page URL, or null when no trusted public website is configured
              */
             webUrl?: string | null;
+            namespaceDisplayName?: string;
+            /**
+             * Format: int64
+             * @description Number of versions currently in PUBLISHED status, independent of version-list pagination
+             */
+            publishedVersionCount?: number;
         };
         ApiResponseReviewSkillDetailResponse: {
             /** Format: int32 */

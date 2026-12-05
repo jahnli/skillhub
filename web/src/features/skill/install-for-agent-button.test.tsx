@@ -34,7 +34,7 @@ describe('install-for-agent-button', () => {
 
   it('keeps a sub-path base and namespace in the copied prompt', () => {
     expect(buildAgentInstallPrompt('team-alpha', 'my-skill', '2.0.0', 'https://skill.example.com/skillhub/', formatPrompt)).toBe(
-      'Connect with https://skill.example.com/skillhub/registry/skill.md; install @team-alpha/my-skill version 2.0.0.',
+      'Connect with https://skill.example.com/skillhub/registry/skill.md; install @semi/team-alpha/my-skill version 2.0.0.',
     )
   })
 
@@ -88,7 +88,7 @@ describe('install-for-agent-button', () => {
     await act(async () => fireEvent.click(getByTestId('install-for-agent-button')))
 
     await waitFor(() => expect(writeText).toHaveBeenCalledWith(
-      'Connect with https://skill.example.com/skillhub/registry/skill.md; install @team-alpha/my-skill version 2.0.0.',
+      'Connect with https://skill.example.com/skillhub/registry/skill.md; install @semi/team-alpha/my-skill version 2.0.0.',
     ))
   })
 })

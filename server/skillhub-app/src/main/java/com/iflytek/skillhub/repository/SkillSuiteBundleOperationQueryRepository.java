@@ -44,7 +44,7 @@ public class SkillSuiteBundleOperationQueryRepository {
         Query select = entityManager.createNativeQuery("""
                 WITH active_operation AS (
                     SELECT operation.operation_id, operation.mode,
-                           '@' || namespace.slug || '/' || operation.target_suite_slug AS target_coordinate,
+                           '@semi/' || CASE WHEN namespace.slug = 'semi' THEN '' ELSE namespace.slug || '/' END || operation.target_suite_slug AS target_coordinate,
                            operation.target_version, operation.status, operation.failure_code,
                            base_version.version AS base_version, operation.updated_at
                     FROM skill_suite_bundle_operation operation
@@ -96,7 +96,7 @@ public class SkillSuiteBundleOperationQueryRepository {
         Query select = entityManager.createNativeQuery("""
                 WITH selected_operation AS (
                     SELECT operation.operation_id, operation.mode,
-                           '@' || namespace.slug || '/' || operation.target_suite_slug AS target_coordinate,
+                           '@semi/' || CASE WHEN namespace.slug = 'semi' THEN '' ELSE namespace.slug || '/' END || operation.target_suite_slug AS target_coordinate,
                            operation.target_version, operation.status, operation.failure_code,
                            base_version.version AS base_version, operation.updated_at
                     FROM skill_suite_bundle_operation operation

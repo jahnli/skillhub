@@ -1,6 +1,16 @@
-# 内置命名空间迁移为 semi
+# 集团资产统一坐标与内置命名空间迁移
 
-日期：2026-11-30
+日期：2026-12-05
+
+## 集团资产对外坐标
+
+公共空间使用 `@semi/git-commit-push`，EED、HR 等部门分别使用 `@semi/eed/git-commit-push`、`@semi/hr/git-commit-push`；其他非公共空间同样保留实际 namespace 段，包括 GitHub 来源目录的 `@semi/github/<slug>`。Skill 和 Suite 使用同一格式。
+
+CLI 输入、列表、搜索、发布结果、安装、升级、删除及套件命令，Web 复制、分享、安装指引与管理页面，Suite Bundle 清单解析及操作结果，以及 DSH 展示和工具坐标说明同步采用该格式。只读文档和内置 Agent 指南同步更新，指南源修改不表示 CDN 包已发布。
+
+原生 CLI 和 Suite 清单不保留 `@eed/<slug>` 等旧部门坐标别名。CLI 同时拒绝旧的 `eed/<slug>`、`eed--<slug>`、重复公共段 `@semi/semi/<slug>`、空段及多余层级；解析错误在发起注册中心操作前返回。CLI 裸 Skill 名默认使用 `semi`，也可搭配 `--namespace eed`；完整坐标与显式命名空间冲突时报错。
+
+新增 `@semi` 前缀只改变对外坐标，不把部门 namespace 改成 `semi/eed`。数据库 ID、namespace/slug、HTTP 路径、对象键、本地安装目录、inventory 及 Suite 归属键保持原身份；已有部门安装可用新坐标继续管理，不要求重新安装。ClawHub 的单段 canonical slug（如 `eed--<slug>`）属于独立兼容协议，继续保留，不作为原生 CLI 的旧格式别名。
 
 ## 标识、默认值与权限
 
@@ -8,7 +18,7 @@
 
 初始化、搜索投影、生成链接、复制命令、兼容接口及 CLI 默认命名空间同步使用 `semi`；CLI 裸技能名默认解析到该空间。显式输入 `global` 不会转换为 `semi`，旧命名空间请求不解析、不重定向，也不保留别名。内置名与退役旧名保留为受限名称，同步流程拒绝使用它们创建普通命名空间。
 
-已有 CLI 安装的本地目录和归属元数据不会静默改写；旧坐标无法继续解析，使用者须主动按 `@semi` 坐标重新安装。表示安装范围的 CLI `--global` 选项保留原义。
+历史 `global` 空间的 CLI 安装目录和归属元数据不会静默改写；旧 `@global` 坐标无法继续解析，使用者须主动按 `@semi` 坐标重新安装。该限制针对原内置空间身份迁移，不适用于仅增加集团前缀的现有部门安装。表示安装范围的 CLI `--global` 选项保留原义。
 
 ## 数据迁移边界
 
@@ -28,7 +38,9 @@ V131 仅将通知 JSON 正文顶层值为 `global` 的 `namespace` 改为 `semi`
 
 ## 升级与回退
 
-这是坐标兼容性变更，须配套升级后端、前端和 CLI，并停止旧版本写入。升级前备份数据库及受影响对象；回退需要升级前数据和对应应用版本，不能仅切回旧二进制。本条不表示任何环境已经部署或完成数据修复。
+坐标解析与展示须配套升级后端、前端、CLI 和相关 DSH 插件，旧部门坐标应改为集团格式。仅增加集团前缀不需要搬迁部门数据或改写现有安装状态。
+
+涉及原内置空间 V130/V131 迁移时，须停止旧版本写入，并在升级前备份数据库及受影响对象；该迁移的回退需要升级前数据和对应应用版本，不能仅切回旧二进制。本条不表示任何环境已经部署或完成数据修复。
 
 ## 主要相关文件
 
@@ -38,3 +50,7 @@ V131 仅将通知 JSON 正文顶层值为 `global` 的 `namespace` 改为 `semi`
 - `server/skillhub-app/src/main/java/com/iflytek/skillhub/bootstrap/BuiltinSkillPackageCorrections.java`、`server/skillhub-app/src/main/resources/builtin-skills/semi-package-corrections.json`、`scripts/repair-semi-builtin-content.py`：受控内容修复及审计。
 - `cli/test/unit/shared/skill-name-parser.test.ts`、`server/skillhub-app/src/test/java/com/iflytek/skillhub/compat/CanonicalSlugMapperTest.java`、`server/skillhub-app/src/test/java/com/iflytek/skillhub/bootstrap/BuiltinSkillPackageCorrectionsTest.java`：坐标解析和修复边界断言。
 - [正式需求](../../openspec/changes/rename-builtin-namespace-semi/specs/builtin-namespace/spec.md)、[设计](../../openspec/changes/rename-builtin-namespace-semi/design.md)：迁移范围及兼容性约束。
+- `server/skillhub-domain/src/main/java/com/iflytek/skillhub/domain/namespace/AssetCoordinates.java`、`web/src/shared/lib/skill-coordinate.ts`、`plugins/dsh/src/coordinate.ts`：各入口的集团坐标格式化。
+- `server/skillhub-domain/src/main/java/com/iflytek/skillhub/domain/suite/bundle/SkillSuiteBundleManifestParser.java`、`server/skillhub-app/src/main/java/com/iflytek/skillhub/service/bundle/SkillSuiteBundleOperationQueryService.java`：Suite 清单解析与结果坐标。
+- `cli/src/services/repository-upgrade-service.ts`、`cli/test/integration/group-coordinate.test.ts`、`web/src/shared/lib/skill-coordinate.test.ts`：来源空间升级及公共、部门同名资产的路由和旧格式拒绝覆盖。
+- [集团坐标需求](../../openspec/changes/unify-semi-coordinates/specs/asset-coordinates/spec.md)、[设计](../../openspec/changes/unify-semi-coordinates/design.md)：统一格式、内部身份保留和兼容协议边界。

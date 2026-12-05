@@ -214,7 +214,7 @@ test('standalone missing definition identifies the selected installation without
     checkedAt: 'now', association: 'managed-reference', scope: 'user', integrity: 'missing', discovery: 'unknown', reason: 'files-missing',
     installation: { namespace: 'team', slug: 'selected-package', version: '1.2.0', scope: 'user' },
   } });
-  expect(html).toContain('@team/selected-package'); expect(html).toContain('v1.2.0');
+  expect(html).toContain('@semi/team/selected-package'); expect(html).toContain('v1.2.0');
   expect(html).toContain('当前用户'); expect(html).toContain('文件缺失'); expect(html).not.toContain('<button');
 });
 

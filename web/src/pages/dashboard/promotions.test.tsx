@@ -237,7 +237,7 @@ describe('PromotionsPage', () => {
 
     expect(screen.getByRole('heading', { name: 'Promotion Review' })).toBeTruthy()
     expect(screen.getByText('Knowledge Helper')).toBeTruthy()
-    expect(screen.getByText('@team-ai/knowledge-helper -> @semi')).toBeTruthy()
+    expect(screen.getByText('@semi/team-ai/knowledge-helper -> @semi')).toBeTruthy()
     expect(screen.getByText('Summary for Knowledge Helper')).toBeTruthy()
     expect(screen.getByText('v1.3.0')).toBeTruthy()
     expect(screen.getByText('Submitter Owner One')).toBeTruthy()

@@ -2048,6 +2048,7 @@
     "viewThisVersion": "이 버전 보기",
     "tabFiles": "파일",
     "tabVersions": "버전",
+    "tabVersionsWithPublishedCount": "버전 · 게시됨 {{count}}개",
     "noReadme": "README 없음",
     "readmeUnavailable": "README를 일시적으로 사용할 수 없습니다. 나중에 다시 시도하거나 이 스킬 버전을 다시 업로드하세요.",
     "documentationSource": "출처: {{path}}",

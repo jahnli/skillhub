@@ -2064,6 +2064,7 @@
     "viewThisVersion": "View this version",
     "tabFiles": "Files",
     "tabVersions": "Versions",
+    "tabVersionsWithPublishedCount": "Versions · {{count}} published",
     "noReadme": "No README",
     "readmeUnavailable": "README is temporarily unavailable. Please try again later or re-upload this skill version.",
     "documentationSource": "Source: {{path}}",

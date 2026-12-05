@@ -1,3 +1,4 @@
+import { parseSkillCoordinate } from '@/shared/lib/skill-coordinate'
 /* Hallmark · component: publishing task detail · genre: modern-minimal · tone: utilitarian · pre-emit critique: P5 H5 E5 S5 R5 V4 */
 import { useState } from 'react'
 import { useNavigate } from '@tanstack/react-router'
@@ -29,10 +30,6 @@ function userVisibleMessages(messages: string[] | undefined): string[] {
   ))
 }
 
-function splitCoordinate(coordinate?: string): { namespace: string; slug: string } | null {
-  const match = coordinate?.match(/^@([^/]+)\/(.+)$/)
-  return match ? { namespace: match[1], slug: match[2] } : null
-}
 
 export function SuiteBundleOperationDetail({ operationId }: { operationId: string }) {
   const { t, i18n } = useTranslation()
@@ -43,7 +40,7 @@ export function SuiteBundleOperationDetail({ operationId }: { operationId: strin
   const [cancelOpen, setCancelOpen] = useState(false)
   const operation = operationQuery.data
   const status = operation?.status
-  const draftCoordinate = splitCoordinate(operation?.targetCoordinate)
+  const draftCoordinate = parseSkillCoordinate(operation?.targetCoordinate)
   const draftMissing = status === 'SUITE_DRAFT_CREATED'
     && (!operation?.resultSuiteId || !operation.resultSuiteVersionId)
   const restartOperation = () => {
@@ -238,7 +235,7 @@ export function SuiteBundleOperationDetail({ operationId }: { operationId: strin
             </div>
           ) : null}
           {(operation?.members ?? []).map((member) => {
-            const memberCoordinate = splitCoordinate(member.coordinate)
+            const memberCoordinate = parseSkillCoordinate(member.coordinate)
             const canViewSkill = !member.redacted && memberCoordinate && member.skillId
             const missingBoundVersion = member.status === 'COMPLETED' && (!member.skillId || !member.skillVersionId)
             const needsAttention = affectedMemberPositions.has(member.position) || missingBoundVersion

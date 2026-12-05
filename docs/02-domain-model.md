@@ -28,7 +28,7 @@
 - `CATALOG` 为系统管理的来源目录；首个 `@github` 通过迁移创建，普通用户不能修改或删除
 - `@github` 迁移同时创建不可登录的系统 actor `github-sync-publisher`；若 namespace slug 或 actor ID 已被占用，迁移明确失败而不接管已有记录
 - `TEAM` 类型对应部门/团队，可创建多个
-- 技能完整寻址：`@{namespace_slug}/{skill_slug}`
+- 技能完整寻址：`@semi/{skill_slug}`（公共空间）或 `@semi/{namespace_slug}/{skill_slug}`（部门/来源空间）
 - slug 唯一约束：`slug`
 - slug 格式校验：`[a-z0-9]([a-z0-9-]*[a-z0-9])?`，长度 2-64，且不得包含连续两个以上的连字符 `--`（为兼容层坐标映射保留）
 - slug 保留词列表（用户创建 namespace 时不可使用）：`admin`, `api`, `dashboard`, `search`, `auth`, `me`, `semi`, `global`, `github`, `system`, `static`, `assets`, `health`；`semi` 和 `github` 仅在 namespace 创建入口保留，不禁止同名 Skill

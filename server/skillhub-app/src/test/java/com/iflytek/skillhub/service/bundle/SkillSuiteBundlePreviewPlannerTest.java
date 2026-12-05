@@ -107,7 +107,7 @@ class SkillSuiteBundlePreviewPlannerTest {
                               package:
                                 path: skills/new-skill
                                 visibility: PUBLIC
-                            - skill: "@shared/reference"
+                            - skill: "@semi/shared/reference"
                               reference:
                                 version: 2.0.0
                         """, "@semi/new-skill", true),

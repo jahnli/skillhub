@@ -1,3 +1,4 @@
+import { formatSkillCoordinate } from '@/shared/lib/skill-coordinate'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate, useParams, useSearch } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
@@ -42,7 +43,7 @@ export function SuiteEditor({ namespace: routeNamespace, slug: routeSlug, versio
   const creatingVersion = mode === 'new-version'
   const bundleMode = creatingVersion ? 'UPDATE' : 'CREATE'
   const bundleCoordinate = creatingVersion && routeNamespace && routeSlug
-    ? `@${routeNamespace}/${routeSlug}`
+    ? formatSkillCoordinate(routeNamespace, routeSlug)
     : undefined
   const loadingSource = editing || creatingVersion
   const { t } = useTranslation()
@@ -127,7 +128,7 @@ export function SuiteEditor({ namespace: routeNamespace, slug: routeSlug, versio
       version: member.version,
       skillId: member.skillId ?? -member.position - 1,
       skillVersionId: member.skillVersionId ?? -member.position - 1,
-      displayName: `@${member.namespace}/${member.slug}`,
+      displayName: formatSkillCoordinate(member.namespace, member.slug),
     })))
     setMembersRequired(false)
     setEntrySkillVersionId(existing.members.find((member) => member.entry)?.skillVersionId ?? null)
@@ -303,7 +304,7 @@ export function SuiteEditor({ namespace: routeNamespace, slug: routeSlug, versio
             ? t('suite.newVersionTitle')
             : t('suite.createTitle')}
         description={t('suite.editorDescription')}
-        eyebrow={existing ? `@${existing.namespace}/${existing.slug}@${existing.version}` : undefined}
+        eyebrow={existing ? `${formatSkillCoordinate(existing.namespace, existing.slug)}@${existing.version}` : undefined}
         backLabel={t(existing ? 'suite.bundle.backToSuite' : 'suite.management.backToSuites')}
         onBack={goBack}
       />
@@ -604,7 +605,7 @@ export function SuiteEditor({ namespace: routeNamespace, slug: routeSlug, versio
                   >
                     <span className="min-w-0">
                       <span className="block truncate text-sm font-medium">{candidate.displayName}</span>
-                      <span className="block truncate text-xs text-muted-foreground">@{candidate.namespace}/{candidate.slug}</span>
+                      <span className="block truncate text-xs text-muted-foreground">{formatSkillCoordinate(candidate.namespace, candidate.slug)}</span>
                     </span>
                     <span className="min-w-0 text-xs text-muted-foreground">
                       <span className="inline-flex rounded-full bg-purple-500/10 px-2 py-0.5 text-purple-700 dark:text-purple-300">{candidate.visibility}</span>
@@ -642,7 +643,7 @@ export function SuiteEditor({ namespace: routeNamespace, slug: routeSlug, versio
                   <div className="flex flex-wrap items-center gap-2">
                     <button data-analytics-id="suite.entry.select" type="button" className="min-w-[220px] flex-1 text-left" onClick={() => setEntrySkillVersionId(member.skillVersionId)}>
                       <span className="block truncate text-sm font-medium" title={member.displayName}>{member.displayName}</span>
-                      <span className="truncate text-xs text-muted-foreground" title={`@${member.namespace}/${member.slug}@${member.version}`}>@{member.namespace}/{member.slug}@{member.version}</span>
+                      <span className="truncate text-xs text-muted-foreground" title={`${formatSkillCoordinate(member.namespace, member.slug)}@${member.version}`}>{formatSkillCoordinate(member.namespace, member.slug)}@{member.version}</span>
                     </button>
                     {isEntry ? <span className="rounded-full bg-amber-200/80 px-2 py-0.5 text-xs text-amber-900">{t('suite.entrySkill')}</span> : null}
                     <Button data-analytics-id="suite.member.up" className="h-7 w-7 p-0" aria-label={t('suite.moveMemberUp', { name: member.displayName })} variant="outline" size="sm" disabled={index === 0} onClick={() => moveMember(index, -1)}><ArrowUp className="h-3.5 w-3.5" aria-hidden="true" /></Button>
@@ -673,7 +674,7 @@ export function SuiteEditor({ namespace: routeNamespace, slug: routeSlug, versio
                 <span className="text-xs text-muted-foreground">{t('suite.addMemberHint')}</span>
               ) : selected.map((member) => (
                 <span key={member.skillVersionId} className={cn('inline-flex shrink-0 items-center gap-2 rounded-md border px-2 py-1 text-xs', entrySkillVersionId === member.skillVersionId && 'border-amber-300 bg-amber-50 text-amber-950')}>
-                  <span className="max-w-56 truncate">@{member.namespace}/{member.slug}@{member.version}</span>
+                  <span className="max-w-56 truncate">{formatSkillCoordinate(member.namespace, member.slug)}@{member.version}</span>
                   <button data-analytics-id="suite.member.remove" type="button" aria-label={t('suite.removeMember', { name: member.displayName })} onClick={() => removeMember(member.skillVersionId)}>
                     <X className="h-3 w-3" aria-hidden="true" />
                   </button>
@@ -698,7 +699,7 @@ export function SuiteEditor({ namespace: routeNamespace, slug: routeSlug, versio
         onOpenChange={(open) => { if (!open) setPendingVersionUpdate(null) }}
         title={t('suite.confirmVersionUpdateTitle')}
         description={pendingVersionUpdate ? t('suite.confirmVersionUpdateDescription', {
-          coordinate: `@${pendingVersionUpdate.namespace}/${pendingVersionUpdate.slug}`,
+          coordinate: formatSkillCoordinate(pendingVersionUpdate.namespace, pendingVersionUpdate.slug),
           from: selected.find((member) => member.skillId === pendingVersionUpdate.skillId)?.version,
           to: pendingVersionUpdate.version,
         }) : undefined}

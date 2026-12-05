@@ -1,3 +1,4 @@
+import { formatSkillCoordinate } from '@/shared/lib/skill-coordinate'
 import { Link, useNavigate, useParams, useSearch } from '@tanstack/react-router'
 import { AlertTriangle, CheckCircle2, ChevronRight, Clock3, Eye, Info } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
@@ -40,7 +41,7 @@ export function SuiteManagementPage() {
   const { data: labels } = useSuiteLabels(namespace, slug, Boolean(suite))
   const { data: operations } = useMySuiteBundleOperations(0, 50, Boolean(suite))
   const submitMutation = useSubmitSuite()
-  const coordinate = `@${namespace}/${slug}`
+  const coordinate = formatSkillCoordinate(namespace, slug)
   const suiteOperations = (operations?.items ?? [])
     .filter(operation => operation.targetCoordinate === coordinate)
 
@@ -242,7 +243,7 @@ export function SuiteManagementPage() {
                   <div className="min-w-0">
                     <p className="text-[11px] text-muted-foreground">{t('suite.entrySkill')}</p>
                     <p className="mt-0.5 truncate font-medium">
-                      {entryMember?.displayName || (entryMember ? `@${entryMember.namespace}/${entryMember.slug}` : t('suite.entryRequired'))}
+                      {entryMember?.displayName || (entryMember ? formatSkillCoordinate(entryMember.namespace, entryMember.slug) : t('suite.entryRequired'))}
                     </p>
                   </div>
                   <p className={cn(

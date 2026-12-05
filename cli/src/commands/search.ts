@@ -1,3 +1,4 @@
+import { formatSkillCoordinate } from '../shared/skill-name-parser'
 import { SkillHubClient } from '../clients/skillhub-client'
 import { ConfigStore } from '../stores/config-store'
 import { CredentialsStore } from '../stores/credentials-store'
@@ -22,6 +23,6 @@ export async function searchCommand(query: string, options: SearchCommandOptions
   }
   if (result.items.length === 0) return 'No skills found.'
   return result.items
-    .map(item => `${item.namespace}/${item.slug}  ${item.latestVersion ?? '-'}  ${item.summary ?? ''}`)
+    .map(item => `${formatSkillCoordinate(item.namespace, item.slug)}  ${item.latestVersion ?? '-'}  ${item.summary ?? ''}`)
     .join('\n')
 }

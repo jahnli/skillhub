@@ -1,3 +1,4 @@
+import { formatSkillCoordinate } from '@/shared/lib/skill-coordinate'
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useApprovePromotion, usePromotionList, useRejectPromotion } from '@/features/promotion/use-promotion-list'
@@ -48,7 +49,7 @@ function formatUserName(displayName: string | null | undefined, userId: string |
 }
 
 function sourceCoordinate(item: PromotionTask) {
-  return `@${item.sourceNamespace}/${item.sourceSkillSlug}`
+  return formatSkillCoordinate(item.sourceNamespace, item.sourceSkillSlug)
 }
 
 function promotionCoordinate(item: PromotionTask) {

@@ -1,3 +1,4 @@
+import { formatSkillCoordinate } from '../shared/skill-name-parser'
 import { mkdtemp, rename, rm } from 'node:fs/promises'
 import { createHash, randomUUID } from 'node:crypto'
 import { dirname, join, resolve } from 'node:path'
@@ -509,9 +510,9 @@ export async function planSuiteUpgrade(options: {
   const current = findInstalledSuite(inventory, options.registry, options.namespace, options.slug)
   const remote = await client.suiteDetail(options.namespace, options.slug)
   if (!remote.available) {
-    throw new CliError(`Suite @${options.namespace}/${options.slug}@${remote.version} is unavailable`, EXIT.validation, {
+    throw new CliError(`Suite ${formatSkillCoordinate(options.namespace, options.slug)}@${remote.version} is unavailable`, EXIT.validation, {
       blockedMembers: remote.members.filter(member => member.blockingReason).map(member => ({
-        coordinate: `@${member.namespace}/${member.slug}@${member.version}`,
+        coordinate: `${formatSkillCoordinate(member.namespace, member.slug)}@${member.version}`,
         reason: member.blockingReason
       }))
     })
@@ -523,10 +524,10 @@ export async function planSuiteUpgrade(options: {
   for (const [key, member] of remoteMembers) {
     const existing = currentMembers.get(key)
     if (!existing) {
-      changes.push({ coordinate: `@${member.namespace}/${member.slug}`, action: 'add', toVersion: member.version })
+      changes.push({ coordinate: formatSkillCoordinate(member.namespace, member.slug), action: 'add', toVersion: member.version })
     } else if (existing.version !== member.version || existing.fingerprint !== member.fingerprint) {
       changes.push({
-        coordinate: `@${member.namespace}/${member.slug}`,
+        coordinate: formatSkillCoordinate(member.namespace, member.slug),
         action: 'change',
         fromVersion: existing.version,
         toVersion: member.version
@@ -535,7 +536,7 @@ export async function planSuiteUpgrade(options: {
   }
   for (const [key, member] of currentMembers) {
     if (!remoteMembers.has(key)) {
-      changes.push({ coordinate: `@${member.namespace}/${member.slug}`, action: 'remove', fromVersion: member.version })
+      changes.push({ coordinate: formatSkillCoordinate(member.namespace, member.slug), action: 'remove', fromVersion: member.version })
     }
   }
   return { current, remote, targets: installedSuiteTargets(inventory, current), changes }
@@ -580,8 +581,8 @@ function findInstalledSuite(
   const suite = installedSuites(inventory).find(candidate =>
     candidate.registry === registry && candidate.namespace === namespace && candidate.slug === slug)
   if (!suite) {
-    throw new CliError(`Suite @${namespace}/${slug} is not installed`, EXIT.validation, {
-      next: `run \`ai-asset suite install @${namespace}/${slug}\``
+    throw new CliError(`Suite ${formatSkillCoordinate(namespace, slug)} is not installed`, EXIT.validation, {
+      next: `run \`ai-asset suite install ${formatSkillCoordinate(namespace, slug)}\``
     })
   }
   return suite
@@ -612,7 +613,7 @@ function installedSuiteTargets(inventory: Inventory, suite: InventorySuite): Age
 function assertNoTargetCollisions(plan: SuiteInstallPlan): void {
   const seen = new Map<string, string>()
   for (const member of plan.members) {
-    const coordinate = `@${member.namespace}/${member.slug}`
+    const coordinate = formatSkillCoordinate(member.namespace, member.slug)
     const existing = seen.get(member.slug)
     if (existing && existing !== coordinate) {
       throw new CliError(`suite members ${existing} and ${coordinate} use the same local directory`, EXIT.validation, {
@@ -644,7 +645,7 @@ async function preflightExistingTargets(
         })
       }
       if (owner && (owner.registry !== registry || owner.namespace !== member.namespace || owner.slug !== member.slug)) {
-        throw new CliError(`install target is owned by @${owner.namespace}/${owner.slug}`, EXIT.validation, {
+        throw new CliError(`install target is owned by ${formatSkillCoordinate(owner.namespace, owner.slug)}`, EXIT.validation, {
           path: installDir,
           next: 'choose another target or remove the conflicting Skill explicitly'
         })
@@ -665,7 +666,7 @@ async function preflightExistingTargets(
       }
       if (owner && ownerTarget && ownerTarget!.version !== member.version && targetInstalledBy(owner, ownerTarget).some(source =>
         source.startsWith('suite:') && !source.startsWith(currentSuitePrefix))) {
-        throw new CliError(`shared Suite member @${member.namespace}/${member.slug} cannot change version in place`, EXIT.validation, {
+        throw new CliError(`shared Suite member ${formatSkillCoordinate(member.namespace, member.slug)} cannot change version in place`, EXIT.validation, {
           path: installDir,
           next: 'install the Suite into another target or upgrade the sharing Suite first'
         })
@@ -900,7 +901,7 @@ async function acquireSuiteOperationLock(
     })
   } catch (error) {
     if (error instanceof Error && 'code' in error && error.code === 'ELOCKED') {
-      throw new CliError(`Suite operation is busy: @${namespace}/${slug}`, EXIT.filesystem, {
+      throw new CliError(`Suite operation is busy: ${formatSkillCoordinate(namespace, slug)}`, EXIT.filesystem, {
         next: 'wait for the other AI Asset CLI process to finish and retry'
       })
     }

@@ -24,7 +24,7 @@ Enable the starred-only filter after signing in; anonymous users are directed to
 
 ## Decide what to install
 
-Read the instructions and check required scripts, tools and services. Install with `@namespace/slug`; a display-name change does not change this coordinate.
+Read the instructions and check required scripts, tools and services. Install with `@semi/namespace/slug`; a display-name change does not change this coordinate.
 
 A related-Suite badge means the skill belongs to a Suite visible to you. Details distinguish entry and ordinary members and show companion skills. One skill can belong to multiple Suites. Use the [Suite guide](./skill-suites.md) for the collection, or install the skill independently.
 
@@ -35,10 +35,10 @@ Replace the example coordinate with a real search result. Keep the default regis
 ```bash
 ai-asset search pdf
 # Run from the target project root
-ai-asset install @team/example-skill --scope project --agent codex
+ai-asset install @semi/team/example-skill --scope project --agent codex
 ai-asset list --agent codex
 # Pin a specific release when needed
-ai-asset install @team/example-skill --version 1.0.0 --scope project --agent codex
+ai-asset install @semi/team/example-skill --version 1.0.0 --scope project --agent codex
 ```
 
 Ordinary CLI search returns Skills, not Suites. It does not expose all Web filters; check `ai-asset help search`. Add `--registry https://skillhub.example.com` for a self-hosted instance.

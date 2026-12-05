@@ -153,7 +153,8 @@ public class ReviewSkillDetailAppService {
                 "REVIEW_TASK",
                 List.of(),
                 new PageResponse<>(List.of(), 0, 0, 20),
-                SkillAvatarUrls.current(snapshot.skill(), context.namespace().getSlug()), false, null
+                SkillAvatarUrls.current(snapshot.skill(), context.namespace().getSlug()), false, null,
+                null, context.namespace().getDisplayName(), null
         );
 
         List<SkillVersionResponse> versions = snapshot.versions().stream()
@@ -313,7 +314,8 @@ public class ReviewSkillDetailAppService {
                 skill.getDownloadCount(), skill.getStarCount(), skill.getSubscriptionCount(), skill.getRatingAvg(),
                 skill.getRatingCount(), skill.isHidden(), context.namespace().getSlug(), List.of(), false, false,
                 false, false, null, null, null, null, "REVIEW_TASK", List.of(), new PageResponse<>(List.of(), 0, 0, 20),
-                SkillAvatarUrls.current(skill, context.namespace().getSlug()));
+                SkillAvatarUrls.current(skill, context.namespace().getSlug()), false, null,
+                null, context.namespace().getDisplayName(), null);
         return new ReviewSkillDetailResponse(detail, List.of(), List.of(), null, null, null, null,
                 avatarChange(context), visibilityChange(context.task()));
     }

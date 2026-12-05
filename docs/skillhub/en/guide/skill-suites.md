@@ -25,11 +25,11 @@ Replace the example coordinate below with a real Suite. Log in to the appropriat
 ```bash
 ai-asset login
 # Run from the target project root
-ai-asset suite install @team/example-suite --scope project --agent codex
+ai-asset suite install @semi/team/example-suite --scope project --agent codex
 # Or target Claude Code
-ai-asset suite install @team/example-suite --scope project --agent claude-code
+ai-asset suite install @semi/team/example-suite --scope project --agent claude-code
 # Pin a Suite version at user scope
-ai-asset suite install @team/example-suite --version 1.0.0 --scope user --agent codex
+ai-asset suite install @semi/team/example-suite --version 1.0.0 --scope user --agent codex
 ```
 
 Use `--registry <url>` for a self-hosted registry. The server must advertise `skill-suite-v1`. If the CLI does not recognize the command, inspect `ai-asset version` and `ai-asset help suite`.
@@ -57,10 +57,10 @@ The Suite coordinate identifies the installation; invoke the actual Entry Skill 
 ## Check, upgrade and remove
 
 ```bash
-ai-asset suite check @team/example-suite
-ai-asset suite upgrade @team/example-suite --check
-ai-asset suite upgrade @team/example-suite
-ai-asset suite remove @team/example-suite
+ai-asset suite check @semi/team/example-suite
+ai-asset suite upgrade @semi/team/example-suite --check
+ai-asset suite upgrade @semi/team/example-suite
+ai-asset suite remove @semi/team/example-suite
 ```
 
 `check` reports member state and remote version information. `upgrade --check` previews changes. A member release does not mutate an installed Suite: upgrades follow a new SuiteVersion's pinned plan. Manage Suite-owned targets through the Suite lifecycle.

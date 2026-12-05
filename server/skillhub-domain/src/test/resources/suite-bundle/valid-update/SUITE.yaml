@@ -16,6 +16,6 @@ spec:
     - skill: "@semi/intake"
       package:
         path: members/intake
-    - skill: "@public/shared-dictionary"
+    - skill: "@semi/public/shared-dictionary"
       reference:
         version: 3.0.0

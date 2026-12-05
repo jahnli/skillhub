@@ -22,6 +22,25 @@ class SkillSuiteBundleManifestParserTest {
     private final SkillSuiteBundleManifestParser parser = new SkillSuiteBundleManifestParser();
 
     @Test
+    void resolvesGroupQualifiedDepartmentMembersWithoutChangingNamespaceIdentity() {
+        for (String namespace : java.util.List.of("eed", "hr", "研发")) {
+            String coordinate = "@semi/" + namespace + "/member";
+            var manifest = parser.parse(validManifest().replace("@semi/member", coordinate));
+            assertThat(manifest.spec().entry().namespace()).isEqualTo(namespace);
+            assertThat(manifest.spec().entry().slug()).isEqualTo("member");
+            assertThat(manifest.spec().members().getFirst().coordinate().canonical()).isEqualTo(coordinate);
+        }
+    }
+
+    @Test
+    void rejectsLegacyDepartmentAndMalformedGroupCoordinates() {
+        for (String coordinate : java.util.List.of("@eed/member", "@hr/member", "@semi/semi/member",
+                "@semi//member", "@semi/eed/", "@semi/eed/member/extra")) {
+            assertInvalid(validManifest().replace("@semi/member", coordinate), "coordinate");
+        }
+    }
+
+    @Test
     void parsesCreateManifestWithPackageAndExactReferenceMembers() {
         SkillSuiteBundleManifest manifest = parser.parse(fixture("valid-create"));
 

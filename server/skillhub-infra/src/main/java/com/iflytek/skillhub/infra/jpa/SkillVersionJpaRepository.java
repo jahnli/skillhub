@@ -58,6 +58,9 @@ public interface SkillVersionJpaRepository extends JpaRepository<SkillVersion, L
     }
 
     List<SkillVersion> findBySkillIdAndStatusOrderByCreatedAtDesc(Long skillId, SkillVersionStatus status);
+    @Override
+    @Query("SELECT COUNT(version) FROM SkillVersion version WHERE version.skillId = :skillId AND version.status = :status")
+    long countBySkillIdAndStatus(@Param("skillId") Long skillId, @Param("status") SkillVersionStatus status);
     Page<SkillVersion> findBySkillIdAndStatus(Long skillId, SkillVersionStatus status, Pageable pageable);
     void deleteBySkillId(Long skillId);
 }

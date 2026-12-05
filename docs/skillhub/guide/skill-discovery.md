@@ -24,7 +24,7 @@
 
 ## 从详情决定安装范围
 
-核对技能说明是否匹配任务，以及所需脚本、工具和服务是否可用。安装坐标使用 `@namespace/slug`，展示名变化不会改变坐标。
+核对技能说明是否匹配任务，以及所需脚本、工具和服务是否可用。安装坐标使用 `@semi/namespace/slug`，展示名变化不会改变坐标。
 
 “关联套件”表示该技能被当前用户可见的套装收录。进入详情可查看入口/普通成员身份及配套成员；同一技能可能属于多个套装。需要整套使用时进入[技能套装指南](./skill-suites.md)，否则可以单独安装。
 
@@ -35,10 +35,10 @@
 ```bash
 ai-asset search pdf
 # 在目标项目根目录安装给 Codex
-ai-asset install @team/example-skill --scope project --agent codex
+ai-asset install @semi/team/example-skill --scope project --agent codex
 ai-asset list --agent codex
 # 需要复现特定版本时显式指定
-ai-asset install @team/example-skill --version 1.0.0 --scope project --agent codex
+ai-asset install @semi/team/example-skill --version 1.0.0 --scope project --agent codex
 ```
 
 CLI 普通搜索返回 Skill，不搜索 Suite。`search` 不提供网页全部筛选参数，使用 `ai-asset help search` 核对支持的参数。私有实例可为每条命令追加 `--registry https://skillhub.example.com`。

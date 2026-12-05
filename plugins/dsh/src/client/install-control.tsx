@@ -1,3 +1,4 @@
+import { formatSkillCoordinate } from '../coordinate.js';
 import { ToggleControl } from './toggle-control.js';
 import type { ManagementViewServices } from './management-tool-view.js';
 import { UseSkillButton, type SkillUseServices } from './use-skill.js';
@@ -151,7 +152,7 @@ export function InstallControl({ detail, sourceRevision, services, initiatedFrom
       <DialogContent container={panel.current} onCloseAutoFocus={event => { event.preventDefault(); trigger.current?.focus(); }}>
         <DialogTitle>{confirmation?.reinstall ? t('skillhub.install.confirmReinstallSkill') : t('skillhub.install.confirmInstallSkill')}</DialogTitle>
         <DialogDescription>{t('skillhub.install.confirmInstallDescription')}</DialogDescription>
-        <dl><dt>{t('skillhub.install.skill')}</dt><dd>@{detail.namespace}/{detail.slug}</dd><dt>{t('skillhub.install.version')}</dt><dd>{detail.version}</dd>
+        <dl><dt>{t('skillhub.install.skill')}</dt><dd>{formatSkillCoordinate(detail.namespace, detail.slug)}</dd><dt>{t('skillhub.install.version')}</dt><dd>{detail.version}</dd>
           <dt>{t('skillhub.install.installScope')}</dt><dd>{scope === 'project' ? t('skillhub.install.thisProjectOnly') : t('skillhub.install.allProjects')}</dd></dl>
         {(confirmation?.key !== key || confirmation?.targetToken !== target?.targetToken) && <p role="alert">{t('skillhub.install.contextChangedConfirm')}</p>}
         <div className="astron-sh-dialog-actions"><Button onClick={() => setConfirmation(null)}>{t('skillhub.install.cancel')}</Button>

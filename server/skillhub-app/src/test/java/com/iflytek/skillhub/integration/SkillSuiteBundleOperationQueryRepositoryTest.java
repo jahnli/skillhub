@@ -174,7 +174,7 @@ class SkillSuiteBundleOperationQueryRepositoryTest {
                 .isEqualTo("operation-2");
         assertThat(secondPage.items()).singleElement().satisfies(summary -> {
             assertThat(summary.operationId()).isEqualTo("operation-1");
-            assertThat(summary.targetCoordinate()).isEqualTo("@team-ai/care-suite");
+            assertThat(summary.targetCoordinate()).isEqualTo("@semi/team-ai/care-suite");
             assertThat(summary.baseVersion()).isEqualTo("1.0.0");
             assertThat(summary.totalMembers()).isEqualTo(2);
             assertThat(summary.completedMembers()).isZero();

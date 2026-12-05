@@ -1,12 +1,18 @@
 # 命名空间显示、本地化与公共空间排序
 
-日期：2026-12-03
+日期：2026-12-05
 
 ## 全局空间显示
 
 「我的命名空间」列表及空间详情共享标题组件根据 `GLOBAL` 命名空间类型识别内置空间，并通过翻译资源显示名称和说明。中文、英文、韩文和俄文的内置空间名称及类型标签统一显示为「Semi」，管理页的全局类型标签也使用该拼写；中文说明为「平台级公共命名空间」，其他语言使用各自的翻译。详情头像的替代文字与显示名称一致。
 
 发布页的命名空间下拉框复用内置空间名称，显示为 `Semi (@semi)`。提交仍使用小写标识 `semi`，团队命名空间继续展示用户自定义的名称和说明。迁移与旧坐标兼容限制见[内置命名空间迁移](016-builtin-namespace-semi.md)。
+
+## Skill 详情的命名空间标签
+
+Skill 详情顶部标签及右侧「命名空间」优先显示服务端配置的 `namespaceDisplayName`，例如 `EED` 或「研发部」；缺失或去除首尾空白后为空时回退到命名空间标识 `eed`。显示名称不参与坐标、请求路径或资源身份计算，安装坐标仍为 `@semi/eed/git-commit-push`。
+
+显示名称随已经通过访问检查的 Skill 详情返回，不额外调用只对成员开放的命名空间管理详情接口，因此有权查看 Skill 的非成员也可取得该名称。审核详情复用的响应同样携带显示名称。此处显示配置值，不将任意标识强制大写，也不套用空间管理页的内置名称翻译。
 
 ## 公共空间优先排序
 
@@ -34,3 +40,6 @@
 - `web/src/pages/dashboard/my-namespaces.test.ts`、`web/src/features/namespace/namespace-header.test.ts`：全局空间本地化、角色显示及团队自定义内容保留的回归断言。
 - `web/src/shared/hooks/use-my-namespaces-order.test.tsx`、`web/src/shared/hooks/use-namespace-queries.test.ts`、`server/skillhub-app/src/test/java/com/iflytek/skillhub/service/NamespacePortalQueryAppServiceTest.java`：公共项优先、团队顺序、分页与回退边界。
 - `docs/frontend-analytics-manifest.json`：同步详情标题组件中既有编辑入口的源码行号。
+- `web/src/pages/skill-detail.tsx`、`web/src/pages/skill-detail.test.tsx`：详情两处标签、显示名称回退及坐标保持的断言。
+- `server/skillhub-domain/src/main/java/com/iflytek/skillhub/domain/skill/service/SkillQueryService.java`、`server/skillhub-app/src/main/java/com/iflytek/skillhub/controller/portal/SkillController.java`、`server/skillhub-app/src/main/java/com/iflytek/skillhub/dto/SkillDetailResponse.java`：复用已解析的命名空间返回显示名称。
+- `server/skillhub-app/src/main/java/com/iflytek/skillhub/service/ReviewSkillDetailAppService.java`、`web/src/api/generated/schema.d.ts`、`web/src/api/types.ts`：审核响应与生成的 API 消费类型。

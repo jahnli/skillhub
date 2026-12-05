@@ -398,9 +398,7 @@ describe('remove command — local remove (P1)', () => {
   })
 
   const namespacedRemoveCases: Array<[string, string[]]> = [
-    ['namespace/slug coordinate', ['team/shared-skill']],
-    ['@namespace/slug coordinate', ['@team/shared-skill']],
-    ['namespace--slug coordinate', ['team--shared-skill']],
+    ['@semi/namespace/slug coordinate', ['@semi/team/shared-skill']],
     ['--namespace flag', ['shared-skill', '--namespace', 'team']]
   ]
 

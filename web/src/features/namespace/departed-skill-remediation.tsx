@@ -1,3 +1,4 @@
+import { formatSkillCoordinate } from '@/shared/lib/skill-coordinate'
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
@@ -77,7 +78,7 @@ export function DepartedSkillRemediation({ slug }: { slug: string }) {
             <div className="min-w-0">
               <p className="truncate font-medium">{skill.displayName || skill.slug}</p>
               <p className="truncate text-xs text-muted-foreground">
-                @{skill.namespaceSlug}/{skill.slug} · {skill.ownerId ?? t('members.remediationNoOwner')}
+                {formatSkillCoordinate(skill.namespaceSlug, skill.slug)} · {skill.ownerId ?? t('members.remediationNoOwner')}
               </p>
             </div>
             <Button

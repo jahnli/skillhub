@@ -1,3 +1,4 @@
+import { formatSkillCoordinate } from '@/shared/lib/skill-coordinate'
 import { useState } from 'react'
 import { Link } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
@@ -84,7 +85,7 @@ export function GithubSyncReviewQueue({ namespaceId, namespaceSlug, enabled = tr
                   <div className="divide-y">
                     {group.map((item) => <div key={item.review.id} className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
                       <div className="min-w-0">
-                        <p className="font-medium break-all">@{item.review.namespace}/{item.review.skillSlug}</p>
+                        <p className="font-medium break-all">{item.review.skillSlug ? formatSkillCoordinate(item.review.namespace, item.review.skillSlug) : '—'}</p>
                         <p className="mt-1 font-mono text-xs text-muted-foreground break-all">{item.skillPath} · {item.commitSha.slice(0, 12)}</p>
                         <p className="mt-1 text-xs text-muted-foreground">
                           {formatLocalDateTime(item.review.reviewedAt ?? item.review.submittedAt, i18n.language)}

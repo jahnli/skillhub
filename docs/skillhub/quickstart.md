@@ -3,7 +3,7 @@
 在 Codex 将要打开的项目根目录操作。准备好 Node.js 18 或更高版本和 npm，公共技能可直接从默认注册中心安装。
 
 1. 运行 `npm install -g @astron-team/skillhub` 安装 CLI，再用 `ai-asset search pdf` 查找 PDF 技能。
-2. 从结果中复制技能坐标，用它替换下方命令中的 `@team/example-skill`：`ai-asset install @team/example-skill --scope project --agent codex`。
+2. 从结果中复制技能坐标，用它替换下方命令中的 `@semi/team/example-skill`：`ai-asset install @semi/team/example-skill --scope project --agent codex`。
 3. 用 Codex 打开同一项目，按技能说明提供一份示例文件，点名调用该技能并检查输出。
 
 ![选择注册中心、安装文件、确认发现与验收执行的顺序](/diagrams/first-install-flow.svg)
@@ -21,7 +21,7 @@
 | 安装范围 | `project` 或 `user` | 本页显式使用项目级；用户级位于主目录，不等于所有 Agent 都会自动加载 |
 | 目标 Agent | 本页使用 `codex` | Claude Code 改用 `claude-code`；必须与实际打开项目的 Agent 一致 |
 
-`skillhub.example.com` 与 `@team/example-skill` 均为占位示例，不保证存在。必须分别替换为实际实例地址及搜索结果中的技能坐标。最低运行版本与参数来源见 [CLI 清单](https://github.com/iflytek/skillhub/blob/main/cli/package.json)及[命令定义](https://github.com/iflytek/skillhub/blob/main/cli/src/index.ts)。
+`skillhub.example.com` 与 `@semi/team/example-skill` 均为占位示例，不保证存在。必须分别替换为实际实例地址及搜索结果中的技能坐标。最低运行版本与参数来源见 [CLI 清单](https://github.com/iflytek/skillhub/blob/main/cli/package.json)及[命令定义](https://github.com/iflytek/skillhub/blob/main/cli/src/index.ts)。
 
 ## 1. 安装 CLI 并选择注册中心
 
@@ -68,7 +68,7 @@ ai-asset whoami
 在目标项目根目录执行，先将占位坐标替换为真实结果：
 
 ```bash
-ai-asset install @team/example-skill --scope project --agent codex
+ai-asset install @semi/team/example-skill --scope project --agent codex
 ai-asset list --agent codex --json
 ```
 
@@ -108,7 +108,7 @@ Installed team/example-skill -> /work/project/.codex/skills/example-skill (codex
 以下命令使用无效安装范围，演示本地参数校验的拒绝行为：
 
 ```bash
-ai-asset install @team/example-skill --scope invalid --agent codex
+ai-asset install @semi/team/example-skill --scope invalid --agent codex
 ```
 
 预期在标准错误输出中看到下列内容，退出码为5；命令在读取安装配置和发起下载前即停止，不会安装示例技能：
@@ -133,8 +133,8 @@ Error: --scope must be "user" or "project"
 在已完成上述检查后，先查看升级计划，再决定执行更新：
 
 ```bash
-ai-asset upgrade @team/example-skill --check
-ai-asset upgrade @team/example-skill
+ai-asset upgrade @semi/team/example-skill --check
+ai-asset upgrade @semi/team/example-skill
 ```
 
 升级可能受本地修改、共享目录或来源保护限制，必须先读取计划；不要默认添加 `--force`。本页终点是单技能首次可用，后续卸载、版本管理及完整选项见[CLI 参考](./guide/cli.html)；作者发布和部署任务从[文档导航](./guide/index.html)进入。

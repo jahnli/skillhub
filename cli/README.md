@@ -170,19 +170,24 @@ ai-asset search "" --limit 50
 ai-asset search pdf --json
 ```
 
-Output format: `namespace/slug  version  summary`
+Output format: `@semi/[namespace/]slug  version  summary`
 
 ## 📥 Install Skills
 
-The install coordinate accepts a bare slug or any of the equivalent namespace
-forms below:
+Full coordinates always include the group prefix `@semi`. Public assets omit the
+namespace segment; department assets include it:
 
 | Coordinate | Resolved namespace | Resolved slug |
 |------------|--------------------|---------------|
 | `my-skill` | `semi` | `my-skill` |
-| `team/my-skill` | `team` | `my-skill` |
-| `@team/my-skill` | `team` | `my-skill` |
-| `team--my-skill` | `team` | `my-skill` |
+| `@semi/my-skill` | `semi` | `my-skill` |
+| `@semi/team/my-skill` | `team` | `my-skill` |
+| `@semi/eed/my-skill` | `eed` | `my-skill` |
+| `@semi/hr/my-skill` | `hr` | `my-skill` |
+
+Legacy department coordinates such as `@eed/my-skill`, `eed/my-skill` and
+`eed--my-skill` are rejected. Existing inventory records retain their namespace/slug
+identity; use the new coordinate to manage existing installations.
 
 For a bare slug, `--namespace team` selects a team namespace. A
 namespaced coordinate may be combined with the same `--namespace` value, but a
@@ -192,10 +197,10 @@ conflicting value is rejected instead of silently overriding the coordinate.
 # Install to auto-detected Agent directory
 ai-asset install pdf-parser
 
-# Equivalent namespaced coordinates
-ai-asset install team/my-skill
-ai-asset install @team/my-skill
-ai-asset install team--my-skill
+# Group and department coordinates
+ai-asset install @semi/my-skill
+ai-asset install @semi/eed/my-skill
+ai-asset install @semi/hr/my-skill
 
 # Choose install scope explicitly
 ai-asset install pdf-parser --scope user
@@ -316,10 +321,10 @@ ai-asset upgrade @semi/skillhub-cli --check
 
 # Upgrade one or a bounded list of installed Skills
 ai-asset upgrade @semi/skillhub-cli
-ai-asset upgrade @team/code-review @team/java-guide
+ai-asset upgrade @semi/team/code-review @semi/team/java-guide
 
 # Machine-readable plan
-ai-asset upgrade @team/code-review --check --json
+ai-asset upgrade @semi/team/code-review --check --json
 ```
 
 The source identity is `registry + namespace + slug`. `--force` may replace local changes only when
@@ -360,7 +365,7 @@ Example output:
 
 ```text
 Outdated: 2 with newer versions, 0 unknown, 0 failed, 3 checked
-patch      @team/code-review 1.0.0 -> 1.0.1  codex  /work/repo/.agents/skills/code-review [local changes: 1 file]
+patch      @semi/team/code-review 1.0.0 -> 1.0.1  codex  /work/repo/.agents/skills/code-review [local changes: 1 file]
 major      @semi/example-skill 1.4.2 -> 2.0.0  claude  /home/user/.claude/skills/example-skill
 Run "ai-asset upgrade <coordinate> --check" to review an upgrade; nothing was changed.
 ```
@@ -396,7 +401,7 @@ JSON shape (`--json`):
   "summary": { "checked": 3, "outdated": 2, "unknown": 0, "failed": 0 },
   "items": [
     {
-      "coordinate": "@team/code-review",
+      "coordinate": "@semi/team/code-review",
       "registry": "https://skillhub.example.com",
       "agent": "codex",
       "installDir": "/work/repo/.agents/skills/code-review",
@@ -468,11 +473,11 @@ Installation downloads Skill files; it does not execute a task. Open the target 
 
 ```bash
 # Replace with a real Suite coordinate
-ai-asset suite install @team/example-suite --scope project --agent codex
-ai-asset suite check @team/example-suite
-ai-asset suite upgrade @team/example-suite --check
-ai-asset suite upgrade @team/example-suite
-ai-asset suite remove @team/example-suite
+ai-asset suite install @semi/team/example-suite --scope project --agent codex
+ai-asset suite check @semi/team/example-suite
+ai-asset suite upgrade @semi/team/example-suite --check
+ai-asset suite upgrade @semi/team/example-suite
+ai-asset suite remove @semi/team/example-suite
 ```
 
 ## 📋 Local Management
@@ -503,9 +508,7 @@ ai-asset list --json
 ai-asset remove pdf-parser
 
 # A namespaced coordinate removes only that namespace
-ai-asset remove myspace/pdf-parser
-ai-asset remove @myspace/pdf-parser
-ai-asset remove myspace--pdf-parser
+ai-asset remove @semi/myspace/pdf-parser
 
 # Equivalent precise local removal with an explicit namespace
 ai-asset remove pdf-parser --namespace myspace

@@ -202,11 +202,16 @@ public class SkillSuiteBundleManifestParser {
     }
 
     private SkillSuiteBundleCoordinate parseCoordinate(String raw, String location) {
-        if (!raw.startsWith("@") || raw.indexOf('/') < 2 || raw.indexOf('/') != raw.lastIndexOf('/')) {
-            throw invalid(location + " must be an @namespace/slug coordinate");
+        if (raw.startsWith("@semi/")) {
+            String[] parts = raw.substring("@semi/".length()).split("/", -1);
+            if (parts.length == 1) {
+                return coordinate(BuiltinNamespaces.GLOBAL, parts[0], location);
+            }
+            if (parts.length == 2 && !BuiltinNamespaces.isGlobal(parts[0])) {
+                return coordinate(parts[0], parts[1], location);
+            }
         }
-        int slash = raw.indexOf('/');
-        return coordinate(raw.substring(1, slash), raw.substring(slash + 1), location);
+        throw invalid(location + " must be an @semi/slug or @semi/namespace/slug coordinate");
     }
 
     private SkillSuiteBundleCoordinate coordinate(String namespace, String slug, String location) {

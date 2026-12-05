@@ -1,3 +1,4 @@
+import { formatSkillCoordinate } from '../shared/skill-name-parser'
 import type { RepositoryInstallPlan } from '../clients/skillhub-client'
 import { InventoryStore } from '../stores/inventory-store'
 import { EXIT } from '../shared/constants'
@@ -18,7 +19,7 @@ export async function planRepositoryUpgrades(remote: RepositoryInstallPlan, opti
     const targets = item.targets.filter(target => matchesTargetFilters(target, options.agents, options.dir))
     if (!targets.length) continue
     if (members.has(item.slug)) {
-      coordinates.push(`@github/${item.slug}`)
+      coordinates.push(formatSkillCoordinate('github', item.slug))
       continue
     }
     // Local provenance is only a discovery hint for unavailable members, never upgrade authority.
@@ -26,7 +27,7 @@ export async function planRepositoryUpgrades(remote: RepositoryInstallPlan, opti
       const metadata = await readInstalledSkillMetadata(target.installDir)
       if (metadata.status !== 'valid' || !sameInstalledSkillSource(metadata.metadata, item)
         || metadata.metadata.sourceRepositoryId !== remote.repositoryId) continue
-      items.push({ coordinate: `@github/${item.slug}`, registry: item.registry, currentVersion: target.version,
+      items.push({ coordinate: formatSkillCoordinate('github', item.slug), registry: item.registry, currentVersion: target.version,
         action: 'blocked', reason: 'no longer in the accessible published repository plan; local files are preserved',
         changedFiles: [], targets: [{ agent: target.agent, dir: target.installDir }],
         inventoryItem: { ...item, targets: [target] }, selectedTargets: [target], expectedTargetFiles: {}, allowTargetDrift: false })

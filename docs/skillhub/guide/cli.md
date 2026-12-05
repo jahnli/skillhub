@@ -152,21 +152,21 @@ ai-asset search "" --limit 50
 ai-asset search pdf --json
 ```
 
-输出格式：`namespace/slug  version  summary`
+输出格式：`@semi/[namespace/]slug  version  summary`
 
 ## 安装技能
 
-安装坐标支持裸 slug（默认解析到 `semi`）和三种等价的显式 namespace
-形式。显式坐标与 `--namespace` 同时出现时，两者必须一致。
+完整坐标为公共空间 `@semi/slug` 或部门空间 `@semi/namespace/slug`；旧部门坐标不再接受。
+裸 slug 默认解析到 `semi`。完整坐标与 `--namespace` 同时出现时，两者必须一致。
 
 ```bash
 # 安装到自动探测的 Agent 目录
 ai-asset install pdf-parser
 
-# 等价的 namespace 坐标
-ai-asset install team/my-skill
-ai-asset install @team/my-skill
-ai-asset install team--my-skill
+# 公共空间与部门空间坐标
+ai-asset install @semi/my-skill
+ai-asset install @semi/team/my-skill
+ai-asset install @semi/hr/my-skill
 
 # 显式指定安装范围
 ai-asset install pdf-parser --scope user
@@ -292,11 +292,11 @@ ai-asset outdated --namespace team --agent codex --registry https://skillhub.exa
 
 ```bash
 # Replace with a real Suite coordinate
-ai-asset suite install @team/example-suite --scope project --agent codex
-ai-asset suite check @team/example-suite
-ai-asset suite upgrade @team/example-suite --check
-ai-asset suite upgrade @team/example-suite
-ai-asset suite remove @team/example-suite
+ai-asset suite install @semi/team/example-suite --scope project --agent codex
+ai-asset suite check @semi/team/example-suite
+ai-asset suite upgrade @semi/team/example-suite --check
+ai-asset suite upgrade @semi/team/example-suite
+ai-asset suite remove @semi/team/example-suite
 ```
 
 ## 团队工作区同步
@@ -339,9 +339,7 @@ ai-asset list --json
 ai-asset remove pdf-parser
 
 # 显式 namespace 坐标只删除该 namespace
-ai-asset remove myspace/pdf-parser
-ai-asset remove @myspace/pdf-parser
-ai-asset remove myspace--pdf-parser
+ai-asset remove @semi/myspace/pdf-parser
 
 # 使用 namespace 参数进行等价的精确本地删除
 ai-asset remove pdf-parser --namespace myspace
@@ -596,9 +594,8 @@ ai-asset search <query> [--registry <url>] [--limit <n>] [--json]
 ai-asset install <coordinate> [options]
 ```
 
-`<coordinate>` 支持裸 slug（`my-skill`，解析为 `semi/my-skill`）以及
-`team/my-skill`、`@team/my-skill`、`team--my-skill` 三种等价的显式
-namespace 形式。裸 slug 可通过 `--namespace team` 选择团队 namespace；
+`<coordinate>` 支持裸 slug（`my-skill`，解析为 `@semi/my-skill`）、公共坐标
+`@semi/my-skill` 和部门坐标 `@semi/team/my-skill`。裸 slug 可通过 `--namespace team` 选择团队 namespace；
 显式坐标可以同时传入相同的 `--namespace`，但冲突值会作为用法错误被拒绝。
 
 选项：
@@ -640,7 +637,7 @@ ai-asset remove <coordinate> [options]
 - `--token <token>` — API token
 - `--json` — JSON 输出
 
-显式命名空间坐标（`team/my-skill`、`@team/my-skill`、`team--my-skill`）或
+显式部门坐标（`@semi/team/my-skill`）或
 `--namespace team` 只删除该 namespace 中的本地安装。为保持兼容，裸 slug
 会删除当前 registry 中所有 namespace 下的同名本地安装。
 

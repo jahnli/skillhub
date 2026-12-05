@@ -1,3 +1,4 @@
+import { formatSkillCoordinate } from '@/shared/lib/skill-coordinate'
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
@@ -52,7 +53,7 @@ export function SkillsWithoutMaintainer({ slug }: { slug: string }) {
           <li key={skill.skillId} className="p-3">
             <p className="truncate font-medium">{skill.displayName || skill.slug}</p>
             <p className="truncate text-xs text-muted-foreground">
-              @{skill.namespaceSlug}/{skill.slug} · {skill.visibility}
+              {formatSkillCoordinate(skill.namespaceSlug, skill.slug)} · {skill.visibility}
             </p>
           </li>
         ))}

@@ -1,3 +1,4 @@
+import { formatSkillCoordinate } from '../coordinate.js';
 import { useEffect, useId, useRef, useState, type DragEvent } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { AccountNamespace, OwnedSkill, UploadReceipt, Visibility } from '../host/account-types.js';
@@ -78,7 +79,7 @@ export function UploadSkill({ remote, revision, spaces, initial, row, close, spa
   }
   const fileDescription = `${fileId}-help${fileError ? ` ${fileId}-error` : ''}`;
   return <div onDragOver={preventFileNavigation} onDrop={preventFileNavigation}><AccountDialog title={receipt ? t('skillhub.account.uploaded') : t('skillhub.account.uploadSkill')} busy={upload.isPending} close={close}
-    description={receipt ? `@${receipt.namespace}/${receipt.slug} · ${receipt.version} · ${visibilityLabels(t)[receipt.visibility]}` : t('skillhub.account.uploadDescription')}
+    description={receipt ? `${formatSkillCoordinate(receipt.namespace, receipt.slug)} · ${receipt.version} · ${visibilityLabels(t)[receipt.visibility]}` : t('skillhub.account.uploadDescription')}
     actions={!spacesLoading && !spacesError && !receipt && <Button variant="default" disabled={!target.data || target.isFetching || target.isError || upload.isPending || closedWrite}
       onClick={async () => {
         if (confirm) {
@@ -116,7 +117,7 @@ export function UploadSkill({ remote, revision, spaces, initial, row, close, spa
         onValueChange={v => { setChosen(v as Visibility); resetConfirmation(); }} /></label>
       <AccountError error={target.error} retry={() => { void target.refetch(); }} />
       {target.isFetching && <p role="status">{t('skillhub.account.verifyingTargetSkill')}</p>}
-      {confirm && target.data && <section className="astron-sh-account-summary" aria-label={t('skillhub.account.confirmUploadTarget')}><strong>@{space}/{target.data.result.slug}</strong>
+      {confirm && target.data && <section className="astron-sh-account-summary" aria-label={t('skillhub.account.confirmUploadTarget')}><strong>{formatSkillCoordinate(space, target.data.result.slug)}</strong>
         <p>{target.data.result.existing && target.data.result.existing.visibility !== visibility
           ? t('skillhub.account.visibilityChange', { from: visibilityLabels(t)[target.data.result.existing.visibility], to: visibilityLabels(t)[visibility] }) : visibilityLabels(t)[visibility]}</p>
         <p>{t('skillhub.account.unpublishedReplaced')}</p></section>}

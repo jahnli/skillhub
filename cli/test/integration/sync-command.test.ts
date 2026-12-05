@@ -35,7 +35,7 @@ describe('sync command', () => {
     const shared = ['--registry', registry.url, '--token', 'prefix-token', '--json']
     try {
       const installDir = join(env.cwd, 'install')
-      const installed = await runCli(['install', '@team-a/demo', '--dir', installDir, ...shared], { HOME: env.home }, { cwd: env.cwd })
+      const installed = await runCli(['install', '@semi/team-a/demo', '--dir', installDir, ...shared], { HOME: env.home }, { cwd: env.cwd })
       expect(installed.exitCode).toBe(0)
       expect(await readFile(join(installDir, 'demo', 'SKILL.md'), 'utf8')).toBe('# prefix download\n')
       const workspace = join(env.cwd, 'workspace')
@@ -917,7 +917,7 @@ test('namespace sync preserves a disabled installation even with force and prune
   const root = join(env.cwd, 'workspace')
   const flags = ['--registry', registry.url, '--token', 'fixture-token', '--json']
   try {
-    const installed = await runCli(['install', '@team-a/demo', '--dir', root, ...flags], { HOME: env.home }, { cwd: env.cwd })
+    const installed = await runCli(['install', '@semi/team-a/demo', '--dir', root, ...flags], { HOME: env.home }, { cwd: env.cwd })
     expect(installed.exitCode).toBe(0)
     const dir = join(root, 'demo')
     await rename(join(dir, 'SKILL.md'), join(dir, 'SKILL.md.disabled'))

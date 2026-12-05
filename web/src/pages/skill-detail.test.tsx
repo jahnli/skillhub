@@ -64,7 +64,8 @@ vi.mock('react-i18next', async () => {
   return {
     ...actual,
     useTranslation: () => ({
-      t: (key: string) => key,
+      t: (key: string, options?: { count?: number }) => key === 'skillDetail.tabVersionsWithPublishedCount'
+        ? `版本 · 已发布 ${options?.count} 个` : key,
       i18n: { language: 'zh' },
     }),
   }
@@ -292,6 +293,7 @@ describe('SkillDetailPage', () => {
   afterEach(() => cleanup())
 
   beforeEach(() => {
+    useSkillDetailMock.mockReset()
     routeParams.namespace = 'semi'
     routeParams.slug = 'demo-skill'
     submitPromotionMock.mockReset()
@@ -340,6 +342,36 @@ describe('SkillDetailPage', () => {
     useSkillFilesMock.mockReturnValue({ data: [] })
     useSkillReadmeMock.mockReturnValue({ data: '# Demo', error: null })
     useSkillFileMock.mockReturnValue({ data: null, isLoading: false, error: null })
+  })
+
+  it.each(['EED', '研发部门', undefined, '   '])('shows namespace display name %s while retaining its coordinate', (displayName) => {
+    routeParams.namespace = 'eed'
+    useSkillDetailMock.mockReturnValue({
+      data: createSkill({ namespace: 'eed', namespaceDisplayName: displayName }),
+      isLoading: false,
+      isFetching: false,
+      error: null,
+    })
+
+    render(<SkillDetailPage />)
+
+    expect(screen.getAllByText(displayName?.trim() || 'eed')).toHaveLength(2)
+    expect(screen.getByText('@semi/eed/demo-skill')).toBeTruthy()
+    expect(useSkillDetailMock).toHaveBeenCalledWith('eed', 'demo-skill', true, undefined)
+  })
+
+  it.each([0, 1, 25])('shows the published total %s independently of the loaded version list', (count) => {
+    useSkillDetailMock.mockReturnValue({ data: createSkill({ publishedVersionCount: count }), isLoading: false, isFetching: false, error: null })
+    render(<SkillDetailPage />)
+    const tab = screen.getByRole('tab', { name: `版本 · 已发布 ${count} 个` })
+    fireEvent.click(tab)
+    expect(tab.getAttribute('aria-selected')).toBe('true')
+  })
+
+  it('does not claim a zero count when the server does not provide a count', () => {
+    render(<SkillDetailPage />)
+    expect(screen.getByRole('tab', { name: 'skillDetail.tabVersions' })).toBeTruthy()
+    expect(screen.queryByRole('tab', { name: /已发布/ })).toBeNull()
   })
 
   it('does not turn an old global route into a semi resource', () => {
@@ -669,7 +701,7 @@ describe('SkillDetailPage', () => {
     expect(html).toContain('skillDetail.suiteMembershipTitle')
     expect(html).toContain('skillDetail.suiteMembershipEntryRole')
     expect(html).toContain('Research Workflow')
-    expect(html).toContain('@team-ai/research-workflow@2.0.0')
+    expect(html).toContain('@semi/team-ai/research-workflow@2.0.0')
     expect(html).toContain('skillDetail.suiteEntryMemberCount')
   })
 
@@ -768,7 +800,7 @@ describe('SkillDetailPage', () => {
 
     expect(html).toContain('Analysis Pack')
     expect(html).toContain('Research Starter')
-    expect(html).toContain('@team-ai/analysis-pack@3.0.0')
+    expect(html).toContain('@semi/team-ai/analysis-pack@3.0.0')
     expect(html).toContain('@semi/research-starter@1.0.0')
   })
 

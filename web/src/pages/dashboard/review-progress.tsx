@@ -1,3 +1,4 @@
+import { formatSkillCoordinate } from '@/shared/lib/skill-coordinate'
 import { useState, type FormEvent } from 'react'
 import { Link, useNavigate, useSearch } from '@tanstack/react-router'
 import { ChevronDown, ChevronUp, Clock3, RotateCcw, Search } from 'lucide-react'
@@ -229,13 +230,13 @@ function ProgressItem({
               to="/dashboard/suites/$namespace/$slug"
               params={{ namespace: item.namespace, slug }} search={{ version: item.skillVersion }}
               className="truncate font-semibold text-foreground underline-offset-4 hover:underline"
-            >@{item.namespace}/{slug}</Link> : <Link data-analytics-id="skill.detail.open"
+            >{formatSkillCoordinate(item.namespace, slug)}</Link> : <Link data-analytics-id="skill.detail.open"
               to="/space/$namespace/$slug"
               params={{ namespace: item.namespace, slug }}
               search={{ returnTo: '/dashboard/review-progress' }}
               className="truncate font-semibold text-foreground underline-offset-4 hover:underline"
             >
-              @{item.namespace}/{slug}
+              {formatSkillCoordinate(item.namespace, slug)}
             </Link>}
             <span className="text-xs text-muted-foreground">{t(isSuite ? 'suite.workspace.resourceSuite' : 'suite.workspace.resourceSkill')}</span>
             <span className="rounded-full bg-secondary px-2.5 py-1 text-xs text-secondary-foreground">

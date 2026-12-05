@@ -127,7 +127,9 @@ public class SkillQueryService {
             Long activeAvatarId,
             SkillVisibility activeAvatarAudience
 ,
-            boolean ownerReadOnly
+            boolean ownerReadOnly,
+            String namespaceDisplayName,
+            long publishedVersionCount
     ) {
         public SkillDetailDTO(Long id,
             String slug,
@@ -157,7 +159,7 @@ public class SkillQueryService {
             String resolutionMode,
             Long activeAvatarId,
             SkillVisibility activeAvatarAudience) {
-            this(id, slug, displayName, ownerId, ownerDisplayName, summary, visibility, status, downloadCount, starCount, subscriptionCount, ratingAvg, ratingCount, hidden, namespaceId, createdAt, updatedAt, canManageLifecycle, canSubmitPromotion, canInteract, canReport, headlineVersion, publishedVersion, ownerPreviewVersion, ownerPreviewReviewComment, resolutionMode, activeAvatarId, activeAvatarAudience, false);
+            this(id, slug, displayName, ownerId, ownerDisplayName, summary, visibility, status, downloadCount, starCount, subscriptionCount, ratingAvg, ratingCount, hidden, namespaceId, createdAt, updatedAt, canManageLifecycle, canSubmitPromotion, canInteract, canReport, headlineVersion, publishedVersion, ownerPreviewVersion, ownerPreviewReviewComment, resolutionMode, activeAvatarId, activeAvatarAudience, false, null, 0);
         }
     }
 
@@ -304,7 +306,9 @@ public class SkillQueryService {
                 projection.resolutionMode().name(),
                 skill.getActiveAvatarId(),
                 skill.getActiveAvatarAudience(),
-                ownerAccess.isReadOnly(skill, currentUserId, platformRoles)
+                ownerAccess.isReadOnly(skill, currentUserId, platformRoles),
+                namespace.getDisplayName(),
+                skillVersionRepository.countBySkillIdAndStatus(skill.getId(), SkillVersionStatus.PUBLISHED)
         );
     }
 

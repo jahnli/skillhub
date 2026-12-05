@@ -5,7 +5,7 @@ import { resolveRegistry, resolveToken } from '../services/registry-service'
 import { removeLocalSkill } from '../services/remove-service'
 import { CliError } from '../shared/errors'
 import { EXIT } from '../shared/constants'
-import { hasExplicitNamespace, resolveSkillName } from '../shared/skill-name-parser'
+import { formatSkillCoordinate, hasExplicitNamespace, resolveSkillName } from '../shared/skill-name-parser'
 
 export interface RemoveCommandOptions {
   agent?: string[] | undefined
@@ -40,7 +40,7 @@ export async function removeCommand(skillNameArg: string, options: RemoveCommand
       const { confirm } = await prompts.default({
         type: 'confirm',
         name: 'confirm',
-        message: `Delete remote skill ${namespace}/${slug}?`,
+        message: `Delete remote skill ${formatSkillCoordinate(namespace, slug)}?`,
         initial: false
       })
       if (!confirm) {
@@ -70,7 +70,7 @@ export async function removeCommand(skillNameArg: string, options: RemoveCommand
     if (options.json) {
       return JSON.stringify({ ok: true, scope: 'remote', action: 'hard-delete', namespace, slug })
     }
-    return `Removed remote skill: ${namespace}/${slug}\nAction: remote-hard-delete`
+    return `Removed remote skill: ${formatSkillCoordinate(namespace, slug)}\nAction: remote-hard-delete`
   }
 
   // Local remove
@@ -90,7 +90,7 @@ export async function removeCommand(skillNameArg: string, options: RemoveCommand
   }
   return result.removed.map(r =>
     r.existed
-      ? `Removed ${r.namespace}/${slug} from ${r.dir} (${r.agent})`
-      : `Cleaned stale record for ${r.namespace}/${slug} at ${r.dir} (${r.agent}, directory already missing)`
+      ? `Removed ${formatSkillCoordinate(r.namespace, slug)} from ${r.dir} (${r.agent})`
+      : `Cleaned stale record for ${formatSkillCoordinate(r.namespace, slug)} at ${r.dir} (${r.agent}, directory already missing)`
   ).join('\n')
 }

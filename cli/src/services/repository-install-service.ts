@@ -1,3 +1,4 @@
+import { formatSkillCoordinate } from '../shared/skill-name-parser'
 import type { AgentCandidate } from '../agents/types'
 import type { RepositoryInstallPlan } from '../clients/skillhub-client'
 import { SkillHubClient } from '../clients/skillhub-client'
@@ -33,7 +34,7 @@ export async function installRepositoryPlan(
   const items: RepositoryInstallItem[] = []
   let recoveryRequired = false
   for (const member of plan.members) {
-    const identity = { coordinate: `@${member.namespace}/${member.slug}`, version: member.version, versionId: member.versionId }
+    const identity = { coordinate: formatSkillCoordinate(member.namespace, member.slug), version: member.version, versionId: member.versionId }
     if (recoveryRequired) {
       items.push({ ...identity, action: 'skipped', reason: 'an earlier installation requires recovery; no further writes attempted' })
       continue

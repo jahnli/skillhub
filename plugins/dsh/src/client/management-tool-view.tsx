@@ -1,3 +1,4 @@
+import { formatSkillCoordinate } from '../coordinate.js';
 import { packageDownload } from './package-transfer.js';
 import { ManagementNoticeBoundary, useManagementNotice } from './management-notice.js';
 import * as DropdownMenu from '@radix-ui/react-dropdown-menu';
@@ -144,7 +145,7 @@ export function AvailabilityResult({ value, standalone = false }: { value: Skill
   };
   const [message, advice] = messages[value.reason];
   return <div className="astron-sh-management-availability" role="status" aria-label={t('skillhub.mgmt.skillAvailability')}>
-    {standalone && <p><strong>{value.installation ? `@${value.installation.namespace}/${value.installation.slug} · v${value.installation.version}` : value.name ?? t('skillhub.mgmt.skillAvailability')}</strong>{value.scope && ` · ${scopeLabel(value.scope, t)}`}</p>}
+    {standalone && <p><strong>{value.installation ? `${formatSkillCoordinate(value.installation.namespace, value.installation.slug)} · v${value.installation.version}` : value.name ?? t('skillhub.mgmt.skillAvailability')}</strong>{value.scope && ` · ${scopeLabel(value.scope, t)}`}</p>}
     {value.installationState === 'disabled' && <p>{t('skillhub.mgmt.availabilityDisabled')}</p>}
     {(value.installationState !== 'disabled' || value.reason !== 'installation-disabled') && <p>{message}</p>}
     {value.installationState === 'disabled' && value.discovery === 'winner' && <p>{t('skillhub.mgmt.availabilityDisabledWinnerNote')}</p>}
@@ -167,7 +168,7 @@ function ManagementOperation({ result, services }: { result: Extract<ManagementV
     || ['incomplete', 'unknown'].includes(op.recovery ?? ''));
   return <div className="astron-sh-management-operation" aria-label={t('skillhub.mgmt.operationQueryResult')}>
     {op ? <><strong>{verb}{op.phase === 'completed' ? t('skillhub.mgmt.phaseCompleted') : op.phase === 'failed' ? t('skillhub.mgmt.phaseNotCompleted') : ['unknown', 'recovery-required'].includes(op.phase) ? t('skillhub.mgmt.phasePendingVerification') : t('skillhub.mgmt.phaseProcessing')}</strong>
-      <span>{op.namespace ? `@${op.namespace}/${op.slug}` : op.slug} · v{op.version} · {op.targetLabel}</span>{op.warningCount > 0 && <p role="alert">{t('skillhub.mgmt.hasWarnings')}</p>}
+      <span>{op.namespace ? formatSkillCoordinate(op.namespace, op.slug) : op.slug} · v{op.version} · {op.targetLabel}</span>{op.warningCount > 0 && <p role="alert">{t('skillhub.mgmt.hasWarnings')}</p>}
       {op.recovery && ['incomplete', 'unknown'].includes(op.recovery) && <small>{t('skillhub.mgmt.recoveryStatePending')}</small>}</> : <p role="alert">{t('skillhub.mgmt.cannotReadOperation')}</p>}
     {query.isError && <p role="alert">{t('skillhub.mgmt.queryFailedRetry')}</p>}
     {needsQuery && <Button size="sm" variant="ghost" disabled={query.isFetching} onClick={() => void query.refetch()}>{query.isFetching ? t('skillhub.mgmt.querying') : t('skillhub.mgmt.queryOriginalOperation')}</Button>}
@@ -285,7 +286,7 @@ function RefreshInstalled() {
 }
 function Identity({ item, compact = false, targetLabel }: { item: Item; compact?: boolean; targetLabel?: string }) {
   const t = useT();
-  return <div className="astron-sh-management-identity"><strong>@{item.namespace}/{item.slug}</strong>{!compact && <span>{item.sourceKind === 'local-import' ? t('skillhub.mgmt.localSkill') : `v${item.version}`}</span>}<span className="astron-sh-management-location">{targetLabel ?? scopeLabel(item.scope, t)}</span></div>;
+  return <div className="astron-sh-management-identity"><strong>{formatSkillCoordinate(item.namespace, item.slug)}</strong>{!compact && <span>{item.sourceKind === 'local-import' ? t('skillhub.mgmt.localSkill') : `v${item.version}`}</span>}<span className="astron-sh-management-location">{targetLabel ?? scopeLabel(item.scope, t)}</span></div>;
 }
 function ManagementRow({ item, revision, services, initialCheck, checkOnly = false, grouped = false, expanded = false, targetLabel, onPendingMutation, onManagement, onUsed }: {
   item: Item; revision: string; services: ManagementViewServices; initialCheck?: InstalledUpdateCheck; checkOnly?: boolean; grouped?: boolean; expanded?: boolean; targetLabel?: string;
@@ -444,7 +445,7 @@ export function ManagementConfirmation({ initial, services, onCancelled, onCompl
   useEffect(() => { if (completed && toggle && operation.data?.warningCount === 0 && !operation.data.resultDetails?.warnings.length && !['incomplete', 'unknown'].includes(operation.data.recovery)) onCompleted?.(); }, [completed, toggle, onCompleted, operation.data]);
   const warned = (operation.data?.warningCount ?? 0) > 0 || !!operation.data?.resultDetails?.warnings.length;
   const recoveryPending = !!operation.data && ['incomplete', 'unknown'].includes(operation.data.recovery);
-  return <article className={`astron-sh-management-receipt ${completed ? 'is-complete' : ''}`} aria-label={t('skillhub.mgmt.verbSkill', { verb })}>{presentation === 'dialog' && toggle ? <div className="astron-sh-toggle-identity"><strong>{title || result.item.slug}</strong><span>@{result.item.namespace}/{result.item.slug} · {result.item.sourceKind === 'local-import' ? t('skillhub.mgmt.localSkill') : `v${result.item.version}`}</span><span className="astron-sh-toggle-scope">{result.item.scope === 'user' ? t('skillhub.mgmt.allProjectsCurrentUser') : t('skillhub.mgmt.thisProjectOnly')}</span></div> : <Identity item={result.item} compact targetLabel={targetLabel} />}
+  return <article className={`astron-sh-management-receipt ${completed ? 'is-complete' : ''}`} aria-label={t('skillhub.mgmt.verbSkill', { verb })}>{presentation === 'dialog' && toggle ? <div className="astron-sh-toggle-identity"><strong>{title || result.item.slug}</strong><span>{formatSkillCoordinate(result.item.namespace, result.item.slug)} · {result.item.sourceKind === 'local-import' ? t('skillhub.mgmt.localSkill') : `v${result.item.version}`}</span><span className="astron-sh-toggle-scope">{result.item.scope === 'user' ? t('skillhub.mgmt.allProjectsCurrentUser') : t('skillhub.mgmt.thisProjectOnly')}</span></div> : <Identity item={result.item} compact targetLabel={targetLabel} />}
     {!(presentation === 'dialog' && toggle) && <p className="astron-sh-management-version">{result.item.sourceKind === 'local-import' ? t('skillhub.mgmt.localSkill') : `v${result.item.version}`}{result.action === 'upgrade' && result.candidateVersion ? ` → v${result.candidateVersion}` : ''}</p>}
     {expired ? <><p role="alert">{error}</p><RefreshInstalled /></> : <>
       {toggle && result.status === 'awaiting-confirmation' && <p>{result.action === 'disable' ? t('skillhub.mgmt.disablePositionNote') : t('skillhub.mgmt.enablePositionNote')}</p>}

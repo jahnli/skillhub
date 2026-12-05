@@ -219,6 +219,7 @@ class SkillQueryServiceTest {
         when(skillRepository.findByNamespaceIdAndSlug(1L, skillSlug)).thenReturn(List.of(skill));
         when(skillVersionRepository.findById(10L)).thenReturn(Optional.of(version));
         when(userAccountRepository.findById(userId)).thenReturn(Optional.of(new UserAccount(userId, "Alice", "alice@example.com", null)));
+        when(skillVersionRepository.countBySkillIdAndStatus(1L, SkillVersionStatus.PUBLISHED)).thenReturn(25L);
 
         // Act
         SkillQueryService.SkillDetailDTO result = service.getSkillDetail(namespaceSlug, skillSlug, userId, userNsRoles);
@@ -227,6 +228,8 @@ class SkillQueryServiceTest {
         assertNotNull(result);
         assertEquals(skillSlug, result.slug());
         assertEquals("Test Skill", result.displayName());
+        assertEquals("Test NS", result.namespaceDisplayName());
+        assertEquals(25L, result.publishedVersionCount());
         assertEquals("Alice", result.ownerDisplayName());
         assertNotNull(result.headlineVersion());
         assertEquals("1.0.0", result.headlineVersion().version());

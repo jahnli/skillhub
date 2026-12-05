@@ -12,47 +12,27 @@ interface ParsedCoordinate {
 }
 
 function invalidCoordinate(skillName: string): CliError {
-  return new CliError(`invalid skill coordinate "${skillName}"`, EXIT.usage)
+  return new CliError(`invalid skill coordinate "${skillName}"; use @semi/<skill> or @semi/<namespace>/<skill>`, EXIT.usage)
 }
 
-function parseSeparatedCoordinate(
-  skillName: string,
-  separatorIndex: number,
-  separatorLength: number,
-  namespaceStart = 0
-): ParsedCoordinate {
-  const namespace = skillName.slice(namespaceStart, separatorIndex)
-  const slug = skillName.slice(separatorIndex + separatorLength)
-
-  if (!namespace || !slug || slug.includes('/')) {
-    throw invalidCoordinate(skillName)
-  }
-
-  return { namespace, slug }
+/** Public coordinates are separate from storage keys and HTTP namespace/slug paths. */
+export function formatSkillCoordinate(namespace: string, slug: string): string {
+  return namespace === DEFAULT_NAMESPACE ? `@semi/${slug}` : `@semi/${namespace}/${slug}`
 }
 
 function parseCoordinate(skillName: string): ParsedCoordinate {
-  if (!skillName) {
+  const segment = /^[\p{L}\p{N}\p{So}]+(?:-[\p{L}\p{N}\p{So}]+)*$/u
+  if (skillName.startsWith('@semi/')) {
+    const parts = skillName.slice('@semi/'.length).split('/')
+    if (parts.some(part => !segment.test(part) || /[A-Z]/.test(part))) throw invalidCoordinate(skillName)
+    if (parts.length === 1) return { namespace: DEFAULT_NAMESPACE, slug: parts[0]! }
+    if (parts.length === 2 && parts[0] !== DEFAULT_NAMESPACE) {
+      return { namespace: parts[0]!, slug: parts[1]! }
+    }
     throw invalidCoordinate(skillName)
   }
 
-  const slashIndex = skillName.indexOf('/')
-
-  if (skillName.startsWith('@')) {
-    if (slashIndex < 0) {
-      throw invalidCoordinate(skillName)
-    }
-    return parseSeparatedCoordinate(skillName, slashIndex, 1, 1)
-  }
-
-  const doubleDashIndex = skillName.indexOf('--')
-  if (slashIndex >= 0 && (doubleDashIndex < 0 || slashIndex < doubleDashIndex)) {
-    return parseSeparatedCoordinate(skillName, slashIndex, 1)
-  }
-  if (doubleDashIndex >= 0) {
-    return parseSeparatedCoordinate(skillName, doubleDashIndex, 2)
-  }
-
+  if (!segment.test(skillName) || /[A-Z]/.test(skillName)) throw invalidCoordinate(skillName)
   return { slug: skillName }
 }
 

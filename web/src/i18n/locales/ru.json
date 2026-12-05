@@ -2133,6 +2133,7 @@
     "viewThisVersion": "Открыть версию",
     "tabFiles": "Файлы",
     "tabVersions": "Версии",
+    "tabVersionsWithPublishedCount": "Версии · опубликовано: {{count}}",
     "noReadme": "Нет README",
     "readmeUnavailable": "README временно недоступен. Попробуйте позже или загрузите эту версию скилла заново.",
     "documentationSource": "Источник: {{path}}",

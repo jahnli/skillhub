@@ -1,3 +1,4 @@
+import { formatSkillCoordinate } from '@/shared/lib/skill-coordinate'
 import { isBuiltinNamespace } from '@/shared/lib/builtin-namespace'
 import type { SkillSummary } from '@/api/types'
 import { useTranslation } from 'react-i18next'
@@ -44,7 +45,7 @@ export function SkillCard({ skill, onClick, highlightStarred = true, analyticsId
   const ownerDisplayName = skill.ownerId === 'builtin-skill-publisher'
     ? t('skillCard.builtinPublisher')
     : skill.ownerDisplayName
-  const coordinate = `@${skill.namespace}/${skill.slug}`
+  const coordinate = formatSkillCoordinate(skill.namespace, skill.slug)
   const copyCoordinateLabel = `${t('skillDetail.copyCoordinate')}: ${coordinate}`
   const copyCoordinateButton = (
     <Button

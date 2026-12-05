@@ -1,3 +1,4 @@
+import { formatSkillCoordinate } from '../coordinate.js';
 import { forwardRef } from 'react';
 import type { MouseEventHandler, ReactNode } from 'react';
 import { Avatar, AvatarImage, AvatarFallback, Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from './ui.js';
@@ -68,10 +69,10 @@ export const SkillCard = forwardRef<HTMLButtonElement, {
   const hasMetrics = validCount(item.downloadCount) || validCount(item.starCount) || validRating(item.ratingAvg);
   return <Card className="astron-sh-skill-card" data-has-metrics={hasMetrics}>
     <button ref={ref} type="button" className="astron-sh-card-open" onClick={onOpen}
-      title={[item.displayName || item.slug, `@${item.namespace}/${item.slug}`, item.summary].filter(Boolean).join('\n')}
-      aria-label={accessibleLabel || t('skillhub.ui.viewSkillDetails', { name: item.displayName || item.slug, identity: `@${item.namespace}/${item.slug}`, version: version ? ` ${version}` : '' })} aria-describedby={descriptionId} />
+      title={[item.displayName || item.slug, formatSkillCoordinate(item.namespace, item.slug), item.summary].filter(Boolean).join('\n')}
+      aria-label={accessibleLabel || t('skillhub.ui.viewSkillDetails', { name: item.displayName || item.slug, identity: formatSkillCoordinate(item.namespace, item.slug), version: version ? ` ${version}` : '' })} aria-describedby={descriptionId} />
     <CardHeader className="astron-sh-skill-heading"><SkillAvatar name={item.displayName} slug={item.slug} namespace={item.namespace} />
-      <div><CardTitle title={item.displayName || item.slug}>{item.displayName || item.slug}</CardTitle><CardDescription title={`@${item.namespace}/${item.slug}`}>@{item.namespace}/{item.slug}</CardDescription></div>
+      <div><CardTitle title={item.displayName || item.slug}>{item.displayName || item.slug}</CardTitle><CardDescription title={formatSkillCoordinate(item.namespace, item.slug)}>{formatSkillCoordinate(item.namespace, item.slug)}</CardDescription></div>
       {favoriteAction}
     </CardHeader>
     <CardContent className="astron-sh-skill-body"><p id={descriptionId} className="astron-sh-skill-summary" title={item.summary}>{item.summary || t('skillhub.ui.noSummary')}</p>

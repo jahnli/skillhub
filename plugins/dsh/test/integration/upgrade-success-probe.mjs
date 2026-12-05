@@ -105,7 +105,7 @@ try {
   await plaza.getByRole('button', { name: '确认升级', exact: true }).click();
   await plaza.getByText('技能文件升级完成：1.3.0。', { exact: true }).waitFor();
   await plaza.getByRole('button', { name: '查看升级后详情', exact: true }).click();
-  await plaza.getByText(`@${namespace}/document-helper · 已安装版本 1.3.0`, { exact: true }).waitFor();
+  await plaza.getByText(`@semi/${namespace}/document-helper · 已安装版本 1.3.0`, { exact: true }).waitFor();
   await verifyFiles('1.3.0', 'Native upgraded resource 1.3.0');
   if (mobile) await page.setViewportSize({ width: 1440, height: 1000 });
   await page.reload({ waitUntil: 'domcontentloaded' });
@@ -114,7 +114,7 @@ try {
   await plaza.getByRole('tab', { name: '已安装', exact: true }).click();
   await selectValue(plaza.getByRole('combobox', { name: '筛选安装范围' }), 'project');
   await plaza.getByRole('button', { name: '查看已安装详情', exact: true }).click();
-  await plaza.getByText(`@${namespace}/document-helper · 已安装版本 1.3.0`, { exact: true }).waitFor();
+  await plaza.getByText(`@semi/${namespace}/document-helper · 已安装版本 1.3.0`, { exact: true }).waitFor();
   await plaza.getByText('正在核对本地记录并读取固定版本详情…', { exact: true }).waitFor({ state: 'hidden' });
   await plaza.getByRole('tab', { name: '详情', exact: true }).waitFor();
   assert.equal(installs, twoTargets ? 2 : 1);

@@ -1,3 +1,4 @@
+import { formatSkillCoordinate } from '@/shared/lib/skill-coordinate'
 import { useId, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Check, ChevronDown, Copy, Package, Terminal } from 'lucide-react'
@@ -64,7 +65,7 @@ export function GithubRepositoryInstall({ repositoryId }: { repositoryId: string
               <Package className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
               <div className="min-w-0 flex-1">
                 <p className="break-words font-medium [overflow-wrap:anywhere]">{member.displayName}</p>
-                <p className="break-all text-xs text-muted-foreground">@{member.namespace}/{member.slug}</p>
+                <p className="break-all text-xs text-muted-foreground">{formatSkillCoordinate(member.namespace, member.slug)}</p>
               </div>
               <code className="max-w-[40%] break-all text-xs text-muted-foreground">{member.version}</code>
             </li>)}

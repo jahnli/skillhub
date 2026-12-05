@@ -226,9 +226,9 @@ class SkillSuiteBundlePersistenceTest {
                   summary: Summary
                   overview: Overview
                   visibility: PUBLIC
-                  entry: "@bundle-confirm-service/member"
+                  entry: "@semi/bundle-confirm-service/member"
                   members:
-                    - skill: "@bundle-confirm-service/member"
+                    - skill: "@semi/bundle-confirm-service/member"
                       package:
                         path: skills/member
                         visibility: PUBLIC

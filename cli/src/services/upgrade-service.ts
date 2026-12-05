@@ -5,7 +5,7 @@ import { SkillHubClient, type ResolveResponse } from '../clients/skillhub-client
 import { InventoryStore, type InventoryItem, type InventoryTarget } from '../stores/inventory-store'
 import { CliError } from '../shared/errors'
 import { EXIT } from '../shared/constants'
-import { hasExplicitNamespace, parseSkillName, resolveSkillName } from '../shared/skill-name-parser'
+import { formatSkillCoordinate, hasExplicitNamespace, parseSkillName, resolveSkillName } from '../shared/skill-name-parser'
 import { diffSkillFiles, snapshotSkillDirectory } from './skill-fingerprint'
 import { snapshotInstalledSkillDirectory } from './installed-skill-snapshot'
 import { installSkill } from './install-service'
@@ -89,7 +89,7 @@ export async function planSkillUpgrades(options: UpgradeSelectionOptions): Promi
 
   // Each row has one actual release baseline, even when a coordinate has split versions.
   for (const selection of selected.flatMap(group => group.targets.map(target => ({ item: { ...group.item, targets: [target] }, targets: [target] })))) {
-    const coordinate = `@${selection.item.namespace}/${selection.item.slug}`
+    const coordinate = formatSkillCoordinate(selection.item.namespace, selection.item.slug)
     const base = {
       coordinate,
       registry: selection.item.registry,
@@ -331,7 +331,7 @@ function selectInventoryItems(
     }
     if (matches.length > 1) {
       throw new CliError(`installed skill "${coordinate}" is ambiguous`, EXIT.usage, {
-        matches: matches.map(match => `${match.item.registry} @${match.item.namespace}/${match.item.slug}`),
+        matches: matches.map(match => `${match.item.registry} ${formatSkillCoordinate(match.item.namespace, match.item.slug)}`),
         next: 'use a full coordinate and --registry to select one installation source'
       })
     }

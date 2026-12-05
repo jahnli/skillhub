@@ -23,7 +23,7 @@
 
 ### 1.1 技能坐标体系（已冻结）
 
-skillhub 内部使用 namespace 坐标模型：`@{namespace_slug}/{skill_slug}`。
+对外完整坐标为 `@semi/{skill_slug}`（公共空间）或 `@semi/{namespace_slug}/{skill_slug}`（部门/来源空间）。内部资源身份仍为原始 namespace 与 slug，集团前缀不参与权限或数据库命名空间匹配。
 
 ClawHub CLI 使用单一 slug 模型，slug 校验规则为 `[a-z0-9]([a-z0-9-]*[a-z0-9])?`，不允许 `/` 出现。
 
@@ -34,20 +34,20 @@ ClawHub CLI 使用单一 slug 模型，slug 校验规则为 `[a-z0-9]([a-z0-9-]*
 | skillhub 坐标 | 兼容层 canonical slug | 说明 |
 |---|---|---|
 | `@semi/my-skill` | `my-skill` | 全局空间省略前缀，直接使用 skill slug |
-| `@team-name/my-skill` | `team-name--my-skill` | 团队空间使用 `{namespace_slug}--{skill_slug}` 格式 |
+| `@semi/team-name/my-skill` | `team-name--my-skill` | 团队空间使用 `{namespace_slug}--{skill_slug}` 格式 |
 
 **约束规则：**
 - 分隔符为双连字符 `--`
 - skill slug 和 namespace slug 均禁止包含 `--`（在校验规则中追加此限制）
 - slug 格式校验更新为：`[a-z0-9]([a-z0-9-]*[a-z0-9])?`，且不得包含连续两个以上的连字符 `--`
 - 兼容层解析 canonical slug 时：包含 `--` 则拆分为 `namespace_slug` + `skill_slug`，不包含则视为 `@semi/{slug}`
-- 冲突规则：如果 `@semi/team-name--my-skill` 与 `@team-name/my-skill` 产生冲突，以 `--` 拆分优先（即优先解析为团队空间技能）。全局空间的 skill slug 禁止包含 `--` 以避免歧义
+- 冲突规则：如果 `@semi/team-name--my-skill` 与 `@semi/team-name/my-skill` 产生冲突，以 `--` 拆分优先（即优先解析为团队空间技能）。全局空间的 skill slug 禁止包含 `--` 以避免歧义
 - 保留字规则：namespace slug 保留词列表同样适用于 canonical slug 的 namespace 部分
 
 **显示规则：**
-- Web 端始终显示完整坐标：`@semi/my-skill`、`@team-name/my-skill`
+- Web 端始终显示完整坐标：`@semi/my-skill`、`@semi/team-name/my-skill`
 - ClawHub CLI 兼容层返回 canonical slug：`my-skill`、`team-name--my-skill`
-- skillhub 自有 CLI 支持两种格式输入，内部统一转换为 namespace 坐标
+- AI Asset 自有 CLI 完整坐标仅接受上述集团格式；拒绝旧部门坐标 `@team/skill`、`team/skill` 和 `team--skill`。裸技能名仍可配合 `--namespace` 使用；ClawHub canonical slug 仅供 ClawHub 兼容入口使用
 
 **Well-known 发现：**
 - skillhub 服务端提供 `/.well-known/clawhub.json`，返回 `{ "apiBase": "/api/v1", "capabilities": ["skill-suite-v1"] }`
@@ -104,7 +104,7 @@ ClawHub CLI 使用单一 slug 模型，slug 校验规则为 `[a-z0-9]([a-z0-9-]*
 
 命名空间与组织：
 - 单一全局命名空间（`@semi/skill-name`），由平台管理员管理，不支持多个平台级 namespace
-- 团队/部门命名空间（`@team-slug/skill-name`）
+- 团队/部门命名空间（`@semi/team-slug/skill-name`）
 - 命名空间成员管理
 - 创建技能时选择归属空间
 

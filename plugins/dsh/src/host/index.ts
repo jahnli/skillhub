@@ -1,3 +1,4 @@
+import { formatSkillCoordinate } from '../coordinate.js';
 import { readFile } from 'node:fs/promises';
 import { parseDocument } from 'yaml';
 import type { PackageImportPreview, PackageExport } from './types.js';
@@ -2036,7 +2037,7 @@ export class SkillHubService extends TypertRemoteService {
       let answer;
       try {
         answer = await questions.ask({ agent, signal, questions: [{ id: 'skillhub-management', header: `${label.slice(2)}技能`,
-          question: `${label} @${item.namespace}/${item.slug}？`,
+          question: `${label} ${formatSkillCoordinate(item.namespace, item.slug)}？`,
           detail: `${item.scope === 'user' ? '当前用户' : '当前项目'} · ${item.version}${view.candidateVersion ? ` → ${view.candidateVersion}` : ''}${action === 'enable' || action === 'disable' ? ` · ${item.installationState === 'disabled' ? '已停用' : '已启用'}。仅改变这份安装；同名副本可能继续可用，已加载内容不会撤回，旧入口引用可能失效。` : ''}`,
           options: [{ label, description: '仅操作这份安装，其他位置保持不变。' }, { label: '取消', description: '不修改文件。' }], multiSelect: false }] });
       } catch (error) {

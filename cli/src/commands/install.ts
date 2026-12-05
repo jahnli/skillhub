@@ -5,7 +5,7 @@ import { installSkill } from '../services/install-service'
 import { resolveInstallTargets } from '../agents/resolver'
 import { CliError } from '../shared/errors'
 import { EXIT } from '../shared/constants'
-import { resolveSkillName } from '../shared/skill-name-parser'
+import { formatSkillCoordinate, resolveSkillName } from '../shared/skill-name-parser'
 import { computeStrictIsTTY } from '../shared/tty'
 import { formatUpstreamTag } from '../shared/github-source'
 
@@ -125,7 +125,7 @@ export async function installCommand(
   }
   const upstream = formatUpstreamTag(result.githubSource)
   return [
-    ...result.installed.map(i => `Installed ${namespace}/${slug} -> ${i.dir} (${i.agent})${upstream ? ` [${upstream}]` : ''}`),
+    ...result.installed.map(i => `Installed ${formatSkillCoordinate(namespace, slug)} -> ${i.dir} (${i.agent})${upstream ? ` [${upstream}]` : ''}`),
     ...(result.warnings ?? []).map(warning => `Warning: ${warning}`)
   ].join('\n')
 }

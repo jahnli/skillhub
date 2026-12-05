@@ -1,3 +1,4 @@
+import { formatSkillCoordinate } from '@/shared/lib/skill-coordinate'
 import { useQueries, useQueryClient } from '@tanstack/react-query'
 import { reviewApi } from '@/api/client'
 import { useEffect, useState } from 'react'
@@ -124,7 +125,7 @@ export function ReviewsPage() {
       <SkillAvatar name={name} seed={`${review.namespace}/${slug}`} size="h-8 w-8 text-xs" />
       <div className="min-w-0">
         <p className="break-words text-sm font-semibold">{name || t('reviewCenter.unknownObject')}</p>
-        <p className="mt-1 break-all text-xs text-muted-foreground">@{review.namespace}/{slug}</p>
+        <p className="mt-1 break-all text-xs text-muted-foreground">{formatSkillCoordinate(review.namespace, slug)}</p>
         <p className="mt-1 break-words text-xs text-muted-foreground">{t(review.subjectType === 'SUITE_VERSION' ? 'suite.resourceTypeSuite' : 'suite.resourceTypeSkill')}{review.version ? ` · ${review.version}` : ''}</p>
       </div>
     </div>

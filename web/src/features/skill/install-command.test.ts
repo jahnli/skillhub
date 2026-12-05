@@ -19,7 +19,7 @@ vi.mock('react-i18next', () => ({
 
 describe('install-command', () => {
   it('uses semi as the sole built-in name without remapping old coordinates', () => {
-    expect(buildSkillhubCoordinate('global', 'git-commit-push')).toBe('@global/git-commit-push')
+    expect(buildSkillhubCoordinate('global', 'git-commit-push')).toBe('@semi/global/git-commit-push')
     expect(buildInstallTarget('global', 'git-commit-push')).toBe('global--git-commit-push')
     expect(buildInstallTarget('semi', 'git-commit-push')).toBe('git-commit-push')
   })
@@ -83,9 +83,9 @@ describe('install-command', () => {
   })
 
   it('builds a one-line AI Asset npx command with namespace for team skills', () => {
-    expect(buildSkillhubCoordinate('team-alpha', 'my-skill')).toBe('@team-alpha/my-skill')
+    expect(buildSkillhubCoordinate('team-alpha', 'my-skill')).toBe('@semi/team-alpha/my-skill')
     expect(buildSkillhubInstallCommand('team-alpha', 'my-skill', 'https://skill.xfyun.cn')).toBe(
-      'npx @astron-team/skillhub@latest install @team-alpha/my-skill --registry https://skill.xfyun.cn',
+      'npx @astron-team/skillhub@latest install @semi/team-alpha/my-skill --registry https://skill.xfyun.cn',
     )
   })
 
@@ -158,7 +158,7 @@ describe('install-command', () => {
     expect(html).toContain('skillDetail.installMethodClawhub')
     expect(html).toContain('skillDetail.installMethodSkillhub')
     expect(html).toContain('aria-selected="true"')
-    expect(html).toContain('npx @astron-team/skillhub@latest install @team-alpha/meeting-minutes-generator --version 2.0.0 --registry https://app.example.com')
+    expect(html).toContain('npx @astron-team/skillhub@latest install @semi/team-alpha/meeting-minutes-generator --version 2.0.0 --registry https://app.example.com')
     expect(html).not.toContain('npx clawhub install team-alpha--meeting-minutes-generator --registry https://app.example.com')
   })
 })

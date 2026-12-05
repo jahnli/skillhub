@@ -277,7 +277,7 @@ test.each(['suite-only', 'shared', 'suite-claim'] as const)('direct CLI mutation
     })
     const before = await f.store.read()
     await expect(f.install(0, '2.0.0')).rejects.toThrow('shared or Suite-owned')
-    const options = { coordinates: ['@team/writer'], registry: f.identity.registry, home: join(f.root, 'home'), force: true, tokenForRegistry: async () => undefined }
+    const options = { coordinates: ['@semi/team/writer'], registry: f.identity.registry, home: join(f.root, 'home'), force: true, tokenForRegistry: async () => undefined }
     const blocked = await planSkillUpgrades({ ...options, dir: f.roots[0]!.root })
     expect(blocked.blocked).toBe(1)
     expect(blocked.items[0]!.reason).toContain('shared or Suite-owned')

@@ -35,7 +35,10 @@ public record SkillDetailResponse(
         boolean ownerReadOnly,
         GithubSkillSourceResponse githubSource,
         @io.swagger.v3.oas.annotations.media.Schema(nullable = true, format = "uri", description = "Absolute public skill page URL, or null when no trusted public website is configured")
-        String webUrl
+        String webUrl,
+        String namespaceDisplayName,
+        @io.swagger.v3.oas.annotations.media.Schema(description = "Number of versions currently in PUBLISHED status, independent of version-list pagination")
+        Long publishedVersionCount
 ) {
     public SkillDetailResponse(
         Long id,
@@ -69,7 +72,7 @@ public record SkillDetailResponse(
         boolean ownerReadOnly,
         GithubSkillSourceResponse githubSource
     ) {
-        this(id, slug, displayName, ownerId, ownerDisplayName, summary, visibility, status, downloadCount, starCount, subscriptionCount, ratingAvg, ratingCount, hidden, namespace, labels, canManageLifecycle, canSubmitPromotion, canInteract, canReport, headlineVersion, publishedVersion, ownerPreviewVersion, ownerPreviewReviewComment, resolutionMode, entryForSuites, memberOfSuites, avatarUrl, ownerReadOnly, githubSource, null);
+        this(id, slug, displayName, ownerId, ownerDisplayName, summary, visibility, status, downloadCount, starCount, subscriptionCount, ratingAvg, ratingCount, hidden, namespace, labels, canManageLifecycle, canSubmitPromotion, canInteract, canReport, headlineVersion, publishedVersion, ownerPreviewVersion, ownerPreviewReviewComment, resolutionMode, entryForSuites, memberOfSuites, avatarUrl, ownerReadOnly, githubSource, null, null, null);
     }
 
     public SkillDetailResponse(Long id,

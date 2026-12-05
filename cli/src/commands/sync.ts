@@ -1,3 +1,4 @@
+import { formatSkillCoordinate } from '../shared/skill-name-parser'
 import { examplesPreflightLine } from '../services/skill-examples-preflight'
 import { join, resolve } from 'node:path'
 import { ConfigStore } from '../stores/config-store'
@@ -262,7 +263,7 @@ function renderStatusEntries(namespace: string, rootDir: string, entries: SyncSt
 function renderPushResults(namespace: string, results: PushResultItem[], json: boolean, dryRun: boolean): string {
   if (json) return JSON.stringify({ ok: results.every(item => item.action !== 'failed'), namespace, dryRun, items: results })
   const lines = results.map(item => {
-    const coordinate = item.slug ? `${namespace}/${item.slug}${item.version ? `@${item.version}` : ''}` : item.path
+    const coordinate = item.slug ? `${formatSkillCoordinate(namespace, item.slug)}${item.version ? `@${item.version}` : ''}` : item.path
     const detail = item.errors?.length ? `: ${item.errors.join('; ')}` : ''
     const action = item.action === 'uploaded' || item.action === 'submitted-review' ? 'submitted' : item.action
     const status = item.status ? ` status=${item.status}` : ''

@@ -1,3 +1,4 @@
+import { formatSkillCoordinate } from '@/shared/lib/skill-coordinate'
 import { isBuiltinNamespace } from '@/shared/lib/builtin-namespace'
 import { startTransition, useCallback, useEffect, useRef, useState, type MouseEvent } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -923,7 +924,7 @@ export function SkillDetailPage() {
         {skill.ownerReadOnly && <p role="status" className="rounded-lg border bg-muted/20 p-3 text-sm text-muted-foreground">{t('mySkills.ownerReadOnly')}</p>}
         <div className="space-y-3">
           <div className="flex items-center gap-3 mb-1">
-            <NamespaceBadge type="GLOBAL" name={namespace} />
+            <NamespaceBadge type="GLOBAL" name={skill.namespaceDisplayName?.trim() || namespace} />
             {skill.status && (
               <span className={cn(
                 'badge-soft',
@@ -963,8 +964,8 @@ export function SkillDetailPage() {
           </div>
           <div className="flex items-center gap-4"><SkillAvatar name={selectedDisplayName ?? skill.displayName} url={skill.avatarUrl} size="h-16 w-16 text-2xl" /><h1 className="text-balance break-words text-4xl font-bold font-heading text-foreground [overflow-wrap:anywhere]">{selectedDisplayName}</h1></div>
           <div className="flex min-w-0 items-center gap-2">
-            <code className="min-w-0 break-all text-sm text-muted-foreground">@{skill.namespace}/{skill.slug}</code>
-            <CopyButton analyticsId="skill.coordinate.copy" text={`@${skill.namespace}/${skill.slug}`} ariaLabel={t('skillDetail.copyCoordinate')} className="shrink-0" />
+            <code className="min-w-0 break-all text-sm text-muted-foreground">{formatSkillCoordinate(skill.namespace, skill.slug)}</code>
+            <CopyButton analyticsId="skill.coordinate.copy" text={formatSkillCoordinate(skill.namespace, skill.slug)} ariaLabel={t('skillDetail.copyCoordinate')} className="shrink-0" />
           </div>
           {skill.avatarUrl && user?.userId !== skill.ownerId && (isBuiltinNamespace(namespace)
             ? isPromotionAdmin
@@ -1035,7 +1036,7 @@ export function SkillDetailPage() {
             <TabsTrigger ref={overviewTabRef} data-analytics-id="skill.overview.tab" value="readme">{t('skillDetail.tabOverview')}</TabsTrigger>
             <TabsTrigger data-analytics-id="skill.instructions.tab" value="instructions">{t('skillDetail.tabInstructions')}</TabsTrigger>
             <TabsTrigger data-analytics-id="skill.files.tab" value="files">{t('skillDetail.tabFiles')}</TabsTrigger>
-            <TabsTrigger data-analytics-id="skill.versions.tab" value="versions">{t('skillDetail.tabVersions')}</TabsTrigger>
+            <TabsTrigger data-analytics-id="skill.versions.tab" value="versions">{skill.publishedVersionCount != null ? t('skillDetail.tabVersionsWithPublishedCount', { count: skill.publishedVersionCount }) : t('skillDetail.tabVersions')}</TabsTrigger>
           </TabsList>
 
           <TabsContent value="readme" className="mt-6">
@@ -1288,7 +1289,7 @@ export function SkillDetailPage() {
 
           <div className="flex items-center justify-between">
             <div className="text-sm text-muted-foreground">{t('skillDetail.namespaceLabel')}</div>
-            <NamespaceBadge type="GLOBAL" name={namespace} />
+            <NamespaceBadge type="GLOBAL" name={skill.namespaceDisplayName?.trim() || namespace} />
           </div>
 
           <div className="h-px bg-border/40" />
@@ -1353,7 +1354,7 @@ export function SkillDetailPage() {
                         {suite.displayName}
                       </span>
                       <span className="mt-1 block break-all font-mono text-xs text-muted-foreground">
-                        @{suite.namespace}/{suite.slug}@{suite.version}
+                        {formatSkillCoordinate(suite.namespace, suite.slug)}@{suite.version}
                       </span>
                     </Link>
                     <span className="shrink-0 rounded-full bg-primary/10 px-2 py-1 text-xs font-medium text-primary">

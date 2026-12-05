@@ -1,5 +1,6 @@
 package com.iflytek.skillhub.repository;
 
+import com.iflytek.skillhub.domain.namespace.AssetCoordinates;
 import com.iflytek.skillhub.domain.namespace.Namespace;
 import com.iflytek.skillhub.domain.namespace.NamespaceRepository;
 import com.iflytek.skillhub.domain.report.SkillReport;
@@ -391,7 +392,7 @@ public class JpaGovernanceQueryRepository implements GovernanceQueryRepository {
     }
 
     private String join(String namespaceSlug, String skillSlug, String version) {
-        String path = namespaceSlug != null && skillSlug != null ? namespaceSlug + "/" + skillSlug : "Unknown target";
+        String path = namespaceSlug != null && skillSlug != null ? AssetCoordinates.format(namespaceSlug, skillSlug) : "Unknown target";
         return version != null ? path + "@" + version : path;
     }
 

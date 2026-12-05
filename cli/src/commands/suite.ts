@@ -1,7 +1,7 @@
 import { ConfigStore } from '../stores/config-store'
 import { CredentialsStore } from '../stores/credentials-store'
 import { resolveRegistry, resolveToken } from '../services/registry-service'
-import { resolveSkillName } from '../shared/skill-name-parser'
+import { formatSkillCoordinate, resolveSkillName } from '../shared/skill-name-parser'
 import { resolveInstallTargets } from '../agents/resolver'
 import { resolveEffectiveScope } from './install'
 import { computeStrictIsTTY } from '../shared/tty'
@@ -77,9 +77,9 @@ export async function suiteCommand(
     })
     if (options.json) return JSON.stringify({ ok: true, suite: result.plan, installed: result.installed, reused: result.reused })
     return [
-      `Installed Suite @${namespace}/${slug}@${result.plan.version}`,
-      ...result.installed.map(item => `Installed @${item.namespace}/${item.slug} -> ${item.dir} (${item.agent})`),
-      ...result.reused.map(item => `Reused @${item.namespace}/${item.slug} -> ${item.dir} (${item.agent})`)
+      `Installed Suite ${formatSkillCoordinate(namespace, slug)}@${result.plan.version}`,
+      ...result.installed.map(item => `Installed ${formatSkillCoordinate(item.namespace, item.slug)} -> ${item.dir} (${item.agent})`),
+      ...result.reused.map(item => `Reused ${formatSkillCoordinate(item.namespace, item.slug)} -> ${item.dir} (${item.agent})`)
     ].join('\n')
   }
 
@@ -93,14 +93,14 @@ export async function suiteCommand(
     const result = await checkSuite(common)
     if (options.json) return JSON.stringify({ ok: result.current, ...result })
     return [
-      `Suite @${namespace}/${slug}@${result.suite.version}: ${result.current ? 'current' : 'changes detected'}`,
+      `Suite ${formatSkillCoordinate(namespace, slug)}@${result.suite.version}: ${result.current ? 'current' : 'changes detected'}`,
       ...(result.remoteVersion && result.remoteVersion !== result.suite.version
         ? [`Remote version: ${result.remoteVersion}`]
         : []),
       ...(!result.installedVersionAvailable
         ? [`Installed version unavailable: ${result.blockingReasons.join(', ') || 'unknown reason'}`]
         : []),
-      ...result.members.map(member => `${member.status.padEnd(8)} @${member.namespace}/${member.slug}@${member.version} ${member.dir}`)
+      ...result.members.map(member => `${member.status.padEnd(8)} ${formatSkillCoordinate(member.namespace, member.slug)}@${member.version} ${member.dir}`)
     ].join('\n')
   }
 
@@ -108,7 +108,7 @@ export async function suiteCommand(
     const result = await removeSuite(common)
     if (options.json) return JSON.stringify({ ok: true, ...result })
     return [
-      `Removed Suite @${namespace}/${slug}`,
+      `Removed Suite ${formatSkillCoordinate(namespace, slug)}`,
       ...result.removed.map(dir => `Removed member: ${dir}`),
       ...result.preserved.map(item => `Preserved member (${item.reason}): ${item.dir}`)
     ].join('\n')
@@ -120,9 +120,9 @@ export async function suiteCommand(
   }
   const { upgrade, result } = await upgradeSuite({ ...common, force: Boolean(options.force) })
   if (options.json) return JSON.stringify({ ok: true, upgrade, result })
-  if (!result) return `Suite @${namespace}/${slug}@${upgrade.current.version} is current`
+  if (!result) return `Suite ${formatSkillCoordinate(namespace, slug)}@${upgrade.current.version} is current`
   return [
-    `Upgraded Suite @${namespace}/${slug}: ${upgrade.current.version} -> ${upgrade.remote.version}`,
+    `Upgraded Suite ${formatSkillCoordinate(namespace, slug)}: ${upgrade.current.version} -> ${upgrade.remote.version}`,
     ...upgrade.changes.map(change => renderChange(change))
   ].join('\n')
 }

@@ -106,7 +106,7 @@ test('no-longer-listed repository members are reported and preserved without gue
   expect(result.exitCode).toBe(6)
   const output = JSON.parse(result.stdout)
   expect(output.summary).toMatchObject({ unchanged: 1, blocked: 1 })
-  expect(output.items.find((item: { coordinate: string }) => item.coordinate === '@github/skill-1').reason).toContain('local files are preserved')
+  expect(output.items.find((item: { coordinate: string }) => item.coordinate === '@semi/github/skill-1').reason).toContain('local files are preserved')
   expect((await f.metadata('skill-1')).version).toBe('1.0.0')
 })
 

@@ -1,3 +1,4 @@
+import { formatSkillCoordinate } from '../shared/skill-name-parser'
 import { stat, readFile } from 'node:fs/promises'
 import { basename } from 'node:path'
 import { ConfigStore } from '../stores/config-store'
@@ -131,7 +132,7 @@ export async function publishCommand(path: string, options: PublishCommandOption
     })
   }
   return [
-    `Submitted successfully: ${result.namespace}/${result.slug}@${result.version}`,
+    `Submitted successfully: ${formatSkillCoordinate(result.namespace, result.slug)}@${result.version}`,
     // A registry older than this CLI does not send a status; do not print "Status: undefined".
     ...(result.status ? [`Status: ${result.status}`] : []),
     `Detail: ${detailUrl}`,

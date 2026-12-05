@@ -368,6 +368,8 @@ export type SkillDetail = Omit<
   RequiredGenerated<
     GeneratedSkillDetail,
     | 'webUrl'
+    | 'namespaceDisplayName'
+    | 'publishedVersionCount'
     | 'ownerId'
     | 'ownerDisplayName'
     | 'ownerReadOnly'

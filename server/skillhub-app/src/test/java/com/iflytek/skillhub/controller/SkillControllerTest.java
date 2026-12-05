@@ -89,6 +89,9 @@ class SkillControllerTest {
         mockMvc.perform(get("/api/web/skills/team/demo"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.webUrl").value(org.hamcrest.Matchers.nullValue()))
+                .andExpect(jsonPath("$.data.namespace").value("team"))
+                .andExpect(jsonPath("$.data.namespaceDisplayName").value("Team Display Name"))
+                .andExpect(jsonPath("$.data.publishedVersionCount").value(25))
                 .andExpect(jsonPath("$.data.githubSource.ownerLogin").value("upstream"))
                 .andExpect(jsonPath("$.data.githubSource.skillPath").value("agents/demo"))
                 .andExpect(jsonPath("$.data.githubSource.commitSha").value("a".repeat(40)))
@@ -123,7 +126,7 @@ class SkillControllerTest {
                         10L, "1.0.0", "PUBLISHED"),
                 new com.iflytek.skillhub.domain.skill.service.SkillLifecycleProjectionService.VersionProjection(
                         10L, "1.0.0", "PUBLISHED"),
-                null, null, "PUBLISHED", null, null);
+                null, null, "PUBLISHED", null, null, false, "Team Display Name", 25);
     }
 
     @Test

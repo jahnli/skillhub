@@ -1,3 +1,4 @@
+import { formatSkillCoordinate } from '@/shared/lib/skill-coordinate'
 import { AlertTriangle, ArrowUpRight, CheckCircle2 } from 'lucide-react'
 import { Link } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
@@ -40,7 +41,7 @@ export function SuiteMemberTable({ suite, returnTo, management = false, onEdit }
 
       <div className="divide-y divide-border/70">
         {suite.members.map((member) => {
-          const coordinate = `@${member.namespace}/${member.slug}`
+          const coordinate = formatSkillCoordinate(member.namespace, member.slug)
           const memberName = member.displayName || coordinate
           const navigable = Boolean(
             member.browsable && !member.blockingReason && member.skillId && member.skillVersionId,

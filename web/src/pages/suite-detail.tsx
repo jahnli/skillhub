@@ -1,3 +1,4 @@
+import { formatSkillCoordinate } from '@/shared/lib/skill-coordinate'
 import { isBuiltinNamespace } from '@/shared/lib/builtin-namespace'
 import { useMemo } from 'react'
 import { AlertTriangle, BookOpen, Boxes, CheckCircle2, Copy, Download } from 'lucide-react'
@@ -42,7 +43,7 @@ export function SuiteDetailPage() {
   const entryMember = suite.members.find(member => member.entry)
   const orderedMembers = [...suite.members].sort((left, right) => (left.position ?? 0) - (right.position ?? 0))
   const command = isPortableSkillVersion(suite.version)
-    ? `ai-asset suite install @${suite.namespace}/${suite.slug} --version ${suite.version} --registry ${registryUrl}`
+    ? `ai-asset suite install ${formatSkillCoordinate(suite.namespace, suite.slug)} --version ${suite.version} --registry ${registryUrl}`
     : ''
 
   const copyCommand = async () => {
@@ -90,7 +91,7 @@ export function SuiteDetailPage() {
               <h1 className="break-words font-heading text-2xl font-bold text-foreground [overflow-wrap:anywhere]">
                 {suite.displayName}
               </h1>
-              <p className="mt-1 font-mono text-sm text-muted-foreground">@{suite.namespace}/{suite.slug}</p>
+              <p className="mt-1 font-mono text-sm text-muted-foreground">{formatSkillCoordinate(suite.namespace, suite.slug)}</p>
             </div>
             <p className="text-sm leading-6 text-muted-foreground">{suite.summary || t('suite.noSummary')}</p>
             {suiteLabels?.length ? (
@@ -194,10 +195,10 @@ export function SuiteDetailPage() {
                         member.entry ? 'border-blue-500/25 bg-blue-500/5' : 'border-border',
                       )}>
                         <div className="flex flex-wrap items-center gap-2">
-                          <span className="text-sm font-medium">{member.displayName || `@${member.namespace}/${member.slug}`}</span>
+                          <span className="text-sm font-medium">{member.displayName || formatSkillCoordinate(member.namespace, member.slug)}</span>
                           {member.entry ? <span className="badge-soft badge-soft-blue text-[11px]">{t('suite.entrySkill')}</span> : null}
                           <span className="font-mono text-[11px] text-muted-foreground">
-                            @{member.namespace}/{member.slug}@{member.version}
+                            {formatSkillCoordinate(member.namespace, member.slug)}@{member.version}
                           </span>
                         </div>
                         <p className="mt-1 line-clamp-2 max-w-[72ch] text-xs leading-5 text-muted-foreground">
@@ -238,7 +239,7 @@ export function SuiteDetailPage() {
                   <span className="badge-soft badge-soft-blue text-[11px]">{t('suite.entrySkill')}</span>
                 </div>
                 <p className="mt-2 text-xs leading-5 text-muted-foreground">
-                  {t('suite.entryGuideSource', { coordinate: `@${entryMember.namespace}/${entryMember.slug}`, version: entryMember.version })}
+                  {t('suite.entryGuideSource', { coordinate: formatSkillCoordinate(entryMember.namespace, entryMember.slug), version: entryMember.version })}
                 </p>
                 <p className="mt-1 text-xs leading-5 text-muted-foreground">
                   {entryMember.summary || t('suite.entrySummaryFallback')}

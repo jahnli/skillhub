@@ -1,3 +1,4 @@
+import { formatSkillCoordinate } from '../coordinate.js';
 import { exactInstalledSkill, UseSkillButton } from './use-skill.js';
 import { matchesReceipt, resolveReceiptContext, readReceiptInventory, type ReceiptReads } from './receipt-context.js';
 import { receiptInventoryIssue, receiptPresentation } from './install-receipt-presentation.js';
@@ -102,7 +103,7 @@ function InstallationResult({ result, services, receipt, openInstalled }: {
   const inventoryPending = canInspectCurrent && (!context.isError && (context.isPending || context.isFetching || current.isPending || current.isFetching));
   const presentation = receiptPresentation(operation, query.isError || !!mismatch, inventoryPending, inventoryIssue, t);
   return <section aria-label={t('skillhub.install.installResult')} className="astron-sh-conversation-result astron-sh-conversation-install">
-    <header className="astron-sh-conversation-identity"><SkillAvatar slug={result.slug} namespace={result.namespace} /><div><h4>{result.slug}</h4><p>@{result.namespace}/{result.slug}</p></div><span className="astron-sh-install-badge" data-tone={presentation.tone}>{presentation.label}</span></header>
+    <header className="astron-sh-conversation-identity"><SkillAvatar slug={result.slug} namespace={result.namespace} /><div><h4>{result.slug}</h4><p>{formatSkillCoordinate(result.namespace, result.slug)}</p></div><span className="astron-sh-install-badge" data-tone={presentation.tone}>{presentation.label}</span></header>
     <p className="astron-sh-conversation-caption">v{result.version} · {result.targetLabel}</p>
     <p className="astron-sh-install-outcome" role={presentation.tone === 'warning' ? 'alert' : 'status'}>{presentation.message}</p>
     <div className="astron-sh-install-actions">{canInspectCurrent && operation?.phase === 'completed' && !context.isError && context.data && entries.some(item => item.state === 'present' && item.installationState !== 'disabled' && item.version === result.version && (item.scope === 'user' ? '当前用户' : '当前项目') === operation.targetLabel) && <UseSkillButton services={services.skillUse} revision={context.data.sourceRevision} resolve={async signal => {
@@ -155,7 +156,7 @@ export function PendingInstallation({ result, services }: { result: PendingInsta
   const t = useT();
   return <section className="astron-sh-conversation-result astron-sh-conversation-install" aria-label={t('skillhub.install.chooseInstallScope')}>
     <header className="astron-sh-conversation-identity"><SkillAvatar slug={result.slug} namespace={result.namespace} />
-      <div><h4>{result.slug}</h4><p>@{result.namespace}/{result.slug} · v{result.version}</p></div>
+      <div><h4>{result.slug}</h4><p>{formatSkillCoordinate(result.namespace, result.slug)} · v{result.version}</p></div>
       <span className="astron-sh-install-badge" data-tone="warning">{t('skillhub.install.waitingConfirmation')}</span></header>
     <p>{t('skillhub.install.notInstalledChooseScope')}</p>
     <p className="astron-sh-conversation-caption">{t('skillhub.install.currentProjectCaption')}<br />{t('skillhub.install.currentUserCaption')}</p>

@@ -156,22 +156,22 @@ ai-asset search "" --limit 50
 ai-asset search pdf --json
 ```
 
-Output format: `namespace/slug  version  summary`
+Output format: `@semi/[namespace/]slug  version  summary`
 
 ## Install Skills
 
-Install coordinates accept a bare slug (resolved to `semi` by default) and
-three equivalent explicit namespace forms. When an explicit coordinate and
-`--namespace` are both present, they must match.
+Full coordinates use `@semi/slug` for public assets and `@semi/namespace/slug` for department assets.
+Legacy department coordinates are rejected. Bare slugs still default to `semi`.
+An explicit coordinate and `--namespace` must select the same namespace.
 
 ```bash
 # Install to auto-detected Agent directory
 ai-asset install pdf-parser
 
-# Equivalent namespace coordinates
-ai-asset install team/my-skill
-ai-asset install @team/my-skill
-ai-asset install team--my-skill
+# Public and department coordinates
+ai-asset install @semi/my-skill
+ai-asset install @semi/team/my-skill
+ai-asset install @semi/hr/my-skill
 
 # Choose install scope explicitly
 ai-asset install pdf-parser --scope user
@@ -307,10 +307,10 @@ ai-asset upgrade @semi/skillhub-cli --check
 
 # Upgrade one or a bounded list of installed Skills
 ai-asset upgrade @semi/skillhub-cli
-ai-asset upgrade @team/code-review @team/java-guide
+ai-asset upgrade @semi/team/code-review @semi/team/java-guide
 
 # Deterministic machine-readable plan
-ai-asset upgrade @team/code-review --check --json
+ai-asset upgrade @semi/team/code-review --check --json
 ```
 
 `upgrade` never installs a missing Skill and has no implicit upgrade-all mode. Local changes require
@@ -330,11 +330,11 @@ Installation downloads Skill files; it does not execute a task. Open the target 
 
 ```bash
 # Replace with a real Suite coordinate
-ai-asset suite install @team/example-suite --scope project --agent codex
-ai-asset suite check @team/example-suite
-ai-asset suite upgrade @team/example-suite --check
-ai-asset suite upgrade @team/example-suite
-ai-asset suite remove @team/example-suite
+ai-asset suite install @semi/team/example-suite --scope project --agent codex
+ai-asset suite check @semi/team/example-suite
+ai-asset suite upgrade @semi/team/example-suite --check
+ai-asset suite upgrade @semi/team/example-suite
+ai-asset suite remove @semi/team/example-suite
 ```
 
 ## Team workspace sync
@@ -377,9 +377,7 @@ ai-asset list --json
 ai-asset remove pdf-parser
 
 # An explicit namespaced coordinate removes only that namespace
-ai-asset remove myspace/pdf-parser
-ai-asset remove @myspace/pdf-parser
-ai-asset remove myspace--pdf-parser
+ai-asset remove @semi/myspace/pdf-parser
 
 # Equivalent precise local removal with an explicit namespace
 ai-asset remove pdf-parser --namespace myspace
@@ -635,9 +633,9 @@ Search published skills.
 ai-asset install <coordinate> [options]
 ```
 
-`<coordinate>` accepts a bare slug (`my-skill`, resolved as `semi/my-skill`)
-or any of the equivalent explicit namespace forms: `team/my-skill`,
-`@team/my-skill`, and `team--my-skill`. Use `--namespace team` to select a
+`<coordinate>` accepts a bare slug (`my-skill`, resolved as `@semi/my-skill`),
+a public coordinate `@semi/my-skill`, or a department coordinate `@semi/team/my-skill`.
+Use `--namespace team` to select a
 team namespace for a bare slug. An explicit coordinate may be combined
 with the same `--namespace`; a conflicting value is rejected as a usage error.
 
@@ -695,8 +693,7 @@ Options:
 - `--token <token>` — API token
 - `--json` — JSON output
 
-An explicit namespaced coordinate (`team/my-skill`, `@team/my-skill`, or
-`team--my-skill`) or `--namespace team` removes local installations only from
+An explicit department coordinate (`@semi/team/my-skill`) or `--namespace team` removes local installations only from
 that namespace. For compatibility, a bare slug removes same-named local
 installations across all namespaces in the current registry.
 

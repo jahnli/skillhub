@@ -1,3 +1,4 @@
+import { formatSkillCoordinate } from '../coordinate.js';
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { QueryClientProvider, useMutation, useQuery } from '@tanstack/react-query';
 import type { QueryClient } from '@tanstack/react-query';
@@ -71,7 +72,7 @@ function Content({ reference, callId, originalSource, services, close, browseVer
   const { context, detail } = query.data;
   return <>
     {reopening && <p role="status">{t('skillhub.ui.detailReverified')}</p>}
-    <div className="astron-sh-detail-heading"><SkillAvatar name={detail.title} slug={detail.slug} namespace={detail.namespace} /><div><h2>{detail.title}</h2><p>@{detail.namespace}/{detail.slug} · {detail.version}</p></div><SkillWebsiteLink webUrl={detail.webUrl} enabled={context.configured} /></div><p>{detail.summary}</p><SkillMetrics item={detail} />
+    <div className="astron-sh-detail-heading"><SkillAvatar name={detail.title} slug={detail.slug} namespace={detail.namespace} /><div><h2>{detail.title}</h2><p>{formatSkillCoordinate(detail.namespace, detail.slug)} · {detail.version}</p></div><SkillWebsiteLink webUrl={detail.webUrl} enabled={context.configured} /></div><p>{detail.summary}</p><SkillMetrics item={detail} />
     <Acknowledgment key={detail.detailToken} reference={detail.selectionRef} token={detail.detailToken} acknowledge={services.acknowledgeDetail} />
     <ConversationSkillActions detail={detail} revision={context.sourceRevision} services={services} close={close}>
     <article className="astron-sh-documentation"><DetailContent detail={detail} modes={context.detailTabs} remote={services.remote} retry={() => { void query.refetch(); }} cacheIdentity={JSON.stringify([services.installation.sessionId, context.sourceRevision, detail.namespace, detail.slug, detail.version])} onContextStale={() => { void query.refetch(); }} onSelectVersion={browseVersions} versionActionLabel={t('skillhub.ui.goToMarketplaceVersion')} /></article></ConversationSkillActions>

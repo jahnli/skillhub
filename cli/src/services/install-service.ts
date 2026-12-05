@@ -1,3 +1,4 @@
+import { formatSkillCoordinate } from '../shared/skill-name-parser'
 import { assertEntryAbsent, snapshotInstalledSkillDirectory, snapshotPreparedBackup } from './installed-skill-snapshot'
 import { assertDirectTargetOwnership } from './inventory-ownership'
 import { captureInstallInventory } from './inventory-cas'
@@ -190,7 +191,7 @@ export async function installSkill(options: InstallOptions): Promise<InstallResu
         const snapshot = await snapshotSkillDirectory(tempDir)
         if (snapshot.fingerprint !== resolved.fingerprint) {
           throw new CliError('downloaded skill fingerprint does not match the resolved release', EXIT.validation, {
-            coordinate: `@${options.namespace}/${options.slug}`,
+            coordinate: formatSkillCoordinate(options.namespace, options.slug),
             expectedFingerprint: resolved.fingerprint,
             actualFingerprint: snapshot.fingerprint,
             next: 'retry the install after the registry release has been verified'

@@ -73,6 +73,33 @@ class SkillVersionDeleteFlowIntegrationTest {
     private DeviceAuthService deviceAuthService;
 
     @Test
+    void publishedVersionCountIncludesAllPagesAndExcludesOtherStatusesAndSkills() {
+        String suffix = UUID.randomUUID().toString().substring(0, 8);
+        Namespace namespace = namespaceRepository.save(new Namespace("version-count-" + suffix, "Version Count", "owner-1"));
+        Skill skill = skillRepository.save(new Skill(namespace.getId(), "count-demo", "owner-1", SkillVisibility.PUBLIC));
+        Skill other = skillRepository.save(new Skill(namespace.getId(), "other-demo", "owner-1", SkillVisibility.PUBLIC));
+        assertThat(skillVersionRepository.countBySkillIdAndStatus(skill.getId(), SkillVersionStatus.PUBLISHED)).isZero();
+        for (int index = 0; index < 25; index++) {
+            SkillVersion version = new SkillVersion(skill.getId(), "1.0." + index, "owner-1");
+            version.setStatus(SkillVersionStatus.PUBLISHED);
+            skillVersionRepository.save(version);
+        }
+        for (SkillVersionStatus state : List.of(SkillVersionStatus.PENDING_REVIEW, SkillVersionStatus.REJECTED, SkillVersionStatus.YANKED)) {
+            SkillVersion version = new SkillVersion(skill.getId(), state.name(), "owner-1");
+            version.setStatus(state);
+            skillVersionRepository.save(version);
+        }
+        SkillVersion otherVersion = new SkillVersion(other.getId(), "1.0.0", "owner-1");
+        otherVersion.setStatus(SkillVersionStatus.PUBLISHED);
+        skillVersionRepository.save(otherVersion);
+        assertThat(skillVersionRepository.countBySkillIdAndStatus(skill.getId(), SkillVersionStatus.PUBLISHED)).isEqualTo(25);
+        SkillVersion withdrawn = skillVersionRepository.findBySkillIdAndVersion(skill.getId(), "1.0.0").orElseThrow();
+        withdrawn.setStatus(SkillVersionStatus.YANKED);
+        skillVersionRepository.save(withdrawn);
+        assertThat(skillVersionRepository.countBySkillIdAndStatus(skill.getId(), SkillVersionStatus.PUBLISHED)).isEqualTo(24);
+    }
+
+    @Test
     void deleteRejectedVersion_removesOnlyItsReviewHistory() throws Exception {
         String ownerId = "owner-1";
         String suffix = UUID.randomUUID().toString().substring(0, 8);

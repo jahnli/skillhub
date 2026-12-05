@@ -324,9 +324,7 @@ describe('install command — P1', () => {
   })
 
   test.each([
-    'team/my-skill',
-    '@team/my-skill',
-    'team--my-skill'
+    '@semi/team/my-skill'
   ])('%s resolves the namespaced registry path', async (coordinate) => {
     const env = await createTempHome()
     registry = await startFakeRegistry({
@@ -382,7 +380,7 @@ describe('install command — P1', () => {
 
     const result = await runCli(
       [
-        'install', '@team/my-skill',
+        'install', '@semi/team/my-skill',
         '--namespace', 'other',
         '--dir', installDir,
         '--registry', registry.url,
@@ -1319,7 +1317,7 @@ describe('install command — GitHub provenance', () => {
     await mkdir(installDir, { recursive: true })
     const cliEnv = { HOME: env.home, USERPROFILE: env.home }
 
-    const synced = await runCli(['install', '@github/brainstorming', '--dir', installDir, '--registry', registry.url], cliEnv)
+    const synced = await runCli(['install', '@semi/github/brainstorming', '--dir', installDir, '--registry', registry.url], cliEnv)
     expect(synced.exitCode).toBe(0)
     expect(synced.stdout).toContain(`-> ${join(installDir, 'brainstorming')} (custom) [upstream v7.0.1]`)
 

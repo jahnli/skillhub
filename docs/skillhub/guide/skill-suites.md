@@ -20,16 +20,16 @@ Bundle 是[创作与导入格式](./suite-bundle)，不是安装后需要执行�
 
 在技能详情中查看关联套装，进入套装详情，确认入口、成员版本和可安装状态。卡片上的关联标识只表示收录关系。普通 `ai-asset search` 搜索 Skill；安装同名 Suite 必须显式使用 `suite` 子命令。
 
-以下 `@team/example-suite` 是占位示例，请替换为实际坐标；需要访问受限内容时先登录对应 Registry。
+以下 `@semi/team/example-suite` 是占位示例，请替换为实际坐标；需要访问受限内容时先登录对应 Registry。
 
 ```bash
 ai-asset login
 # 在目标项目根目录安装给 Codex
-ai-asset suite install @team/example-suite --scope project --agent codex
+ai-asset suite install @semi/team/example-suite --scope project --agent codex
 # 或安装给 Claude Code
-ai-asset suite install @team/example-suite --scope project --agent claude-code
+ai-asset suite install @semi/team/example-suite --scope project --agent claude-code
 # 指定套装版本；用户级安装供该用户的项目使用
-ai-asset suite install @team/example-suite --version 1.0.0 --scope user --agent codex
+ai-asset suite install @semi/team/example-suite --version 1.0.0 --scope user --agent codex
 ```
 
 `--registry <url>` 可选择私有部署。服务端必须声明 `skill-suite-v1` 能力；CLI 出现 unknown command 时先检查 `ai-asset version` 和 `ai-asset help suite`，不要把单个 Skill 安装命令当成替代。
@@ -57,10 +57,10 @@ ai-asset suite install @team/example-suite --version 1.0.0 --scope user --agent 
 ## 检查、升级与卸载
 
 ```bash
-ai-asset suite check @team/example-suite
-ai-asset suite upgrade @team/example-suite --check
-ai-asset suite upgrade @team/example-suite
-ai-asset suite remove @team/example-suite
+ai-asset suite check @semi/team/example-suite
+ai-asset suite upgrade @semi/team/example-suite --check
+ai-asset suite upgrade @semi/team/example-suite
+ai-asset suite remove @semi/team/example-suite
 ```
 
 `check` 显示本地成员状态和远端版本信息；`upgrade --check` 只预览变更。成员单独发布新版本不会改变已安装套装，升级遵循新 SuiteVersion 的固定成员清单。套装管理的目标应使用套装升级流程。

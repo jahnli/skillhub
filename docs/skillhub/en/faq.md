@@ -65,7 +65,7 @@ A: Inspect the actual error and `requestId`, then check permissions, name valida
 
 ## Q: How do I search for or operate on a skill package within a specific namespace?
 
-A: Select the namespace in the UI. To install with the CLI, use `ai-asset install @team/example-skill`, replacing the coordinate with a real resource. `ai-asset search` searches skills; `ai-asset suite install` installs suites. Exporting and reimporting is not a search troubleshooting step.
+A: Select the namespace in the UI. To install with the CLI, use `ai-asset install @semi/team/example-skill`, replacing the coordinate with a real resource. `ai-asset search` searches skills; `ai-asset suite install` installs suites. Exporting and reimporting is not a search troubleshooting step.
 
 ## Q: What is the recommended deployment method? Can I pull the images and deploy manually?
 

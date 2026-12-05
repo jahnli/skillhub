@@ -1,3 +1,4 @@
+import { formatSkillCoordinate } from '@/shared/lib/skill-coordinate'
 import { useEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import { CheckCircle2, AlertCircle, Loader2 } from 'lucide-react'
@@ -25,7 +26,7 @@ export function PublishResultPanel({ state, onReturnToForm, onReplacePackage, on
   const error = state.kind === 'error' || state.kind === 'version-conflict' || failedPhase
   const key = phase ? `accepted.${phase}` : state.kind === 'error' ? `error.${state.reason}` : state.kind
   const parameters = state.kind === 'accepted'
-    ? { skill: `@${state.result.namespace}/${state.result.slug}`, version: state.result.version }
+    ? { skill: formatSkillCoordinate(state.result.namespace, state.result.slug), version: state.result.version }
     : state.kind === 'submitting' ? { skill: state.label, version: state.version ?? '' } : state.kind === 'version-conflict' ? { version: state.version ?? '' } : {}
 
   return (
@@ -36,7 +37,7 @@ export function PublishResultPanel({ state, onReturnToForm, onReplacePackage, on
           <h2 ref={heading} tabIndex={-1} id="publish-result-heading" className="break-words text-lg font-semibold outline-none focus-visible:ring-2 focus-visible:ring-ring">{t(`publish.result.${key}.title`, parameters)}</h2>
           <p className="mt-2 whitespace-pre-wrap break-words text-sm leading-6 text-muted-foreground">{t(`publish.result.${key}.description`, parameters)}</p>
           {state.kind === 'accepted' && <p className="mt-2 text-xs text-muted-foreground">{t('publish.result.receiptHint')}</p>}
-          {state.kind === 'accepted' && <p className="mt-2 break-all text-xs text-muted-foreground">@{state.result.namespace}/{state.result.slug} · {state.result.version}</p>}
+          {state.kind === 'accepted' && <p className="mt-2 break-all text-xs text-muted-foreground">{formatSkillCoordinate(state.result.namespace, state.result.slug)} · {state.result.version}</p>}
           {state.kind === 'accepted' && state.hadPublishedVersion && phase !== 'PUBLISHED' && <p className="mt-2 text-sm text-muted-foreground">{t('publish.result.previousPublished')}</p>}
           <div className="mt-5 flex flex-wrap gap-3">
             {submitting ? <Button type="button" disabled>{t('publish.result.submitting.button')}</Button> : state.kind === 'accepted' ? <>

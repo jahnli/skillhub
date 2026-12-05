@@ -29,7 +29,7 @@ test('source host labels omit credentials and handle unreadable addresses', () =
 
 test('detail favorite has a visible label while preserving busy and disabled boundaries', () => {
   const html = renderToStaticMarkup(<FavoriteButton showLabel item={{ namespace: 'team', slug: 'writer' }} pressed disabled={false} busy onToggle={() => {}} />);
-  expect(html).toContain('aria-label="取消收藏 writer @team/writer"');
+  expect(html).toContain('aria-label="取消收藏 writer @semi/team/writer"');
   expect(html).toContain('已收藏'); expect(html).toContain('aria-busy="true"'); expect(html).not.toMatch(/<button[^>]*\sdisabled=/);
 });
 

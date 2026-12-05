@@ -1,5 +1,6 @@
 package com.iflytek.skillhub.service.bundle;
 
+import com.iflytek.skillhub.domain.namespace.AssetCoordinates;
 import com.iflytek.skillhub.domain.namespace.NamespaceRole;
 import com.iflytek.skillhub.domain.namespace.NamespaceRepository;
 import com.iflytek.skillhub.domain.shared.exception.DomainNotFoundException;
@@ -112,7 +113,7 @@ public class SkillSuiteBundleOperationQueryService {
                         .orElse(null);
         return new SkillSuiteBundleOperationDetailResponse(
                 operation.getOperationId(), operation.getStatus(), operation.getMode(),
-                "@" + namespaceSlug + "/" + operation.getTargetSuiteSlug(), operation.getNamespaceId(),
+                AssetCoordinates.format(namespaceSlug, operation.getTargetSuiteSlug()), operation.getNamespaceId(),
                 operation.getTargetSuiteId(), operation.getTargetVersion(), baseVersion,
                 operation.getFailureCode(), operation.getResultSuiteId(), operation.getResultSuiteVersionId(),
                 operation.getCreatedAt(), operation.getUpdatedAt(), operation.getCompletedAt(), members);
@@ -168,7 +169,7 @@ public class SkillSuiteBundleOperationQueryService {
             SkillSuiteBundleMemberResult member
     ) {
         return new SkillSuiteBundleOperationDetailResponse.OperationMember(
-                member.getPosition(), false, "@" + member.getNamespaceSlug() + "/" + member.getSkillSlug(),
+                member.getPosition(), false, AssetCoordinates.format(member.getNamespaceSlug(), member.getSkillSlug()),
                 member.getSourceType(), member.getPackagePath(), member.getRelationshipChange(), member.getPublishAction(),
                 member.getStatus(), member.getRequestedVisibility(), member.getRequestedVersion(),
                 member.getSkillId(), member.getSkillVersionId(),

@@ -48,7 +48,7 @@ async function setup(skills: FakeSkill[]) {
   const cliEnv = { HOME: env.home, USERPROFILE: env.home }
   for (const skill of skills) {
     const installed = await runCli([
-      'install', `@${skill.namespace}/${skill.slug}`, '--dir', rootDir, '--registry', registry.url
+      'install', skill.namespace === 'semi' ? `@semi/${skill.slug}` : `@semi/${skill.namespace}/${skill.slug}`, '--dir', rootDir, '--registry', registry.url
     ], cliEnv, { cwd: env.cwd })
     expect(installed.exitCode).toBe(0)
   }
@@ -78,13 +78,13 @@ describe('outdated command', () => {
 
     const text = await runCli(['outdated', '--registry', registry.url], cliEnv, { cwd: env.cwd })
     expect(text.exitCode).toBe(0)
-    expect(text.stdout).toContain('@github/tdd 0.0.0-ga-1 -> 0.0.0-gb-2  (upstream v1.3.2+3)  custom')
-    expect(text.stdout).toContain('@team/plain 1.0.0 -> 1.0.1  custom')
+    expect(text.stdout).toContain('@semi/github/tdd 0.0.0-ga-1 -> 0.0.0-gb-2  (upstream v1.3.2+3)  custom')
+    expect(text.stdout).toContain('@semi/team/plain 1.0.0 -> 1.0.1  custom')
 
     const json = await runCli(['outdated', '--registry', registry.url, '--json'], cliEnv, { cwd: env.cwd })
     const items = JSON.parse(json.stdout).items as Array<{ coordinate: string; remoteSource?: unknown }>
-    expect(items.find(item => item.coordinate === '@github/tdd')?.remoteSource).toEqual(synced.githubSource)
-    expect(items.find(item => item.coordinate === '@team/plain')).not.toHaveProperty('remoteSource')
+    expect(items.find(item => item.coordinate === '@semi/github/tdd')?.remoteSource).toEqual(synced.githubSource)
+    expect(items.find(item => item.coordinate === '@semi/team/plain')).not.toHaveProperty('remoteSource')
   })
 
   test('classifies newer versions, flags local edits and changes no files', async () => {
@@ -121,13 +121,13 @@ describe('outdated command', () => {
     )
     expect(Object.keys(byCoordinate).sort()).toEqual([
       '@semi/example-skill',
-      '@team/beta-skill',
-      '@team/code-review',
-      '@team/java-guide',
-      '@team/nightly-skill'
+      '@semi/team/beta-skill',
+      '@semi/team/code-review',
+      '@semi/team/java-guide',
+      '@semi/team/nightly-skill'
     ])
-    expect(byCoordinate['@team/code-review']).toEqual({
-      coordinate: '@team/code-review',
+    expect(byCoordinate['@semi/team/code-review']).toEqual({
+      coordinate: '@semi/team/code-review',
       registry: registry.url,
       agent: 'custom',
       installDir: join(rootDir, 'code-review'),
@@ -137,10 +137,10 @@ describe('outdated command', () => {
       localState: 'modified',
       changedFiles: [`${join(rootDir, 'code-review')}:SKILL.md`]
     })
-    expect(byCoordinate['@team/java-guide']).toMatchObject({ change: 'minor', localState: 'clean', changedFiles: [] })
+    expect(byCoordinate['@semi/team/java-guide']).toMatchObject({ change: 'minor', localState: 'clean', changedFiles: [] })
     expect(byCoordinate['@semi/example-skill']).toMatchObject({ change: 'major', remoteVersion: '2.0.0' })
-    expect(byCoordinate['@team/beta-skill']).toMatchObject({ change: 'prerelease', remoteVersion: '1.1.0-beta.1' })
-    expect(byCoordinate['@team/nightly-skill']).toMatchObject({
+    expect(byCoordinate['@semi/team/beta-skill']).toMatchObject({ change: 'prerelease', remoteVersion: '1.1.0-beta.1' })
+    expect(byCoordinate['@semi/team/nightly-skill']).toMatchObject({
       change: 'unknown',
       remoteVersion: 'nightly',
       reason: 'cannot determine version order'
@@ -150,11 +150,11 @@ describe('outdated command', () => {
     expect(text.exitCode).toBe(0)
     expect(text.stdout).toContain('Outdated: 4 with newer versions, 1 unknown, 0 failed, 6 checked')
     expect(text.stdout).toContain(
-      `patch      @team/code-review 1.0.0 -> 1.0.1  custom  ${join(rootDir, 'code-review')} [local changes: 1 file]`
+      `patch      @semi/team/code-review 1.0.0 -> 1.0.1  custom  ${join(rootDir, 'code-review')} [local changes: 1 file]`
     )
     expect(text.stdout).toContain(`major      @semi/example-skill 1.0.0 -> 2.0.0  custom  ${join(rootDir, 'example-skill')}`)
-    expect(text.stdout).toContain('prerelease @team/beta-skill 1.0.0 -> 1.1.0-beta.1')
-    expect(text.stdout).toContain('unknown    @team/nightly-skill 1.0.0 -> nightly')
+    expect(text.stdout).toContain('prerelease @semi/team/beta-skill 1.0.0 -> 1.1.0-beta.1')
+    expect(text.stdout).toContain('unknown    @semi/team/nightly-skill 1.0.0 -> nightly')
     expect(text.stdout).not.toContain('stable-skill')
 
     // Read-only: no file under home or cwd changed, nothing was downloaded.
@@ -203,7 +203,7 @@ describe('outdated command', () => {
     expect(teamOutput.summary).toEqual({ checked: 1, outdated: 0, unknown: 1, failed: 1 })
     expect(teamOutput.ok).toBe(false)
     expect(teamOutput.items[0]).toMatchObject({
-      coordinate: '@team/code-review',
+      coordinate: '@semi/team/code-review',
       remoteVersion: null,
       change: 'unknown',
       localState: 'clean'
@@ -232,7 +232,7 @@ describe('outdated command', () => {
     expect(result.exitCode).toBe(0)
     expect(JSON.parse(result.stdout)).toMatchObject({
       ok: true, summary: { checked: 1, outdated: 0, unknown: 1, failed: 0 },
-      items: [{ coordinate: '@github/hash-skill', change: 'unknown', remoteVersion: skill.version }]
+      items: [{ coordinate: '@semi/github/hash-skill', change: 'unknown', remoteVersion: skill.version }]
     })
     expect(await snapshotTree(env.home, env.cwd)).toEqual(before)
     expect(registry.received.downloads).toBe(downloads)
@@ -249,7 +249,7 @@ describe('outdated command', () => {
       expect(result.exitCode).toBe(exitCode)
       expect(JSON.parse(result.stdout)).toMatchObject({
         ok: false, summary: { checked: 1, outdated: 0, unknown: 1, failed: 1 },
-        items: [{ coordinate: '@team/failed-skill', remoteVersion: null, change: 'unknown' }]
+        items: [{ coordinate: '@semi/team/failed-skill', remoteVersion: null, change: 'unknown' }]
       })
       expect(JSON.parse(result.stderr)).toMatchObject({ ok: false, exitCode })
       expect(await snapshotTree(env.home, env.cwd)).toEqual(before)
@@ -269,8 +269,8 @@ describe('outdated command', () => {
     expect(result.exitCode).not.toBe(0)
     const output = JSON.parse(result.stdout)
     expect(output).toMatchObject({ ok: false, summary: { checked: 2, outdated: 1, unknown: 1, failed: 1 } })
-    expect(output.items).toContainEqual(expect.objectContaining({ coordinate: '@team/updated-skill', change: 'minor' }))
-    expect(output.items).toContainEqual(expect.objectContaining({ coordinate: '@team/missing-skill', change: 'unknown' }))
+    expect(output.items).toContainEqual(expect.objectContaining({ coordinate: '@semi/team/updated-skill', change: 'minor' }))
+    expect(output.items).toContainEqual(expect.objectContaining({ coordinate: '@semi/team/missing-skill', change: 'unknown' }))
   })
 
   test('checks only the effective registry and uses only its stored credential', async () => {
@@ -279,7 +279,7 @@ describe('outdated command', () => {
     const { env, registry, cliEnv } = await setup([first])
     const other = await startFakeRegistry({ skills: [second] })
     registries.push(other)
-    expect((await runCli(['install', '@team/second-skill', '--dir', join(env.cwd, 'other-skills'),
+    expect((await runCli(['install', '@semi/team/second-skill', '--dir', join(env.cwd, 'other-skills'),
       '--registry', other.url], cliEnv, { cwd: env.cwd })).exitCode).toBe(0)
     const credentials = new CredentialsStore(env.home)
     await credentials.setToken(registry.url, 'test-read-token-first')
@@ -295,7 +295,7 @@ describe('outdated command', () => {
     const current = await runCli(['outdated', '--json'], selected, { cwd: env.cwd })
     expect(current.exitCode).toBe(0)
     expect(JSON.parse(current.stdout)).toMatchObject({ registry: registry.url,
-      summary: { checked: 1 }, items: [{ coordinate: '@team/first-skill' }] })
+      summary: { checked: 1 }, items: [{ coordinate: '@semi/team/first-skill' }] })
     expect(registry.received.resolve).toMatchObject({ token: 'Bearer test-read-token-first' })
     expect(other.received.resolve).toBeNull()
 
@@ -303,7 +303,7 @@ describe('outdated command', () => {
     const explicit = await runCli(['outdated', '--registry', other.url, '--json'], selected, { cwd: env.cwd })
     expect(explicit.exitCode).toBe(0)
     expect(JSON.parse(explicit.stdout)).toMatchObject({ registry: other.url,
-      summary: { checked: 1 }, items: [{ coordinate: '@team/second-skill' }] })
+      summary: { checked: 1 }, items: [{ coordinate: '@semi/team/second-skill' }] })
     expect(other.received.resolve).toMatchObject({ token: 'Bearer test-read-token-second' })
     expect(registry.received.resolve).toBeNull()
     expect(await snapshotTree(env.home, env.cwd)).toEqual(before)
@@ -339,7 +339,7 @@ describe('outdated command', () => {
     const result = await runCli(['outdated', '--registry', registry.url, '--json'], cliEnv, { cwd: env.cwd })
     expect(result.exitCode).toBe(0)
     expect(JSON.parse(result.stdout)).toMatchObject({ ok: true,
-      items: [{ coordinate: '@team/legacy-skill', change: 'patch', localState: 'clean' }] })
+      items: [{ coordinate: '@semi/team/legacy-skill', change: 'patch', localState: 'clean' }] })
     expect(await snapshotTree(env.home, env.cwd)).toEqual(before)
     expect(await store.diskVersion()).toBe(1)
   })

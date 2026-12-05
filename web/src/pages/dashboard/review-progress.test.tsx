@@ -63,7 +63,7 @@ describe('ReviewProgressPage', () => {
     mocks.suite = true
     try {
       const html = renderToStaticMarkup(<ReviewProgressPage />)
-      expect(html).toContain('@team-a/demo-suite')
+      expect(html).toContain('@semi/team-a/demo-suite')
       expect(html).toContain('/dashboard/suites/$namespace/$slug')
       expect(html).toContain('suite.workspace.resourceSuite')
       expect(html).not.toContain('/dashboard/publish')
@@ -73,7 +73,7 @@ describe('ReviewProgressPage', () => {
     const html = renderToStaticMarkup(<ReviewProgressPage />)
 
     expect(html).toContain('reviewProgress.title')
-    expect(html).toContain('@team-a/demo-skill')
+    expect(html).toContain('@semi/team-a/demo-skill')
     expect(html).toContain('v1.2.0')
     expect(html).toContain('reviewProgress.statusRejected')
     expect(html).toContain('reviewProgress.resubmit')

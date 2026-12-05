@@ -98,10 +98,12 @@ ai-asset search "<query>" \
 
 安装搜索结果前，展示注册中心、完整坐标、可获得的发布者、版本及相关风险，并取得确认。
 
+完整坐标使用公共空间 `@semi/<slug>` 或部门空间 `@semi/<namespace>/<slug>`，不再接受旧的 `@<namespace>/<slug>`。
+
 用户已选定技能和版本时：
 
 ```bash
-ai-asset install @<namespace>/<slug> \
+ai-asset install @semi/<namespace>/<slug> \
   --version <version> \
   --scope user \
   --agent <agent> \
@@ -143,7 +145,7 @@ ai-asset whoami --registry <registry>
 变更已安装技能前先检查：
 
 ```bash
-ai-asset upgrade @<namespace>/<slug> \
+ai-asset upgrade @semi/<namespace>/<slug> \
   --registry <registry> \
   --check \
   --json

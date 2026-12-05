@@ -112,6 +112,13 @@ Token 错误保留原信封并增加 `errorCode`、`errorArgs`：缺能力为
 | GET | `/api/v1/namespaces` | 公开命名空间列表 |
 | GET | `/api/v1/namespaces/{slug}` | 命名空间详情 |
 
+Web 技能详情 `GET /api/web/skills/{namespace}/{slug}` 的 `namespace` 是寻址标识，
+`namespaceDisplayName` 是命名空间配置的显示名称。页面标签优先显示后者，缺失或空白时回退到
+`namespace`；安装坐标和路由继续使用标识。审核详情复用的 `SkillDetailResponse` 同样包含显示名称。
+
+Web 技能详情的 `publishedVersionCount` 为当前状态为 `PUBLISHED` 的版本总数，独立于版本列表分页，
+不包含待审核、被拒绝或已撤下的版本，也不表示历史累计发布次数。缺失该字段时前端不显示数量。
+
 版本列表支持 `page`（从 0 开始）、`size` 和可选 `downloadableOnly`（缺省 `false`）。`true` 仅返回已发布、下载就绪且未撤回的版本，先过滤和排序后分页，`total` 为过滤后的数量。公开列表按发布时间倒序、空时间靠后，再按创建时间和 ID 倒序稳定排序。管理者缺省读取保留生命周期分组和未发布历史。过滤不探测对象存储，实际下载仍可能因文件缺失或网络错误失败。
 
 Public API 的可见性规则：
@@ -479,8 +486,8 @@ Admin API 按最小权限拆分，不再统一要求 SUPER_ADMIN：
 |------|---------|------|
 | 搜索索引内容 | `publishedVersion` | 外部协议仍叫 latest，但内部语义必须等价于最新已发布版本 |
 | `/download`（不带版本号） | `latest_version_id`，再做下载权限和版本检查 | 公开分发只允许可安装的发布版本；管理者受限下载与公开分发分开判断 |
-| CLI `install @team/skill` | `publishedVersion` | 等同于 `@latest` |
-| CLI `install @team/skill@beta` | `skill_tag` 查询 | 自定义标签指向的版本 |
+| CLI `install @semi/team/skill` | `publishedVersion` | 等同于 `@latest` |
+| CLI `install @semi/team/skill --version beta` | `skill_tag` 查询 | 自定义标签指向的版本 |
 
 ## 7.9 Resolve 接口说明
 

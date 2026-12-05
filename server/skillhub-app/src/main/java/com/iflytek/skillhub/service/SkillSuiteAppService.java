@@ -1,5 +1,6 @@
 package com.iflytek.skillhub.service;
 
+import com.iflytek.skillhub.domain.namespace.AssetCoordinates;
 import com.iflytek.skillhub.domain.namespace.Namespace;
 import com.iflytek.skillhub.domain.namespace.NamespaceRepository;
 import com.iflytek.skillhub.domain.namespace.NamespaceRole;
@@ -610,8 +611,7 @@ public class SkillSuiteAppService {
             try {
                 selections.add(resolve(member, userId, namespaceRoles, platformRoles));
             } catch (LocalizedDomainException exception) {
-                invalidMembers.add(String.format(
-                        "@%s/%s@%s", member.namespace(), member.slug(), member.version()));
+                invalidMembers.add(AssetCoordinates.format(member.namespace(), member.slug()) + "@" + member.version());
             }
         }
         if (!invalidMembers.isEmpty()) {

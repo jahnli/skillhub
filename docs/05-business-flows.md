@@ -126,7 +126,7 @@ Web 端与 CLI 保持同一发布语义，只是在交互上可提供更明确�
 
 ## 2 团队技能提升到全局空间（派生发布）
 
-不直接修改原 skill 的 `namespace_id`，而是在全局空间创建新的 skill，保留来源追溯。原团队 skill 继续存在，安装坐标 `@team/skill` 不受影响。
+不直接修改原 skill 的 `namespace_id`，而是在全局空间创建新的 skill，保留来源追溯。原团队 skill 继续存在，安装坐标 `@semi/team/skill` 不受影响。
 
 ```
 团队空间技能（已发布）

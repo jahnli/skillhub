@@ -65,7 +65,7 @@ A: 先查看页面或接口的错误信息和 `requestId`，核对当前账号�
 
 ## Q: 如何搜索或操作指定命名空间中的技能包（Skill）？
 
-A: 在网页中选择命名空间；CLI 安装可使用 `ai-asset install @team/example-skill`，其中坐标应替换成真实资源。`ai-asset search` 搜索技能，`ai-asset suite install` 安装套装。命名空间迁移与搜索不是同一操作，不需要通过导出再导入来解决搜索问题。
+A: 在网页中选择命名空间；CLI 安装可使用 `ai-asset install @semi/team/example-skill`，其中坐标应替换成真实资源。`ai-asset search` 搜索技能，`ai-asset suite install` 安装套装。命名空间迁移与搜索不是同一操作，不需要通过导出再导入来解决搜索问题。
 
 ## Q: 推荐的部署方式是什么？可以自己拉镜像手动部署吗？
 
