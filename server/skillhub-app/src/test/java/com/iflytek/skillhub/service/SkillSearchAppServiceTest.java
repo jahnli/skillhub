@@ -128,7 +128,7 @@ class SkillSearchAppServiceTest {
         when(namespaceRepository.findByIdIn(List.of(2L))).thenReturn(List.of(activeNamespace));
         when(skillVersionRepository.findByIdIn(List.of(111L))).thenReturn(List.of());
         when(userAccountRepository.findByIdIn(List.of("owner-1")))
-                .thenReturn(List.of(new UserAccount("owner-1", "Alice", "alice@example.com", null)));
+                .thenReturn(List.of(new UserAccount("owner-1", "Alice", "alice@example.com", "https://example.com/alice.png")));
 
         var suiteProjection = org.mockito.Mockito.mock(SkillSuiteMembershipProjectionService.class);
         setField(service, "suiteMembershipProjection", suiteProjection);
@@ -145,6 +145,8 @@ class SkillSearchAppServiceTest {
         assertEquals(1, response.items().size());
         assertEquals("visible-skill", response.items().getFirst().slug());
         assertEquals("Alice", response.items().getFirst().ownerDisplayName());
+        assertEquals("https://example.com/alice.png", response.items().getFirst().ownerAvatarUrl());
+        verify(userAccountRepository, times(1)).findByIdIn(List.of("owner-1"));
         assertEquals(1, response.total());
         verify(searchQueryService, times(1)).search(any());
     }

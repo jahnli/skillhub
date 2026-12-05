@@ -38,6 +38,9 @@ class JpaMySkillQueryRepositoryTest {
     @Mock
     private SkillVersionRepository skillVersionRepository;
 
+    @Mock
+    private com.iflytek.skillhub.domain.user.UserAccountRepository userAccountRepository;
+
     private JpaMySkillQueryRepository repository;
 
     @BeforeEach
@@ -46,7 +49,7 @@ class JpaMySkillQueryRepositoryTest {
                 namespaceRepository,
                 promotionRequestRepository,
                 new SkillLifecycleProjectionService(skillVersionRepository),
-                null,
+                userAccountRepository,
                 skill -> true
         );
     }
@@ -74,6 +77,8 @@ class JpaMySkillQueryRepositoryTest {
         ReflectionTestUtils.setField(namespace, "id", 101L);
 
         given(namespaceRepository.findByIdIn(List.of(101L))).willReturn(List.of(namespace));
+        given(userAccountRepository.findByIdIn(List.of("user-1"))).willReturn(List.of(
+                new com.iflytek.skillhub.domain.user.UserAccount("user-1", "Alice", "alice@example.com", "https://example.com/alice.png")));
         given(skillVersionRepository.findBySkillIdAndStatus(2L, SkillVersionStatus.PUBLISHED)).willReturn(List.of(publishedVersion));
         given(skillVersionRepository.findBySkillId(2L)).willReturn(List.of(publishedVersion, rejectedVersion));
         given(promotionRequestRepository.findBySourceSkillIdAndStatus(2L, ReviewTaskStatus.PENDING)).willReturn(Optional.empty());
@@ -84,9 +89,11 @@ class JpaMySkillQueryRepositoryTest {
         assertThat(responses.get(0).namespace()).isEqualTo("team-ai");
         assertThat(responses.get(0).namespaceDisplayName()).isEqualTo("Team AI");
         var summary = responses.get(0);
+        assertThat(summary.ownerAvatarUrl()).isEqualTo("https://example.com/alice.png");
         assertThat(List.of(summary.withSource("platform"), summary.withVisibleSuites(true),
-                summary.withLabels(List.of()), summary.withManagementState(null)))
+                summary.withLabels(List.of()), summary.withManagementState(null), summary.withNamespaceDisplayName("Team AI")))
                 .allSatisfy(enriched -> {
+                    assertThat(enriched.ownerAvatarUrl()).isEqualTo("https://example.com/alice.png");
                     assertThat(enriched.namespaceDisplayName()).isEqualTo("Team AI");
                     assertThat(enriched.namespace()).isEqualTo("team-ai");
                 });

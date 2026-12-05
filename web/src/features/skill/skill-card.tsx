@@ -10,10 +10,11 @@ import { useCopyToClipboard } from '@/shared/lib/clipboard'
 import { toast } from 'sonner'
 import { NamespaceBadge } from '@/shared/components/namespace-badge'
 import { SkillAvatar } from './skill-avatar'
+import { UserAvatar } from '@/shared/components/user-avatar'
 import { getHeadlineVersion } from '@/shared/lib/skill-lifecycle'
 import { formatCompactCount } from '@/shared/lib/number-format'
 import { formatRelativeTime } from '@/shared/lib/format-relative-time'
-import { GitBranch, LayoutGrid, Bookmark, Boxes, ShieldCheck, User, Clock, Copy, Check } from 'lucide-react'
+import { GitBranch, LayoutGrid, Bookmark, Boxes, ShieldCheck, Clock, Copy, Check } from 'lucide-react'
 
 interface SkillCardProps {
   variant?: 'default' | 'market'
@@ -178,9 +179,9 @@ export function SkillCard({ skill, onClick, highlightStarred = true, analyticsId
           </div>
         ) : null}
 
-        <div className="mt-auto flex flex-wrap items-center gap-x-3 gap-y-2 text-xs text-muted-foreground">
+        <div className={`mt-auto flex flex-wrap items-center gap-x-3 gap-y-2 text-muted-foreground ${isMarket ? 'text-sm' : 'text-xs'}`}>
           {headlineVersion && (
-            <span title={headlineVersion.syncRevision ? t('review.githubRevisionValue', { count: headlineVersion.syncRevision }) : `v${headlineVersion.version}`} className="max-w-full truncate px-2.5 py-1 rounded-full bg-secondary/60 font-mono text-[11px] font-semibold text-secondary-foreground">
+            <span title={headlineVersion.syncRevision ? t('review.githubRevisionValue', { count: headlineVersion.syncRevision }) : `v${headlineVersion.version}`} className={`max-w-full truncate px-2.5 py-1 rounded-full bg-secondary/60 font-mono font-semibold text-secondary-foreground ${isMarket ? 'text-xs' : 'text-[11px]'}`}>
               {headlineVersion.syncRevision ? t('review.githubRevisionValue', { count: headlineVersion.syncRevision }) : `v${headlineVersion.version}`}
             </span>
           )}
@@ -208,7 +209,7 @@ export function SkillCard({ skill, onClick, highlightStarred = true, analyticsId
           )}
         </div>
         {isMarket ? (
-          <div className="mt-2 flex min-w-0 items-center justify-between gap-3 border-t border-border/50 pt-2 text-xs text-muted-foreground">
+          <div className="mt-2 flex min-w-0 items-center justify-between gap-3 border-t border-border/50 pt-2 text-sm text-muted-foreground">
             {skill.updatedAt ? (
               <span className="inline-flex shrink-0 items-center gap-1" title={new Date(skill.updatedAt).toLocaleString(i18n.language)}>
                 <Clock aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />
@@ -217,12 +218,12 @@ export function SkillCard({ skill, onClick, highlightStarred = true, analyticsId
             ) : null}
             {ownerDisplayName && (
               <span className="inline-flex min-w-0 flex-1 items-center gap-1" title={ownerDisplayName}>
-                <User aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />
+                <UserAvatar name={ownerDisplayName} url={skill.ownerAvatarUrl} />
                 <span className="truncate">{ownerDisplayName}</span>
               </span>
             )}
             {skill.source === 'github' || skill.source === 'platform' ? (
-              <span className="ml-auto inline-flex shrink-0 items-center gap-1.5 text-xs" title={t(`search.source.${skill.source}Hint`)}>
+              <span className="ml-auto inline-flex shrink-0 items-center gap-1.5" title={t(`search.source.${skill.source}Hint`)}>
                 {skill.source === 'github' ? <GitBranch aria-hidden="true" className="h-3.5 w-3.5" /> : <LayoutGrid aria-hidden="true" className="h-3.5 w-3.5" />}
                 {t(`skillCard.source.${skill.source}`)}
               </span>
@@ -232,7 +233,7 @@ export function SkillCard({ skill, onClick, highlightStarred = true, analyticsId
           <div className="mt-2 pt-2 border-t border-border/50 flex flex-wrap items-center gap-x-3 gap-y-2 text-xs text-muted-foreground">
             {ownerDisplayName && (
               <span className="flex min-w-0 flex-1 items-center gap-1" title={ownerDisplayName}>
-                <User className="h-3 w-3 shrink-0" />
+                <UserAvatar name={ownerDisplayName} url={skill.ownerAvatarUrl} />
                 <span className="truncate">{ownerDisplayName}</span>
               </span>
             )}

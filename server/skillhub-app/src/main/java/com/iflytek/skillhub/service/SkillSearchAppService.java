@@ -306,7 +306,8 @@ public class SkillSearchAppService {
                 null,
                 skill.getVisibility() == com.iflytek.skillhub.domain.skill.SkillVisibility.PRIVATE
                         && !skill.getOwnerId().equals(userId) ? null : SkillAvatarUrls.current(skill, namespaceSlug)
-        ).withNamespaceDisplayName(namespace != null ? namespace.getDisplayName() : null)
+        ).withOwnerAvatarUrl(owner != null ? owner.getAvatarUrl() : null)
+                .withNamespaceDisplayName(namespace != null ? namespace.getDisplayName() : null)
                 .withSource(skill.isGithubSyncManaged() ? "github" : "platform");
     }
 

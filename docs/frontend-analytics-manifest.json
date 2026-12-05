@@ -348,7 +348,7 @@
     {"file":"web/src/features/skill/skill-avatar-manager.tsx","line":51,"host":"Button","prop":"data-analytics-id","event":"click","ids":["skill.avatar.appeal"]},
     {"file":"web/src/features/skill/skill-avatar-manager.tsx","line":52,"host":"Button","prop":"data-analytics-id","event":"click","ids":["skill.avatar.retry"]},
     {"file":"web/src/features/skill/skill-avatar-takedown.tsx","line":21,"host":"Button","prop":"data-analytics-id","event":"click","ids":["skill.avatar.takedown"]},
-    {"file":"web/src/features/skill/skill-card.tsx","line":73,"host":"Card","prop":"data-analytics-id","event":"click+keydown-enter-space","ids":[],"conditional":true,"forward":"analyticsId"},
+    {"file":"web/src/features/skill/skill-card.tsx","line":74,"host":"Card","prop":"data-analytics-id","event":"click+keydown-enter-space","ids":[],"conditional":true,"forward":"analyticsId"},
     {"file":"web/src/features/skill/skill-handover-dialog.tsx","line":87,"host":"DialogContent","prop":"closeAnalyticsId","event":"click","ids":["skill.handover.cancel"]},
     {"file":"web/src/features/skill/skill-handover-dialog.tsx","line":105,"host":"SelectTrigger","prop":"data-analytics-id","event":"click+keydown-intent","ids":["skill.handover.kind"]},
     {"file":"web/src/features/skill/skill-handover-dialog.tsx","line":110,"host":"SelectItem","prop":"data-analytics-id","event":"radix-item-intent","ids":["skill.handover.kind.option"]},

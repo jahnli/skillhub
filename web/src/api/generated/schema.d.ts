@@ -9463,6 +9463,7 @@ export interface components {
             hasVisibleSuites?: boolean;
             source?: string;
             namespaceDisplayName?: string;
+            ownerAvatarUrl?: string | null;
         };
         SitePresentationSection: {
             enabled: boolean;

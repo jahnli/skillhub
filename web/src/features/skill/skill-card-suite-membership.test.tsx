@@ -102,7 +102,7 @@ describe('market skill cards', () => {
     expect(screen.getByRole('list').textContent).toBe('Writing')
     expect(screen.getByText('skillCard.source.platform')).toBeDefined()
     expect(screen.getByText('skillCard.relatedSuites')).toBeDefined()
-    expect(screen.getByTitle(skill.ownerDisplayName).textContent).toBe(skill.ownerDisplayName)
+    expect(screen.getByTitle(skill.ownerDisplayName).contains(screen.getByText(skill.ownerDisplayName))).toBe(true)
     expect(screen.getByTitle(new Date(skill.updatedAt).toLocaleString('en'))).toBeDefined()
     fireEvent.click(screen.getByText('Writing'))
     fireEvent.keyDown(screen.getByRole('link'), { key: 'Enter' })

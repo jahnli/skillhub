@@ -249,6 +249,7 @@ export interface BatchMemberResponse {
 export type SkillSource = 'all' | 'platform' | 'github'
 
 export interface SkillSummary {
+  ownerAvatarUrl?: components['schemas']['SkillSummaryResponse']['ownerAvatarUrl']
   namespaceDisplayName?: components['schemas']['SkillSummaryResponse']['namespaceDisplayName']
   source?: components['schemas']['SkillSummaryResponse']['source']
   hasVisibleSuites?: boolean
