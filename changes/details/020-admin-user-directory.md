@@ -1,6 +1,6 @@
 # 用户管理列表与员工资料卡
 
-日期：2026-12-03
+日期：2026-12-06
 
 ## 列表与操作
 
@@ -16,13 +16,19 @@
 
 ## 资料与权限
 
-鼠标悬停头像可预览资料，点击可固定资料卡，再次点击即可关闭。头像缺失或加载失败时显示用户名首字。资料卡使用列表随附的数据，隐藏空字段，优先分行显示去重后的完整部门路径，缺少路径时显示部门文本。
+用户列的头像、姓名、用户 ID 与资料卡统一使用 `@semi-intl/avatar`，保留用户 ID 复制按钮及长文本提示。鼠标悬停或聚焦头像可预览资料，点击可固定资料卡，再次点击即可关闭；Escape 可关闭并返回头像焦点。桌面优先在头像右侧展示，小屏改为下方展示。头像缺失或加载失败时显示用户名首字。
+
+资料卡使用列表随附的数据，预览和固定期间不另发资料请求。展示字段、顺序、角色图标和多语言标签由共享组件负责，应用仅映射服务端数据；当前依赖为 `@semi-intl/avatar` 0.4.0，不再保留本地头像库补丁或自定义详情布局。空字段隐藏，部门优先分行显示去重后的完整路径，缺少路径时显示部门文本；工号保持字符串，保留前导零。
+
+资料卡将 `USER`、`SKILL_ADMIN`、`USER_ADMIN`、`AUDITOR`、`SUPER_ADMIN` 映射为共享组件的普通用户、审核员、用户管理员、审计员及超级管理员标识，未知角色不生成资料卡徽标。列表的独立角色标签仍保留未知代码回退。
 
 用户管理员（`USER_ADMIN`）和超级管理员（`SUPER_ADMIN`）可查看公司、任职信息、工号、邮箱、简介和性别。手机号、生日和民族仅向超级管理员提供。用户列表和单独的 `GET /api/v1/admin/users/{userId}/profile` 查询均由服务端按查看者角色筛选字段。
 
 ## 主要相关文件
 
 - `web/src/pages/admin/users.tsx`、`web/src/features/admin/admin-user-row.tsx` 负责列表查询、分页和行内操作。
-- `web/src/features/admin/admin-user-avatar.tsx`、`web/src/features/admin/admin-user-profile-details.tsx` 负责头像交互与资料展示。
+- `web/src/features/admin/admin-user-avatar.tsx`、`web/src/features/admin/admin-user-profile.tsx` 负责共享头像组件交互与资料映射；原本地 `admin-user-profile-details.tsx` 已由共享组件替代。
+- `web/src/shared/lib/avatar-profile.ts` 负责管理端与上传者资料卡共用的角色映射；`web/package.json`、`web/pnpm-lock.yaml` 固定头像组件依赖。
+- `web/src/features/admin/admin-user-profile.test.ts`、`web/e2e/admin-users-userid-column.spec.ts` 包含空字段、工号前导零、预览与固定、复制、键盘及窄屏断言。
 - `server/skillhub-app/src/main/java/com/iflytek/skillhub/controller/admin/UserManagementController.java`、`server/skillhub-app/src/main/java/com/iflytek/skillhub/service/AdminUserAppService.java` 负责管理查询授权与字段筛选。
 - `server/skillhub-app/src/main/java/com/iflytek/skillhub/repository/AdminUserSearchRepository.java` 负责组合筛选、计数和排序。

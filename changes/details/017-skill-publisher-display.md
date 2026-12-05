@@ -28,6 +28,7 @@
 
 - `web/src/features/skill/skill-card.tsx`：两种卡片的上传者头像、名称选择及市场卡片元信息字号。
 - `web/src/features/skill/skill-publisher.tsx`：头像触发范围、随列表提供的资料映射、会话隔离和卡内点击边界。
+- `web/src/shared/lib/avatar-profile.ts`：与管理端共用的平台角色映射，资料标签与展示顺序交由共享头像组件处理。
 - `web/src/index.css`：上传者身份的文字颜色和头像间距。
 - `server/skillhub-app/src/main/java/com/iflytek/skillhub/dto/SkillSummaryResponse.java`：可空头像字段及摘要补充时的字段保留。
 - `server/skillhub-app/src/main/java/com/iflytek/skillhub/service/SkillSearchAppService.java`、`server/skillhub-app/src/main/java/com/iflytek/skillhub/repository/JpaMySkillQueryRepository.java`：复用批量用户查询，校验资料投影的可见范围。
