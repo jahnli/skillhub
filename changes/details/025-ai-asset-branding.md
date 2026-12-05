@@ -1,10 +1,12 @@
 # 产品名称统一为 AI Asset
 
-日期：2026-12-03
+日期：2026-12-05
 
 ## 展示名称与入口
 
 产品默认名称为 `AI Asset`。网页标题、导航、登录及账号页面、四种语言文案、邮件默认发件人和正文、服务条款、隐私政策、OpenAPI 标题、DSH 插件展示、文档及 Agent 指南使用该名称。前端默认品牌集中在 `web/src/shared/lib/brand.ts`。SVG 标记更新为 AI，README 使用 `ai-asset-logo.svg`，旧素材路径保留。
+
+首页默认标签为「AI 资产管理平台」，主标题为「把团队的专业能力，沉淀成可复用的 AI 资产」，中文、英文、韩文和俄文同步表达资产管理与复用的定位。文案沿用现有翻译键；已有首页自定义多语言文案仍优先于默认值。本项调整平台定位文案，不改变 Skill 市场、发布入口或包类型契约。
 
 CLI 同时提供 `ai-asset` 和 `skillhub` 两个入口，共享行为、凭证和安装状态。新版帮助及命令示例使用 `ai-asset`；旧版客户端仍可使用 `skillhub`。npm 包仍为 `@astron-team/skillhub`，DSH 插件包仍为 `@astron-team/skillhub-dsh`。新入口须在发布并升级 CLI 后才能使用，当前源码改动不表示软件包已经发布。
 
@@ -26,6 +28,7 @@ Java 包、模块和类型名、翻译键、插件 ID、Header/Cookie、API 路�
 ## 主要相关文件
 
 - `web/src/shared/lib/brand.ts`、`web/src/i18n/locales/`、`web/src/features/site-presentation/`、`web/src/pages/`：默认品牌、翻译及展示。
+- `web/src/shared/lib/presentation-content.ts`、`web/src/shared/hooks/use-site-presentation.ts`：首页默认文案映射与自定义内容优先级；`web/e2e/landing-navigation.spec.ts`、`web/e2e/theme-toggle.spec.ts` 同步默认英文标题断言。
 - `cli/package.json`、`cli/src/index.ts`、`cli/src/services/registry-service.ts`、`cli/src/clients/npm-registry-client.ts`：双命令入口和配置优先级。
 - `server/skillhub-app/src/main/java/com/iflytek/skillhub/config/ProductEnvironmentPostProcessor.java`、`server/skillhub-app/src/main/resources/META-INF/spring.factories`：后端环境变量兼容。
 - `scanner/skillhub_scanner_app.py`、`github-sync-go/cmd/github-sync/main.go`、`web/docker-entrypoint.d/10-product-environment.envsh`、`compose.release.yml`、`scripts/validate-release-config.sh`：各组件及发布配置别名。

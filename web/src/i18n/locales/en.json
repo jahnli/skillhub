@@ -254,17 +254,17 @@
       }
     },
     "experience": {
-      "heroBadge": "Agent skill management platform",
-      "heroTitle": "Turn team expertise into Agent-ready skills",
+      "heroBadge": "AI asset management platform",
+      "heroTitle": "Turn team expertise into reusable AI assets",
       "heroDescription": "Make individual AI know-how reusable, manageable, and trusted across the organization.",
       "browseAll": "Browse all",
       "marketplace": "Marketplace",
       "latest": "Latest",
       "demoSkills": {
         "documentation": "Write clear technical documentation",
-        "gitHelper": "Assisted Git workflows",
+        "eventPlanner": "Event plans, budgets, and contingencies",
         "diagramMaker": "Generate flowcharts and architecture diagrams",
-        "codeReviewer": "Automated code review",
+        "sandbase": "Access AI models and API tools via MCP",
         "caption": "Interface preview · 4 sample skills"
       },
       "highlights": {

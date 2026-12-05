@@ -28,4 +28,5 @@
 | 022 | 2026-12-03 | 中文界面、服务端提示和部分通知邮件统一使用 Skill／Skills 命名。搜索、审核、套件和推荐中的 Skill 数量文案按中文、英文、韩文和俄文的计数规则展示。 | [详情](details/022-skill-terminology.md) |
 | 023 | 2026-12-03 | Web 发布页仅超级管理员可选择私有，发布接口对其他角色提交的 `PRIVATE` 返回 HTTP 403。非超级管理员编辑已有私有 Skill 时，表单保留原值，提交新版本前须主动选择有权使用的范围。 | [详情](details/023-web-private-publishing.md) |
 | 024 | 2026-12-02 | 保留 Casdoor 的 Flyway V132–V136，将命名空间令牌显式授权和 SCIM 目录连接迁移调整为 V137、V138。已在其他分支执行不同内容的 V132 或 V133 的数据库需要单独核对升级路径。 | [详情](details/024-flyway-migration-compatibility.md) |
-| 025 | 2026-12-03 | 产品展示名称统一为 AI Asset，CLI 新增 `ai-asset` 入口，主要组件支持 `AI_ASSET_*` 配置并兼容旧前缀。保留包坐标、协议和持久化标识；已保存的站点品牌须检查，新版内置 Agent 指南须单独发布后分发。 | [详情](details/025-ai-asset-branding.md) |
+| 025 | 2026-12-05 | 产品展示名称统一为 AI Asset，首页默认标签和主标题以 AI 资产管理与复用表述平台定位，支持四种语言。CLI 新增 `ai-asset` 入口，主要组件支持 `AI_ASSET_*` 配置并兼容旧前缀。保留包坐标、协议和持久化标识；已保存的站点品牌须检查，新版内置 Agent 指南须单独发布后分发。 | [详情](details/025-ai-asset-branding.md) |
+| 026 | 2026-12-05 | 首页静态预览展示四个 @semi 示例 Skill，包括活动策划与 sandbase，并同步四种语言简介；Web 快速开始预览同步使用活动策划示例。预览版本与状态为固定展示值，点击首页示例按名称搜索。 | [详情](details/026-homepage-skill-examples.md) |

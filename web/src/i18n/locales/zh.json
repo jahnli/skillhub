@@ -254,17 +254,17 @@
       }
     },
     "experience": {
-      "heroBadge": "Agent Skill 管理平台",
-      "heroTitle": "把团队的专业能力，沉淀成 Agent 可用的 Skill",
+      "heroBadge": "AI 资产管理平台",
+      "heroTitle": "把团队的专业能力，沉淀成可复用的 AI 资产",
       "heroDescription": "让 AI 能力从个人经验变成可复用、可管理、可信赖的组织资产。",
       "browseAll": "浏览全部",
       "marketplace": "Skill 市场",
       "latest": "最新发布",
       "demoSkills": {
         "documentation": "编写清晰的技术文档",
-        "gitHelper": "智能 Git 操作辅助",
+        "eventPlanner": "生成活动方案、预算与应急预案",
         "diagramMaker": "生成流程图和架构图",
-        "codeReviewer": "自动代码审查",
+        "sandbase": "通过 MCP 接入 AI 模型与 API 工具",
         "caption": "界面预览 · 4 个示例 Skill"
       },
       "highlights": {

@@ -295,7 +295,7 @@ function WebAccessPanel() {
           </div>
           {[
             ['D', 'documentation-writer', '@semi'],
-            ['G', 'git-helper', '@devtools'],
+            ['E', 'event-planner', '@semi'],
             ['D', 'diagram-maker', '@semi'],
           ].map(([letter, name, namespace], index) => (
             <div key={name} className={`flex items-center gap-2.5 border-b border-border/50 py-3 ${index === 0 ? 'text-foreground' : 'text-muted-foreground'}`}>
