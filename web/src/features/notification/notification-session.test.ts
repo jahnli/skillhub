@@ -90,25 +90,28 @@ describe('clearSessionScopedQueries', () => {
     }
   })
 
-  it('ignores a late response started under the previous viewer', async () => {
+  it.each([
+    ['skills', 'search', { q: 'workflow' }],
+    ['skills', 'subscriptions', 'page', { page: 0 }],
+  ])('ignores late private profile responses for %j after a session change', async (...queryKey) => {
     const client = new QueryClient({ defaultOptions: { queries: { staleTime: 30_000, retry: false } } })
-    let finishPreviousRequest: (value: { hasVisibleSuites: boolean }) => void = () => {}
-    const previousRequest = new Promise<{ hasVisibleSuites: boolean }>((resolve) => {
+    let finishPreviousRequest: (value: { publisherProfile: { phone: string } }) => void = () => {}
+    const previousRequest = new Promise<{ publisherProfile: { phone: string } }>((resolve) => {
       finishPreviousRequest = resolve
     })
     const loader = vi.fn()
       .mockReturnValueOnce(previousRequest)
-      .mockResolvedValue({ hasVisibleSuites: false })
-    const observer = new QueryObserver(client, { queryKey: ['skills', 'search', { q: 'workflow' }], queryFn: loader })
+      .mockResolvedValue({ publisherProfile: undefined })
+    const observer = new QueryObserver(client, { queryKey, queryFn: loader })
     const unsubscribe = observer.subscribe(() => {})
     try {
       expect(loader).toHaveBeenCalledTimes(1)
       clearSessionScopedQueries(client)
-      await vi.waitFor(() => expect(observer.getCurrentResult().data).toEqual({ hasVisibleSuites: false }))
-      finishPreviousRequest({ hasVisibleSuites: true })
+      await vi.waitFor(() => expect(observer.getCurrentResult().data).toEqual({ publisherProfile: undefined }))
+      finishPreviousRequest({ publisherProfile: { phone: 'private-phone' } })
       await previousRequest
       await Promise.resolve()
-      expect(observer.getCurrentResult().data).toEqual({ hasVisibleSuites: false })
+      expect(observer.getCurrentResult().data).toEqual({ publisherProfile: undefined })
       expect(loader).toHaveBeenCalledTimes(2)
     } finally {
       unsubscribe()

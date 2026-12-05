@@ -6,6 +6,9 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import com.iflytek.skillhub.domain.namespace.Namespace;
 import com.iflytek.skillhub.domain.namespace.NamespaceRepository;
+import com.iflytek.skillhub.domain.namespace.NamespaceMember;
+import com.iflytek.skillhub.domain.namespace.NamespaceMemberRepository;
+import com.iflytek.skillhub.domain.namespace.NamespaceRole;
 import com.iflytek.skillhub.domain.namespace.NamespaceStatus;
 import com.iflytek.skillhub.domain.namespace.NamespaceType;
 import com.iflytek.skillhub.domain.review.PromotionRequestRepository;
@@ -13,6 +16,7 @@ import com.iflytek.skillhub.domain.review.ReviewTaskStatus;
 import com.iflytek.skillhub.domain.skill.Skill;
 import com.iflytek.skillhub.domain.skill.SkillOwnerAccess;
 import com.iflytek.skillhub.domain.skill.SkillStatus;
+import com.iflytek.skillhub.domain.skill.VisibilityChecker;
 import com.iflytek.skillhub.domain.skill.service.SkillLifecycleProjectionService;
 import com.iflytek.skillhub.domain.user.UserAccount;
 import com.iflytek.skillhub.domain.user.UserAccountRepository;
@@ -37,13 +41,28 @@ public class JpaMySkillQueryRepository implements MySkillQueryRepository {
     private final SkillLifecycleProjectionService skillLifecycleProjectionService;
     private final UserAccountRepository userAccountRepository;
     private final SkillOwnerAccess ownerAccess;
+    private final SkillPublisherProfileQueryRepository publisherProfiles;
+    private final NamespaceMemberRepository namespaceMembers;
+
+    public JpaMySkillQueryRepository(NamespaceRepository namespaceRepository,
+                                     PromotionRequestRepository promotionRequestRepository,
+                                     SkillLifecycleProjectionService skillLifecycleProjectionService,
+                                     UserAccountRepository userAccountRepository,
+                                     SkillOwnerAccess ownerAccess) {
+        this(namespaceRepository, promotionRequestRepository, skillLifecycleProjectionService,
+                userAccountRepository, ownerAccess, null, null);
+    }
 
     @Autowired
     public JpaMySkillQueryRepository(NamespaceRepository namespaceRepository,
                                      PromotionRequestRepository promotionRequestRepository,
                                      SkillLifecycleProjectionService skillLifecycleProjectionService,
                                      UserAccountRepository userAccountRepository,
-                                     SkillOwnerAccess ownerAccess) {
+                                     SkillOwnerAccess ownerAccess,
+                                     SkillPublisherProfileQueryRepository publisherProfiles,
+                                     NamespaceMemberRepository namespaceMembers) {
+        this.publisherProfiles = publisherProfiles;
+        this.namespaceMembers = namespaceMembers;
         this.namespaceRepository = namespaceRepository;
         this.promotionRequestRepository = promotionRequestRepository;
         this.skillLifecycleProjectionService = skillLifecycleProjectionService;
@@ -131,8 +150,29 @@ public class JpaMySkillQueryRepository implements MySkillQueryRepository {
                 ? Map.of()
                 : userAccountRepository.findByIdIn(skills.stream().map(Skill::getOwnerId).distinct().toList())
                 .stream().collect(Collectors.toMap(UserAccount::getId, Function.identity()));
+        Map<Skill, Boolean> responsible = skills.stream().collect(Collectors.toMap(
+                Function.identity(), skill -> ownerAccess.isResponsible(skill, currentUserId), (first, ignored) -> first));
+        Map<Long, NamespaceRole> roles = namespaceMembers == null || currentUserId == null || publisherProfiles == null
+                ? Map.of() : namespaceMembers.findByUserId(currentUserId).stream()
+                        .collect(Collectors.toMap(NamespaceMember::getNamespaceId, NamespaceMember::getRole));
+        // Subscription lists can retain skills that are no longer readable. Gate the private projection
+        // per skill, even when an accessible card has the same publisher. Reuse the responsibility check
+        // needed for lifecycle projection and load namespace membership once for the whole page.
+        var visibility = new VisibilityChecker(ignored -> false);
+        var readableSkills = skills.stream().filter(skill -> {
+            Namespace namespace = namespacesById.get(skill.getNamespaceId());
+            return namespace != null
+                    && (namespace.getStatus() != NamespaceStatus.ARCHIVED || roles.containsKey(namespace.getId()))
+                    && (responsible.get(skill) || visibility.canAccess(skill, currentUserId, roles));
+        }).collect(Collectors.toSet());
+        var readableOwners = readableSkills.stream().map(Skill::getOwnerId).collect(Collectors.toSet());
+        var profilesByOwner = publisherProfiles == null || currentUserId == null || readableOwners.isEmpty()
+                ? Map.<String, com.iflytek.skillhub.dto.SkillPublisherProfileResponse>of()
+                : publisherProfiles.findByOwners(ownersById.values().stream()
+                        .filter(owner -> readableOwners.contains(owner.getId())).toList(), currentUserId);
         return skills.stream()
-                .map(skill -> toSummaryResponse(skill, currentUserId, namespacesById, ownersById))
+                .map(skill -> toSummaryResponse(skill, responsible.get(skill), namespacesById, ownersById)
+                        .withPublisherProfile(readableSkills.contains(skill) ? profilesByOwner.get(skill.getOwnerId()) : null))
                 .toList();
     }
 
@@ -263,13 +303,13 @@ public class JpaMySkillQueryRepository implements MySkillQueryRepository {
     }
 
     private SkillSummaryResponse toSummaryResponse(Skill skill,
-                                                   String currentUserId,
+                                                   boolean responsible,
                                                    Map<Long, Namespace> namespacesById,
                                                    Map<String, UserAccount> ownersById) {
         Namespace namespace = namespacesById.get(skill.getNamespaceId());
         // Summaries carry no namespace roles, so only the responsible user, while still a member, sees unpublished work.
         SkillLifecycleProjectionService.Projection projection = skillLifecycleProjectionService.projectForViewer(
-                skill, ownerAccess.isResponsible(skill, currentUserId));
+                skill, responsible);
         return toSummaryResponse(
                 skill,
                 namespacesById,

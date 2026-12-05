@@ -1,7 +1,6 @@
 package com.iflytek.skillhub.service;
 
 import com.iflytek.skillhub.auth.rbac.PlatformPrincipal;
-import com.iflytek.skillhub.auth.rbac.PlatformRoleDefaults;
 import com.iflytek.skillhub.auth.entity.IdentityBinding;
 import com.iflytek.skillhub.auth.local.LocalCredential;
 import com.iflytek.skillhub.auth.local.LocalCredentialRepository;
@@ -48,17 +47,10 @@ public class SkillPublisherProfileAppService {
                 viewer.platformRoles() == null ? Set.of() : viewer.platformRoles());
         var account = users.findById(skill.ownerId())
                 .orElseThrow(() -> new DomainNotFoundException("error.admin.user.notFound", skill.ownerId()));
-        var profile = account.getCasdoorProfile();
         // Explicit projection: no credentials, identity-provider IDs, account controls or pending changes.
-        return new SkillPublisherProfileResponse(account.getDisplayName(), account.getAvatarUrl(),
-                account.getEmail(), account.getCompany(), account.getDepartment(),
-                account.employmentDepartmentPaths(), account.getEmployeeNumber(), account.getJobTitle(),
-                account.getJobLevel(), account.getHireDate(), text(profile, "jobDescription"),
-                text(profile, "bio"), text(profile, "gender"), account.getPhone(),
-                text(profile, "birthday"), text(profile, "ethnicity"), username(account.getId()),
-                PlatformRoleDefaults.withDefaultUserRole(roles.findByUserId(account.getId()).stream()
-                        .map(binding -> binding.getRole().getCode()).collect(Collectors.toSet()))
-                        .stream().sorted().toList());
+        return SkillPublisherProfileResponse.fromAccount(account, username(account.getId()),
+                roles.findByUserId(account.getId()).stream()
+                        .map(binding -> binding.getRole().getCode()).collect(Collectors.toSet()));
     }
 
     private String username(String userId) {
@@ -71,7 +63,4 @@ public class SkillPublisherProfileAppService {
                         .map(IdentityBinding::getLoginName).findFirst().orElse(null));
     }
 
-    private static String text(Map<String, Object> profile, String field) {
-        return profile.get(field) instanceof String value ? value : null;
-    }
 }

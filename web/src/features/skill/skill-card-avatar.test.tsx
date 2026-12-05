@@ -70,7 +70,7 @@ describe('SkillCard identity across discovery pages', () => {
 })
 
 describe.each(['market', 'default'] as const)('%s publisher preview', variant => {
-  it('opens from the name, uses the shared portal and does not navigate when reading the card', async () => {
+  it('opens from the avatar, uses the shared portal and does not navigate when reading the card', async () => {
     const portal = document.createElement('div')
     portal.id = 'skillhub-portals'
     document.body.append(portal)
@@ -79,10 +79,10 @@ describe.each(['market', 'default'] as const)('%s publisher preview', variant =>
       ...skill, ownerId: 'opaque-internal-id', ownerDisplayName: 'Alice', ownerAvatarUrl: '/people/alice.png',
     }} />)
     const name = screen.getByText('Alice')
-    const identity = name.closest<HTMLElement>('.si-identity-inline')!
+    const identity = screen.getByLabelText('Alice', { selector: '.si-identity-avatar' })
     expect(screen.queryByRole('dialog')).toBeNull()
-    expect(identity.dataset.comp).toMatch(/\/UserAvatarInline$/)
-    fireEvent.mouseOver(name)
+    expect(name.closest<HTMLElement>('.si-identity')!.dataset.comp).toMatch(/\/UserAvatar$/)
+    fireEvent.mouseOver(identity)
     fireEvent.mouseEnter(identity)
     const card = await screen.findByRole('dialog', { name: 'skillCard.publisherProfile' })
     expect(portal.contains(card)).toBe(true)
@@ -102,7 +102,7 @@ describe.each(['market', 'default'] as const)('%s publisher preview', variant =>
   it('opens on keyboard focus and closes with Escape without opening the skill', async () => {
     const onClick = vi.fn()
     render(<SkillCard variant={variant} onClick={onClick} skill={{ ...skill, ownerDisplayName: 'Alice' }} />)
-    const identity = screen.getByText('Alice').closest<HTMLElement>('.si-identity-inline')!
+    const identity = screen.getByLabelText('Alice', { selector: '.si-identity-avatar' })
     expect(identity.tabIndex).toBe(0)
     act(() => identity.focus())
     const card = await screen.findByRole('dialog', { name: 'skillCard.publisherProfile' })
@@ -118,6 +118,6 @@ describe.each(['market', 'default'] as const)('%s publisher preview', variant =>
     expect(screen.getByText('skillCard.builtinPublisher')).toBeDefined()
     expect(screen.queryByText('Unlocalized system name')).toBeNull()
     view.rerender(<SkillCard variant={variant} skill={{ ...skill, ownerDisplayName: '  ' }} />)
-    expect(view.container.querySelector('.si-identity-inline')).toBeNull()
+    expect(view.container.querySelector('.skill-publisher-identity')).toBeNull()
   })
 })

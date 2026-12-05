@@ -1,6 +1,5 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { SkillPublisherProfile, SkillSummary, User } from '@/api/types'
 import { getPublisherProfile, SkillPublisher } from './skill-publisher'
@@ -28,20 +27,15 @@ const full: SkillPublisherProfile = {
   bio: 'Hello\nWorld', email: 'alice@example.test', phone: '555-0100', gender: 'female',
   birthday: '1990-01-02', ethnicity: 'Example ethnicity', username: 'alice.account', platformRoles: ['SUPER_ADMIN'],
 }
-const clients: QueryClient[] = []
-
-function setup(initialSkill = skill) {
-  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
-  clients.push(client)
-  const element = (item: SkillSummary) => <QueryClientProvider client={client}>
-    <SkillPublisher skill={item} name={item.ownerId === 'bob' ? 'Bob' : 'Alice'} />
-  </QueryClientProvider>
+function setup(initialSkill: SkillSummary = { ...skill, publisherProfile: full }) {
+  const element = (item: SkillSummary) => <SkillPublisher skill={item}
+    name={item.ownerId === 'bob' ? 'Bob' : 'Alice'} avatarUrl="/registry/summary.png" />
   const view = render(element(initialSkill))
   return { ...view, rerenderSkill: (item: SkillSummary) => view.rerender(element(item)) }
 }
 
 async function focusPublisher(name = 'Alice') {
-  const identity = screen.getByText(name).closest<HTMLElement>('.si-identity-inline')!
+  const identity = screen.getByLabelText(name, { selector: '.si-identity-avatar' })
   act(() => identity.focus())
   return screen.findByRole('dialog')
 }
@@ -50,19 +44,44 @@ beforeEach(() => {
   mocks.getProfile.mockReset()
   mocks.user = { userId: 'viewer', displayName: 'Viewer', platformRoles: ['USER'] }
 })
-afterEach(() => { cleanup(); clients.splice(0).forEach(client => client.clear()) })
+afterEach(() => { cleanup(); expect(mocks.getProfile).not.toHaveBeenCalled() })
 
 describe('publisher directory card', () => {
-  it('loads on first focus and renders every saved personal field, using the API base for images', async () => {
-    let resolve!: (value: SkillPublisherProfile) => void
-    mocks.getProfile.mockReturnValue(new Promise<SkillPublisherProfile>(done => { resolve = done }))
+  it('opens only from the avatar, not from the publisher name or surrounding space', async () => {
+    setup()
+    vi.useFakeTimers()
+    try {
+      const name = screen.getByText('Alice')
+      const identity = name.closest<HTMLElement>('.skill-publisher-identity')!
+      fireEvent.mouseOver(identity)
+      fireEvent.mouseEnter(identity)
+      fireEvent.mouseOver(name)
+      fireEvent.mouseEnter(name)
+      await act(async () => { await vi.advanceTimersByTimeAsync(500) })
+      expect(screen.queryByRole('dialog')).toBeNull()
+      expect(name.closest('[tabindex]')).toBeNull()
+
+      const avatar = screen.getByLabelText('Alice', { selector: '.si-identity-avatar' })
+      fireEvent.mouseOver(avatar)
+      fireEvent.mouseEnter(avatar)
+      await act(async () => { await vi.advanceTimersByTimeAsync(500) })
+      expect(screen.getByRole('dialog')).toBeDefined()
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it.each(['focus', 'hover'] as const)('shows all list-supplied personal fields on %s without a profile request', async trigger => {
     setup()
     expect(mocks.getProfile).not.toHaveBeenCalled()
-    const opening = focusPublisher()
-    expect(screen.queryByRole('dialog')).toBeNull()
-    await waitFor(() => expect(mocks.getProfile).toHaveBeenCalledWith('team', 'demo', 7, expect.any(AbortSignal)))
-    await act(async () => resolve(full))
-    const card = await opening
+    const identity = screen.getByLabelText('Alice', { selector: '.si-identity-avatar' })
+    if (trigger === 'focus') act(() => identity.focus())
+    else {
+      fireEvent.mouseOver(identity)
+      fireEvent.mouseEnter(identity)
+    }
+    const card = await screen.findByRole('dialog')
+    expect(within(card).getByText('Alice')).toBeDefined()
     expect(within(card).queryByRole('status')).toBeNull()
     await waitFor(() => expect(within(card).getByText('Example')).toBeDefined())
     for (const value of ['E100', 'Engineer', 'P6', '2020-01-02', 'Build tools', 'alice@example.test',
@@ -82,76 +101,51 @@ describe('publisher directory card', () => {
     ])
   })
 
-  it('reuses the profile cache when the card is reopened', async () => {
-    mocks.getProfile.mockResolvedValue(full)
-    setup()
+  it('reopens the complete card without fetching and updates it when the list changes', async () => {
+    const view = setup()
     await focusPublisher()
-    await screen.findByText('Example')
-    const identity = document.querySelector<HTMLElement>('.si-identity-inline')!
+    expect(screen.getByText('Example')).toBeDefined()
+    const identity = screen.getByLabelText('Alice', { selector: '.si-identity-avatar' })
     fireEvent.keyDown(identity, { key: 'Escape' })
     act(() => identity.blur())
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
     act(() => identity.focus())
-    await screen.findByRole('dialog')
-    expect(mocks.getProfile).toHaveBeenCalledTimes(1)
-  })
-
-  it('keeps only the identity on failure and retries on reopening without an error message', async () => {
-    mocks.getProfile.mockRejectedValueOnce(new Error('Unavailable')).mockResolvedValue(full)
-    setup()
-    const card = await focusPublisher()
-    await waitFor(() => expect(within(card).queryByRole('status')).toBeNull())
-    expect(within(card).queryByRole('alert')).toBeNull()
-    expect(card.textContent).toBe('Alice')
-    const identity = document.querySelector<HTMLElement>('.si-identity-inline')!
-    fireEvent.keyDown(identity, { key: 'Escape' })
-    act(() => identity.blur())
-    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
-    act(() => identity.focus())
-    await screen.findByText('Example')
-    expect(mocks.getProfile).toHaveBeenCalledTimes(2)
-  })
-
-  it('does not display a previous publisher when its late response arrives after switching skills', async () => {
-    let resolve!: (value: SkillPublisherProfile) => void
-    mocks.getProfile.mockReturnValueOnce(new Promise<SkillPublisherProfile>(done => { resolve = done }))
-      .mockResolvedValue({ displayName: 'Bob', company: 'Bob Company' })
-    const view = setup()
-    const identity = screen.getByText('Alice').closest<HTMLElement>('.si-identity-inline')!
-    act(() => identity.focus())
-    await waitFor(() => expect(mocks.getProfile).toHaveBeenCalledTimes(1))
-    view.rerenderSkill({ ...skill, id: 8, slug: 'other', ownerId: 'bob' })
-    await focusPublisher('Bob')
-    await screen.findByText('Bob Company')
-    await act(async () => resolve(full))
+    expect(within(await screen.findByRole('dialog')).getByText('Example')).toBeDefined()
+    view.rerenderSkill({ ...skill, publisherProfile: { ...full, company: 'Updated company' } })
+    expect(screen.getByText('Updated company')).toBeDefined()
     expect(screen.queryByText('Example')).toBeNull()
-    expect(screen.getByText('Bob Company')).toBeDefined()
   })
 
-  it('isolates the cache by viewer and drops private fields when logged out', async () => {
-    mocks.getProfile.mockResolvedValue(full)
+  it('switches publisher without retaining the previous profile', async () => {
     const view = setup()
     await focusPublisher()
-    await screen.findByText('Example')
-    mocks.getProfile.mockResolvedValue({ displayName: 'Alice', company: 'New viewer result' })
-    mocks.user = { userId: 'another-viewer', displayName: 'Other', platformRoles: ['USER'] }
-    view.rerenderSkill(skill)
-    await focusPublisher()
-    await screen.findByText('New viewer result')
+    view.rerenderSkill({ ...skill, id: 8, slug: 'other', ownerId: 'bob',
+      publisherProfile: { displayName: 'Bob', company: 'Bob Company' } })
+    const card = await focusPublisher('Bob')
+    expect(within(card).getByText('Bob Company')).toBeDefined()
     expect(screen.queryByText('Example')).toBeNull()
-    expect(mocks.getProfile).toHaveBeenCalledTimes(2)
-    mocks.user = null
-    view.rerenderSkill(skill)
-    expect(screen.queryByText('New viewer result')).toBeNull()
     expect(screen.queryByText('555-0100')).toBeNull()
   })
 
-  it.each([null, 'builtin'] as const)('keeps anonymous/system previews without requesting profiles (%s)', async mode => {
-    if (mode === null) mocks.user = null
-    setup(mode === 'builtin' ? { ...skill, ownerId: 'builtin-skill-publisher' } : skill)
+  it('drops private fields when logged out even if old list props are still mounted', async () => {
+    const view = setup()
+    await focusPublisher()
+    expect(screen.getByText('555-0100')).toBeDefined()
+    mocks.user = null
+    view.rerenderSkill({ ...skill, publisherProfile: full })
+    const card = await focusPublisher()
+    expect(within(card).queryByText('555-0100')).toBeNull()
+    expect(within(card).queryByText('Example')).toBeNull()
+  })
+
+  it.each(['anonymous', 'builtin', 'missing'] as const)('uses the summary name and avatar for %s', async mode => {
+    if (mode === 'anonymous') mocks.user = null
+    setup({ ...skill, ownerId: mode === 'builtin' ? 'builtin-skill-publisher' : skill.ownerId,
+      publisherProfile: mode === 'missing' ? undefined : full })
     const card = await focusPublisher()
     expect(within(card).getByText('Alice')).toBeDefined()
-    expect(mocks.getProfile).not.toHaveBeenCalled()
+    expect(within(card).getByRole('img').getAttribute('src')).toBe('/registry/summary.png')
+    expect(within(card).queryByText('Example')).toBeNull()
   })
 
   it('passes raw fields to semi-intl and keeps the legacy department when paths are empty', () => {

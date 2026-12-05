@@ -48,6 +48,48 @@ class SkillPublisherProfileControllerTest {
     @MockBean private LocalCredentialRepository credentials;
     @MockBean private IdentityBindingRepository identities;
     @MockBean private UserRoleBindingRepository roles;
+    @MockBean private com.iflytek.skillhub.search.SearchQueryService search;
+    @MockBean private com.iflytek.skillhub.domain.skill.SkillRepository skillRepository;
+    @MockBean private com.iflytek.skillhub.domain.skill.SkillVersionRepository versions;
+    @MockBean private com.iflytek.skillhub.domain.namespace.NamespaceRepository namespaces;
+    @MockBean private com.iflytek.skillhub.repository.SkillPublisherProfileQueryRepository listProfiles;
+
+    @Test void listReturnsFullProfileWithNameAndAvatarOnlyForAuthenticatedViewers() throws Exception {
+        var skill = new com.iflytek.skillhub.domain.skill.Skill(1L, "demo", "publisher",
+                com.iflytek.skillhub.domain.skill.SkillVisibility.PUBLIC);
+        org.springframework.test.util.ReflectionTestUtils.setField(skill, "id", 7L);
+        var publisher = new UserAccount("publisher", "Alice", "alice@example.test", "/alice.png");
+        publisher.updateEmployeeProfile("Example", "Tools", "E100", "Engineer", "555-0100");
+        when(search.search(any())).thenReturn(new com.iflytek.skillhub.search.SearchResult(List.of(7L), 1, 0, 20));
+        when(skillRepository.findByIdIn(List.of(7L))).thenReturn(List.of(skill));
+        when(users.findByIdIn(List.of("publisher"))).thenReturn(List.of(publisher));
+        when(listProfiles.findByOwners(anyCollection(), eq("viewer"))).thenReturn(Map.of("publisher",
+                com.iflytek.skillhub.dto.SkillPublisherProfileResponse.fromAccount(publisher, "alice", Set.of("USER"))));
+
+        mvc.perform(get("/api/web/skills").with(authentication(viewer())))
+                .andExpect(status().isOk())
+                .andExpect(header().string("Cache-Control", org.hamcrest.Matchers.containsString("no-store")))
+                .andExpect(jsonPath("$.data.items[0].ownerDisplayName").value("Alice"))
+                .andExpect(jsonPath("$.data.items[0].ownerAvatarUrl").value("/alice.png"))
+                .andExpect(jsonPath("$.data.items[0].publisherProfile.username").value("alice"))
+                .andExpect(jsonPath("$.data.items[0].publisherProfile.phone").value("555-0100"))
+                .andExpect(jsonPath("$.data.items[0].publisherProfile.company").value("Example"));
+        verify(listProfiles).findByOwners(anyCollection(), eq("viewer"));
+        clearInvocations(listProfiles);
+        mvc.perform(get("/api/web/skills").param("userId", "viewer"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.items[0].ownerDisplayName").value("Alice"))
+                .andExpect(jsonPath("$.data.items[0].publisherProfile").doesNotExist());
+        verifyNoInteractions(listProfiles);
+    }
+
+    @Test void emptyVisibleSearchDoesNotReadPublisherProfiles() throws Exception {
+        when(search.search(any())).thenReturn(new com.iflytek.skillhub.search.SearchResult(List.of(), 0, 0, 20));
+        mvc.perform(get("/api/web/skills").with(authentication(viewer())))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.data.items").isEmpty());
+        verifyNoInteractions(listProfiles);
+        verify(users, never()).findByIdIn(anyList());
+    }
 
     private UsernamePasswordAuthenticationToken viewer() {
         var principal = new PlatformPrincipal("viewer", "Viewer", "viewer@example.test", null, "local", Set.of("USER"));
@@ -163,6 +205,8 @@ class SkillPublisherProfileControllerTest {
         var response = mvc.perform(get("/v3/api-docs")).andExpect(status().isOk())
                 .andExpect(jsonPath("$.paths['/api/web/skills/{namespace}/{slug}/publisher'].get").exists())
                 .andExpect(jsonPath("$.components.schemas.SkillPublisherProfileResponse.properties.phone.type").value("string"))
+                .andExpect(jsonPath("$.components.schemas.SkillSummaryResponse.properties.publisherProfile['$ref']")
+                        .value("#/components/schemas/SkillPublisherProfileResponse"))
                 .andReturn().getResponse();
         Files.writeString(Path.of("target", "publisher-openapi.json"), response.getContentAsString(StandardCharsets.UTF_8));
     }

@@ -83,16 +83,26 @@ class JpaMySkillQueryRepositoryTest {
         given(skillVersionRepository.findBySkillId(2L)).willReturn(List.of(publishedVersion, rejectedVersion));
         given(promotionRequestRepository.findBySourceSkillIdAndStatus(2L, ReviewTaskStatus.PENDING)).willReturn(Optional.empty());
 
+        var profiles = org.mockito.Mockito.mock(SkillPublisherProfileQueryRepository.class);
+        ReflectionTestUtils.setField(repository, "publisherProfiles", profiles);
+        var profile = com.iflytek.skillhub.dto.SkillPublisherProfileResponse.fromAccount(
+                new com.iflytek.skillhub.domain.user.UserAccount("user-1", "Alice", "alice@example.com", null),
+                "alice", java.util.Set.of("USER"));
+        given(profiles.findByOwners(org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.eq("user-1")))
+                .willReturn(java.util.Map.of("user-1", profile));
+
         var responses = repository.getSkillSummaries(List.of(skill), "user-1");
 
         assertThat(responses).hasSize(1);
         assertThat(responses.get(0).namespace()).isEqualTo("team-ai");
         assertThat(responses.get(0).namespaceDisplayName()).isEqualTo("Team AI");
         var summary = responses.get(0);
+        assertThat(summary.publisherProfile()).isEqualTo(profile);
         assertThat(summary.ownerAvatarUrl()).isEqualTo("https://example.com/alice.png");
         assertThat(List.of(summary.withSource("platform"), summary.withVisibleSuites(true),
                 summary.withLabels(List.of()), summary.withManagementState(null), summary.withNamespaceDisplayName("Team AI")))
                 .allSatisfy(enriched -> {
+                    assertThat(enriched.publisherProfile()).isEqualTo(profile);
                     assertThat(enriched.ownerAvatarUrl()).isEqualTo("https://example.com/alice.png");
                     assertThat(enriched.namespaceDisplayName()).isEqualTo("Team AI");
                     assertThat(enriched.namespace()).isEqualTo("team-ai");
@@ -153,6 +163,52 @@ class JpaMySkillQueryRepositoryTest {
         assertThat(responses.get(0).namespaceDisplayName()).isNull();
         assertThat(responses.get(0).publishedVersion()).isNotNull();
         assertThat(responses.get(0).canSubmitPromotion()).isFalse();
+    }
+
+    @Test
+    void getSkillSummaries_omitsPrivateProfileForInaccessibleSubscriptionsEvenWithSharedOwner() {
+        var profiles = org.mockito.Mockito.mock(SkillPublisherProfileQueryRepository.class);
+        var members = org.mockito.Mockito.mock(com.iflytek.skillhub.domain.namespace.NamespaceMemberRepository.class);
+        repository = new JpaMySkillQueryRepository(namespaceRepository, promotionRequestRepository,
+                new SkillLifecycleProjectionService(skillVersionRepository), userAccountRepository,
+                skill -> false, profiles, members);
+        Namespace active = new Namespace("active", "Active", "publisher");
+        Namespace archived = new Namespace("archived", "Archived", "publisher");
+        ReflectionTestUtils.setField(active, "id", 101L);
+        ReflectionTestUtils.setField(archived, "id", 102L);
+        archived.setStatus(com.iflytek.skillhub.domain.namespace.NamespaceStatus.ARCHIVED);
+        var account = new com.iflytek.skillhub.domain.user.UserAccount("publisher", "Publisher", "private@example.com", null);
+        var profile = com.iflytek.skillhub.dto.SkillPublisherProfileResponse.fromAccount(account, "publisher", java.util.Set.of());
+        given(namespaceRepository.findByIdIn(List.of(101L, 102L))).willReturn(List.of(active, archived));
+        given(userAccountRepository.findByIdIn(List.of("publisher"))).willReturn(List.of(account));
+        given(profiles.findByOwners(List.of(account), "viewer")).willReturn(java.util.Map.of("publisher", profile));
+        Skill publicSkill = new Skill(101L, "public", "publisher", SkillVisibility.PUBLIC);
+        Skill privateSkill = new Skill(101L, "private", "publisher", SkillVisibility.PRIVATE);
+        Skill teamSkill = new Skill(101L, "team", "publisher", SkillVisibility.NAMESPACE_ONLY);
+        Skill hidden = new Skill(101L, "hidden", "publisher", SkillVisibility.PUBLIC);
+        hidden.setHidden(true);
+        Skill archivedSkill = new Skill(102L, "archived", "publisher", SkillVisibility.PUBLIC);
+        Skill unpublished = new Skill(101L, "unpublished", "publisher", SkillVisibility.PUBLIC);
+        var skills = List.of(publicSkill, privateSkill, teamSkill, hidden, archivedSkill, unpublished);
+        for (int i = 0; i < skills.size(); i++) {
+            ReflectionTestUtils.setField(skills.get(i), "id", (long) i + 1);
+            if (skills.get(i) != unpublished) skills.get(i).setLatestVersionId(100L + i);
+        }
+
+        var summaries = repository.getSkillSummaries(skills, "viewer");
+
+        assertThat(summaries).hasSize(skills.size()); // Preserve the subscription list itself.
+        assertThat(summaries.getFirst().publisherProfile()).isEqualTo(profile);
+        assertThat(summaries.subList(1, summaries.size())).allSatisfy(summary -> assertThat(summary.publisherProfile()).isNull());
+        verify(members).findByUserId("viewer");
+        verify(profiles).findByOwners(List.of(account), "viewer");
+
+        given(members.findByUserId("viewer")).willReturn(List.of(
+                new com.iflytek.skillhub.domain.namespace.NamespaceMember(101L, "viewer", com.iflytek.skillhub.domain.namespace.NamespaceRole.ADMIN),
+                new com.iflytek.skillhub.domain.namespace.NamespaceMember(102L, "viewer", com.iflytek.skillhub.domain.namespace.NamespaceRole.MEMBER)));
+        var authorized = repository.getSkillSummaries(skills, "viewer");
+        assertThat(authorized.subList(0, 5)).allSatisfy(summary -> assertThat(summary.publisherProfile()).isEqualTo(profile));
+        assertThat(authorized.getLast().publisherProfile()).isNull();
     }
 
     @Test

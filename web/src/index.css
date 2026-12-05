@@ -697,6 +697,7 @@
 }
 
 .si-identity.skill-publisher-identity {
+  gap: 6px;
   --si-text: hsl(var(--muted-foreground));
   --si-muted: hsl(var(--muted-foreground));
   --si-accent: hsl(var(--primary));

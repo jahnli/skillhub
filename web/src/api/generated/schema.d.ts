@@ -9447,6 +9447,26 @@ export interface components {
             /** Format: int32 */
             syncRevision?: number;
         };
+        SkillPublisherProfileResponse: {
+            displayName?: string;
+            avatarUrl?: string;
+            email?: string;
+            company?: string;
+            department?: string;
+            departmentPaths?: string[];
+            employeeNumber?: string;
+            jobTitle?: string;
+            jobLevel?: string;
+            hireDate?: string;
+            jobDescription?: string;
+            bio?: string;
+            gender?: string;
+            phone?: string;
+            birthday?: string;
+            ethnicity?: string;
+            username?: string;
+            platformRoles?: string[];
+        };
         SkillSummaryResponse: {
             /** Format: int64 */
             id?: number;
@@ -9480,6 +9500,7 @@ export interface components {
             source?: string;
             namespaceDisplayName?: string;
             ownerAvatarUrl?: string | null;
+            publisherProfile?: components["schemas"]["SkillPublisherProfileResponse"];
         };
         SitePresentationSection: {
             enabled: boolean;
@@ -11860,26 +11881,6 @@ export interface components {
             requestId?: string;
             errorCode?: string;
             errorArgs?: string[];
-        };
-        SkillPublisherProfileResponse: {
-            displayName?: string;
-            avatarUrl?: string;
-            email?: string;
-            company?: string;
-            department?: string;
-            departmentPaths?: string[];
-            employeeNumber?: string;
-            jobTitle?: string;
-            jobLevel?: string;
-            hireDate?: string;
-            jobDescription?: string;
-            bio?: string;
-            gender?: string;
-            phone?: string;
-            birthday?: string;
-            ethnicity?: string;
-            username?: string;
-            platformRoles?: string[];
         };
         ApiResponseSkillDetailResponse: {
             /** Format: int32 */

@@ -67,6 +67,28 @@ class SkillSearchAppServiceTest {
 
     private SkillSearchAppService service;
 
+    @Test
+    void authenticatedListIncludesProfilesFromOneOwnerBatchAndAnonymousListOmitsThem() {
+        var profiles = org.mockito.Mockito.mock(com.iflytek.skillhub.repository.SkillPublisherProfileQueryRepository.class);
+        setField(service, "publisherProfiles", profiles);
+        var owner = new UserAccount("owner", "Alice", "alice@example.test", "/alice.png");
+        var profile = com.iflytek.skillhub.dto.SkillPublisherProfileResponse.fromAccount(owner, "alice", Set.of("USER"));
+        var first = new Skill(2L, "one", "owner", SkillVisibility.PUBLIC);
+        var second = new Skill(2L, "two", "owner", SkillVisibility.PUBLIC);
+        setField(first, "id", 11L);
+        setField(second, "id", 12L);
+        when(skillRepository.findByIdIn(List.of(11L, 12L))).thenReturn(List.of(first, second));
+        when(userAccountRepository.findByIdIn(List.of("owner"))).thenReturn(List.of(owner));
+        when(profiles.findByOwners(any(), org.mockito.ArgumentMatchers.eq("viewer"))).thenReturn(Map.of("owner", profile));
+
+        var result = service.mapVisibleSkillSummaries(List.of(11L, 12L), "viewer");
+        assertEquals(List.of(profile, profile), result.stream().map(com.iflytek.skillhub.dto.SkillSummaryResponse::publisherProfile).toList());
+        verify(profiles).findByOwners(org.mockito.ArgumentMatchers.argThat(accounts -> accounts.size() == 1 && accounts.contains(owner)), org.mockito.ArgumentMatchers.eq("viewer"));
+        var anonymous = service.mapVisibleSkillSummaries(List.of(11L, 12L), null);
+        anonymous.forEach(summary -> assertNull(summary.publisherProfile()));
+        org.mockito.Mockito.verifyNoMoreInteractions(profiles);
+    }
+
     @BeforeEach
     void setUp() {
         service = new SkillSearchAppService(

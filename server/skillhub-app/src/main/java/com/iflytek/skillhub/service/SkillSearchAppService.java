@@ -11,6 +11,8 @@ import com.iflytek.skillhub.domain.skill.service.SkillLifecycleProjectionService
 import com.iflytek.skillhub.domain.user.UserAccount;
 import com.iflytek.skillhub.domain.user.UserAccountRepository;
 import com.iflytek.skillhub.dto.SkillSummaryResponse;
+import com.iflytek.skillhub.dto.SkillPublisherProfileResponse;
+import com.iflytek.skillhub.repository.SkillPublisherProfileQueryRepository;
 import com.iflytek.skillhub.search.SearchQuery;
 import com.iflytek.skillhub.search.SkillSearchSource;
 import com.iflytek.skillhub.search.SearchQueryService;
@@ -44,6 +46,7 @@ public class SkillSearchAppService {
     private final RbacService rbacService;
     private final UserAccountRepository userAccountRepository;
     private final SkillSuiteMembershipProjectionService suiteMembershipProjection;
+    private final SkillPublisherProfileQueryRepository publisherProfiles;
 
     public SkillSearchAppService(
             SearchQueryService searchQueryService,
@@ -78,7 +81,6 @@ public class SkillSearchAppService {
                 userAccountRepository, null);
     }
 
-    @Autowired
     public SkillSearchAppService(
             SearchQueryService searchQueryService,
             SkillRepository skillRepository,
@@ -89,6 +91,21 @@ public class SkillSearchAppService {
             RbacService rbacService,
             UserAccountRepository userAccountRepository,
             SkillSuiteMembershipProjectionService suiteMembershipProjection) {
+        this(searchQueryService, skillRepository, namespaceRepository, namespaceService,
+                skillLifecycleProjectionService, complianceSnapshotProjectionService, rbacService,
+                userAccountRepository, suiteMembershipProjection, null);
+    }
+
+    @Autowired
+    public SkillSearchAppService(
+            SearchQueryService searchQueryService, SkillRepository skillRepository,
+            NamespaceRepository namespaceRepository, NamespaceService namespaceService,
+            SkillLifecycleProjectionService skillLifecycleProjectionService,
+            ComplianceSnapshotProjectionService complianceSnapshotProjectionService,
+            RbacService rbacService, UserAccountRepository userAccountRepository,
+            SkillSuiteMembershipProjectionService suiteMembershipProjection,
+            SkillPublisherProfileQueryRepository publisherProfiles) {
+        this.publisherProfiles = publisherProfiles;
         this.suiteMembershipProjection = suiteMembershipProjection;
         this.searchQueryService = searchQueryService;
         this.skillRepository = skillRepository;
@@ -253,6 +270,8 @@ public class SkillSearchAppService {
                 .stream().collect(Collectors.toMap(UserAccount::getId, Function.identity()));
         Map<Long, SkillLifecycleProjectionService.Projection> projectionsBySkillId =
                 skillLifecycleProjectionService.projectPublishedSummaries(matchedSkills);
+        Map<String, SkillPublisherProfileResponse> profilesByOwner = publisherProfiles == null || userId == null
+                ? Map.of() : publisherProfiles.findByOwners(ownersById.values(), userId);
 
         return skillIds.stream()
                 .map(skillsById::get)
@@ -263,7 +282,7 @@ public class SkillSearchAppService {
                         ownersById,
                         projectionsBySkillId.get(skill.getId()),
                         userId
-                ))
+                ).withPublisherProfile(profilesByOwner.get(skill.getOwnerId())))
                 .toList();
     }
 
