@@ -68,12 +68,14 @@ describe('SkillCard Suite membership hint', () => {
       ...baseSkill,
       displayName: 'A'.repeat(180),
       namespace: 'team-'.repeat(25),
+      namespaceDisplayName: '企业工程研发部门'.repeat(20),
       hasVisibleSuites: true,
     }
     render(<SkillCard skill={skill} />)
 
     expect(screen.getByTitle(skill.displayName).textContent).toBe(skill.displayName)
-    expect(screen.getByTitle(`@${skill.namespace}`).textContent).toBe(`@${skill.namespace}`)
+    const namespaceLabel = `myNamespaces.typeGlobal / ${skill.namespaceDisplayName}`
+    expect(screen.getByTitle(namespaceLabel).textContent).toBe(namespaceLabel)
     expect(screen.getByText('skillCard.relatedSuites').className).toContain('shrink-0')
   })
 })
@@ -86,6 +88,7 @@ describe('market skill cards', () => {
       ...baseSkill,
       displayName: '技能'.repeat(80),
       namespace: 'team-'.repeat(25),
+      namespaceDisplayName: 'Enterprise Engineering Department '.repeat(10),
       source: 'platform',
       ownerDisplayName: '张三 / Skill Publisher',
       labels: [{ slug: 'writing', displayName: 'Writing' }],
@@ -94,7 +97,8 @@ describe('market skill cards', () => {
     render(<SkillCard variant="market" skill={skill} labels={skill.labels} onClick={onClick} />)
 
     expect(screen.getByTitle(skill.displayName).textContent).toBe(skill.displayName)
-    expect(screen.getByTitle(`@${skill.namespace}`).textContent).toBe(`@${skill.namespace}`)
+    const namespaceLabel = `myNamespaces.typeGlobal / ${skill.namespaceDisplayName.trim()}`
+    expect(screen.getByTitle(namespaceLabel).textContent).toBe(namespaceLabel)
     expect(screen.getByRole('list').textContent).toBe('Writing')
     expect(screen.getByText('skillCard.source.platform')).toBeDefined()
     expect(screen.getByText('skillCard.relatedSuites')).toBeDefined()

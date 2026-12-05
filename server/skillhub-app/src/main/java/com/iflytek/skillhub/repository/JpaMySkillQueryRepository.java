@@ -314,7 +314,7 @@ public class JpaMySkillQueryRepository implements MySkillQueryRepository {
                 null,
                 null,
                 SkillAvatarUrls.current(skill, namespace != null ? namespace.getSlug() : "")
-        );
+        ).withNamespaceDisplayName(namespace != null ? namespace.getDisplayName() : null);
     }
 
     private boolean canSubmitPromotion(Skill skill,

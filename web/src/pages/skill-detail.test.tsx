@@ -355,7 +355,7 @@ describe('SkillDetailPage', () => {
 
     render(<SkillDetailPage />)
 
-    expect(screen.getAllByText(displayName?.trim() || 'eed')).toHaveLength(2)
+    expect(screen.getAllByText(`myNamespaces.typeGlobal / ${displayName?.trim() || 'eed'}`)).toHaveLength(2)
     expect(screen.getByText('@semi/eed/demo-skill')).toBeTruthy()
     expect(useSkillDetailMock).toHaveBeenCalledWith('eed', 'demo-skill', true, undefined)
   })

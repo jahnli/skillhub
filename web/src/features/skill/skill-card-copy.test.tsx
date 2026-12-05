@@ -22,6 +22,29 @@ const skill: SkillSummary = {
 afterEach(() => { cleanup(); vi.clearAllMocks(); vi.unstubAllGlobals() })
 
 describe('skill card coordinate copy', () => {
+  describe.each(['market', 'default'] as const)('%s namespace label', variant => {
+    it.each(['EED', '企业工程研发部门', '  EED  '])('shows the configured name %s while copying the slug coordinate', async namespaceDisplayName => {
+      vi.stubGlobal('navigator', { clipboard: { writeText: mocks.writeText } })
+      mocks.writeText.mockResolvedValue(undefined)
+      render(<SkillCard skill={{ ...skill, namespace: 'eed', namespaceDisplayName }} variant={variant} />)
+      const label = `myNamespaces.typeGlobal / ${namespaceDisplayName.trim()}`
+      expect(screen.getByText(label).getAttribute('title')).toBe(label)
+      expect(screen.queryByText('@eed')).toBeNull()
+      fireEvent.click(screen.getByRole('button', { name: 'skillDetail.copyCoordinate: @semi/eed/writer' }))
+      await waitFor(() => expect(mocks.writeText).toHaveBeenCalledExactlyOnceWith('@semi/eed/writer'))
+    })
+
+    it.each([undefined, '', '   '])('falls back to the slug when the display name is %s', namespaceDisplayName => {
+      render(<SkillCard skill={{ ...skill, namespace: 'eed', namespaceDisplayName }} variant={variant} />)
+      expect(screen.getByText('myNamespaces.typeGlobal / eed').getAttribute('title')).toBe('myNamespaces.typeGlobal / eed')
+    })
+
+    it('preserves the localized public namespace label', () => {
+      render(<SkillCard skill={{ ...skill, namespaceDisplayName: 'Global' }} variant={variant} />)
+      expect(screen.getByText('myNamespaces.typeGlobal')).toBeTruthy()
+    })
+  })
+
   it.each(['market', 'default'] as const)('copies the namespace and slug instead of the display name without opening the %s card', async variant => {
     vi.stubGlobal('navigator', { clipboard: { writeText: mocks.writeText } })
     mocks.writeText.mockResolvedValue(undefined)

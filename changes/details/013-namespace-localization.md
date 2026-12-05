@@ -8,11 +8,13 @@
 
 发布页的命名空间下拉框复用内置空间名称，显示为 `Semi (@semi)`。提交仍使用小写标识 `semi`，团队命名空间继续展示用户自定义的名称和说明。迁移与旧坐标兼容限制见[内置命名空间迁移](016-builtin-namespace-semi.md)。
 
-## Skill 详情的命名空间标签
+## Skill 卡片与详情的集团 / 部门标签
 
-Skill 详情顶部标签及右侧「命名空间」优先显示服务端配置的 `namespaceDisplayName`，例如 `EED` 或「研发部」；缺失或去除首尾空白后为空时回退到命名空间标识 `eed`。显示名称不参与坐标、请求路径或资源身份计算，安装坐标仍为 `@semi/eed/git-commit-push`。
+技能市场及其他使用共用 Skill 卡片的列表、Skill 详情顶部标签及右侧「命名空间」使用统一的层级显示规则：内置公共空间 `semi` 显示为 `Semi`，其他空间显示为 `Semi / 显示名称`，例如 `Semi / EED`、`Semi / 研发部`。部门部分取服务端配置的 `namespaceDisplayName` 并去除首尾空白；缺失或空白时回退为 `Semi / eed` 等标识形式，不将任意标识强制大写。卡片长标签截断，悬停可查看完整层级名称。
 
-显示名称随已经通过访问检查的 Skill 详情返回，不额外调用只对成员开放的命名空间管理详情接口，因此有权查看 Skill 的非成员也可取得该名称。审核详情复用的响应同样携带显示名称。此处显示配置值，不将任意标识强制大写，也不套用空间管理页的内置名称翻译。
+显示名称随已有 Skill 详情和列表摘要返回，不额外调用只对成员开放的命名空间管理详情接口，因此有权查看 Skill 的非成员也可取得该名称。列表复用已批量加载的命名空间信息，补充来源、标签、套件关系或管理状态时保留显示名称；审核详情复用的响应同样携带显示名称。集团名称复用现有四种语言中均为 `Semi` 的翻译资源。
+
+显示名称不参与坐标、请求路径或资源身份计算，复制及安装坐标仍为 `@semi/eed/git-commit-push`。前后端需配套更新才能在列表使用配置的部门名称；接口未返回该字段时，前端保留集团层级并回退到空间标识。
 
 ## 公共空间优先排序
 
@@ -41,5 +43,9 @@ Skill 详情顶部标签及右侧「命名空间」优先显示服务端配置�
 - `web/src/shared/hooks/use-my-namespaces-order.test.tsx`、`web/src/shared/hooks/use-namespace-queries.test.ts`、`server/skillhub-app/src/test/java/com/iflytek/skillhub/service/NamespacePortalQueryAppServiceTest.java`：公共项优先、团队顺序、分页与回退边界。
 - `docs/frontend-analytics-manifest.json`：同步详情标题组件中既有编辑入口的源码行号。
 - `web/src/pages/skill-detail.tsx`、`web/src/pages/skill-detail.test.tsx`：详情两处标签、显示名称回退及坐标保持的断言。
+- `web/src/shared/lib/builtin-namespace.ts`、`web/src/features/skill/skill-card.tsx`：卡片与详情共用的集团 / 部门标签规则及卡片完整名称提示。
+- `web/src/features/skill/skill-card-copy.test.tsx`、`web/src/features/skill/skill-card-suite-membership.test.tsx`：两种卡片的层级名称、空值回退、长名称、坐标复制和导航回归断言。
+- `server/skillhub-app/src/main/java/com/iflytek/skillhub/dto/SkillSummaryResponse.java`、`server/skillhub-app/src/main/java/com/iflytek/skillhub/service/SkillSearchAppService.java`、`server/skillhub-app/src/main/java/com/iflytek/skillhub/repository/JpaMySkillQueryRepository.java`：列表摘要返回命名空间显示名称，并在补充其他摘要字段时保留。
+- `server/skillhub-app/src/test/java/com/iflytek/skillhub/service/SkillSearchAppServiceTest.java`、`server/skillhub-app/src/test/java/com/iflytek/skillhub/repository/JpaMySkillQueryRepositoryTest.java`：列表显示名称映射、标识保留与摘要补充回归断言。
 - `server/skillhub-domain/src/main/java/com/iflytek/skillhub/domain/skill/service/SkillQueryService.java`、`server/skillhub-app/src/main/java/com/iflytek/skillhub/controller/portal/SkillController.java`、`server/skillhub-app/src/main/java/com/iflytek/skillhub/dto/SkillDetailResponse.java`：复用已解析的命名空间返回显示名称。
 - `server/skillhub-app/src/main/java/com/iflytek/skillhub/service/ReviewSkillDetailAppService.java`、`web/src/api/generated/schema.d.ts`、`web/src/api/types.ts`：审核响应与生成的 API 消费类型。

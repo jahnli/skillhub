@@ -1,5 +1,5 @@
 import { formatSkillCoordinate } from '@/shared/lib/skill-coordinate'
-import { isBuiltinNamespace } from '@/shared/lib/builtin-namespace'
+import { formatNamespaceLabel, isBuiltinNamespace } from '@/shared/lib/builtin-namespace'
 import { startTransition, useCallback, useEffect, useRef, useState, type MouseEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useParams, useNavigate, useRouterState, useSearch } from '@tanstack/react-router'
@@ -924,7 +924,7 @@ export function SkillDetailPage() {
         {skill.ownerReadOnly && <p role="status" className="rounded-lg border bg-muted/20 p-3 text-sm text-muted-foreground">{t('mySkills.ownerReadOnly')}</p>}
         <div className="space-y-3">
           <div className="flex items-center gap-3 mb-1">
-            <NamespaceBadge type="GLOBAL" name={skill.namespaceDisplayName?.trim() || namespace} />
+            <NamespaceBadge type="GLOBAL" name={formatNamespaceLabel(namespace, skill.namespaceDisplayName, t('myNamespaces.typeGlobal'))} />
             {skill.status && (
               <span className={cn(
                 'badge-soft',
@@ -1289,7 +1289,7 @@ export function SkillDetailPage() {
 
           <div className="flex items-center justify-between">
             <div className="text-sm text-muted-foreground">{t('skillDetail.namespaceLabel')}</div>
-            <NamespaceBadge type="GLOBAL" name={skill.namespaceDisplayName?.trim() || namespace} />
+            <NamespaceBadge type="GLOBAL" name={formatNamespaceLabel(namespace, skill.namespaceDisplayName, t('myNamespaces.typeGlobal'))} />
           </div>
 
           <div className="h-px bg-border/40" />

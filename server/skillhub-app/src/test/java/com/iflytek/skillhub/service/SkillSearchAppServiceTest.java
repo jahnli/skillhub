@@ -138,6 +138,8 @@ class SkillSearchAppServiceTest {
         SkillSearchAppService.SearchResponse response = service.search("skill", null, "newest", 0, 1, null, null);
         assertEquals(true, response.items().getFirst().hasVisibleSuites());
         assertEquals("platform", response.items().getFirst().source());
+        assertEquals("Team A", response.items().getFirst().namespaceDisplayName());
+        assertEquals("team-a", response.items().getFirst().namespace());
         verify(suiteProjection, times(1)).enrich(anyList(), org.mockito.ArgumentMatchers.isNull());
 
         assertEquals(1, response.items().size());

@@ -38,8 +38,23 @@ public record SkillSummaryResponse(
         ManagementState managementState,
         boolean hasVisibleSuites,
         @JsonInclude(JsonInclude.Include.NON_NULL)
-        String source
+        String source,
+        String namespaceDisplayName
 ) {
+
+    public SkillSummaryResponse(
+            Long id, String slug, String displayName, String summary, String visibility, String status,
+            Long downloadCount, Integer starCount, BigDecimal ratingAvg, Integer ratingCount,
+            String namespace, Instant updatedAt, String ownerId, String ownerDisplayName,
+            boolean canSubmitPromotion, SkillLifecycleVersionResponse headlineVersion,
+            SkillLifecycleVersionResponse publishedVersion, SkillLifecycleVersionResponse ownerPreviewVersion,
+            String resolutionMode, ComplianceSnapshotResponse complianceSnapshot, List<SkillLabelDto> labels,
+            String avatarUrl, ManagementState managementState, boolean hasVisibleSuites, String source) {
+        this(id, slug, displayName, summary, visibility, status, downloadCount, starCount, ratingAvg,
+                ratingCount, namespace, updatedAt, ownerId, ownerDisplayName, canSubmitPromotion,
+                headlineVersion, publishedVersion, ownerPreviewVersion, resolutionMode, complianceSnapshot,
+                labels, avatarUrl, managementState, hasVisibleSuites, source, null);
+    }
 
     public SkillSummaryResponse(
             Long id, String slug, String displayName, String summary, String visibility, String status,
@@ -73,7 +88,7 @@ public record SkillSummaryResponse(
         return new SkillSummaryResponse(id, slug, displayName, summary, visibility, status, downloadCount,
                 starCount, ratingAvg, ratingCount, namespace, updatedAt, ownerId, ownerDisplayName,
                 canSubmitPromotion, headlineVersion, publishedVersion, ownerPreviewVersion,
-                resolutionMode, complianceSnapshot, labels, avatarUrl, managementState, hasVisibleSuites, source);
+                resolutionMode, complianceSnapshot, labels, avatarUrl, managementState, hasVisibleSuites, source, namespaceDisplayName);
     }
 
     /** Owner workspace projection, never populated by public discovery or social lists. */
@@ -104,7 +119,7 @@ public record SkillSummaryResponse(
         return new SkillSummaryResponse(id, slug, displayName, summary, visibility, status, downloadCount,
                 starCount, ratingAvg, ratingCount, namespace, updatedAt, ownerId, ownerDisplayName,
                 canSubmitPromotion && (state == null || !state.ownerReadOnly()), headlineVersion, publishedVersion, ownerPreviewVersion,
-                resolutionMode, complianceSnapshot, labels, avatarUrl, state, hasVisibleSuites, source);
+                resolutionMode, complianceSnapshot, labels, avatarUrl, state, hasVisibleSuites, source, namespaceDisplayName);
     }
 
     public SkillSummaryResponse(
@@ -178,13 +193,20 @@ public record SkillSummaryResponse(
         return new SkillSummaryResponse(id, slug, displayName, summary, visibility, status, downloadCount,
                 starCount, ratingAvg, ratingCount, namespace, updatedAt, ownerId, ownerDisplayName,
                 canSubmitPromotion, headlineVersion, publishedVersion, ownerPreviewVersion,
-                resolutionMode, complianceSnapshot, labels, avatarUrl, managementState, hasVisibleSuites, source);
+                resolutionMode, complianceSnapshot, labels, avatarUrl, managementState, hasVisibleSuites, source, namespaceDisplayName);
     }
 
     public SkillSummaryResponse withLabels(List<SkillLabelDto> labels) {
         return new SkillSummaryResponse(id, slug, displayName, summary, visibility, status, downloadCount,
                 starCount, ratingAvg, ratingCount, namespace, updatedAt, ownerId, ownerDisplayName,
                 canSubmitPromotion, headlineVersion,
-                publishedVersion, ownerPreviewVersion, resolutionMode, complianceSnapshot, labels, avatarUrl, managementState, hasVisibleSuites, source);
+                publishedVersion, ownerPreviewVersion, resolutionMode, complianceSnapshot, labels, avatarUrl, managementState, hasVisibleSuites, source, namespaceDisplayName);
+    }
+
+    public SkillSummaryResponse withNamespaceDisplayName(String namespaceDisplayName) {
+        return new SkillSummaryResponse(id, slug, displayName, summary, visibility, status, downloadCount,
+                starCount, ratingAvg, ratingCount, namespace, updatedAt, ownerId, ownerDisplayName,
+                canSubmitPromotion, headlineVersion, publishedVersion, ownerPreviewVersion,
+                resolutionMode, complianceSnapshot, labels, avatarUrl, managementState, hasVisibleSuites, source, namespaceDisplayName);
     }
 }

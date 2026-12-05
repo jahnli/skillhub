@@ -9462,6 +9462,7 @@ export interface components {
             managementState?: components["schemas"]["ManagementState"];
             hasVisibleSuites?: boolean;
             source?: string;
+            namespaceDisplayName?: string;
         };
         SitePresentationSection: {
             enabled: boolean;

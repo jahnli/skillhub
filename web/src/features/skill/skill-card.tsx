@@ -1,5 +1,5 @@
 import { formatSkillCoordinate } from '@/shared/lib/skill-coordinate'
-import { isBuiltinNamespace } from '@/shared/lib/builtin-namespace'
+import { formatNamespaceLabel } from '@/shared/lib/builtin-namespace'
 import type { SkillSummary } from '@/api/types'
 import { useTranslation } from 'react-i18next'
 import { useAuth } from '@/features/auth/use-auth'
@@ -41,7 +41,7 @@ export function SkillCard({ skill, onClick, highlightStarred = true, analyticsId
   const downloadLabel = t('skillCard.downloads', { value: formatCompactCount(skill.downloadCount) })
   const starLabel = t('skillCard.stars', { count: skill.starCount })
   const ratingLabel = t('skillCard.rating', { rating: skill.ratingAvg?.toFixed(1) ?? '0.0' })
-  const namespaceLabel = isBuiltinNamespace(skill.namespace) ? t('myNamespaces.typeGlobal') : `@${skill.namespace}`
+  const namespaceLabel = formatNamespaceLabel(skill.namespace, skill.namespaceDisplayName, t('myNamespaces.typeGlobal'))
   const ownerDisplayName = skill.ownerId === 'builtin-skill-publisher'
     ? t('skillCard.builtinPublisher')
     : skill.ownerDisplayName
@@ -97,7 +97,7 @@ export function SkillCard({ skill, onClick, highlightStarred = true, analyticsId
               </h3>
               {copyCoordinateButton}
             </div>
-            <NamespaceBadge className="block max-w-[35%] shrink-0 truncate" type="TEAM" name={namespaceLabel} title={`@${skill.namespace}`} />
+            <NamespaceBadge className="block max-w-[35%] shrink-0 truncate" type="TEAM" name={namespaceLabel} title={namespaceLabel} />
           </div>
         ) : (
           <div className="mb-3 flex min-w-0 items-start gap-3">
@@ -118,7 +118,7 @@ export function SkillCard({ skill, onClick, highlightStarred = true, analyticsId
                   className="block max-w-full truncate"
                   type="TEAM"
                   name={namespaceLabel}
-                  title={`@${skill.namespace}`}
+                  title={namespaceLabel}
                 />
                 {skill.source === 'github' || skill.source === 'platform' ? (
                   <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">

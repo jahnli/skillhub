@@ -82,6 +82,14 @@ class JpaMySkillQueryRepositoryTest {
 
         assertThat(responses).hasSize(1);
         assertThat(responses.get(0).namespace()).isEqualTo("team-ai");
+        assertThat(responses.get(0).namespaceDisplayName()).isEqualTo("Team AI");
+        var summary = responses.get(0);
+        assertThat(List.of(summary.withSource("platform"), summary.withVisibleSuites(true),
+                summary.withLabels(List.of()), summary.withManagementState(null)))
+                .allSatisfy(enriched -> {
+                    assertThat(enriched.namespaceDisplayName()).isEqualTo("Team AI");
+                    assertThat(enriched.namespace()).isEqualTo("team-ai");
+                });
         assertThat(responses.get(0).publishedVersion()).isNotNull();
         assertThat(responses.get(0).ownerPreviewVersion()).isNotNull();
         assertThat(responses.get(0).ownerPreviewVersion().status()).isEqualTo("REJECTED");
@@ -135,6 +143,7 @@ class JpaMySkillQueryRepositoryTest {
 
         assertThat(responses).hasSize(1);
         assertThat(responses.get(0).namespace()).isNull();
+        assertThat(responses.get(0).namespaceDisplayName()).isNull();
         assertThat(responses.get(0).publishedVersion()).isNotNull();
         assertThat(responses.get(0).canSubmitPromotion()).isFalse();
     }
