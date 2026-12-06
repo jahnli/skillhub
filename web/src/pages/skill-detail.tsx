@@ -5,7 +5,7 @@ import { startTransition, useCallback, useEffect, useRef, useState, type MouseEv
 import { useTranslation } from 'react-i18next'
 import { Link, useParams, useNavigate, useRouterState, useSearch } from '@tanstack/react-router'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { ArrowUpCircle, Boxes, ChevronDown, ChevronUp, Clock, Folder, Globe, Lock, RefreshCw, ShieldCheck, Terminal, User, Users } from 'lucide-react'
+import { ArrowUpCircle, Boxes, ChevronDown, ChevronUp, Clock, Folder, Globe, Lock, RefreshCw, ShieldCheck, Terminal, Users } from 'lucide-react'
 import { SkillInstructions } from '@/features/skill/skill-instructions'
 import { VersionBumpSelect, type VersionBump } from '@/features/skill/version-bump-select'
 import { useCrossSourceTwin } from '@/features/skill/cross-source-twin'
@@ -15,6 +15,7 @@ import { SkillNamespaceMoveDialog } from '@/features/skill/skill-namespace-move-
 import { SkillVisibilityDialog } from '@/features/skill/skill-visibility-dialog'
 import { SkillHandoverPanel } from '@/features/skill/skill-handover-panel'
 import { SkillAvatar } from '@/features/skill/skill-avatar'
+import { SkillDetailPublisher } from '@/features/skill/skill-publisher'
 import { SkillAvatarTakedown } from '@/features/skill/skill-avatar-takedown'
 import { resolvePackageRelativeLink } from '@/features/skill/package-relative-link'
 import { FileTree } from '@/features/skill/file-tree'
@@ -161,7 +162,7 @@ export function SkillDetailPage() {
   const [confirmPublishTarget, setConfirmPublishTarget] = useState<string | null>(null)
   const [submitReviewTarget, setSubmitReviewTarget] = useState<string | null>(null)
   const [diffCompareVersion, setDiffCompareVersion] = useState<string | null>(null)
-  const [isOverviewExpanded, setIsOverviewExpanded] = useState(false)
+  const [isOverviewExpanded, setIsOverviewExpanded] = useState(true)
   const [isOverviewCollapsible, setIsOverviewCollapsible] = useState(false)
   const [overviewMaxHeight, setOverviewMaxHeight] = useState(OVERVIEW_COLLAPSE_DESKTOP_MAX_HEIGHT)
   // File preview state
@@ -217,7 +218,7 @@ export function SkillDetailPage() {
   const { data: readme, error: readmeError } = useSkillReadme(qns, qslug, selectedVersion, documentationPath, skillReady && !unavailableVersion, skillId)
   const renderedDocumentation = historicalMetadata.overview ?? readme
   useEffect(() => {
-    setIsOverviewExpanded(false)
+    setIsOverviewExpanded(true)
     setPreviewDialogOpen(false)
     setPreviewNode(null)
   }, [namespace, slug, selectedVersion])
@@ -280,9 +281,8 @@ export function SkillDetailPage() {
   useEffect(() => {
     // Recompute collapse rules whenever rendered documentation height changes so the page can keep
     // a readable summary section on different screen sizes.
-    if (!readme || typeof window === 'undefined') {
+    if (!renderedDocumentation || typeof window === 'undefined') {
       setIsOverviewCollapsible(false)
-      setIsOverviewExpanded(false)
       return
     }
 
@@ -302,10 +302,6 @@ export function SkillDetailPage() {
       // re-render storms that race with body portals (Select, DropdownMenu, Dialog).
       setOverviewMaxHeight((current) => (current === nextMaxHeight ? current : nextMaxHeight))
       setIsOverviewCollapsible((current) => (current === nextCollapsible ? current : nextCollapsible))
-
-      if (!nextCollapsible) {
-        setIsOverviewExpanded((current) => (current ? false : current))
-      }
     }
 
     updateOverviewState()
@@ -325,7 +321,7 @@ export function SkillDetailPage() {
       overviewQuietGenerationRef.current += 1
       overviewLayoutQuietRef.current = false
     }
-  }, [readme])
+  }, [renderedDocumentation])
 
   const handleToggleOverview = () => {
     // Quiet ResizeObserver for the expand/collapse commit (no max-height transition).
@@ -917,7 +913,7 @@ export function SkillDetailPage() {
       <div className="flex-1 min-w-0 space-y-8">
         {skill.ownerReadOnly && <p role="status" className="rounded-lg border bg-muted/20 p-3 text-sm text-muted-foreground">{t('mySkills.ownerReadOnly')}</p>}
         <div className="space-y-3">
-          <div className="flex items-center gap-3 mb-1">
+          <div className="flex items-stretch gap-3 mb-1">
             <NamespaceBadge type="GLOBAL" name={formatNamespaceLabel(namespace, skill.namespaceDisplayName, t('myNamespaces.typeGlobal'))} />
             {skill.status && (
               <span className={cn(
@@ -956,25 +952,23 @@ export function SkillDetailPage() {
               </span>
             )}
           </div>
-          <div className="flex items-center gap-4"><SkillAvatar name={selectedDisplayName ?? skill.displayName} url={skill.avatarUrl} size="h-16 w-16 text-2xl" /><h1 className="text-balance break-words text-4xl font-bold font-heading text-foreground [overflow-wrap:anywhere]">{selectedDisplayName}</h1></div>
-          <div className="flex min-w-0 items-center gap-2">
-            <code className="min-w-0 break-all text-sm text-muted-foreground">{formatSkillCoordinate(skill.namespace, skill.slug)}</code>
-            <CopyButton analyticsId="skill.coordinate.copy" text={formatSkillCoordinate(skill.namespace, skill.slug)} ariaLabel={t('skillDetail.copyCoordinate')} className="shrink-0" />
+          <div className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-2">
+            <div className="flex min-w-0 max-w-full items-center gap-4">
+              <SkillAvatar name={selectedDisplayName ?? skill.displayName} url={skill.avatarUrl} size="h-14 w-14 text-2xl" />
+              <div className="flex min-w-0 flex-wrap items-baseline gap-x-4 gap-y-2">
+                <h1 className="max-w-full text-balance break-words text-4xl font-bold font-heading text-foreground [overflow-wrap:anywhere]">{selectedDisplayName}</h1>
+                <div className="flex min-w-0 max-w-full items-baseline gap-2">
+                  <code className="min-w-0 break-all text-sm text-muted-foreground">{formatSkillCoordinate(skill.namespace, skill.slug)}</code>
+                  <CopyButton analyticsId="skill.coordinate.copy" text={formatSkillCoordinate(skill.namespace, skill.slug)} ariaLabel={t('skillDetail.copyCoordinate')} className="shrink-0" />
+                </div>
+              </div>
+            </div>
+            <SkillDetailPublisher skill={skill} className="max-w-full sm:ml-auto" />
           </div>
           {skill.avatarUrl && user?.userId !== skill.ownerId && (isBuiltinNamespace(namespace)
             ? isPromotionAdmin
             : myNamespaces?.some((item) => item.slug === namespace && (item.currentUserRole === 'OWNER' || item.currentUserRole === 'ADMIN')))
             && <SkillAvatarTakedown namespace={namespace} slug={slug} />}
-          {skill.ownerDisplayName && (
-            <div className="flex min-w-0">
-              <div className="inline-flex max-w-full items-center gap-2 rounded-full border border-border/60 bg-background/85 px-3 py-1.5 text-sm text-muted-foreground shadow-sm backdrop-blur-sm">
-                <span className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-primary/10 text-[11px] font-semibold uppercase tracking-[0.08em] text-primary">
-                  <User className="h-3.5 w-3.5" aria-hidden="true" />
-                </span>
-                <span className="min-w-0 truncate">{t('skillDetail.authorLabel', { name: skill.ownerDisplayName })}</span>
-              </div>
-            </div>
-          )}
           {selectedSummary && (
             <p className="text-lg text-muted-foreground leading-relaxed">{selectedSummary}</p>
           )}
@@ -1310,9 +1304,10 @@ export function SkillDetailPage() {
               <>
                 {!isFetchingSkill ? (
                   <>
-                    <StarButton skillId={skill.id} starCount={skill.starCount} onRequireLogin={requireLogin} />
-                    <div className="h-px bg-border/40" />
-                    <SubscribeButton skillId={skill.id} subscriptionCount={(skill as { subscriptionCount?: number }).subscriptionCount ?? 0} onRequireLogin={requireLogin} />
+                    <div className="flex flex-wrap items-center justify-between gap-3 empty:hidden">
+                      <StarButton skillId={skill.id} starCount={skill.starCount} onRequireLogin={requireLogin} />
+                      <SubscribeButton skillId={skill.id} subscriptionCount={skill.subscriptionCount ?? 0} onRequireLogin={requireLogin} />
+                    </div>
                     <RatingInput skillId={skill.id} onRequireLogin={requireLogin} />
                   </>
                 ) : null}

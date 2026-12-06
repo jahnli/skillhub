@@ -2,8 +2,7 @@ import { formatSkillCoordinate } from '@/shared/lib/skill-coordinate'
 import { formatNamespaceLabel } from '@/shared/lib/builtin-namespace'
 import type { SkillLifecycleVersion, SkillSummary } from '@/api/types'
 import { buildApiUrl } from '@/api/client'
-import { SkillPublisher } from './skill-publisher'
-import '@semi-intl/avatar/styles.css'
+import { BUILTIN_SKILL_PUBLISHER_ID, SkillPublisher } from './skill-publisher'
 import { useTranslation } from 'react-i18next'
 import { useAuth } from '@/features/auth/use-auth'
 import { useStarredIdSet } from '@/features/social/use-star'
@@ -56,7 +55,7 @@ export function SkillCard({ skill, onClick, highlightStarred = true, analyticsId
   const starLabel = t('skillCard.stars', { count: skill.starCount })
   const ratingLabel = t('skillCard.rating', { rating: skill.ratingAvg?.toFixed(1) ?? '0.0' })
   const namespaceLabel = formatNamespaceLabel(skill.namespace, skill.namespaceDisplayName, t('myNamespaces.typeGlobal'))
-  const ownerDisplayName = skill.ownerId === 'builtin-skill-publisher'
+  const ownerDisplayName = skill.ownerId === BUILTIN_SKILL_PUBLISHER_ID
     ? t('skillCard.builtinPublisher')
     : skill.ownerDisplayName?.trim()
   const ownerImageUrl = skill.ownerAvatarUrl?.trim()

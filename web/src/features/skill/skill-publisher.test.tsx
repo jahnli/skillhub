@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { SkillPublisherProfile, SkillSummary, User } from '@/api/types'
-import { getPublisherProfile, SkillPublisher } from './skill-publisher'
+import { getPublisherProfile, SkillDetailPublisher, SkillPublisher } from './skill-publisher'
 
 const mocks = vi.hoisted(() => ({ getProfile: vi.fn(), user: null as User | null }))
 vi.mock('@/api/client', () => ({
@@ -44,9 +45,11 @@ beforeEach(() => {
   mocks.getProfile.mockReset()
   mocks.user = { userId: 'viewer', displayName: 'Viewer', platformRoles: ['USER'] }
 })
-afterEach(() => { cleanup(); expect(mocks.getProfile).not.toHaveBeenCalled() })
+afterEach(cleanup)
 
 describe('publisher directory card', () => {
+  afterEach(() => expect(mocks.getProfile).not.toHaveBeenCalled())
+
   it('opens only from the avatar, not from the publisher name or surrounding space', async () => {
     setup()
     vi.useFakeTimers()
@@ -158,5 +161,51 @@ describe('publisher directory card', () => {
     expect(card.description).toBe('\n')
     expect(card).not.toHaveProperty('fields')
     expect(card).not.toHaveProperty('badges')
+  })
+})
+
+
+describe('skill detail publisher', () => {
+  const detail = { ...skill, ownerDisplayName: 'Alice' }
+  const client = new QueryClient()
+
+  function renderPublisher(item = detail) {
+    return <QueryClientProvider client={client}><SkillDetailPublisher skill={item} /></QueryClientProvider>
+  }
+
+  afterEach(() => client.clear())
+
+  it('uses the profile avatar and isolates an in-flight response when the viewer changes', async () => {
+    let finishPreviousRequest: (profile: SkillPublisherProfile) => void = () => {}
+    const previousRequest = new Promise<SkillPublisherProfile>(resolve => { finishPreviousRequest = resolve })
+    mocks.getProfile.mockReturnValueOnce(previousRequest).mockResolvedValueOnce({ displayName: 'Alice', avatarUrl: '/new.png' })
+    const view = render(renderPublisher())
+    expect(screen.getByText('Alice')).toBeDefined()
+    expect(mocks.getProfile).toHaveBeenCalledWith('team', 'demo', 7, expect.any(AbortSignal))
+    const signal = mocks.getProfile.mock.calls[0][3] as AbortSignal
+
+    mocks.user = { userId: 'another-viewer', displayName: 'Another viewer', platformRoles: ['USER'] }
+    view.rerender(renderPublisher())
+    await waitFor(() => expect(screen.getByAltText('Alice').getAttribute('src')).toBe('/registry/new.png'))
+    expect(signal.aborted).toBe(true)
+    await act(async () => { finishPreviousRequest(full); await previousRequest })
+    const card = await focusPublisher()
+    expect(within(card).getByRole('img').getAttribute('src')).toBe('/registry/new.png')
+    expect(within(card).queryByText('555-0100')).toBeNull()
+
+    mocks.user = null
+    view.rerender(renderPublisher())
+    expect(screen.queryByAltText('Alice')).toBeNull()
+    expect(screen.getByText('Alice')).toBeDefined()
+    expect(mocks.getProfile).toHaveBeenCalledTimes(2)
+  })
+
+  it.each(['anonymous', 'builtin'] as const)('keeps the fallback identity without a request for %s', mode => {
+    if (mode === 'anonymous') mocks.user = null
+    render(renderPublisher(mode === 'builtin' ? { ...detail, ownerId: 'builtin-skill-publisher' } : detail))
+    const name = mode === 'builtin' ? 'skillCard.builtinPublisher' : 'Alice'
+    expect(screen.getByText(name)).toBeDefined()
+    expect(screen.getByRole('img', { name }).tagName).toBe('SPAN')
+    expect(mocks.getProfile).not.toHaveBeenCalled()
   })
 })

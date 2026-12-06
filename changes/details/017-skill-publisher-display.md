@@ -1,6 +1,6 @@
-# Skill 卡片上传者头像与信息展示
+# Skill 卡片与详情页的发布者展示
 
-日期：2026-12-06
+日期：2026-12-07
 
 ## 展示行为
 
@@ -16,24 +16,32 @@
 
 内置空间的名称显示规则见[命名空间显示与本地化](013-namespace-localization.md)，实际坐标继续采用 `@semi/<slug>`；命名空间迁移及旧坐标限制见[内置命名空间迁移](016-builtin-namespace-semi.md)。
 
+## Skill 详情页
+
+发布者身份位于标题区右侧，使用 24px 圆形头像和 16px 姓名，头像在姓名左侧。可见内容仅为头像和姓名。悬停或键盘聚焦头像可打开已有的资料卡。内置发布者复用卡片的本地化名称，普通发布者缺少名称时隐藏该项。
+
+已登录且发布者身份完整时，详情页通过现有的 `/api/web/skills/{namespace}/{slug}/publisher?skillId=...` 读取普通发布者资料，接口沿用原有访问校验。匿名访问、请求失败或头像不可用时显示姓名首字。详情查询按当前用户、Skill 和发布者隔离，切换会话时清理资料缓存。
+
 ## 数据与兼容
 
 列表摘要的 `ownerAvatarUrl` 与 Skill 自身的 `avatarUrl` 分开。搜索及个人/收藏/订阅列表复用已批量读取的用户账户，同时返回头像、姓名和可选的 `publisherProfile`；登录名与角色按当前页批量补齐，悬停不发送资料请求。补充来源、标签、套件关系、管理状态和空间显示名称时保留资料字段。
 
-完整资料仅随已登录且具有该 Skill 查看权限的响应返回。匿名、系统账户及账户缺失时省略；订阅保留的不可访问 Skill 也不得附带资料，即使同一发布者还有其他可访问 Skill。登录、退出及切换身份时清理或重置相关列表缓存，迟到响应不得恢复旧身份资料。不返回认证数据、身份提供方内部标识、账号控制字段或待审核资料；用户管理接口原有的角色过滤保留。独立 publisher 接口继续兼容。
+列表仅向已登录且具有该 Skill 查看权限的用户返回完整资料。匿名、系统账户及账户缺失时省略；订阅保留的不可访问 Skill 也不得附带资料，即使同一发布者还有其他可访问 Skill。登录、退出及切换身份时清理或重置相关列表缓存，迟到响应不得恢复旧身份资料。不返回认证数据、身份提供方内部标识、账号控制字段或待审核资料；用户管理接口原有的角色过滤保留。
 
 前后端需配套更新才能显示完整资料；旧接口未返回头像时使用姓名首字回退，未返回完整资料时使用列表已有的姓名与头像。OpenAPI 类型通过当前后端生成。
 
 ## 主要相关文件
 
 - `web/src/features/skill/skill-card.tsx`：两种卡片的上传者头像、名称选择及市场卡片元信息字号。
-- `web/src/features/skill/skill-publisher.tsx`：头像触发范围、随列表提供的资料映射、会话隔离和卡内点击边界。
+- `web/src/features/skill/skill-publisher.tsx` 负责共享头像、列表资料映射、详情资料查询和头像交互。
 - `web/src/shared/lib/avatar-profile.ts`：与管理端共用的平台角色映射，资料标签与展示顺序交由共享头像组件处理。
+- `web/src/pages/skill-detail.tsx` 在标题区展示发布者头像和姓名。
+- `web/src/features/skill/skill-publisher.test.tsx`、`web/src/pages/skill-detail.test.tsx`、`web/src/features/notification/notification-session.test.ts` 覆盖详情资料、标题区布局及会话缓存。
 - `web/src/index.css`：上传者身份的文字颜色和头像间距。
 - `server/skillhub-app/src/main/java/com/iflytek/skillhub/dto/SkillSummaryResponse.java`：可空头像字段及摘要补充时的字段保留。
 - `server/skillhub-app/src/main/java/com/iflytek/skillhub/service/SkillSearchAppService.java`、`server/skillhub-app/src/main/java/com/iflytek/skillhub/repository/JpaMySkillQueryRepository.java`：复用批量用户查询，校验资料投影的可见范围。
 - `server/skillhub-app/src/main/java/com/iflytek/skillhub/repository/SkillPublisherProfileQueryRepository.java`、`server/skillhub-app/src/main/java/com/iflytek/skillhub/dto/SkillPublisherProfileResponse.java`：批量登录名、角色查询及显式字段投影。
-- `web/src/features/notification/notification-session.ts`：身份变化时重置包含私人资料的列表缓存。
+- `web/src/features/notification/notification-session.ts`：身份变化时重置包含发布者资料的列表缓存并清理独立资料查询。
 - `web/src/api/generated/schema.d.ts`、`web/src/api/types.ts`：生成的头像字段及前端消费类型。
 - `web/src/i18n/locales/zh.json`、`web/src/i18n/locales/en.json`、`web/src/i18n/locales/ko.json`、`web/src/i18n/locales/ru.json`：内置发布者名称。
 - `web/src/features/skill/skill-card-avatar.test.tsx`、`web/src/features/skill/skill-card-suite-membership.test.tsx`：人员照片与 Skill 图片分离、缺图及失败回退、人员切换、外部地址、姓名展示和卡片导航断言。

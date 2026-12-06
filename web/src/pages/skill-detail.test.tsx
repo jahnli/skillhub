@@ -64,8 +64,11 @@ vi.mock('react-i18next', async () => {
   return {
     ...actual,
     useTranslation: () => ({
-      t: (key: string, options?: { count?: number }) => key === 'skillDetail.tabVersionsWithPublishedCount'
-        ? `版本 · 已发布 ${options?.count} 个` : key,
+      t: (key: string, options?: { count?: number; name?: string }) => {
+        if (key === 'skillDetail.tabVersionsWithPublishedCount') return `版本 · 已发布 ${options?.count} 个`
+        if (key === 'skillDetail.authorLabel') return `作者 ${options?.name}`
+        return key
+      },
       i18n: { language: 'zh' },
     }),
   }
@@ -200,6 +203,10 @@ vi.mock('@/features/social/rating-input', () => ({
 
 vi.mock('@/features/social/star-button', () => ({
   StarButton: () => <div>__STAR_WIDGET__</div>,
+}))
+
+vi.mock('@/features/social/subscribe-button', () => ({
+  SubscribeButton: () => <div>__SUBSCRIBE_WIDGET__</div>,
 }))
 
 vi.mock('@/shared/hooks/use-skill-queries', () => ({
@@ -358,6 +365,33 @@ describe('SkillDetailPage', () => {
     expect(screen.getAllByText(`myNamespaces.typeGlobal / ${displayName?.trim() || 'eed'}`)).toHaveLength(2)
     expect(screen.getByText('@semi/eed/demo-skill')).toBeTruthy()
     expect(useSkillDetailMock).toHaveBeenCalledWith('eed', 'demo-skill', true, undefined)
+  })
+
+  it('keeps the coordinate and copy button beside the title followed by the publisher', () => {
+    render(<SkillDetailPage />)
+
+    const author = screen.getByRole('group', { name: '作者 Owner One' })
+    const avatar = within(author).getByLabelText('Owner One', { selector: '.si-identity-avatar' })
+    const name = within(author).getByText('Owner One')
+    const title = screen.getByRole('heading', { level: 1, name: 'Demo Skill' })
+    const coordinate = screen.getByText('@semi/demo-skill')
+    const copy = screen.getByRole('button', { name: 'skillDetail.copyCoordinate' })
+    expect(coordinate.parentElement).toBe(copy.parentElement)
+    expect(title.nextElementSibling).toBe(coordinate.parentElement)
+    expect(title.parentElement?.parentElement?.nextElementSibling).toBe(author)
+    expect(author.querySelector('svg')).toBeNull()
+    expect(avatar.compareDocumentPosition(name) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(within(author).queryByText(/作者/)).toBeNull()
+  })
+
+  it('puts subscription beside the star action and keeps rating below them', () => {
+    render(<SkillDetailPage />)
+
+    const star = screen.getByText('__STAR_WIDGET__')
+    const subscribe = screen.getByText('__SUBSCRIBE_WIDGET__')
+    const rating = screen.getByText('__RATING_WIDGET__')
+    expect(star.nextElementSibling).toBe(subscribe)
+    expect(star.parentElement?.nextElementSibling).toBe(rating)
   })
 
   it.each([0, 1, 25])('shows the published total %s independently of the loaded version list', (count) => {
@@ -1063,6 +1097,19 @@ describe('SkillDetailPage', () => {
 
     expect(html).toContain('break-all')
     expect(html).toContain('leading-snug')
+  })
+
+  it('opens a long overview in full and lets the reader collapse and expand it', () => {
+    const height = vi.spyOn(Element.prototype, 'scrollHeight', 'get').mockReturnValue(3000)
+    try {
+      render(<SkillDetailPage />)
+      const collapse = () => screen.getByRole('button', { name: 'skillDetail.collapseOverview' })
+      fireEvent.click(collapse())
+      fireEvent.click(screen.getByRole('button', { name: 'skillDetail.expandOverview' }))
+      expect(collapse()).toBeTruthy()
+    } finally {
+      height.mockRestore()
+    }
   })
 
   it('renders the selected snapshot overview and opens the packaged SKILL.md separately', () => {
