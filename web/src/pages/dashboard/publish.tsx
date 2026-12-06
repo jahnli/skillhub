@@ -1,3 +1,4 @@
+import { VersionBumpSelect, type VersionBump } from '@/features/skill/version-bump-select'
 import { formatSkillCoordinate } from '@/shared/lib/skill-coordinate'
 import { useEffect, useId, useRef, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
@@ -69,6 +70,7 @@ export function PublishPage() {
   const [displayName, setDisplayName] = useState('')
   const [shortDescription, setShortDescription] = useState('')
   const [overview, setOverview] = useState('')
+  const [versionBump, setVersionBump] = useState<VersionBump>('PATCH')
   const [changelog, setChangelog] = useState('')
   const [editorOpen, setEditorOpen] = useState(false)
   const [confirmOpen, setConfirmOpen] = useState(false)
@@ -120,6 +122,7 @@ export function PublishPage() {
       setShortDescription('')
       setOverview('')
       setChangelog('')
+      setVersionBump('PATCH')
       setShortSource('package')
       setOverviewSource('package')
       setAttempted(false)
@@ -239,7 +242,7 @@ export function PublishPage() {
     setEditorOpen(false)
     setViewOverview(false)
     setRestoreField(null)
-    if (!avatarOnly) setSubmissionState({ kind: 'submitting', label: displayName, version: packagePreview.data?.version })
+    if (!avatarOnly) setSubmissionState({ kind: 'submitting', label: displayName, version: undefined })
     try {
       if (avatarOnly) {
         setIsSavingAvatar(true)
@@ -258,6 +261,7 @@ export function PublishPage() {
         namespace: namespaceSlug,
         file: selectedFile!,
         visibility,
+        versionBump,
         confirmWarnings,
         avatarAction: avatarEdit.action,
         avatarUploadId: avatarEdit.uploadId,
@@ -277,7 +281,7 @@ export function PublishPage() {
       }
       // Avatar-only updates call the API directly rather than a mutation.
       if (avatarOnly) await refreshSkillPermissionsAfterForbidden(queryClient, error)
-      if (!avatarOnly) { const failure = classifyPublishFailure(error, packagePreview.data?.version); if (failure) { setSubmissionState(failure); return } setSubmissionState(null) }
+      if (!avatarOnly) { const failure = classifyPublishFailure(error); if (failure) { setSubmissionState(failure); return } setSubmissionState(null) }
       if (error instanceof ApiError && error.status === 408) {
         toast.error(t('publish.timeoutTitle'), t('publish.timeoutDescription'))
         return
@@ -443,7 +447,7 @@ export function PublishPage() {
                   onChange={event => { displayNameEdited.current = true; setDisplayName(event.target.value) }}
                 />
                 <p id="skill-display-name-help" className="text-xs leading-5 text-muted-foreground">{t('publish.form.nameHelp')}</p>
-                {selectedFile && packagePreview.data && <p className="break-all text-xs text-muted-foreground"><code>{packagePreview.data.name}</code> · {packagePreview.data.version}</p>}
+                {selectedFile && packagePreview.data && <p className="break-all text-xs text-muted-foreground"><code>{packagePreview.data.name}</code>{packagePreview.data.version && <> · {t('versionBump.sourceVersion', { version: packagePreview.data.version })}</>}</p>}
                 {selectedFile && packagePreview.data?.examplesStatus === 'ready' && <p role="status" className="text-xs text-muted-foreground">{t('publish.examplesReady', { count: packagePreview.data.examplesCount })}</p>}
                 {selectedFile && packagePreview.data?.examplesStatus === 'none' && <p className="text-xs text-muted-foreground">{t('publish.examplesNone')}</p>}
                 {selectedFile && packagePreview.data?.examplesStatus === 'invalid' && <p role="status" className="text-xs text-muted-foreground">{t('publish.examplesInvalid')}</p>}
@@ -472,6 +476,7 @@ export function PublishPage() {
                   </SelectContent>
                 </Select>}
               </div>
+              {!avatarOnly && <VersionBumpSelect value={versionBump} onChange={setVersionBump} disabled={ownerReadOnly || isBusy} />}
               <div className="space-y-3">
                 <Label htmlFor="visibility">{t('publish.visibility')} <span className="text-destructive">*</span></Label>
                 <Select value={visibility} onValueChange={setVisibility} disabled={ownerReadOnly || isBusy || avatarOnly}>
@@ -613,7 +618,7 @@ export function PublishPage() {
             })
           }}
         />
-        <ConfirmDialog open={confirmOpen} onOpenChange={setConfirmOpen} title={t('publish.confirmDetails')} description={<span className="whitespace-pre-line">{[displayName, packagePreview.data?.name ? `${formatSkillCoordinate(namespaceSlug, packagePreview.data.name)}@${packagePreview.data.version}` : '', `${t('publish.visibility')}: ${visibility === 'PUBLIC' ? t('publish.visibilityOptions.public') : visibility === 'PRIVATE' ? t('publish.visibilityOptions.private') : namespaceOnlyLabel}`, previewShortDescription, t('publish.reviewNotice.description')].join('\n\n')}</span>} confirmText={t('publish.confirm')} cancelText={t('publish.backToEdit')} onConfirm={() => { if (!canSubmit) return; setConfirmOpen(false); void handlePublish() }} />
+        <ConfirmDialog open={confirmOpen} onOpenChange={setConfirmOpen} title={t('publish.confirmDetails')} description={<span className="whitespace-pre-line">{[displayName, packagePreview.data?.name ? `${formatSkillCoordinate(namespaceSlug, packagePreview.data.name)}` : '', `${t(`versionBump.${versionBump}.label`)} · ${versionBump}`, t(`versionBump.${versionBump}.description`), t('versionBump.systemHelp'), `${t('publish.visibility')}: ${visibility === 'PUBLIC' ? t('publish.visibilityOptions.public') : visibility === 'PRIVATE' ? t('publish.visibilityOptions.private') : namespaceOnlyLabel}`, previewShortDescription, t('publish.reviewNotice.description')].join('\n\n')}</span>} confirmText={t('publish.confirm')} cancelText={t('publish.backToEdit')} onConfirm={() => { if (!canSubmit) return; setConfirmOpen(false); void handlePublish() }} />
         <ConfirmDialog confirmAnalyticsId={avatarOnly ? undefined : 'skill.publish.confirm'} cancelAnalyticsId={avatarOnly ? undefined : 'skill.publish.cancel'}
           open={warningDialogOpen}
           onOpenChange={setWarningDialogOpen}

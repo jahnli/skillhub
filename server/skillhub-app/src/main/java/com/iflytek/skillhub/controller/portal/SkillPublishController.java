@@ -1,5 +1,6 @@
 package com.iflytek.skillhub.controller.portal;
 
+import com.iflytek.skillhub.domain.skill.metadata.SkillVersionBump;
 import com.iflytek.skillhub.service.SkillPackagePreviewService;
 import com.iflytek.skillhub.dto.SkillPackagePreviewResponse;
 import com.iflytek.skillhub.domain.shared.exception.DomainForbiddenException;
@@ -92,6 +93,7 @@ public class SkillPublishController extends BaseApiController {
             @RequestParam(value = "resetPresentation", defaultValue = "false") boolean resetPresentation,
             @Parameter(description = "Optional exact Skill record to update (REQ-ADDR-05)")
             @RequestParam(value = "skillId", required = false) Long skillId,
+            @RequestParam(value = "versionBump", defaultValue = "PATCH") SkillVersionBump versionBump,
             @AuthenticationPrincipal PlatformPrincipal principal, HttpServletRequest request) throws IOException {
 
         SkillVisibility skillVisibility = SkillVisibility.valueOf(visibility.toUpperCase());
@@ -121,7 +123,7 @@ public class SkillPublishController extends BaseApiController {
                 principal.platformRoles(),
                 confirmWarnings, avatarAction, avatarUploadId, expectedSlug, displayName,
                 shortDescription, overview, resetPresentation, AuditRequestContext.from(request),
-                principal.tokenCapabilities(), ReleaseNote.normalize(changelog), skillId
+                principal.tokenCapabilities(), ReleaseNote.normalize(changelog), skillId, versionBump
         );
 
         PublishResponse response = new PublishResponse(

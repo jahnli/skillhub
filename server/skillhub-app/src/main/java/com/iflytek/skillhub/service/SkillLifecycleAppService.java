@@ -198,7 +198,7 @@ public class SkillLifecycleAppService {
                                                            Set<String> tokenCapabilities) {
         Skill skill = findSkill(namespace, slug, userId);
         SkillVersion skillVersion = findVersion(skill.getId(), version);
-        String targetVersion = request.targetVersion().trim();
+        String targetVersion = null;
         SkillPublishService.PublishResult result = skillPublishService.rereleasePublishedVersion(
                 skill.getId(),
                 skillVersion.getVersion(),
@@ -206,7 +206,7 @@ public class SkillLifecycleAppService {
                 userId,
                 normalizeRoles(userNamespaceRoles),
                 request.confirmWarnings(),
-                ownerPlatformRoles(skill, userId), tokenCapabilities
+                ownerPlatformRoles(skill, userId), tokenCapabilities, request.versionBump()
         );
         auditLogService.record(
                 userId,
@@ -216,13 +216,14 @@ public class SkillLifecycleAppService {
                 null,
                 auditContext.clientIp(),
                 auditContext.userAgent(),
-                AuditDetail.of("sourceVersion", version, "targetVersion", targetVersion)
+                AuditDetail.of("sourceVersion", version, "targetVersion", result.version().getVersion())
         );
         return new SkillLifecycleMutationResponse(
                 result.skillId(),
                 result.version().getId(),
                 "RERELEASE_VERSION",
-                result.version().getStatus().name()
+                result.version().getStatus().name(),
+                result.version().getVersion()
         );
     }
 

@@ -42,8 +42,7 @@ class SkillPublishAppServiceChangelogTest {
     @Test
     void publish_attachesTheReleaseNoteToTheNewVersion() {
         SkillVersion version = new SkillVersion(1L, "1.2.0", "publisher");
-        given(publications.publishFromEntries("global", List.of(), "publisher", SkillVisibility.PUBLIC,
-                Set.of(), false)).willReturn(new SkillPublishService.PublishResult(1L, "demo", version));
+        given(publications.publishSelectedVersion("global", List.of(), "publisher", SkillVisibility.PUBLIC, Set.of(), false, null, null, null, false, null, null, com.iflytek.skillhub.domain.skill.metadata.SkillVersionBump.PATCH)).willReturn(new SkillPublishService.PublishResult(1L, "demo", version));
         given(reviews.findBySkillVersionIdAndStatus(any(), any())).willReturn(Optional.empty());
 
         service.publish("global", List.of(), "publisher", SkillVisibility.PUBLIC, Set.of(), false,
@@ -57,8 +56,7 @@ class SkillPublishAppServiceChangelogTest {
     @Test
     void publish_leavesTheFieldEmptyWhenNoReleaseNoteWasSent() {
         SkillVersion version = new SkillVersion(1L, "1.2.0", "publisher");
-        given(publications.publishFromEntries("global", List.of(), "publisher", SkillVisibility.PUBLIC,
-                Set.of(), false)).willReturn(new SkillPublishService.PublishResult(1L, "demo", version));
+        given(publications.publishSelectedVersion("global", List.of(), "publisher", SkillVisibility.PUBLIC, Set.of(), false, null, null, null, false, null, null, com.iflytek.skillhub.domain.skill.metadata.SkillVersionBump.PATCH)).willReturn(new SkillPublishService.PublishResult(1L, "demo", version));
         given(reviews.findBySkillVersionIdAndStatus(any(), any())).willReturn(Optional.empty());
 
         service.publish("global", List.of(), "publisher", SkillVisibility.PUBLIC, Set.of(), false,

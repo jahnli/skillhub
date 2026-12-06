@@ -16,7 +16,7 @@
 ② 技能包校验
    - SKILL.md 存在性、frontmatter 格式
    - 文件类型白名单、单文件大小限制、总包大小限制
-   - 版本号 semver 合法性、不与已有版本冲突
+   - 根据作者选择的 PATCH（默认）/MINOR/MAJOR 和平台历史分配 x.x.x+YYYYMMDD；包内版本仅作来源信息（详见技能协议）
    - [扩展点] PrePublishValidator 链（一期空实现）
     │
     ▼

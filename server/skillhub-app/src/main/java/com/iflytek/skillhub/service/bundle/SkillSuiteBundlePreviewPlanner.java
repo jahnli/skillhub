@@ -15,6 +15,9 @@ import com.iflytek.skillhub.domain.skill.SkillVersionRepository;
 import com.iflytek.skillhub.domain.skill.SkillVersionStatus;
 import com.iflytek.skillhub.domain.skill.SkillVisibility;
 import com.iflytek.skillhub.domain.skill.VisibilityChecker;
+import com.iflytek.skillhub.domain.skill.metadata.SkillPublicationVersion;
+import com.iflytek.skillhub.domain.skill.metadata.SkillVersionBump;
+import com.iflytek.skillhub.domain.shared.exception.DomainBadRequestException;
 import com.iflytek.skillhub.domain.suite.SkillSuite;
 import com.iflytek.skillhub.domain.suite.SkillSuiteActionContext;
 import com.iflytek.skillhub.domain.suite.SkillSuiteAuthorizationPolicy;
@@ -39,8 +42,6 @@ import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.time.Clock;
-import java.time.ZoneId;
-import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HexFormat;
@@ -56,9 +57,6 @@ import java.util.stream.Collectors;
 /** Builds a side-effect-free, batch-loaded publication plan from validated Bundle packages. */
 @Service
 public class SkillSuiteBundlePreviewPlanner {
-
-    private static final DateTimeFormatter AUTO_VERSION_FORMATTER =
-            DateTimeFormatter.ofPattern("yyyyMMdd.HHmmss").withZone(ZoneId.systemDefault());
 
     private final NamespaceRepository namespaceRepository;
     private final SkillRepository skillRepository;
@@ -131,6 +129,9 @@ public class SkillSuiteBundlePreviewPlanner {
                 ? List.of()
                 : skillRepository.findByNamespaceIdInAndSlugIn(namespaceIds, skillSlugs);
         List<Long> skillIds = skills.stream().map(Skill::getId).distinct().toList();
+        boolean needsVersionHistory = !packageAnalysis.packageMembers().isEmpty();
+        Map<Long, List<SkillVersion>> historyBySkill = skillIds.isEmpty() || !needsVersionHistory
+                ? Map.of() : groupVersions(skillVersionRepository.findBySkillIdIn(skillIds));
 
         List<SkillVersion> pendingVersions = skillIds.isEmpty()
                 ? List.of()
@@ -189,7 +190,7 @@ public class SkillSuiteBundlePreviewPlanner {
             MemberPlan planned = member.packageSource() != null
                     ? planPackageMember(
                             manifest, member, packageMembers.get(member.coordinate()), namespace,
-                            coordinateSkills, publishedBySkill, pendingBySkill, namedBySkill,
+                            coordinateSkills, publishedBySkill, pendingBySkill, namedBySkill, historyBySkill,
                             fingerprints, actorId, safeNamespaceRoles, safePlatformRoles)
                     : planReferenceMember(
                             manifest, member, namespace, coordinateSkills, namedBySkill,
@@ -297,6 +298,7 @@ public class SkillSuiteBundlePreviewPlanner {
             Map<Long, List<SkillVersion>> publishedBySkill,
             Map<Long, List<SkillVersion>> pendingBySkill,
             Map<Long, List<SkillVersion>> namedBySkill,
+            Map<Long, List<SkillVersion>> historyBySkill,
             Map<Long, String> fingerprints,
             String actorId,
             Map<Long, NamespaceRole> namespaceRoles,
@@ -322,12 +324,18 @@ public class SkillSuiteBundlePreviewPlanner {
 
         Skill manageable = selectManageableSkill(
                 coordinateSkills, actorId, namespaceRoles.get(namespace.getId()), platformRoles, errors);
-        boolean hasExplicitVersion = packageAnalysis.metadata() != null
-                && packageAnalysis.metadata().version() != null
-                && !packageAnalysis.metadata().version().isBlank();
-        String initialResolvedVersion = !hasExplicitVersion
-                ? AUTO_VERSION_FORMATTER.format(clock.instant())
-                : packageAnalysis.metadata().version();
+        String initialResolvedVersion;
+        try {
+            List<String> history = manageable == null ? List.of()
+                    : historyBySkill.getOrDefault(manageable.getId(), List.of()).stream()
+                            .map(SkillVersion::getVersion).toList();
+            initialResolvedVersion = SkillPublicationVersion.next(
+                    SkillVersionBump.PATCH, history, clock.instant());
+        } catch (DomainBadRequestException exception) {
+            errors.add(exception.messageCode());
+            return MemberPlan.packageResult(member.coordinate(), null, null, null,
+                    packageAnalysis.fingerprint(), null, null, packageAnalysis.files(), errors, warnings);
+        }
 
         if (coordinateSkills.isEmpty()) {
             if (!platformRoles.contains("SUPER_ADMIN") && !namespaceRoles.containsKey(namespace.getId())) {
@@ -382,7 +390,7 @@ public class SkillSuiteBundlePreviewPlanner {
                 .filter(version -> packageAnalysis.fingerprint().equals(fingerprints.get(version.getId())))
                 .findFirst().orElse(null);
         String resolvedVersion = initialResolvedVersion;
-        if (!hasExplicitVersion && reusable == null) {
+        if (reusable == null) {
             reusable = publishedBySkill.getOrDefault(manageable.getId(), List.of()).stream()
                     .filter(SkillVersion::isDownloadReady)
                     .filter(version -> version.getYankedAt() == null)
@@ -553,14 +561,6 @@ public class SkillSuiteBundlePreviewPlanner {
                 .filter(member -> member.referenceSource() != null)
                 .map(member -> member.referenceSource().version())
                 .forEach(versions::add);
-        packageAnalysis.packageMembers().stream()
-                .map(SkillSuiteBundlePackageAnalyzer.MemberPackageAnalysis::metadata)
-                .filter(Objects::nonNull)
-                .map(metadata -> metadata.version())
-                .filter(Objects::nonNull)
-                .filter(version -> !version.isBlank())
-                .forEach(versions::add);
-        versions.add(AUTO_VERSION_FORMATTER.format(clock.instant()));
         return List.copyOf(versions);
     }
 

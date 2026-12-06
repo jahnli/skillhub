@@ -70,6 +70,7 @@ describe('publish release notes', () => {
 
     await waitFor(() => expect(publish).toHaveBeenCalled())
     expect(publish.mock.calls[0][0].changelog).toBe('Fixed the parser and added a test')
+    expect(publish.mock.calls[0][0].versionBump).toBe('PATCH')
   })
 
   it('does not show the field on a first publish', async () => {

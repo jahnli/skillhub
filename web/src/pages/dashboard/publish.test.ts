@@ -91,7 +91,8 @@ describe('PublishPage', () => {
     renderToStaticMarkup(createElement(PublishPage))
 
     expect(selectRecords[0]?.value).toBe('team-ai')
-    expect(selectRecords[1]?.value).toBe('PRIVATE')
+    expect(selectRecords[1]?.value).toBe('PATCH')
+    expect(selectRecords[2]?.value).toBe('PRIVATE')
   })
 
   it('falls back to public visibility when search params are missing', () => {
@@ -100,7 +101,8 @@ describe('PublishPage', () => {
     renderToStaticMarkup(createElement(PublishPage))
 
     expect(selectRecords[0]?.value).toBe('__select_namespace__')
-    expect(selectRecords[1]?.value).toBe('PUBLIC')
+    expect(selectRecords[1]?.value).toBe('PATCH')
+    expect(selectRecords[2]?.value).toBe('PUBLIC')
   })
 
   it('exports a named component function', () => {

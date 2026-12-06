@@ -6,6 +6,7 @@ import { Link, useParams, useNavigate, useRouterState, useSearch } from '@tansta
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { ArrowUpCircle, Boxes, ChevronDown, ChevronUp, Clock, Folder, Globe, Lock, RefreshCw, ShieldCheck, Terminal, User, Users } from 'lucide-react'
 import { SkillInstructions } from '@/features/skill/skill-instructions'
+import { VersionBumpSelect, type VersionBump } from '@/features/skill/version-bump-select'
 import { useCrossSourceTwin } from '@/features/skill/cross-source-twin'
 import { CrossSourceTwinNotice } from '@/features/skill/cross-source-twin-notice'
 import { MarkdownRenderer } from '@/features/skill/markdown-renderer'
@@ -88,15 +89,6 @@ import { useDirectPromotionRevocation, usePromotionRevocationHistory, useSubmitP
  * This page coordinates documentation rendering, file browsing, downloads, lifecycle actions,
  * promotion/report dialogs, and social interactions for the selected skill.
  */
-function suggestNextVersion(version: string) {
-  const semverMatch = version.match(/^(\d+)\.(\d+)\.(\d+)$/)
-  if (semverMatch) {
-    const [, major, minor, patch] = semverMatch
-    return `${major}.${minor}.${Number.parseInt(patch, 10) + 1}`
-  }
-  return `${version}.1`
-}
-
 function parseMetadataJson(parsed?: string) {
   if (!parsed) {
     return {}
@@ -160,7 +152,7 @@ export function SkillDetailPage() {
   const [deleteVersionTarget, setDeleteVersionTarget] = useState<string | null>(null)
   const [withdrawVersionTarget, setWithdrawVersionTarget] = useState<string | null>(null)
   const [rereleaseTarget, setRereleaseTarget] = useState<string | null>(null)
-  const [targetVersionInput, setTargetVersionInput] = useState('')
+  const [versionBump, setVersionBump] = useState<VersionBump>('PATCH')
   const [rereleaseWarnings, setRereleaseWarnings] = useState<string[]>([])
   const [rereleaseWarningDialogOpen, setRereleaseWarningDialogOpen] = useState(false)
   const [diffSourceVersion, setDiffSourceVersion] = useState<string | null>(null)
@@ -731,27 +723,27 @@ export function SkillDetailPage() {
 
   const handleOpenRerelease = (version: string) => {
     setRereleaseTarget(version)
-    setTargetVersionInput(suggestNextVersion(version))
+    setVersionBump('PATCH')
   }
 
   const handleRereleaseVersion = async (confirmWarnings = false) => {
-    if (!rereleaseTarget || !targetVersionInput.trim()) {
+    if (!rereleaseTarget) {
       return
     }
     try {
-      await rereleaseVersionMutation.mutateAsync({
+      const result = await rereleaseVersionMutation.mutateAsync({
         namespace,
         slug,
         version: rereleaseTarget,
-        targetVersion: targetVersionInput.trim(),
+        versionBump,
         confirmWarnings,
       })
       toast.success(
         t('skillDetail.rereleaseSuccessTitle'),
-        t('skillDetail.rereleaseSuccessDescription', { source: rereleaseTarget, target: targetVersionInput.trim() }),
+        t('skillDetail.rereleaseSuccessDescription', { source: rereleaseTarget, target: result.version ?? '' }),
       )
       setRereleaseTarget(null)
-      setTargetVersionInput('')
+      setVersionBump('PATCH')
       setRereleaseWarnings([])
       setRereleaseWarningDialogOpen(false)
     } catch (error) {
@@ -1870,7 +1862,7 @@ export function SkillDetailPage() {
         onOpenChange={(open) => {
           if (!open) {
             setRereleaseTarget(null)
-            setTargetVersionInput('')
+            setVersionBump('PATCH')
             setRereleaseWarnings([])
             setRereleaseWarningDialogOpen(false)
           }
@@ -1890,16 +1882,13 @@ export function SkillDetailPage() {
                 {rereleaseTarget ? `v${rereleaseTarget}` : '—'}
               </div>
             </div>
-            <div className="space-y-2">
-              <div className="text-sm text-muted-foreground">{t('skillDetail.rereleaseTargetVersion')}</div>
-              <Input value={targetVersionInput} onChange={(event) => setTargetVersionInput(event.target.value)} />
-            </div>
+            <VersionBumpSelect value={versionBump} onChange={setVersionBump} disabled={rereleaseVersionMutation.isPending} />
           </div>
           <DialogFooter>
             <Button data-analytics-id="skill.rerelease.cancel" variant="outline" onClick={() => setRereleaseTarget(null)}>
               {t('dialog.cancel')}
             </Button>
-            <Button data-analytics-id="skill.rerelease.request" onClick={() => handleRereleaseVersion()} disabled={rereleaseVersionMutation.isPending || !targetVersionInput.trim()}>
+            <Button data-analytics-id="skill.rerelease.request" onClick={() => handleRereleaseVersion()} disabled={rereleaseVersionMutation.isPending}>
               {rereleaseVersionMutation.isPending ? t('skillDetail.processing') : t('skillDetail.rereleaseVersion')}
             </Button>
           </DialogFooter>

@@ -1,5 +1,6 @@
 package com.iflytek.skillhub.service;
 
+import com.iflytek.skillhub.domain.skill.metadata.SkillVersionBump;
 import com.iflytek.skillhub.domain.review.ReviewTaskRepository;
 import com.iflytek.skillhub.domain.review.ReviewTaskStatus;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -85,6 +86,17 @@ public class SkillPublishAppService {
             String uploadId, String expectedSlug, String displayName, String shortDescription,
             String overview, boolean resetPresentation, AuditRequestContext context, Set<String> tokenCapabilities,
             String changelog, Long skillId) {
+        return publish(namespace, entries, actor, visibility, roles, confirmWarnings, action, uploadId,
+                expectedSlug, displayName, shortDescription, overview, resetPresentation, context,
+                tokenCapabilities, changelog, skillId, SkillVersionBump.PATCH);
+    }
+
+    @Transactional
+    public SkillPublishService.PublishResult publish(String namespace, List<PackageEntry> entries, String actor,
+            SkillVisibility visibility, Set<String> roles, boolean confirmWarnings, AvatarAction action,
+            String uploadId, String expectedSlug, String displayName, String shortDescription,
+            String overview, boolean resetPresentation, AuditRequestContext context, Set<String> tokenCapabilities,
+            String changelog, Long skillId, SkillVersionBump versionBump) {
         if (visibility == SkillVisibility.PRIVATE && !roles.contains("SUPER_ADMIN")) {
             throw new DomainForbiddenException("error.skill.publish.privateRequiresSuperAdmin");
         }
@@ -103,19 +115,9 @@ public class SkillPublishAppService {
                 uploads.validateReference(namespace, targetSlug, actor, uploadId);
             }
         }
-        SkillPublishService.PublishResult result = tokenCapabilities != null
-                ? publications.publishCandidateFromEntries(namespace, entries, actor, visibility, roles,
-                        confirmWarnings, displayName, shortDescription, overview, resetPresentation, tokenCapabilities)
-                : skillId != null
-                ? publications.publishFromEntries(namespace, entries, actor, visibility, roles, confirmWarnings,
-                        displayName, shortDescription, overview, resetPresentation, skillId)
-                : (shortDescription == null || shortDescription.isBlank())
-                && (overview == null || overview.isBlank()) && !resetPresentation
-                ? (displayName == null || displayName.isBlank()
-                    ? publications.publishFromEntries(namespace, entries, actor, visibility, roles, confirmWarnings)
-                    : publications.publishFromEntries(namespace, entries, actor, visibility, roles, confirmWarnings, displayName))
-                : publications.publishFromEntries(namespace, entries, actor, visibility, roles, confirmWarnings, displayName,
-                        shortDescription, overview, resetPresentation);
+        SkillPublishService.PublishResult result = publications.publishSelectedVersion(
+                namespace, entries, actor, visibility, roles, confirmWarnings, displayName,
+                shortDescription, overview, resetPresentation, tokenCapabilities, skillId, versionBump);
         var review = reviews.findBySkillVersionIdAndStatus(
                 result.version().getId(), ReviewTaskStatus.PENDING).orElse(null);
         if (action == AvatarAction.REPLACE) {

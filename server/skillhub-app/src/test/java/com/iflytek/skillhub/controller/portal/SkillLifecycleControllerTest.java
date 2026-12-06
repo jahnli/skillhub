@@ -282,10 +282,10 @@ class SkillLifecycleControllerTest {
         given(skillPublishService.rereleasePublishedVersion(
                 eq(1L),
                 eq("1.2.3"),
-                eq("1.2.4"),
+                org.mockito.ArgumentMatchers.isNull(),
                 eq("usr_1"),
                 anyMap(),
-                eq(false), org.mockito.ArgumentMatchers.anySet(), org.mockito.ArgumentMatchers.isNull()))
+                eq(false), org.mockito.ArgumentMatchers.anySet(), org.mockito.ArgumentMatchers.isNull(), eq(com.iflytek.skillhub.domain.skill.metadata.SkillVersionBump.PATCH)))
                 .willReturn(new SkillPublishService.PublishResult(1L, "demo-skill", newVersion));
 
         mockMvc.perform(post("/api/web/skills/semi/demo-skill/versions/1.2.3/rerelease")
@@ -331,7 +331,7 @@ class SkillLifecycleControllerTest {
     }
 
     @Test
-    void rereleaseVersion_trimsTargetVersionBeforeDelegating() throws Exception {
+    void rereleaseVersion_ignoresLegacyTargetVersionBeforeDelegating() throws Exception {
         Namespace namespace = new Namespace("semi", "Global", "owner");
         setNamespaceId(namespace, 1L);
         Skill skill = new Skill(1L, "demo-skill", "owner", SkillVisibility.PUBLIC);
@@ -350,10 +350,10 @@ class SkillLifecycleControllerTest {
         given(skillPublishService.rereleasePublishedVersion(
                 eq(1L),
                 eq("1.2.3"),
-                eq("1.2.4"),
+                org.mockito.ArgumentMatchers.isNull(),
                 eq("usr_1"),
                 anyMap(),
-                eq(false), org.mockito.ArgumentMatchers.anySet(), org.mockito.ArgumentMatchers.isNull()))
+                eq(false), org.mockito.ArgumentMatchers.anySet(), org.mockito.ArgumentMatchers.isNull(), eq(com.iflytek.skillhub.domain.skill.metadata.SkillVersionBump.PATCH)))
                 .willReturn(new SkillPublishService.PublishResult(1L, "demo-skill", newVersion));
 
         mockMvc.perform(post("/api/web/skills/semi/demo-skill/versions/1.2.3/rerelease")
@@ -371,10 +371,10 @@ class SkillLifecycleControllerTest {
         verify(skillPublishService).rereleasePublishedVersion(
                 eq(1L),
                 eq("1.2.3"),
-                eq("1.2.4"),
+                org.mockito.ArgumentMatchers.isNull(),
                 eq("usr_1"),
                 anyMap(),
-                eq(false), org.mockito.ArgumentMatchers.anySet(), org.mockito.ArgumentMatchers.isNull());
+                eq(false), org.mockito.ArgumentMatchers.anySet(), org.mockito.ArgumentMatchers.isNull(), eq(com.iflytek.skillhub.domain.skill.metadata.SkillVersionBump.PATCH));
     }
 
     @Test
@@ -395,8 +395,8 @@ class SkillLifecycleControllerTest {
         sourceVersion.setStatus(SkillVersionStatus.PUBLISHED);
         given(skillVersionRepository.findBySkillIdAndVersion(1L, "1.2.3")).willReturn(java.util.Optional.of(sourceVersion));
         given(skillPublishService.rereleasePublishedVersion(
-                eq(1L), eq("1.2.3"), eq("1.2.4"), eq("usr_1"), anyMap(), eq(true),
-                org.mockito.ArgumentMatchers.anySet(), org.mockito.ArgumentMatchers.isNull()))
+                eq(1L), eq("1.2.3"), org.mockito.ArgumentMatchers.isNull(), eq("usr_1"), anyMap(), eq(true),
+                org.mockito.ArgumentMatchers.anySet(), org.mockito.ArgumentMatchers.isNull(), eq(com.iflytek.skillhub.domain.skill.metadata.SkillVersionBump.PATCH)))
                 .willReturn(new SkillPublishService.PublishResult(1L, "demo-skill", newVersion));
 
         mockMvc.perform(post("/api/web/skills/semi/demo-skill/versions/1.2.3/rerelease")
@@ -411,8 +411,8 @@ class SkillLifecycleControllerTest {
                 .andExpect(jsonPath("$.data.action").value("RERELEASE_VERSION"));
 
         verify(skillPublishService).rereleasePublishedVersion(
-                eq(1L), eq("1.2.3"), eq("1.2.4"), eq("usr_1"), anyMap(), eq(true),
-                org.mockito.ArgumentMatchers.anySet(), org.mockito.ArgumentMatchers.isNull());
+                eq(1L), eq("1.2.3"), org.mockito.ArgumentMatchers.isNull(), eq("usr_1"), anyMap(), eq(true),
+                org.mockito.ArgumentMatchers.anySet(), org.mockito.ArgumentMatchers.isNull(), eq(com.iflytek.skillhub.domain.skill.metadata.SkillVersionBump.PATCH));
     }
 
     private Skill skillWithStatus(Skill skill, com.iflytek.skillhub.domain.skill.SkillStatus status) {

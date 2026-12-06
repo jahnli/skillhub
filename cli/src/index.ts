@@ -460,6 +460,7 @@ cli
   .option('--visibility <v>', 'Visibility (public|namespace-only|private)')
   .option('--changelog <text>', 'Release notes for this version (max 4000 characters)')
   .option('--skill-id <id>', 'Update this exact Skill record instead of resolving the slug')
+  .option('--version-bump <type>', 'PATCH: compatible fixes (default); MINOR: compatible features; MAJOR: breaking changes')
   .option('--dry-run', 'Validate without publishing')
   .option('--registry <url>', 'Registry URL')
   .option('--token <token>', 'API token')

@@ -189,6 +189,43 @@ class BuiltinSkillInitializerTest {
     }
 
     @Test
+    void skipsDateSuffixedManifestVersionFromAnEarlierPublicationDay() {
+        Skill builtinSkill = skill(100L, "skillhub-hello", PUBLISHER);
+        SkillVersion published = version(200L, 100L, "1.0.0+20260315", SkillVersionStatus.PUBLISHED);
+        when(namespaceRepository.findBySlug(GLOBAL)).thenReturn(Optional.of(globalNamespace));
+        when(manifestLoader.load()).thenReturn(List.of(ITEM));
+        when(userAccountRepository.findById(PUBLISHER)).thenReturn(Optional.of(systemPublisher()));
+        when(namespaceMemberRepository.findByNamespaceIdAndUserId(1L, PUBLISHER))
+                .thenReturn(Optional.of(new NamespaceMember(1L, PUBLISHER, NamespaceRole.OWNER)));
+        when(skillRepository.findByNamespaceIdAndSlug(1L, "skillhub-hello")).thenReturn(List.of(builtinSkill));
+        when(skillVersionRepository.findBySkillId(100L)).thenReturn(List.of(published));
+
+        runInitializer();
+
+        verify(downloader, never()).download(any());
+        verify(skillPublishService, never()).publishFromEntries(any(), any(), any(), any(), any(), anyBoolean());
+    }
+
+    @Test
+    void skipsSystemAssignedVersionUsingOriginalNestedSourceVersion() {
+        Skill builtinSkill = skill(100L, "skillhub-hello", PUBLISHER);
+        SkillVersion published = version(200L, 100L, "4.2.1+20260315", SkillVersionStatus.PUBLISHED);
+        published.setParsedMetadataJson("{\"frontmatter\":{\"metadata\":{\"version\":\"1.0.0\"}}}");
+        when(namespaceRepository.findBySlug(GLOBAL)).thenReturn(Optional.of(globalNamespace));
+        when(manifestLoader.load()).thenReturn(List.of(ITEM));
+        when(userAccountRepository.findById(PUBLISHER)).thenReturn(Optional.of(systemPublisher()));
+        when(namespaceMemberRepository.findByNamespaceIdAndUserId(1L, PUBLISHER))
+                .thenReturn(Optional.of(new NamespaceMember(1L, PUBLISHER, NamespaceRole.OWNER)));
+        when(skillRepository.findByNamespaceIdAndSlug(1L, "skillhub-hello")).thenReturn(List.of(builtinSkill));
+        when(skillVersionRepository.findBySkillId(100L)).thenReturn(List.of(published));
+
+        runInitializer();
+
+        verify(downloader, never()).download(any());
+        verify(skillPublishService, never()).publishFromEntries(any(), any(), any(), any(), any(), anyBoolean());
+    }
+
+    @Test
     void skipsSkillOwnedByAnotherUserBeforeDownloadingPackage() {
         Skill otherSkill = skill(100L, "skillhub-hello", "someone-else");
         givenManifestAndSystemPublisher();
@@ -285,14 +322,7 @@ class BuiltinSkillInitializerTest {
 
         verify(downloader).download(URI.create(ITEM.url()));
         verify(downloader).download(URI.create(laterItem.url()));
-        verify(skillPublishService).publishFromEntries(
-                eq(GLOBAL),
-                eq(laterEntries),
-                eq(PUBLISHER),
-                eq(SkillVisibility.PUBLIC),
-                eq(Set.of("SUPER_ADMIN")),
-                eq(true)
-        );
+        verify(skillPublishService).publishFromEntries(eq(GLOBAL), eq(laterEntries), eq(PUBLISHER), eq(SkillVisibility.PUBLIC), eq(Set.of("SUPER_ADMIN")), eq(true));
     }
 
     @Test
@@ -322,14 +352,7 @@ class BuiltinSkillInitializerTest {
         runInitializer();
 
         ArgumentCaptor<List<PackageEntry>> entriesCaptor = ArgumentCaptor.captor();
-        verify(skillPublishService).publishFromEntries(
-                eq(GLOBAL),
-                entriesCaptor.capture(),
-                eq(PUBLISHER),
-                eq(SkillVisibility.PUBLIC),
-                eq(Set.of("SUPER_ADMIN")),
-                eq(true)
-        );
+        verify(skillPublishService).publishFromEntries(eq(GLOBAL), entriesCaptor.capture(), eq(PUBLISHER), eq(SkillVisibility.PUBLIC), eq(Set.of("SUPER_ADMIN")), eq(true));
         assertThat(entriesCaptor.getValue()).isEqualTo(entries);
     }
 
@@ -365,16 +388,14 @@ class BuiltinSkillInitializerTest {
                 .thenReturn(List.of())
                 .thenReturn(List.of())
                 .thenReturn(List.of(builtinSkill));
-        when(skillPublishService.publishFromEntries(
-                eq(GLOBAL), any(), eq(PUBLISHER), eq(SkillVisibility.PUBLIC), eq(Set.of("SUPER_ADMIN")), eq(true)))
+        when(skillPublishService.publishFromEntries(eq(GLOBAL), any(), eq(PUBLISHER), eq(SkillVisibility.PUBLIC), eq(Set.of("SUPER_ADMIN")), eq(true)))
                 .thenThrow(new DomainBadRequestException("error.skill.version.exists", "1.0.0"));
         when(skillVersionRepository.findBySkillIdAndVersion(100L, "1.0.0")).thenReturn(Optional.of(published));
         when(skillFileRepository.findByVersionId(200L)).thenReturn(skillFilesFor(entries, 200L));
 
         runInitializer();
 
-        verify(skillPublishService).publishFromEntries(
-                eq(GLOBAL), any(), eq(PUBLISHER), eq(SkillVisibility.PUBLIC), eq(Set.of("SUPER_ADMIN")), eq(true));
+        verify(skillPublishService).publishFromEntries(eq(GLOBAL), any(), eq(PUBLISHER), eq(SkillVisibility.PUBLIC), eq(Set.of("SUPER_ADMIN")), eq(true));
     }
 
     @Test
@@ -386,8 +407,7 @@ class BuiltinSkillInitializerTest {
                 .thenReturn(List.of())
                 .thenReturn(List.of())
                 .thenReturn(List.of(builtinSkill));
-        when(skillPublishService.publishFromEntries(
-                eq(GLOBAL), any(), eq(PUBLISHER), eq(SkillVisibility.PUBLIC), eq(Set.of("SUPER_ADMIN")), eq(true)))
+        when(skillPublishService.publishFromEntries(eq(GLOBAL), any(), eq(PUBLISHER), eq(SkillVisibility.PUBLIC), eq(Set.of("SUPER_ADMIN")), eq(true)))
                 .thenThrow(new DomainBadRequestException("error.skill.version.exists", "1.0.0"));
         when(skillVersionRepository.findBySkillIdAndVersion(100L, "1.0.0")).thenReturn(Optional.of(published));
         when(skillFileRepository.findByVersionId(200L)).thenReturn(List.of(
@@ -397,8 +417,7 @@ class BuiltinSkillInitializerTest {
         runInitializer();
 
         verify(skillFileRepository).findByVersionId(200L);
-        verify(skillPublishService).publishFromEntries(
-                eq(GLOBAL), any(), eq(PUBLISHER), eq(SkillVisibility.PUBLIC), eq(Set.of("SUPER_ADMIN")), eq(true));
+        verify(skillPublishService).publishFromEntries(eq(GLOBAL), any(), eq(PUBLISHER), eq(SkillVisibility.PUBLIC), eq(Set.of("SUPER_ADMIN")), eq(true));
         assertThat(output).contains("Failed to publish built-in skill slug=skillhub-hello version=1.0.0");
         assertThat(output).doesNotContain("was published concurrently, skipping");
     }

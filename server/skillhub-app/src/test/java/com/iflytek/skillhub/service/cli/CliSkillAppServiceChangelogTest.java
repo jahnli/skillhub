@@ -43,7 +43,7 @@ class CliSkillAppServiceChangelogTest {
     @Test
     void publish_storesTheReleaseNoteOnTheCreatedVersion() {
         SkillVersion version = new SkillVersion(9L, "1.1.0", "publisher");
-        given(publications.publishFromEntries("team", List.of(), "publisher", SkillVisibility.PUBLIC, Set.of(), false))
+        given(publications.publishSelectedVersion("team", List.of(), "publisher", SkillVisibility.PUBLIC, Set.of(), false, null, null, null, false, null, null, com.iflytek.skillhub.domain.skill.metadata.SkillVersionBump.PATCH))
                 .willReturn(new SkillPublishService.PublishResult(9L, "demo", version));
 
         service.publish("team", List.of(), "publisher", SkillVisibility.PUBLIC, Set.of(), null, "  CLI note  ");
@@ -56,7 +56,7 @@ class CliSkillAppServiceChangelogTest {
     void publish_reportsTheVersionStatusForTheCli() {
         SkillVersion version = new SkillVersion(9L, "1.1.0", "publisher");
         version.setStatus(com.iflytek.skillhub.domain.skill.SkillVersionStatus.PENDING_REVIEW);
-        given(publications.publishFromEntries("team", List.of(), "publisher", SkillVisibility.PUBLIC, Set.of(), false))
+        given(publications.publishSelectedVersion("team", List.of(), "publisher", SkillVisibility.PUBLIC, Set.of(), false, null, null, null, false, null, null, com.iflytek.skillhub.domain.skill.metadata.SkillVersionBump.PATCH))
                 .willReturn(new SkillPublishService.PublishResult(9L, "demo", version));
 
         var response = service.publish("team", List.of(), "publisher", SkillVisibility.PUBLIC, Set.of(), null, null);
@@ -67,7 +67,7 @@ class CliSkillAppServiceChangelogTest {
     @Test
     void publish_withoutNoteDoesNotTouchTheVersion() {
         SkillVersion version = new SkillVersion(9L, "1.1.0", "publisher");
-        given(publications.publishFromEntries("team", List.of(), "publisher", SkillVisibility.PUBLIC, Set.of(), false))
+        given(publications.publishSelectedVersion("team", List.of(), "publisher", SkillVisibility.PUBLIC, Set.of(), false, null, null, null, false, null, null, com.iflytek.skillhub.domain.skill.metadata.SkillVersionBump.PATCH))
                 .willReturn(new SkillPublishService.PublishResult(9L, "demo", version));
 
         service.publish("team", List.of(), "publisher", SkillVisibility.PUBLIC, Set.of(), null, null);

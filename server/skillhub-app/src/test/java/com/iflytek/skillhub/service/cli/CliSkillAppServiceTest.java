@@ -344,7 +344,7 @@ class CliSkillAppServiceTest {
         var mockVersion = org.mockito.Mockito.mock(SkillVersion.class);
         given(mockVersion.getVersion()).willReturn("1.0.0");
         given(mockVersion.getStatus()).willReturn(com.iflytek.skillhub.domain.skill.SkillVersionStatus.PUBLISHED);
-        given(skillPublishService.publishFromEntries("semi", entries, "user-1", SkillVisibility.PUBLIC, Set.of("USER"), false))
+        given(skillPublishService.publishSelectedVersion("semi", entries, "user-1", SkillVisibility.PUBLIC, Set.of("USER"), false, null, null, null, false, null, null, com.iflytek.skillhub.domain.skill.metadata.SkillVersionBump.PATCH))
                 .willReturn(new SkillPublishService.PublishResult(1L, "test-skill", mockVersion));
 
         CliPublishResponse response = service.publish("semi", entries, "user-1", SkillVisibility.PUBLIC, Set.of("USER"));

@@ -2236,7 +2236,7 @@
     "diffViewSplit": "分栏视图",
     "rereleaseVersion": "重新发布",
     "rereleaseDialogTitle": "基于旧版本重新发布",
-    "rereleaseDialogDescription": "基于 v{{version}} 创建一个新的已发布版本。",
+    "rereleaseDialogDescription": "基于 v{{version}} 创建新版本，按当前可见范围进入扫描或审核流程。",
     "rereleaseSourceVersion": "来源版本",
     "rereleaseTargetVersion": "新版本号",
     "rereleaseSuccessTitle": "版本已重新发布",
@@ -2992,7 +2992,7 @@
     "timeoutTitle": "发布请求超时",
     "timeoutDescription": "本次发布等待时间过长，请稍后到 Skill 列表确认结果，或重新尝试发布。",
     "versionExistsTitle": "版本号已存在",
-    "versionExistsDescription": "当前 Skill 版本已经发布过，请修改 SKILL.md 中的 version 后重新打包上传。",
+    "versionExistsDescription": "版本分配发生冲突，请重试；系统会根据最新记录生成版本号。",
     "precheckFailedTitle": "发布前校验未通过",
     "precheckFailedDescription": "Skill 包中包含疑似密钥、令牌或密码内容。请将真实凭证替换为占位符后再重试。",
     "warningConfirmTitle": "发布前风险提醒",
@@ -4920,5 +4920,25 @@
     "requestsSubtitle": "等待你决定的技能，以及你发起的交接。",
     "disabledSubtitle": "当前部署未启用技能交接。",
     "detailHint": "将该技能的责任人转交给其命名空间内的其他成员。"
+  },
+  "versionBump": {
+    "label": "版本变更类型",
+    "systemHelp": "首次发布为 1.0.0；后续基于平台版本记录递增，系统自动追加发布日期（+YYYYMMDD）。",
+    "sourceVersion": "包内版本：{{version}}",
+    "PATCH": {
+      "label": "修复",
+      "description": "修正文案、修复问题，使用方式保持兼容。",
+      "example": "1.0.0 → 1.0.1"
+    },
+    "MINOR": {
+      "label": "新增功能",
+      "description": "增加能力，原有用法仍然可用。",
+      "example": "1.0.1 → 1.1.0"
+    },
+    "MAJOR": {
+      "label": "不兼容变更",
+      "description": "删除能力、修改必填参数，旧用法需要调整。",
+      "example": "1.1.0 → 2.0.0"
+    }
   }
 }

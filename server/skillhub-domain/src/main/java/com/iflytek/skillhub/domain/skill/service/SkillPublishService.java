@@ -29,6 +29,8 @@ import com.iflytek.skillhub.domain.skill.metadata.ComplianceMetadataService;
 import com.iflytek.skillhub.domain.skill.metadata.ComplianceSnapshot;
 import com.iflytek.skillhub.domain.skill.metadata.SkillMetadata;
 import com.iflytek.skillhub.domain.skill.metadata.SkillMetadataParser;
+import com.iflytek.skillhub.domain.skill.metadata.SkillPublicationVersion;
+import com.iflytek.skillhub.domain.skill.metadata.SkillVersionBump;
 import com.iflytek.skillhub.domain.skill.validation.PackageEntry;
 import com.iflytek.skillhub.domain.skill.validation.PrePublishValidator;
 import com.iflytek.skillhub.domain.skill.validation.SkillPackageValidator;
@@ -52,8 +54,6 @@ import java.nio.file.Path;
 import java.security.MessageDigest;
 import java.time.Clock;
 import java.time.Instant;
-import java.time.ZoneId;
-import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HexFormat;
@@ -78,8 +78,6 @@ import java.util.zip.ZipOutputStream;
 public class SkillPublishService {
     private final SkillOwnerAccessPolicy ownerAccess;
 
-    private static final DateTimeFormatter AUTO_VERSION_FORMATTER =
-            DateTimeFormatter.ofPattern("yyyyMMdd.HHmmss").withZone(ZoneId.systemDefault());
     private static final Set<SkillVersionStatus> REPLACEABLE_VERSION_STATUSES = Set.of(
             SkillVersionStatus.DRAFT,
             SkillVersionStatus.SCAN_FAILED,
@@ -205,7 +203,12 @@ public class SkillPublishService {
             String publisherId,
             SkillVisibility visibility,
             Set<String> platformRoles) {
+        return validateOnly(namespaceSlug, entries, publisherId, visibility, platformRoles, SkillVersionBump.PATCH);
+    }
 
+    @Transactional(readOnly = true)
+    public DryRunResult validateOnly(String namespaceSlug, List<PackageEntry> entries, String publisherId,
+            SkillVisibility visibility, Set<String> platformRoles, SkillVersionBump versionBump) {
         List<String> errors = new ArrayList<>();
         List<String> warnings = new ArrayList<>();
         String resolvedSlug = null;
@@ -264,17 +267,22 @@ public class SkillPublishService {
             return new DryRunResult(false, errors, warnings, null, null);
         }
 
-        if (metadata.version() == null || metadata.version().isBlank()) {
-            resolvedVersion = AUTO_VERSION_FORMATTER.format(currentTime());
-        } else {
-            resolvedVersion = metadata.version();
-        }
-
         try {
             resolvedSlug = SlugValidator.slugify(metadata.name());
         } catch (Exception e) {
             errors.add("Invalid skill name for slug generation: " + e.getMessage());
             return new DryRunResult(false, errors, warnings, resolvedSlug, resolvedVersion);
+        }
+
+        try {
+            var owned = skillRepository.findByNamespaceIdAndSlugAndOwnerId(
+                    namespace.getId(), resolvedSlug, publisherId);
+            List<String> history = owned.isEmpty() ? List.of() : skillVersionRepository
+                    .findBySkillId(owned.get().getId()).stream().map(SkillVersion::getVersion).toList();
+            resolvedVersion = SkillPublicationVersion.next(versionBump, history, currentTime());
+        } catch (DomainBadRequestException exception) {
+            errors.add(exception.messageCode());
+            return new DryRunResult(false, errors, warnings, resolvedSlug, null);
         }
 
         // 5. Pre-publish validation (credential scan)
@@ -378,6 +386,20 @@ public class SkillPublishService {
         return publishFromEntriesInternal(namespaceSlug, entries, publisherId, visibility, platformRoles,
                 confirmWarnings, false, false, null, null, displayName, shortDescription, overview,
                 resetPresentation, null, false, requestedSkillId);
+    }
+
+    /** Publishes with a server-allocated version and an author-declared compatibility change. */
+    @Transactional
+    public PublishResult publishSelectedVersion(String namespaceSlug, List<PackageEntry> entries, String publisherId,
+            SkillVisibility visibility, Set<String> platformRoles, boolean confirmWarnings,
+            String displayName, String shortDescription, String overview, boolean resetPresentation,
+            Set<String> tokenCapabilities, Long requestedSkillId, SkillVersionBump versionBump) {
+        if (tokenCapabilities != null && requestedSkillId != null) {
+            throw new DomainBadRequestException("error.skill.access.denied", "skillId");
+        }
+        return publishFromEntriesInternal(namespaceSlug, entries, publisherId, visibility, platformRoles,
+                confirmWarnings, false, false, null, null, displayName, shortDescription, overview,
+                resetPresentation, tokenCapabilities, false, requestedSkillId, versionBump);
     }
 
     /** Publishes a request carrying an explicit Token capability ceiling. */
@@ -487,6 +509,14 @@ public class SkillPublishService {
             Long skillId, String sourceVersion, String targetVersion, String publisherId,
             Map<Long, NamespaceRole> userNamespaceRoles, boolean confirmWarnings,
             Set<String> platformRoles, Set<String> tokenCapabilities) {
+        return rereleasePublishedVersion(skillId, sourceVersion, targetVersion, publisherId,
+                userNamespaceRoles, confirmWarnings, platformRoles, tokenCapabilities, SkillVersionBump.PATCH);
+    }
+
+    @Transactional
+    public PublishResult rereleasePublishedVersion(Long skillId, String sourceVersion, String ignoredTargetVersion,
+            String publisherId, Map<Long, NamespaceRole> userNamespaceRoles, boolean confirmWarnings,
+            Set<String> platformRoles, Set<String> tokenCapabilities, SkillVersionBump versionBump) {
         Skill skill = skillRepository.findById(skillId)
                 .orElseThrow(() -> new DomainBadRequestException("error.skill.notFound", skillId));
         if (skill.isGithubSyncManaged()) {
@@ -502,6 +532,10 @@ public class SkillPublishService {
         if (publishedVersion.getStatus() != SkillVersionStatus.PUBLISHED) {
             throw new DomainBadRequestException("error.skill.version.notPublished", sourceVersion);
         }
+        skillRepository.findLockedById(skillId);
+        List<String> versionHistory = skillVersionRepository.findBySkillId(skillId).stream()
+                .map(SkillVersion::getVersion).toList();
+        String targetVersion = SkillPublicationVersion.next(versionBump, versionHistory, currentTime());
         if (skillVersionRepository.findBySkillIdAndVersion(skillId, targetVersion).isPresent()) {
             throw new DomainBadRequestException("error.skill.version.exists", targetVersion);
         }
@@ -527,7 +561,7 @@ public class SkillPublishService {
                 presentationOverrideForRerelease(publishedVersion, "overviewOverride"),
                 presentationOverrideForRerelease(publishedVersion, "shortDescriptionOverride") == null
                         && presentationOverrideForRerelease(publishedVersion, "overviewOverride") == null,
-                tokenCapabilities, true, null
+                tokenCapabilities, true, skillId, versionBump
         );
     }
 
@@ -627,6 +661,19 @@ public class SkillPublishService {
             BundlePublicationTarget bundleTarget, GithubSyncPublicationTarget syncTarget, String displayName,
             String shortDescription, String overview, boolean resetPresentation,
             Set<String> tokenCapabilities, boolean rerelease, Long requestedSkillId) {
+        return publishFromEntriesInternal(namespaceSlug, entries, publisherId, visibility, platformRoles,
+                confirmWarnings, forceAutoPublish, bypassMembershipCheck, bundleTarget, syncTarget,
+                displayName, shortDescription, overview, resetPresentation, tokenCapabilities, rerelease,
+                requestedSkillId, SkillVersionBump.PATCH);
+    }
+
+    private PublishResult publishFromEntriesInternal(
+            String namespaceSlug, List<PackageEntry> entries, String publisherId,
+            SkillVisibility visibility, Set<String> platformRoles, boolean confirmWarnings,
+            boolean forceAutoPublish, boolean bypassMembershipCheck,
+            BundlePublicationTarget bundleTarget, GithubSyncPublicationTarget syncTarget, String displayName,
+            String shortDescription, String overview, boolean resetPresentation,
+            Set<String> tokenCapabilities, boolean rerelease, Long requestedSkillId, SkillVersionBump versionBump) {
 
         // 1. Find namespace by slug
         Namespace namespace = namespaceRepository.findBySlug(namespaceSlug)
@@ -677,16 +724,9 @@ public class SkillPublishService {
             metadata = new SkillMetadata(metadata.name(), metadata.description(), syncVersion,
                     metadata.body(), metadata.frontmatter(), metadata.displayNameOverride(),
                     metadata.shortDescriptionOverride(), metadata.overviewOverride(), null);
-        } else if (metadata.version() == null || metadata.version().isBlank()) {
-            String autoVersion = AUTO_VERSION_FORMATTER.format(currentTime());
-            metadata = new SkillMetadata(metadata.name(), metadata.description(), autoVersion,
-                    metadata.body(), metadata.frontmatter(), metadata.displayNameOverride(),
-                    metadata.shortDescriptionOverride(), metadata.overviewOverride(), null);
         }
         String skillSlug = SlugValidator.slugify(metadata.name());
-        if (bundleTarget != null
-                && (!bundleTarget.expectedSkillSlug().equals(skillSlug)
-                || !bundleTarget.expectedVersion().equals(metadata.version()))) {
+        if (bundleTarget != null && !bundleTarget.expectedSkillSlug().equals(skillSlug)) {
             throw bundleStateChanged();
         }
         if (bundleTarget != null && !bundleTarget.stagedSha256().keySet().equals(
@@ -722,7 +762,7 @@ public class SkillPublishService {
                     .filter(existing -> Objects.equals(existing.getId(), requestedSkillId))
                     .findFirst()
                     .orElseThrow(() -> new DomainBadRequestException("error.skill.notFound", skillSlug));
-            if (!isResponsiblePublisher(requested, publisherId)) {
+            if (!rerelease && !isResponsiblePublisher(requested, publisherId)) {
                 throw new DomainForbiddenException("error.skill.access.denied", skillSlug);
             }
             selectedSkillId = requested.getId();
@@ -805,7 +845,7 @@ public class SkillPublishService {
                         .filter(existing -> Objects.equals(existing.getId(), requestedSkillId))
                         .findFirst()
                         .orElseThrow(() -> new DomainBadRequestException("error.skill.notFound", skillSlug));
-                if (!isResponsiblePublisher(selected, publisherId)) {
+                if (!rerelease && !isResponsiblePublisher(selected, publisherId)) {
                     throw new DomainForbiddenException("error.skill.access.denied", skillSlug);
                 }
                 skill = selected;
@@ -872,6 +912,17 @@ public class SkillPublishService {
         }
         if (skill.isHidden() || skill.getStatus() == SkillStatus.ARCHIVED) {
             throw new DomainBadRequestException("error.skill.publish.archived", skillSlug);
+        }
+
+        if (syncTarget == null) {
+            // Serialize version allocation for an existing Skill, including unpublished versions.
+            if (!newSkill) skillRepository.findLockedById(skill.getId());
+            List<String> history = skillVersionRepository.findBySkillId(skill.getId()).stream()
+                    .map(SkillVersion::getVersion).toList();
+            metadata = metadata.withVersion(SkillPublicationVersion.next(versionBump, history, currentTime()));
+        }
+        if (bundleTarget != null && !bundleTarget.expectedVersion().equals(metadata.version())) {
+            throw bundleStateChanged();
         }
 
         // 6c. Auto-withdraw pending review versions

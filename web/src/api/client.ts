@@ -1122,14 +1122,14 @@ export const skillLifecycleApi = {
     })
   },
 
-  async rereleaseVersion(namespace: string, slug: string, version: string, targetVersion: string, confirmWarnings = false): Promise<void> {
+  async rereleaseVersion(namespace: string, slug: string, version: string, versionBump: NonNullable<components['schemas']['SkillVersionRereleaseRequest']['versionBump']>, confirmWarnings = false): Promise<components['schemas']['SkillLifecycleMutationResponse']> {
     const cleanNamespace = namespace.startsWith('@') ? namespace.slice(1) : namespace
-    await fetchJson<void>(`${WEB_API_PREFIX}/skills/${cleanNamespace}/${encodeURIComponent(slug)}/versions/${encodeURIComponent(version)}/rerelease`, {
+    return fetchJson<components['schemas']['SkillLifecycleMutationResponse']>(`${WEB_API_PREFIX}/skills/${cleanNamespace}/${encodeURIComponent(slug)}/versions/${encodeURIComponent(version)}/rerelease`, {
       method: 'POST',
       headers: await ensureCsrfHeaders({
         'Content-Type': 'application/json',
       }),
-      body: JSON.stringify({ targetVersion, confirmWarnings }),
+      body: JSON.stringify({ versionBump, confirmWarnings }),
     })
   },
 

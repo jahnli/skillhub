@@ -76,13 +76,7 @@ class SkillPublishControllerTest {
         version.setTotalSize(128L);
         ReflectionTestUtils.setField(version, "id", 34L);
 
-        given(skillPublishService.publishFromEntries(
-            eq("semi"),
-            ArgumentMatchers.<List<PackageEntry>>any(),
-            eq("usr_1"),
-            eq(visibility),
-            eq(Set.of("SUPER_ADMIN")),
-            eq(false)))
+        given(skillPublishService.publishSelectedVersion(eq("semi"), ArgumentMatchers.<List<PackageEntry>>any(), eq("usr_1"), eq(visibility), eq(Set.of("SUPER_ADMIN")), eq(false), org.mockito.ArgumentMatchers.isNull(), org.mockito.ArgumentMatchers.isNull(), org.mockito.ArgumentMatchers.isNull(), eq(false), org.mockito.ArgumentMatchers.isNull(), org.mockito.ArgumentMatchers.isNull(), eq(com.iflytek.skillhub.domain.skill.metadata.SkillVersionBump.PATCH)))
             .willReturn(new SkillPublishService.PublishResult(12L, "demo-skill", version));
 
         PlatformPrincipal principal = new PlatformPrincipal(
@@ -146,13 +140,7 @@ class SkillPublishControllerTest {
         version.setTotalSize(128L);
         ReflectionTestUtils.setField(version, "id", 34L);
 
-        given(skillPublishService.publishFromEntries(
-            eq("semi"),
-            ArgumentMatchers.<List<PackageEntry>>any(),
-            eq("usr_1"),
-            eq(SkillVisibility.PUBLIC),
-            eq(Set.of("SUPER_ADMIN")),
-            eq(true)))
+        given(skillPublishService.publishSelectedVersion(eq("semi"), ArgumentMatchers.<List<PackageEntry>>any(), eq("usr_1"), eq(SkillVisibility.PUBLIC), eq(Set.of("SUPER_ADMIN")), eq(true), org.mockito.ArgumentMatchers.isNull(), org.mockito.ArgumentMatchers.isNull(), org.mockito.ArgumentMatchers.isNull(), eq(false), org.mockito.ArgumentMatchers.isNull(), org.mockito.ArgumentMatchers.isNull(), eq(com.iflytek.skillhub.domain.skill.metadata.SkillVersionBump.PATCH)))
             .willReturn(new SkillPublishService.PublishResult(12L, "demo-skill", version));
 
         PlatformPrincipal principal = new PlatformPrincipal(
@@ -206,9 +194,7 @@ class SkillPublishControllerTest {
             .andExpect(jsonPath("$.msg").value(
                 org.hamcrest.Matchers.containsString("stray.txt")));
 
-        verify(skillPublishService, never()).publishFromEntries(
-            eq("semi"), anyList(), eq("usr_1"),
-            eq(SkillVisibility.PUBLIC), eq(Set.of("SUPER_ADMIN")), eq(false));
+        verify(skillPublishService, never()).publishSelectedVersion(eq("semi"), anyList(), eq("usr_1"), eq(SkillVisibility.PUBLIC), eq(Set.of("SUPER_ADMIN")), eq(false), org.mockito.ArgumentMatchers.isNull(), org.mockito.ArgumentMatchers.isNull(), org.mockito.ArgumentMatchers.isNull(), eq(false), org.mockito.ArgumentMatchers.isNull(), org.mockito.ArgumentMatchers.isNull(), eq(com.iflytek.skillhub.domain.skill.metadata.SkillVersionBump.PATCH));
     }
 
     @Test
@@ -219,10 +205,7 @@ class SkillPublishControllerTest {
         version.setTotalSize(128L);
         ReflectionTestUtils.setField(version, "id", 34L);
 
-        given(skillPublishService.publishFromEntries(
-            eq("semi"), ArgumentMatchers.<List<PackageEntry>>any(),
-            eq("usr_1"), eq(SkillVisibility.PUBLIC),
-            eq(Set.of("SUPER_ADMIN")), eq(true)))
+        given(skillPublishService.publishSelectedVersion(eq("semi"), ArgumentMatchers.<List<PackageEntry>>any(), eq("usr_1"), eq(SkillVisibility.PUBLIC), eq(Set.of("SUPER_ADMIN")), eq(true), org.mockito.ArgumentMatchers.isNull(), org.mockito.ArgumentMatchers.isNull(), org.mockito.ArgumentMatchers.isNull(), eq(false), org.mockito.ArgumentMatchers.isNull(), org.mockito.ArgumentMatchers.isNull(), eq(com.iflytek.skillhub.domain.skill.metadata.SkillVersionBump.PATCH)))
             .willReturn(new SkillPublishService.PublishResult(12L, "demo-skill", version));
 
         PlatformPrincipal principal = new PlatformPrincipal(
@@ -244,20 +227,33 @@ class SkillPublishControllerTest {
             .andExpect(jsonPath("$.code").value(0));
     }
 
-    @Test
-    void publishPassesExplicitDisplayNameWithoutRewritingPackage() throws Exception {
+    @ParameterizedTest
+    @EnumSource(com.iflytek.skillhub.domain.skill.metadata.SkillVersionBump.class)
+    void publishPassesDisplayNameAndVersionChoiceWithoutRewritingPackage(
+            com.iflytek.skillhub.domain.skill.metadata.SkillVersionBump bump) throws Exception {
         SkillVersion version = new SkillVersion(12L, "1.0.0", "usr_1");
         version.setStatus(SkillVersionStatus.PENDING_REVIEW);
-        given(skillPublishService.publishFromEntries(eq("semi"), ArgumentMatchers.<List<PackageEntry>>any(),
-                eq("usr_1"), eq(SkillVisibility.PUBLIC), eq(Set.of("SUPER_ADMIN")), eq(false), eq(" 网页标题 ")))
+        given(skillPublishService.publishSelectedVersion(eq("semi"), ArgumentMatchers.<List<PackageEntry>>any(), eq("usr-choice-" + bump), eq(SkillVisibility.PUBLIC), eq(Set.of("SUPER_ADMIN")), eq(false), eq(" 网页标题 "), org.mockito.ArgumentMatchers.isNull(), org.mockito.ArgumentMatchers.isNull(), eq(false), org.mockito.ArgumentMatchers.isNull(), org.mockito.ArgumentMatchers.isNull(), eq(bump)))
                 .willReturn(new SkillPublishService.PublishResult(12L, "demo-skill", version));
+        var principal = new PlatformPrincipal("usr-choice-" + bump, "publisher", "publisher@example.com", "", "local", Set.of("SUPER_ADMIN"));
+        var auth = new UsernamePasswordAuthenticationToken(principal, null, List.of(new SimpleGrantedAuthority("ROLE_SUPER_ADMIN")));
+        mockMvc.perform(multipart("/api/v1/skills/semi/publish")
+                .file(new MockMultipartFile("file", "skill.zip", "application/zip", buildZipBytes()))
+                .param("visibility", "PUBLIC").param("displayName", " 网页标题 ").param("versionBump", bump.name())
+                .with(authentication(auth)).with(csrf()))
+                .andExpect(status().isOk());
+    }
+
+    @Test
+    void publishRejectsUnknownVersionChoiceBeforePublication() throws Exception {
         var principal = new PlatformPrincipal("usr_1", "publisher", "publisher@example.com", "", "local", Set.of("SUPER_ADMIN"));
         var auth = new UsernamePasswordAuthenticationToken(principal, null, List.of(new SimpleGrantedAuthority("ROLE_SUPER_ADMIN")));
         mockMvc.perform(multipart("/api/v1/skills/semi/publish")
                 .file(new MockMultipartFile("file", "skill.zip", "application/zip", buildZipBytes()))
-                .param("visibility", "PUBLIC").param("displayName", " 网页标题 ")
+                .param("visibility", "PUBLIC").param("versionBump", "AUTO")
                 .with(authentication(auth)).with(csrf()))
-                .andExpect(status().isOk());
+                .andExpect(status().isBadRequest());
+        verifyNoInteractions(skillPublishService);
     }
 
     @Test

@@ -17,12 +17,17 @@ export interface PublishCommandOptions {
   token?: string
   json?: boolean
   dryRun?: boolean
+  versionBump?: string
   changelog?: string | undefined
   /** Update this exact record instead of resolving the slug (REQ-ADDR-05). */
   skillId?: string | undefined
 }
 
 export async function publishCommand(path: string, options: PublishCommandOptions): Promise<string> {
+  const versionBump = String(options.versionBump ?? 'PATCH').toUpperCase()
+  if (versionBump !== 'PATCH' && versionBump !== 'MINOR' && versionBump !== 'MAJOR') {
+    throw new CliError('--version-bump must be PATCH, MINOR, or MAJOR', EXIT.usage)
+  }
   // Validate local path
   let pathStat
   try {
@@ -71,7 +76,7 @@ export async function publishCommand(path: string, options: PublishCommandOption
   const client = new SkillHubClient(registry, token)
 
   if (options.dryRun) {
-    const validation = await client.validatePublish(namespace, archiveBlob, toServerVisibility(visibility), archiveName)
+    const validation = await client.validatePublish(namespace, archiveBlob, toServerVisibility(visibility), archiveName, false, versionBump)
     const result = { ...validation, ...examples, warnings: [...new Set([...validation.warnings, ...examples.warnings])] }
 
     if (options.json) {
@@ -114,7 +119,7 @@ export async function publishCommand(path: string, options: PublishCommandOption
     return lines.join('\n')
   }
 
-  const result = await client.publish(namespace, archiveBlob, toServerVisibility(visibility), archiveName, false, changelog || undefined, options.skillId)
+  const result = await client.publish(namespace, archiveBlob, toServerVisibility(visibility), archiveName, false, changelog || undefined, options.skillId, versionBump)
 
   const detailUrl = `${registry}/space/${result.namespace}/${encodeURIComponent(result.slug)}`
 

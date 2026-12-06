@@ -125,19 +125,19 @@ class SkillSuiteBundlePreviewPlannerTest {
     }
 
     @Test
-    void blocksPendingReviewAndAnExistingNonPublishedTargetVersion() throws Exception {
+    void blocksPendingReviewWhileAllocatingPastUnpublishedHistory() throws Exception {
         Namespace global = namespace(1L, "semi");
         Skill existing = skill(10L, 1L, "owned", "actor", SkillVisibility.PUBLIC, 100L);
         SkillVersion current = version(100L, 10L, "1.0.0", SkillVersionStatus.PUBLISHED, true);
-        SkillVersion target = version(101L, 10L, "2.0.0", SkillVersionStatus.UPLOADED, false);
+        SkillVersion target = version(101L, 10L, "2.0.0+20260911", SkillVersionStatus.UPLOADED, false);
         SkillVersion pending = version(102L, 10L, "1.5.0", SkillVersionStatus.PENDING_REVIEW, false);
         when(namespaceRepository.findBySlugIn(anyList())).thenReturn(List.of(global));
         when(suiteRepository.findByNamespaceIdAndSlug(1L, "blocked-suite")).thenReturn(Optional.empty());
         when(skillRepository.findByNamespaceIdInAndSlugIn(anyList(), anyList())).thenReturn(List.of(existing));
         when(skillVersionRepository.findBySkillIdInAndStatus(anyList(), eq(SkillVersionStatus.PENDING_REVIEW)))
                 .thenReturn(List.of(pending));
-        when(skillVersionRepository.findBySkillIdInAndVersionIn(anyList(), anyList()))
-                .thenReturn(List.of(target));
+        when(skillVersionRepository.findBySkillIdIn(anyList()))
+                .thenReturn(List.of(current, target, pending));
         when(skillVersionRepository.findByIdIn(anyList())).thenReturn(List.of(current));
         when(skillFileRepository.findByVersionIdIn(anyList())).thenReturn(List.of());
 
@@ -150,8 +150,7 @@ class SkillSuiteBundlePreviewPlannerTest {
         assertThat(result.confirmable()).isFalse();
         assertThat(result.members()).singleElement().satisfies(member ->
                 assertThat(member.errors())
-                        .anyMatch(error -> error.contains("pending review"))
-                        .anyMatch(error -> error.contains("non-published")));
+                        .anyMatch(error -> error.contains("pending review")));
     }
 
     @Test
@@ -471,6 +470,32 @@ class SkillSuiteBundlePreviewPlannerTest {
     }
 
     @Test
+    void missingPackageVersionAdvancesPastUnpublishedHistory() throws Exception {
+        Namespace global = namespace(1L, "semi");
+        Skill existing = skill(10L, 1L, "existing", "actor", SkillVisibility.PUBLIC, 100L);
+        SkillVersion current = version(100L, 10L, "1.0.0", SkillVersionStatus.PUBLISHED, true);
+        SkillVersion uploaded = version(101L, 10L, "1.0.8+20260910", SkillVersionStatus.UPLOADED, false);
+        when(namespaceRepository.findBySlugIn(anyList())).thenReturn(List.of(global));
+        when(suiteRepository.findByNamespaceIdAndSlug(1L, "auto-suite")).thenReturn(Optional.empty());
+        when(skillRepository.findByNamespaceIdInAndSlugIn(anyList(), anyList())).thenReturn(List.of(existing));
+        when(skillVersionRepository.findBySkillIdIn(anyList())).thenReturn(List.of(current, uploaded));
+        when(skillVersionRepository.findByIdIn(anyList())).thenReturn(List.of(current));
+        when(skillFileRepository.findByVersionIdIn(anyList())).thenReturn(List.of());
+
+        var result = planner.plan(analyze(manifest("auto-suite", "CREATE", null,
+                        packageMember("existing", false), "@semi/existing", true),
+                Map.of("skills/existing/SKILL.md", skillMd("existing", ""))),
+                "actor", Map.of(1L, NamespaceRole.MEMBER), Set.of());
+
+        assertThat(result.confirmable()).isTrue();
+        assertThat(result.members()).singleElement().satisfies(member -> {
+            assertThat(member.resolvedVersion()).isEqualTo("1.0.9+20260911");
+            assertThat(member.publishAction()).isEqualTo(SkillSuiteBundlePublishAction.CREATE_VERSION);
+        });
+        verify(skillVersionRepository, times(1)).findBySkillIdIn(anyList());
+    }
+
+    @Test
     void oneHundredExistingMembersUseOnlyBoundedBatchReads() throws Exception {
         Namespace global = namespace(1L, "semi");
         StringBuilder memberYaml = new StringBuilder();
@@ -487,7 +512,7 @@ class SkillSuiteBundlePreviewPlannerTest {
             long skillId = 1_000L + index;
             long versionId = 2_000L + index;
             skills.add(skill(skillId, 1L, slug, "actor", SkillVisibility.PUBLIC, versionId));
-            versions.add(version(versionId, skillId, "1.0.0", SkillVersionStatus.PUBLISHED, true));
+            versions.add(version(versionId, skillId, "1.0.0+20260911", SkillVersionStatus.PUBLISHED, true));
             storedFiles.add(skillFile(versionId, "SKILL.md", sha256(content)));
         }
         when(namespaceRepository.findBySlugIn(anyList())).thenReturn(List.of(global));
@@ -512,7 +537,7 @@ class SkillSuiteBundlePreviewPlannerTest {
         verify(skillRepository, times(1)).findByNamespaceIdInAndSlugIn(anyList(), anyList());
         verify(skillVersionRepository, times(1))
                 .findBySkillIdInAndStatus(anyList(), eq(SkillVersionStatus.PENDING_REVIEW));
-        verify(skillVersionRepository, times(1)).findBySkillIdInAndVersionIn(anyList(), anyList());
+        verify(skillVersionRepository, times(1)).findBySkillIdIn(anyList());
         verify(skillVersionRepository, times(1)).findByIdIn(anyList());
         verify(skillFileRepository, times(1)).findByVersionIdIn(anyList());
     }

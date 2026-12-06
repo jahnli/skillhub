@@ -1,5 +1,17 @@
 # Publish and Update Skills
 
+Choose a change type when publishing; the registry generates `x.x.x+YYYYMMDD`:
+
+| Choice | Use for | Example |
+| --- | --- | --- |
+| Fix · PATCH (default) | Compatible wording corrections and bug fixes | `1.0.0 → 1.0.1` |
+| New feature · MINOR | Additional capabilities that preserve existing usage | `1.0.1 → 1.1.0` |
+| Breaking change · MAJOR | Removed capabilities or changed required parameters that require users to adapt | `1.1.0 → 2.0.0` |
+
+The first release is always `1.0.0+date`. Later releases increment the highest numeric version in retained registry history, including pending versions. MINOR resets the patch; MAJOR resets both minor and patch. The server appends its publication date. Package versions remain source information and do not control the registry version. Historical versions and GitHub ingestion identifiers remain unchanged.
+
+CLI: `ai-asset publish ./my-skill --version-bump MINOR`. Add `--dry-run` to preview; the server allocates again on submission. Omitting the choice defaults to PATCH.
+
 ## Write the public introduction
 
 After selecting a package, inspect its parsed identifier and version. Structural parsing does not complete scanning, review, or publication. The empty dropzone accepts a ZIP by dropping, clicking, or pressing Enter or Space while focused. A distinct folder picker is available in supporting browsers. A selected package replaces the empty dropzone with a file row showing reading, parsed, or failed state. Cancelling or rejecting a replacement retains the preceding file. Recheck the identifier, version, and retained edits after replacement.

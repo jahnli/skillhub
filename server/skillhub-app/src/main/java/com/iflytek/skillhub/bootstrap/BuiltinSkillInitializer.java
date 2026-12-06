@@ -309,8 +309,7 @@ public class BuiltinSkillInitializer {
             return Optional.empty();
         }
 
-        Optional<SkillVersion> existingVersion = skillVersionRepository
-                .findBySkillIdAndVersion(builtinSkill.get().getId(), item.version());
+        Optional<SkillVersion> existingVersion = findBuiltinVersion(builtinSkill.get().getId(), item.version());
         if (existingVersion.isEmpty()) {
             return Optional.empty();
         }
@@ -341,8 +340,7 @@ public class BuiltinSkillInitializer {
             return Optional.empty();
         }
 
-        Optional<SkillVersion> existingVersion = skillVersionRepository
-                .findBySkillIdAndVersion(builtinSkill.get().getId(), item.version());
+        Optional<SkillVersion> existingVersion = findBuiltinVersion(builtinSkill.get().getId(), item.version());
         if (existingVersion.isEmpty()) {
             return Optional.empty();
         }
@@ -378,8 +376,7 @@ public class BuiltinSkillInitializer {
             if (!SYSTEM_PUBLISHER_ID.equals(skill.getOwnerId())) {
                 continue;
             }
-            Optional<SkillVersion> version = skillVersionRepository
-                    .findBySkillIdAndVersion(skill.getId(), item.version());
+            Optional<SkillVersion> version = findBuiltinVersion(skill.getId(), item.version());
             if (version.isPresent() && version.get().getStatus() == SkillVersionStatus.PUBLISHED) {
                 String packageFingerprint = computeFingerprint(entries);
                 String existingFingerprint = computeFingerprint(version.get());
@@ -397,6 +394,31 @@ public class BuiltinSkillInitializer {
             }
         }
         return false;
+    }
+
+    private Optional<SkillVersion> findBuiltinVersion(Long skillId, String sourceVersion) {
+        Optional<SkillVersion> exact = skillVersionRepository.findBySkillIdAndVersion(skillId, sourceVersion);
+        if (exact.isPresent()) {
+            return exact;
+        }
+        // Original frontmatter preserves the manifest version independently of the registry version.
+        String dated = java.util.regex.Pattern.quote(sourceVersion) + "\\+[0-9]{8}";
+        return skillVersionRepository.findBySkillId(skillId).stream()
+                .filter(version -> {
+                    if (version.getParsedMetadataJson() != null) {
+                        try {
+                            var frontmatter = new com.fasterxml.jackson.databind.ObjectMapper()
+                                    .readTree(version.getParsedMetadataJson()).path("frontmatter");
+                            var source = frontmatter.path("version");
+                            if (source.isMissingNode() || source.isNull()) source = frontmatter.path("metadata").path("version");
+                            if (!source.isMissingNode() && !source.isNull()) return sourceVersion.equals(source.asText());
+                        } catch (com.fasterxml.jackson.core.JsonProcessingException exception) {
+                            log.warn("Cannot read built-in version metadata for versionId={}", version.getId());
+                        }
+                    }
+                    return version.getVersion().matches(dated);
+                })
+                .max(java.util.Comparator.comparing(SkillVersion::getId));
     }
 
     private boolean hasOtherOwnerConflict(List<Skill> existingSkills) {

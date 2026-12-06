@@ -378,11 +378,13 @@ export class SkillHubClient {
     fileName = 'skill.zip',
     rejectExistingVersion = false,
     changelog?: string,
-    skillId?: string
+    skillId?: string,
+    versionBump: 'PATCH' | 'MINOR' | 'MAJOR' = 'PATCH'
   ): Promise<PublishResponse> {
     const formData = new FormData()
     formData.append('file', file, fileName)
     formData.append('visibility', visibility)
+    formData.append('versionBump', versionBump)
     if (rejectExistingVersion) formData.append('rejectExistingVersion', 'true')
     if (changelog) formData.append('changelog', changelog)
     if (skillId) formData.append('skillId', skillId)
@@ -404,11 +406,13 @@ export class SkillHubClient {
     file: Blob,
     visibility: string,
     fileName = 'skill.zip',
-    rejectExistingVersion = false
+    rejectExistingVersion = false,
+    versionBump: 'PATCH' | 'MINOR' | 'MAJOR' = 'PATCH'
   ): Promise<DryRunResponse> {
     const formData = new FormData()
     formData.append('file', file, fileName)
     formData.append('visibility', visibility)
+    formData.append('versionBump', versionBump)
     if (rejectExistingVersion) formData.append('rejectExistingVersion', 'true')
     let response: Response
     try {

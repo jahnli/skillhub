@@ -925,3 +925,5 @@ export type BatchReviewResponse = components['schemas']['BatchReviewResponse']
 export type GithubReviewGroup = RequiredGenerated<components['schemas']['GithubReviewGroupResponse']>
 export type GithubReviewGroupMember = Omit<RequiredGenerated<components['schemas']['GithubReviewGroupMemberResponse']>, 'review'> & { review: ReviewTask }
 export type SkillPublisherProfile = components['schemas']['SkillPublisherProfileResponse']
+
+export type VersionBump = NonNullable<components['schemas']['SkillVersionRereleaseRequest']['versionBump']>

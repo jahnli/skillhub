@@ -37,6 +37,11 @@ public record SkillMetadata(
                 shortValue, overviewValue, inheritedFrom);
     }
 
+    public SkillMetadata withVersion(String value) {
+        return new SkillMetadata(name, description, value, body, frontmatter, displayNameOverride,
+                shortDescriptionOverride, overviewOverride, presentationInheritedFrom);
+    }
+
     private static String normalize(String value) {
         return value == null || value.strip().isEmpty() ? null : value.strip();
     }

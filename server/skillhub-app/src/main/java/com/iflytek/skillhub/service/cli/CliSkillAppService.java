@@ -1,5 +1,6 @@
 package com.iflytek.skillhub.service.cli;
 
+import com.iflytek.skillhub.domain.skill.metadata.SkillVersionBump;
 import com.iflytek.skillhub.auth.rbac.PlatformPrincipal;
 import com.iflytek.skillhub.domain.namespace.NamespaceRole;
 import com.iflytek.skillhub.domain.shared.exception.DomainBadRequestException;
@@ -204,8 +205,13 @@ public class CliSkillAppService {
     }
 
     public CliDryRunResponse validatePublish(String namespace, List<PackageEntry> entries, String publisherId, SkillVisibility visibility, Set<String> platformRoles) {
+        return validatePublish(namespace, entries, publisherId, visibility, platformRoles, SkillVersionBump.PATCH);
+    }
+
+    public CliDryRunResponse validatePublish(String namespace, List<PackageEntry> entries, String publisherId,
+            SkillVisibility visibility, Set<String> platformRoles, SkillVersionBump versionBump) {
         SkillPublishService.DryRunResult result = skillPublishService.validateOnly(
-                namespace, entries, publisherId, visibility, platformRoles);
+                namespace, entries, publisherId, visibility, platformRoles, versionBump);
         return new CliDryRunResponse(
                 result.valid(),
                 result.errors(),
@@ -236,16 +242,20 @@ public class CliSkillAppService {
     public CliPublishResponse publish(String namespace, List<PackageEntry> entries, String publisherId,
                                       SkillVisibility visibility, Set<String> platformRoles,
                                       Set<String> tokenCapabilities, String changelog, Long skillId) {
+        return publish(namespace, entries, publisherId, visibility, platformRoles, tokenCapabilities,
+                changelog, skillId, SkillVersionBump.PATCH);
+    }
+
+    @Transactional
+    public CliPublishResponse publish(String namespace, List<PackageEntry> entries, String publisherId,
+            SkillVisibility visibility, Set<String> platformRoles, Set<String> tokenCapabilities,
+            String changelog, Long skillId, SkillVersionBump versionBump) {
         if (skillId != null && tokenCapabilities != null) {
             throw new DomainBadRequestException("error.skill.access.denied", "skillId");
         }
-        SkillPublishService.PublishResult result = tokenCapabilities == null
-                ? skillId != null
-                ? skillPublishService.publishFromEntries(namespace, entries, publisherId, visibility,
-                        platformRoles, false, null, null, null, false, skillId)
-                : skillPublishService.publishFromEntries(namespace, entries, publisherId, visibility, platformRoles, false)
-                : skillPublishService.publishCandidateFromEntries(namespace, entries, publisherId, visibility,
-                        platformRoles, false, null, null, null, false, tokenCapabilities);
+        SkillPublishService.PublishResult result = skillPublishService.publishSelectedVersion(
+                namespace, entries, publisherId, visibility, platformRoles, false,
+                null, null, null, false, tokenCapabilities, skillId, versionBump);
         if (changelog != null && !changelog.isBlank()) {
             result.version().setChangelog(changelog.strip());
             versions.save(result.version());

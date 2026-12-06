@@ -115,6 +115,7 @@ describe('publish command — P0', () => {
     expect(registry.received.publish!.namespace).toBe('semi')
     expect(registry.received.publish!.fileName).toMatch(/\.zip$/)
     expect(registry.received.publish!.visibility).toBe('PUBLIC')
+    expect(registry.received.publish!.versionBump).toBe('PATCH')
   })
 
   test('directory publish excludes local AI Asset installation metadata', async () => {
@@ -685,4 +686,31 @@ test.each([true, false])('publish dry-run reports malformed ZIP examples without
   expect(registry.received.publish).toBeNull()
   if (json) expect(JSON.parse(result.stdout)).toMatchObject({ valid: true, examplesStatus: 'invalid', warnings: [expect.stringContaining('ordinary package content')] })
   else expect(result.stdout).toContain('remains ordinary package content')
+})
+
+
+describe('publication version choice', () => {
+  test.each(['patch', 'minor', 'major'])('forwards %s consistently for upload and dry run', async type => {
+    const env = await createTempHome()
+    registry = await startFakeRegistry({ token: 'sk_ok' })
+    await login(env, registry.url)
+    const dir = await makeTempDir(['SKILL.md', '---\nname: sample\ndescription: Example\nversion: 99.0.0\n---\nBody'])
+    for (const dryRun of [false, true]) {
+      const result = await runCli(['publish', dir, '--version-bump', type, '--registry', registry.url,
+        ...(dryRun ? ['--dry-run'] : [])], { HOME: env.home, USERPROFILE: env.home })
+      expect(result.exitCode).toBe(0)
+      expect((dryRun ? registry.received.validate : registry.received.publish)?.versionBump).toBe(type.toUpperCase())
+    }
+  })
+
+  test('rejects unknown change types before sending a package', async () => {
+    const env = await createTempHome()
+    registry = await startFakeRegistry({ token: 'sk_ok' })
+    const result = await runCli(['publish', '.', '--version-bump', 'AUTO', '--registry', registry.url, '--json'],
+      { HOME: env.home, USERPROFILE: env.home })
+    expect(result.exitCode).toBe(5)
+    expect(result.stderr).toContain('--version-bump must be PATCH, MINOR, or MAJOR')
+    expect(registry.received.publish).toBeNull()
+    expect(registry.received.validate).toBeNull()
+  })
 })

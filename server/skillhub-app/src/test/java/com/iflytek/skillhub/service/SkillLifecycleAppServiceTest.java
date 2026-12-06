@@ -51,6 +51,34 @@ class SkillLifecycleAppServiceTest {
     );
 
     @Test
+    void rereleaseReturnsAndAuditsTheAssignedVersion() {
+        Namespace namespace = new Namespace("semi", "Global", "owner-1");
+        ReflectionTestUtils.setField(namespace, "id", 7L);
+        Skill skill = new Skill(7L, "demo-skill", "owner-1", SkillVisibility.PUBLIC);
+        ReflectionTestUtils.setField(skill, "id", 11L);
+        SkillVersion source = new SkillVersion(11L, "1.2.3", "owner-1");
+        ReflectionTestUtils.setField(source, "id", 13L);
+        SkillVersion assigned = new SkillVersion(11L, "2.0.0+20261206", "owner-1");
+        ReflectionTestUtils.setField(assigned, "id", 14L);
+        when(namespaceRepository.findBySlug("semi")).thenReturn(Optional.of(namespace));
+        when(skillSlugResolutionService.resolve(7L, "demo-skill", "owner-1",
+                SkillSlugResolutionService.Preference.CURRENT_USER)).thenReturn(skill);
+        when(skillVersionRepository.findBySkillIdAndVersion(11L, "1.2.3")).thenReturn(Optional.of(source));
+        var bump = com.iflytek.skillhub.domain.skill.metadata.SkillVersionBump.MAJOR;
+        when(skillPublishService.rereleasePublishedVersion(eq(11L), eq("1.2.3"),
+                org.mockito.ArgumentMatchers.isNull(), eq("owner-1"), anyMap(), eq(false),
+                org.mockito.ArgumentMatchers.anySet(), org.mockito.ArgumentMatchers.isNull(), eq(bump)))
+                .thenReturn(new SkillPublishService.PublishResult(11L, "demo-skill", assigned));
+        var request = new com.iflytek.skillhub.dto.SkillVersionRereleaseRequest("99.0.0", false, bump);
+        var response = service.rereleaseVersion("semi", "demo-skill", "1.2.3", request, "owner-1",
+                Map.of(7L, NamespaceRole.OWNER), new AuditRequestContext("127.0.0.1", "JUnit"), null);
+        assertThat(response.version()).isEqualTo("2.0.0+20261206");
+        verify(auditLogService).record("owner-1", "RERELEASE_SKILL_VERSION", "SKILL_VERSION", 13L,
+                null, "127.0.0.1", "JUnit", com.iflytek.skillhub.domain.audit.AuditDetail.of(
+                        "sourceVersion", "1.2.3", "targetVersion", "2.0.0+20261206"));
+    }
+
+    @Test
     void archiveSkill_resolvesNamespaceAndDelegatesLifecycleMutation() {
         Namespace namespace = new Namespace("semi", "Global", "owner-1");
         ReflectionTestUtils.setField(namespace, "id", 7L);

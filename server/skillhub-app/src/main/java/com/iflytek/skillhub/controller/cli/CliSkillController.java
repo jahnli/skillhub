@@ -1,5 +1,6 @@
 package com.iflytek.skillhub.controller.cli;
 
+import com.iflytek.skillhub.domain.skill.metadata.SkillVersionBump;
 import com.iflytek.skillhub.auth.rbac.PlatformPrincipal;
 import com.iflytek.skillhub.controller.BaseApiController;
 import com.iflytek.skillhub.controller.support.ReleaseNote;
@@ -106,6 +107,7 @@ public class CliSkillController extends BaseApiController {
             @PathVariable String namespace,
             @RequestPart("file") MultipartFile file,
             @RequestPart(value = "visibility", required = false) String visibility,
+            @org.springframework.web.bind.annotation.RequestParam(value = "versionBump", defaultValue = "PATCH") SkillVersionBump versionBump,
             @AuthenticationPrincipal PlatformPrincipal principal) throws IOException {
         List<PackageEntry> entries;
         try {
@@ -120,7 +122,7 @@ public class CliSkillController extends BaseApiController {
             throw new DomainBadRequestException("error.skill.publish.visibility.invalid", visibility);
         }
         var result = cliSkillAppService.validatePublish(
-                namespace, entries, principal.userId(), resolvedVisibility, principal.platformRoles());
+                namespace, entries, principal.userId(), resolvedVisibility, principal.platformRoles(), versionBump);
         return ok("response.success.read", result);
     }
 
@@ -130,6 +132,7 @@ public class CliSkillController extends BaseApiController {
             @PathVariable String namespace,
             @RequestPart("file") MultipartFile file,
             @RequestPart(value = "visibility", required = false) String visibility,
+            @org.springframework.web.bind.annotation.RequestParam(value = "versionBump", defaultValue = "PATCH") SkillVersionBump versionBump,
             @RequestPart(value = "changelog", required = false) String changelog,
             @RequestPart(value = "skillId", required = false) String skillId,
             @AuthenticationPrincipal PlatformPrincipal principal) throws IOException {
@@ -149,7 +152,7 @@ public class CliSkillController extends BaseApiController {
                 namespace, entries, principal.userId(),
                 SkillVisibility.valueOf((visibility != null ? visibility : "PUBLIC").toUpperCase()),
                 principal.platformRoles(), principal.tokenCapabilities(), ReleaseNote.normalize(changelog),
-                selectedSkillId);
+                selectedSkillId, versionBump);
         return ok("response.success.published", result);
     }
 

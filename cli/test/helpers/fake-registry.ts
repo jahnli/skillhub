@@ -123,6 +123,7 @@ export interface CapturedPublish {
   fileName: string
   /** Visibility string from the multipart form field. */
   visibility: string
+  versionBump: string | null
   rejectExistingVersion: boolean
   archiveEntries: string[]
 }
@@ -131,6 +132,7 @@ export interface CapturedValidate {
   namespace: string
   fileName: string
   visibility: string
+  versionBump: string | null
   rejectExistingVersion: boolean
 }
 
@@ -512,6 +514,7 @@ export async function startFakeRegistry(options: FakeRegistryOptions = {}) {
             namespace,
             fileName,
             visibility,
+            versionBump: form.get('versionBump') as string | null,
             rejectExistingVersion: form.get('rejectExistingVersion') === 'true'
           }
 
@@ -553,6 +556,7 @@ export async function startFakeRegistry(options: FakeRegistryOptions = {}) {
             namespace,
             fileName,
             visibility,
+            versionBump: form.get('versionBump') as string | null,
             rejectExistingVersion: form.get('rejectExistingVersion') === 'true',
             archiveEntries
           }

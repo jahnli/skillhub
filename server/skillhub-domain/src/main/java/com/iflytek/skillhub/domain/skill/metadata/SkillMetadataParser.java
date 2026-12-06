@@ -23,8 +23,9 @@ public class SkillMetadataParser {
     /**
      * Allowed skill version charset, mirroring {@code docs/07-skill-protocol.md}
      * and the suite bundle {@code PORTABLE_VERSION_PATTERN}. Intentionally not
-     * strict semver: {@code v19.1}, {@code 2.0} and generated {@code yyyyMMdd.HHmmss}
-     * versions are all valid.
+     * strict semver: source packages and historical snapshots may contain {@code v19.1},
+     * {@code 2.0} or legacy {@code yyyyMMdd.HHmmss}. New platform publications additionally
+     * apply {@link SkillPublicationVersion}; parsing alone does not authorize publication.
      */
     static final java.util.regex.Pattern VERSION_PATTERN =
             java.util.regex.Pattern.compile("[A-Za-z0-9][A-Za-z0-9._+-]{0,63}");

@@ -10104,10 +10104,20 @@ export interface components {
             versionId?: number;
             action?: string;
             status?: string;
+            version?: string;
         };
         SkillVersionRereleaseRequest: {
-            targetVersion: string;
+            /**
+             * @deprecated
+             * @description Deprecated: versions are allocated by the registry
+             */
+            targetVersion?: string;
             confirmWarnings?: boolean;
+            /**
+             * @description Compatibility change; defaults to PATCH
+             * @enum {string}
+             */
+            versionBump?: "PATCH" | "MINOR" | "MAJOR";
         };
         SubmitReviewRequest: {
             version: string;
@@ -19111,6 +19121,7 @@ export interface operations {
                 resetPresentation?: boolean;
                 /** @description Optional exact Skill record to update (REQ-ADDR-05) */
                 skillId?: number;
+                versionBump?: "PATCH" | "MINOR" | "MAJOR";
             };
             header?: never;
             path: {
@@ -19154,6 +19165,7 @@ export interface operations {
                 resetPresentation?: boolean;
                 /** @description Optional exact Skill record to update (REQ-ADDR-05) */
                 skillId?: number;
+                versionBump?: "PATCH" | "MINOR" | "MAJOR";
             };
             header?: never;
             path: {
@@ -23670,7 +23682,9 @@ export interface operations {
     };
     publish_3: {
         parameters: {
-            query?: never;
+            query?: {
+                versionBump?: "PATCH" | "MINOR" | "MAJOR";
+            };
             header?: never;
             path: {
                 namespace: string;
@@ -23702,7 +23716,9 @@ export interface operations {
     };
     validatePublish: {
         parameters: {
-            query?: never;
+            query?: {
+                versionBump?: "PATCH" | "MINOR" | "MAJOR";
+            };
             header?: never;
             path: {
                 namespace: string;
