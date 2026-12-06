@@ -156,7 +156,7 @@ export const PRESENTATION_LINKS = {
   "repository": "https://github.com/iflytek/skillhub",
   "documentation": "https://iflytek.github.io/skillhub/",
   "cliDocumentation": "https://github.com/iflytek/skillhub/tree/main/cli",
-  "cliPackage": "https://www.npmjs.com/package/@semi/ai-asset",
+  "cliPackage": "https://www.npmjs.com/package/@semi-ai/asset",
   "license": "https://github.com/iflytek/skillhub/blob/main/LICENSE",
   "contributing": "https://github.com/iflytek/skillhub/blob/main/CONTRIBUTING.md",
   "changelog": "https://github.com/iflytek/skillhub/releases",

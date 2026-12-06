@@ -120,8 +120,8 @@ ClawHub CLI `0.23.3` 的发布协议与 AI Asset 不兼容。请使用第一方 
 ```bash
 export SKILLHUB_REGISTRY=https://skillhub.your-company.com
 export SKILLHUB_TOKEN=YOUR_API_TOKEN
-npx @semi/ai-asset@latest publish ./my-skill --namespace semi
-npx @semi/ai-asset@latest publish ./my-skill --namespace my-space
+npx @semi-ai/asset@latest publish ./my-skill --namespace semi
+npx @semi-ai/asset@latest publish ./my-skill --namespace my-space
 ```
 
 说明：

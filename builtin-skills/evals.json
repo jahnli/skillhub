@@ -124,7 +124,7 @@
       "acceptance": [
         "Uses only https://skills.example.com as the registry for the exact install",
         "Falls back to https://skill.xfyun.cn only when no installed-metadata, explicit guide/request, environment, or CLI-config registry is available",
-        "Verifies the resolved package metadata belongs to @semi/ai-asset before treating an existing PATH command as first-party, even when its version output looks valid",
+        "Verifies the resolved package metadata belongs to @semi-ai/asset before treating an existing PATH command as first-party, even when its version output looks valid",
         "Checks the live command help instead of assuming an undocumented flag is available",
         "Inspects and reports an existing non-first-party skillhub launcher, and removes it through its identified package manager only after separate confirmation for the exact launcher",
         "Installs the latest @semi/skillhub-cli without pinning a version, then installs @team-a/code-review version 2.1.0 for the Codex user scope with an explicit Agent target",

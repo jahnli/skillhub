@@ -224,7 +224,7 @@
       },
       "cli": {
         "description": "安装 AI Asset CLI 到本地，后续可运行 ai-asset install 安装 Skill",
-        "command": "npm i -g @semi/ai-asset"
+        "command": "npm i -g @semi-ai/asset"
       },
       "agent": {
         "description": "发送提示词给你的 Agent，以设置AI Asset Registry",
@@ -233,8 +233,8 @@
       },
       "human": {
         "description": "使用 AI Asset CLI 搜索和安装 Skills",
-        "command": "npx @semi/ai-asset@latest search <keyword> --registry https://www.example.com",
-        "commandTemplate": "npx @semi/ai-asset@latest search <keyword> --registry {{url}}"
+        "command": "npx @semi-ai/asset@latest search <keyword> --registry https://www.example.com",
+        "commandTemplate": "npx @semi-ai/asset@latest search <keyword> --registry {{url}}"
       },
       "steps": {
         "configureEnv": {

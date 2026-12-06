@@ -224,7 +224,7 @@
       },
       "cli": {
         "description": "Install the AI Asset CLI locally to run ai-asset install for skills.",
-        "command": "npm i -g @semi/ai-asset"
+        "command": "npm i -g @semi-ai/asset"
       },
       "agent": {
         "description": "Send a prompt to your Agent to set up the AI Asset Registry",
@@ -233,8 +233,8 @@
       },
       "human": {
         "description": "Use the AI Asset CLI to search for and install Skills",
-        "command": "npx @semi/ai-asset@latest search <keyword> --registry https://www.example.com",
-        "commandTemplate": "npx @semi/ai-asset@latest search <keyword> --registry {{url}}"
+        "command": "npx @semi-ai/asset@latest search <keyword> --registry https://www.example.com",
+        "commandTemplate": "npx @semi-ai/asset@latest search <keyword> --registry {{url}}"
       },
       "steps": {
         "configureEnv": {

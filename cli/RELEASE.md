@@ -13,7 +13,7 @@ After the PR is merged, you manually tag and push — the tag triggers [`release
 
 ## Prerequisites
 
-The CLI package name is `@semi/ai-asset`. The release workflow reads it from `cli/package.json`; the npm publisher must have publish permission for the `semi` scope and this package. Verify the new package is downloadable before deploying web pages or Agent guides that reference it. A source rename does not publish the package or migrate existing `@astron-team/skillhub` installations; see [migration instructions](../docs/product-name-migration.md).
+The CLI package name is `@semi-ai/asset`. The release workflow reads it from `cli/package.json`; the npm publisher must have publish permission for the `semi-ai` scope and this package. Verify the new package is downloadable before deploying web pages or Agent guides that reference it. A source rename does not publish the package or migrate existing `@astron-team/skillhub` installations; see [migration instructions](../docs/product-name-migration.md).
 
 ### Repository Secrets
 
@@ -41,7 +41,7 @@ In [`cli/package.json`](./package.json):
 
 ```json
 {
-  "name": "@semi/ai-asset",
+  "name": "@semi-ai/asset",
   "publishConfig": {
     "access": "public"
   }
@@ -110,7 +110,7 @@ Pushing the tag triggers CI which builds, publishes to npm, and creates a GitHub
 
 - Workflow: https://github.com/iflytek/skillhub/actions/workflows/release-cli.yml
 - Release: https://github.com/iflytek/skillhub/releases
-- npm: `npm view @semi/ai-asset@<version>`
+- npm: `npm view @semi-ai/asset@<version>`
 
 ## Release Audit Trail
 

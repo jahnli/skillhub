@@ -144,10 +144,10 @@ Cookie 密钥。
 
 ```bash
 # 安装 CLI
-npm install -g @semi/ai-asset
+npm install -g @semi-ai/asset
 
 # 或直接运行
-npx @semi/ai-asset@latest version
+npx @semi-ai/asset@latest version
 
 # 登录
 ai-asset login --token sk_xxx --registry https://skill.xfyun.cn
@@ -433,7 +433,7 @@ git clone https://github.com/anthropics/skills
 # ……并将其发布到你的私有 AI Asset 注册中心
 export SKILLHUB_REGISTRY=https://skillhub.your-company.com
 export SKILLHUB_TOKEN=YOUR_API_TOKEN
-npx @semi/ai-asset@latest publish ./skills/<分类>/<技能名>
+npx @semi-ai/asset@latest publish ./skills/<分类>/<技能名>
 ```
 
 > ⚖️ **许可提示**：转发布时请遵守每个技能各自的许可证。`anthropics/skills` 中大多数技能
@@ -465,7 +465,7 @@ npx clawhub install my-namespace--my-skill
 # 发布请使用第一方 AI Asset CLI
 export SKILLHUB_REGISTRY=https://skillhub.your-company.com
 export SKILLHUB_TOKEN=YOUR_API_TOKEN
-npx @semi/ai-asset@latest publish ./my-skill --namespace my-space
+npx @semi-ai/asset@latest publish ./my-skill --namespace my-space
 ```
 
 其中 `my-space--my-skill` 是兼容层使用的 canonical slug，AI Asset 会将其解析为

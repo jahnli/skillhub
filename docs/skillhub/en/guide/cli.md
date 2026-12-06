@@ -36,13 +36,13 @@ For directory conflicts, inspect source ownership before using `--force`: it doe
 
 ```bash
 # Install globally via npm
-npm install -g @semi/ai-asset
+npm install -g @semi-ai/asset
 
 # Or run directly with npx
-npx @semi/ai-asset@latest version
+npx @semi-ai/asset@latest version
 
 # Or install globally via Bun
-bun add -g @semi/ai-asset
+bun add -g @semi-ai/asset
 ```
 
 ## Quick Start
@@ -479,8 +479,8 @@ ai-asset update
 ```
 
 Update mechanism:
-- Installed via npm globally: Auto-executes `npm install -g @semi/ai-asset@latest`
-- Installed via Bun globally: Auto-executes `bun add -g @semi/ai-asset@latest`
+- Installed via npm globally: Auto-executes `npm install -g @semi-ai/asset@latest`
+- Installed via Bun globally: Auto-executes `bun add -g @semi-ai/asset@latest`
 - Run via npx: Prompts manual update command
 - Unknown installation method: Prompts manual update
 

@@ -12,7 +12,7 @@ describe('NpmRegistryClient', () => {
       SKILLHUB_NPM_REGISTRY: 'https://legacy.example/npm/'
     })
     await expect(client.latestVersion()).resolves.toBe('1.2.3')
-    expect(requestedUrl).toBe('https://new.example/npm/%40semi%2Fai-asset/latest')
+    expect(requestedUrl).toBe('https://new.example/npm/%40semi-ai%2Fasset/latest')
   })
   test('uses npm_config_registry when checking the latest version', async () => {
     let requestedUrl = ''
@@ -25,7 +25,7 @@ describe('NpmRegistryClient', () => {
     })
 
     await expect(client.latestVersion()).resolves.toBe('1.2.3')
-    expect(requestedUrl).toBe('https://registry.npmmirror.com/%40semi%2Fai-asset/latest')
+    expect(requestedUrl).toBe('https://registry.npmmirror.com/%40semi-ai%2Fasset/latest')
   })
 
   test('uses AI Asset registry override before npm registry env vars', async () => {
@@ -41,7 +41,7 @@ describe('NpmRegistryClient', () => {
     })
 
     await expect(client.latestVersion()).resolves.toBe('1.2.3')
-    expect(requestedUrl).toBe('https://skillhub-registry.example.test/npm/%40semi%2Fai-asset/latest')
+    expect(requestedUrl).toBe('https://skillhub-registry.example.test/npm/%40semi-ai%2Fasset/latest')
   })
 
   test('resolves registry env names case-insensitively for Windows compatibility', async () => {
@@ -55,7 +55,7 @@ describe('NpmRegistryClient', () => {
     })
 
     await expect(client.latestVersion()).resolves.toBe('1.2.3')
-    expect(requestedUrl).toBe('https://windows-env.example.test/%40semi%2Fai-asset/latest')
+    expect(requestedUrl).toBe('https://windows-env.example.test/%40semi-ai%2Fasset/latest')
   })
 
   test('ignores empty registry env values before falling back', async () => {
@@ -71,7 +71,7 @@ describe('NpmRegistryClient', () => {
     })
 
     await expect(client.latestVersion()).resolves.toBe('1.2.3')
-    expect(requestedUrl).toBe('https://registry.example.test/%40semi%2Fai-asset/latest')
+    expect(requestedUrl).toBe('https://registry.example.test/%40semi-ai%2Fasset/latest')
   })
 
   test('uses the default npm registry when no registry is configured', async () => {
@@ -83,7 +83,7 @@ describe('NpmRegistryClient', () => {
     const client = new NpmRegistryClient(successfulFetch, 10_000, {})
 
     await expect(client.latestVersion()).resolves.toBe('1.2.3')
-    expect(requestedUrl).toBe('https://registry.npmjs.org/%40semi%2Fai-asset/latest')
+    expect(requestedUrl).toBe('https://registry.npmjs.org/%40semi-ai%2Fasset/latest')
   })
 
   test('classifies network failures as CLI errors', async () => {
@@ -121,7 +121,7 @@ describe('NpmRegistryClient', () => {
   })
 
   test('rejects registry responses without a version', async () => {
-    const failingFetch = (async () => Response.json({ name: '@semi/ai-asset' })) as unknown as typeof fetch
+    const failingFetch = (async () => Response.json({ name: '@semi-ai/asset' })) as unknown as typeof fetch
     const client = new NpmRegistryClient(failingFetch, 10_000, {
       npm_config_registry: 'https://registry.example.test'
     })

@@ -2,7 +2,7 @@
 
 在 Codex 将要打开的项目根目录操作。准备好 Node.js 18 或更高版本和 npm，公共技能可直接从默认注册中心安装。
 
-1. 运行 `npm install -g @semi/ai-asset` 安装 CLI，再用 `ai-asset search pdf` 查找 PDF 技能。
+1. 运行 `npm install -g @semi-ai/asset` 安装 CLI，再用 `ai-asset search pdf` 查找 PDF 技能。
 2. 从结果中复制技能坐标，用它替换下方命令中的 `@semi/team/example-skill`：`ai-asset install @semi/team/example-skill --scope project --agent codex`。
 3. 用 Codex 打开同一项目，按技能说明提供一份示例文件，点名调用该技能并检查输出。
 
@@ -26,7 +26,7 @@
 ## 1. 安装 CLI 并选择注册中心
 
 ```bash
-npm install -g @semi/ai-asset
+npm install -g @semi-ai/asset
 ai-asset version
 ```
 

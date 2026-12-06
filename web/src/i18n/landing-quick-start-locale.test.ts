@@ -41,8 +41,8 @@ describe('landing quick start locales', () => {
   it('keeps the native CLI guide bound to the selected registry', () => {
     expect(skillGuideTemplate).toContain('name: skillhub-cli')
     expect(skillGuideTemplate).toContain('version: 2.0.3')
-    expect(skillGuideTemplate).toContain('npm install --global @semi/ai-asset')
-    expect(skillGuideTemplate).not.toContain('@semi/ai-asset@0.1.12')
+    expect(skillGuideTemplate).toContain('npm install --global @semi-ai/asset')
+    expect(skillGuideTemplate).not.toContain('@semi-ai/asset@0.1.12')
     expect(skillGuideTemplate).toContain('`~/.skillhub/config.json` 中的 `registry` 字段')
     expect(skillGuideTemplate).toContain('`https://skill.xfyun.cn`')
     expect(skillGuideTemplate).not.toContain('${SKILLHUB_PUBLIC_BASE_URL}')
@@ -64,10 +64,10 @@ describe('landing quick start locales', () => {
 
   it('exposes CLI install command in both locales', () => {
     expect(zh.landing.quickStart.tabs.cli).toBe('CLI')
-    expect(zh.landing.quickStart.cli.command).toBe('npm i -g @semi/ai-asset')
+    expect(zh.landing.quickStart.cli.command).toBe('npm i -g @semi-ai/asset')
     expect(zh.landing.quickStart.cli.description).toBe('安装 AI Asset CLI 到本地，后续可运行 ai-asset install 安装 Skill')
     expect(en.landing.quickStart.tabs.cli).toBe('CLI')
-    expect(en.landing.quickStart.cli.command).toBe('npm i -g @semi/ai-asset')
+    expect(en.landing.quickStart.cli.command).toBe('npm i -g @semi-ai/asset')
     expect(en.landing.quickStart.cli.description).toBe('Install the AI Asset CLI locally to run ai-asset install for skills.')
   })
 })

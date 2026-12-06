@@ -2,7 +2,7 @@
 
 Start in the project directory you will open in Codex, with Node.js 18 or later and npm. Public skills are available from the default registry.
 
-1. Install the CLI with `npm install -g @semi/ai-asset`, then run `ai-asset search pdf` to find a PDF skill.
+1. Install the CLI with `npm install -g @semi-ai/asset`, then run `ai-asset search pdf` to find a PDF skill.
 2. Copy a skill coordinate from the results. Replace `@semi/team/example-skill` in `ai-asset install @semi/team/example-skill --scope project --agent codex` with that coordinate.
 3. Open the same project in Codex. Ask it to use the skill by name on a sample file and check the output against the skill description.
 
@@ -26,7 +26,7 @@ Run commands in a terminal and first change to the project root that the target 
 ## 1. Install the CLI and select a registry
 
 ```bash
-npm install -g @semi/ai-asset
+npm install -g @semi-ai/asset
 ai-asset version
 ```
 
