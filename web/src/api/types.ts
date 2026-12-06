@@ -309,6 +309,7 @@ export interface AdminLabelInput {
 }
 
 export interface SkillLifecycleVersion {
+  submissionDate?: components['schemas']['SkillLifecycleVersionResponse']['submissionDate']
   displayName?: string
   summary?: string
   id: number

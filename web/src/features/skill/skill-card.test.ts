@@ -45,6 +45,21 @@ vi.mock('@/shared/components/namespace-badge', () => ({
  * if the export contract changes.
  */
 describe('skill-card module exports', () => {
+  it.each([
+    ['1.0.0', '2026-12-05', 'v1.0.0+20261205'],
+    ['1.0.1+20261206', '2026-12-05', 'v1.0.1+20261206'],
+    ['1.0.1', undefined, 'v1.0.1'],
+    ['1.0.1+custom', '2026-12-05', 'v1.0.1+custom'],
+  ] as const)('renders the market badge for %s using its own submission date', (version, submissionDate, expected) => {
+    const html = renderToStaticMarkup(createElement(SkillCard, {
+      variant: 'market',
+      skill: { id: 1, slug: 'writer', displayName: 'Writer', namespace: 'team', source: 'platform', downloadCount: 0,
+        starCount: 0, ratingCount: 0, updatedAt: '2026-12-07T00:00:00Z', canSubmitPromotion: false,
+        headlineVersion: { id: 2, version, status: 'PUBLISHED', submissionDate } },
+    }))
+    expect(html).toContain(`>${expected}</span>`)
+  })
+
   it('shows the sync revision in the merged market without exposing the technical version', () => {
     const version = '0.0.0-g' + 'a'.repeat(40)
     const html = renderToStaticMarkup(createElement(SkillCard, {

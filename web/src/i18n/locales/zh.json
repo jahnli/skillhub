@@ -3058,7 +3058,6 @@
     "source": {
       "package": "使用 Skill 包",
       "custom": "自定义",
-      "view": "查看完整",
       "shortRequired": "请提供非空且不超过200字符的简要描述，可使用 Skill 包或自定义填写。",
       "overviewRequired": "请提供非空且不超过20,000字符的详细概述；包内内容过长时可选择自定义整理。",
       "requiredSummary": "还有必填信息未完成，请核对 Skill 包、命名空间和两个描述。",

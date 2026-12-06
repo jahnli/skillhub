@@ -4,12 +4,14 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.ObjectReader;
 import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.iflytek.skillhub.domain.skill.metadata.SkillMetadata;
+import com.iflytek.skillhub.domain.skill.metadata.SkillPublicationVersion;
 import org.springframework.beans.factory.annotation.Autowired;
 import com.iflytek.skillhub.domain.skill.Skill;
 import com.iflytek.skillhub.domain.skill.SkillInstallability;
 import com.iflytek.skillhub.domain.skill.SkillVersion;
 import com.iflytek.skillhub.domain.skill.SkillVersionRepository;
 import com.iflytek.skillhub.domain.skill.SkillVersionStatus;
+import java.time.LocalDate;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
@@ -38,13 +40,14 @@ public class SkillLifecycleProjectionService {
             String parsedMetadataJson,
             String displayName,
             String summary,
-            Integer syncRevision
+            Integer syncRevision,
+            LocalDate submissionDate
     ) {
         public VersionProjection(Long id, String version, String status, String parsedMetadataJson) {
-            this(id, version, status, parsedMetadataJson, null, null, null);
+            this(id, version, status, parsedMetadataJson, null, null, null, null);
         }
         public VersionProjection(Long id, String version, String status) {
-            this(id, version, status, null, null, null, null);
+            this(id, version, status, null);
         }
     }
 
@@ -180,7 +183,8 @@ public class SkillLifecycleProjectionService {
                 version.getParsedMetadataJson(),
                 metadata == null ? null : metadata.displayName(),
                 metadata == null ? null : metadata.shortDescription(),
-                version.getGithubSyncRevision()
+                version.getGithubSyncRevision(),
+                SkillPublicationVersion.submissionDate(version.getCreatedAt())
         );
     }
 }

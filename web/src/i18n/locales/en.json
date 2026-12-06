@@ -3066,7 +3066,6 @@
     "source": {
       "package": "Use package",
       "custom": "Custom",
-      "view": "Read full overview",
       "shortRequired": "Provide a non-empty summary of up to 200 characters, from the package or custom content.",
       "overviewRequired": "Provide a non-empty overview of up to 20,000 characters; select Custom to shorten package documentation.",
       "requiredSummary": "Required information is incomplete. Check the package, namespace, summary and overview.",

@@ -140,6 +140,7 @@ class SkillControllerTest {
                 .andExpect(jsonPath("$.components.schemas.SkillDetailResponse.properties.webUrl.format").value("uri"))
                 .andExpect(jsonPath("$.components.schemas.CliResolveResponse.required.length()").value(6))
                 .andExpect(jsonPath("$.components.schemas.SkillVersionResponse.properties.changelog.nullable").value(true))
+                .andExpect(jsonPath("$.components.schemas.SkillLifecycleVersionResponse.properties.submissionDate.format").value("date"))
                 .andExpect(jsonPath("$.components.schemas.SkillSummaryResponse.properties.ownerAvatarUrl.type").value("string"))
                 .andExpect(jsonPath("$.components.schemas.SkillSummaryResponse.properties.ownerAvatarUrl.nullable").value(true))
                 .andReturn().getResponse();

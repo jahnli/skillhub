@@ -4,6 +4,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.ObjectReader;
 import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.iflytek.skillhub.domain.skill.metadata.SkillMetadata;
+import com.iflytek.skillhub.domain.skill.metadata.SkillPublicationVersion;
 import com.iflytek.skillhub.domain.review.ReviewSubjectType;
 import com.iflytek.skillhub.domain.shared.exception.DomainBadRequestException;
 import com.iflytek.skillhub.domain.skill.SkillAvatarCandidate;
@@ -371,7 +372,8 @@ public class ReviewSkillDetailAppService {
             }
         }
         return new SkillLifecycleVersionResponse(version.getId(), version.getVersion(), version.getStatus().name(),
-                metadata == null ? null : metadata.displayName(), metadata == null ? null : metadata.shortDescription(), version.getGithubSyncRevision());
+                metadata == null ? null : metadata.displayName(), metadata == null ? null : metadata.shortDescription(), version.getGithubSyncRevision(),
+                SkillPublicationVersion.submissionDate(version.getCreatedAt()));
     }
 
     private record ReviewAccessContext(ReviewTask task, Namespace namespace, String userId, boolean reviewer) {}

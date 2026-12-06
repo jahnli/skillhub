@@ -1,6 +1,6 @@
 import { formatSkillCoordinate } from '@/shared/lib/skill-coordinate'
 import { formatNamespaceLabel } from '@/shared/lib/builtin-namespace'
-import type { SkillSummary } from '@/api/types'
+import type { SkillLifecycleVersion, SkillSummary } from '@/api/types'
 import { buildApiUrl } from '@/api/client'
 import { SkillPublisher } from './skill-publisher'
 import '@semi-intl/avatar/styles.css'
@@ -28,6 +28,13 @@ interface SkillCardProps {
   highlightStarred?: boolean
 }
 
+function formatCardVersion({ version, submissionDate }: SkillLifecycleVersion, showDate: boolean) {
+  if (showDate && submissionDate && /^\d+\.\d+\.\d+$/.test(version)) {
+    return `v${version}+${submissionDate.replace(/-/g, '')}`
+  }
+  return `v${version}`
+}
+
 /**
  * Reusable card for displaying one skill in lists such as landing, namespace, search, and stars.
  */
@@ -40,6 +47,9 @@ export function SkillCard({ skill, onClick, highlightStarred = true, analyticsId
   const { starredIds } = useStarredIdSet(highlightStarred && isAuthenticated)
   const showStarredHighlight = highlightStarred && isAuthenticated && starredIds.has(skill.id)
   const headlineVersion = getHeadlineVersion(skill)
+  const versionLabel = headlineVersion && (headlineVersion.syncRevision
+    ? t('review.githubRevisionValue', { count: headlineVersion.syncRevision })
+    : formatCardVersion(headlineVersion, isMarket && skill.source !== 'github'))
   const isInteractive = typeof onClick === 'function'
   const complianceItems = skill.complianceSnapshot?.items?.filter((item) => item.standard || item.controlId) ?? []
   const downloadLabel = t('skillCard.downloads', { value: formatCompactCount(skill.downloadCount) })
@@ -196,10 +206,10 @@ export function SkillCard({ skill, onClick, highlightStarred = true, analyticsId
         ) : null}
 
         <div className={`mt-auto flex flex-wrap items-center gap-x-3 gap-y-2 text-muted-foreground ${isMarket ? 'text-sm' : 'text-xs'}`}>
-          {headlineVersion && (
-            <Tooltip text={headlineVersion.syncRevision ? t('review.githubRevisionValue', { count: headlineVersion.syncRevision }) : `v${headlineVersion.version}`}>
+          {versionLabel && (
+            <Tooltip text={versionLabel}>
               <span className={`max-w-full truncate px-2.5 py-1 rounded-full bg-secondary/60 font-mono font-semibold text-secondary-foreground ${isMarket ? 'text-xs' : 'text-[11px]'}`}>
-                {headlineVersion.syncRevision ? t('review.githubRevisionValue', { count: headlineVersion.syncRevision }) : `v${headlineVersion.version}`}
+                {versionLabel}
               </span>
             </Tooltip>
           )}

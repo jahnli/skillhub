@@ -9446,6 +9446,8 @@ export interface components {
             summary?: string;
             /** Format: int32 */
             syncRevision?: number;
+            /** Format: date */
+            submissionDate?: string;
         };
         SkillPublisherProfileResponse: {
             displayName?: string;

@@ -22,6 +22,12 @@ PATCH、MINOR、MAJOR 以小尺寸 Badge 显示在选项和选中控件右侧，
 
 CLI 新增 `--version-bump PATCH|MINOR|MAJOR`，省略时为 PATCH，接受小写并规范为大写；非法值在文件处理和网络提交前拒绝。上传和 `--dry-run` 传递同一选择，服务端入口也拒绝未知类型。
 
+## 市场卡片上的历史版本
+
+平台 Skill 的市场卡片为历史三段式版本补显提交日期。例如，2026 年 12 月 5 日提交的 `1.0.0` 显示为 `v1.0.0+20261205`，精确查询、安装或下载这个版本时仍使用 `1.0.0`。
+
+市场接口随当前展示的版本返回可选字段 `headlineVersion.submissionDate`，由该版本记录的创建时间按服务端时区换算。缺少日期时显示原编号。已有日期或其他构建元数据的版本保留原样，GitHub 同步项沿用同步修订号展示。
+
 ## 兼容与边界
 
 - `SKILL.md` 的顶层 `version` 或 `metadata.version` 保留为来源信息，不决定平台版本；普通上传不改写包内原文件。网页预览将其标识为包内版本。
@@ -38,6 +44,7 @@ CLI 新增 `--version-bump PATCH|MINOR|MAJOR`，省略时为 PATCH，接受小�
 - `server/skillhub-app/src/main/java/com/iflytek/skillhub/service/SkillLifecycleAppService.java`、`SkillPublishAppService.java`、`cli/CliSkillAppService.java`：参数传递、响应和重新发布审计。
 - `server/skillhub-app/src/main/java/com/iflytek/skillhub/service/bundle/SkillSuiteBundlePreviewPlanner.java`、`server/skillhub-app/src/main/java/com/iflytek/skillhub/bootstrap/BuiltinSkillInitializer.java`：套件计划、复用及内置来源版本幂等。
 - `web/src/features/skill/version-bump-select.tsx`、`web/src/pages/dashboard/publish.tsx`、`web/src/pages/skill-detail.tsx`、`web/src/i18n/locales/`：选择器、发布入口和四语展示。
+- `server/skillhub-domain/src/main/java/com/iflytek/skillhub/domain/skill/service/SkillLifecycleProjectionService.java`、`web/src/features/skill/skill-card.tsx` 分别提供版本提交日期和市场卡片展示。
 - `cli/src/commands/publish.ts`、`cli/src/clients/skillhub-client.ts`、`cli/src/index.ts`：CLI 参数校验、请求及帮助。
 - `web/src/api/generated/schema.d.ts`：生成的变更类型、废弃目标字段与实际版本响应契约。
 - [Skill 协议](../../docs/07-skill-protocol.md#87-版本解析规则)、[发布指南](../../docs/skillhub/guide/skill-publish.md)：编号、入口与兼容说明。

@@ -340,7 +340,7 @@ public class SkillSearchAppService {
                 projection.version(),
                 projection.status(),
                 projection.displayName(),
-                projection.summary(), projection.syncRevision()
+                projection.summary(), projection.syncRevision(), projection.submissionDate()
         );
     }
 

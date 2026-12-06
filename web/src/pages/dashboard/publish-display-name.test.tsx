@@ -103,6 +103,16 @@ describe('web presentation publishing', () => {
     })))
   })
 
+  it('shows the full overview by default and lets the user collapse and expand it inline', async () => {
+    preview.mockResolvedValue({ ...metadata('Title'), overview: '# Start\n\n' + 'Paragraph\n\n'.repeat(30) + '## End' })
+    mount(); select('overview.zip')
+    await screen.findByRole('heading', { name: 'End' })
+    fireEvent.click(screen.getByRole('button', { name: 'common.collapse', expanded: true }))
+    expect(screen.queryByRole('heading', { name: 'End' })).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'common.expand', expanded: false }))
+    expect(screen.getByRole('heading', { name: 'End' })).toBeTruthy()
+  })
+
   it('keeps the form overview read-only and applies no changes when editing is cancelled', async () => {
     preview.mockResolvedValue({ ...metadata('Title'), overview: '# Original overview' })
     mount(); select('presentation.zip')

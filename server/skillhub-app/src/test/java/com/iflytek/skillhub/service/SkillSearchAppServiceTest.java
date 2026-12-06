@@ -28,6 +28,8 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -231,6 +233,8 @@ class SkillSearchAppServiceTest {
         SkillVersion firstVersion = publishedVersion(10L, 101L, "1.0.0");
         setField(firstVersion, "githubSyncRevision", 2);
         SkillVersion secondVersion = publishedVersion(11L, 102L, "2.0.0");
+        LocalDate submission = LocalDate.of(2026, 12, 5);
+        setField(secondVersion, "createdAt", submission.atStartOfDay(ZoneId.systemDefault()).toInstant());
 
         Namespace namespace = new Namespace("team-a", "Team A", "owner-1");
         setField(namespace, "id", 1L);
@@ -249,6 +253,7 @@ class SkillSearchAppServiceTest {
         assertEquals(2, response.items().get(0).publishedVersion().syncRevision());
         assertEquals("2.0.0", response.items().get(1).publishedVersion().version());
         assertNull(response.items().get(1).publishedVersion().syncRevision());
+        assertEquals(submission, response.items().get(1).headlineVersion().submissionDate());
         verify(skillVersionRepository, times(1)).findByIdIn(List.of(101L, 102L));
         verify(skillVersionRepository, times(0))
                 .findBySkillIdInAndStatus(List.of(10L, 11L), com.iflytek.skillhub.domain.skill.SkillVersionStatus.PUBLISHED);

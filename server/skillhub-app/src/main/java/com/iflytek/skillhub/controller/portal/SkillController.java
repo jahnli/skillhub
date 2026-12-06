@@ -571,7 +571,7 @@ public class SkillController extends BaseApiController {
             return null;
         }
         return new SkillLifecycleVersionResponse(projection.id(), projection.version(), projection.status(),
-                projection.displayName(), projection.summary(), projection.syncRevision());
+                projection.displayName(), projection.summary(), projection.syncRevision(), projection.submissionDate());
     }
 
     private SkillVersionCompareResponse toCompareResponse(SkillQueryService.SkillVersionCompareDTO compare) {

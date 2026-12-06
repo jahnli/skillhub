@@ -3,6 +3,7 @@ package com.iflytek.skillhub.domain.skill.metadata;
 import com.iflytek.skillhub.domain.shared.exception.DomainBadRequestException;
 import java.math.BigInteger;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.Collection;
@@ -15,8 +16,12 @@ public final class SkillPublicationVersion {
 
     private SkillPublicationVersion() {}
 
+    public static LocalDate submissionDate(Instant createdAt) {
+        return createdAt == null ? null : createdAt.atZone(ZoneId.systemDefault()).toLocalDate();
+    }
+
     public static String next(SkillVersionBump bump, Collection<String> history, Instant now) {
-        String date = DateTimeFormatter.BASIC_ISO_DATE.format(now.atZone(ZoneId.systemDefault()).toLocalDate());
+        String date = DateTimeFormatter.BASIC_ISO_DATE.format(submissionDate(now));
         BigInteger[] highest = null;
         for (String previous : history) {
             if (previous == null) continue;

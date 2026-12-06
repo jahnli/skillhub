@@ -34,7 +34,6 @@ import { MarkdownRenderer } from '@/features/skill/markdown-renderer'
 import { readPackageOverview } from '@/features/publish/package-overview'
 import { PresentationEditor } from '@/features/publish/presentation-editor'
 import { presentationPayload, publishedOverrides, type PresentationSource } from '@/features/publish/presentation-source'
-import { Dialog, DialogContent, DialogTitle } from '@/shared/ui/dialog'
 import { Pencil, RotateCcw } from 'lucide-react'
 import { SkillAvatarEditor, KEEP_AVATAR, type AvatarEdit } from '@/features/skill/skill-avatar-editor'
 import { SkillAvatarManager } from '@/features/skill/skill-avatar-manager'
@@ -78,7 +77,7 @@ export function PublishPage() {
   const [shortSource, setShortSource] = useState<PresentationSource>('package')
   const [overviewSource, setOverviewSource] = useState<PresentationSource>('package')
   const [attempted, setAttempted] = useState(false)
-  const [viewOverview, setViewOverview] = useState(false)
+  const [overviewExpanded, setOverviewExpanded] = useState(true)
   const [restoreField, setRestoreField] = useState<'short' | 'overview' | null>(null)
   const editorOriginal = useRef('')
   const restoredFocus = useRef<string | null>(null)
@@ -125,12 +124,12 @@ export function PublishPage() {
       setVersionBump('PATCH')
       setShortSource('package')
       setOverviewSource('package')
+      setOverviewExpanded(true)
       setAttempted(false)
       setSubmissionState(null)
       setEditorOpen(false)
       setConfirmOpen(false)
       setRestoreField(null)
-      setViewOverview(false)
       setWarningDialogOpen(false)
       setPrecheckWarnings([])
     }
@@ -143,7 +142,7 @@ export function PublishPage() {
   const publishMutation = usePublishSkill()
   const { data: updateTarget } = useSkillDetail(namespaceSlug, updateSlug ?? '', resourceReady && !!namespaceSlug && !!updateSlug)
   const ownerReadOnly = updateTarget?.ownerReadOnly === true
-  useEffect(() => { if (ownerReadOnly) { setEditorOpen(false); setConfirmOpen(false); setWarningDialogOpen(false); setRestoreField(null); setViewOverview(false) } }, [ownerReadOnly])
+  useEffect(() => { if (ownerReadOnly) { setEditorOpen(false); setConfirmOpen(false); setWarningDialogOpen(false); setRestoreField(null) } }, [ownerReadOnly])
   const packagePreview = useQuery({
     queryKey: ['skill-package-preview', previewId, resourceIdentity, fileRevision],
     queryFn: () => previewSkillPackage(selectedFile!),
@@ -164,6 +163,7 @@ export function PublishPage() {
   const readingOverview = overviewSource === 'package' && readingPackageOverview
   const overviewPreviewFailed = overviewSource === 'package' && (packageOverview.isError || !!packageOverview.data?.error)
   const previewOverview = resourceReady ? (overviewSource === 'custom' ? overview : packageBody) : ''
+  const hasOverviewPreview = !readingOverview && !overviewPreviewFailed && !!previewOverview.trim()
   const previewShortDescription = resourceReady ? (shortSource === 'custom' ? shortDescription : packageShort) : ''
   const shortInvalid = !previewShortDescription.trim() || previewShortDescription.length > 200
   const overviewInvalid = !stripMarkdownFrontmatter(previewOverview).trim() || previewOverview.length > overviewMaxLength
@@ -206,6 +206,7 @@ export function PublishPage() {
   const handleFileSelect = (file: File | null) => {
     selectionGeneration.current += 1
     setFolderError('')
+    setOverviewExpanded(true)
     setSelectedFile(file)
     setFileRevision(value => value + 1)
     setPrecheckWarnings([])
@@ -240,7 +241,6 @@ export function PublishPage() {
     setWarningDialogOpen(false)
     setConfirmOpen(false)
     setEditorOpen(false)
-    setViewOverview(false)
     setRestoreField(null)
     if (!avatarOnly) setSubmissionState({ kind: 'submitting', label: displayName, version: undefined })
     try {
@@ -552,17 +552,23 @@ export function PublishPage() {
             <div className="space-y-3">
               <div className="flex items-center justify-between gap-3">
                 <h3 id="skill-overview-label" tabIndex={-1} className="text-sm font-medium scroll-mt-24">{t('publish.overview')} <span className="text-destructive">*</span></h3>
-                <Button type="button" variant="outline" size="sm" disabled={ownerReadOnly || isBusy || readingOverview || readingPublished || (!!selectedFile && packagePreview.isPending)} onClick={openOverviewEditor}><Pencil className="mr-2 h-4 w-4" aria-hidden />{t('publish.editOverview')}</Button>
+                <div className="flex flex-wrap justify-end gap-2">
+                  {hasOverviewPreview && (
+                    <Button type="button" variant="ghost" size="sm" aria-expanded={overviewExpanded} aria-controls="skill-overview-preview" onClick={() => setOverviewExpanded(expanded => !expanded)}>
+                      {t(overviewExpanded ? 'common.collapse' : 'common.expand')}
+                    </Button>
+                  )}
+                  <Button type="button" variant="outline" size="sm" disabled={ownerReadOnly || isBusy || readingOverview || readingPublished || (!!selectedFile && packagePreview.isPending)} onClick={openOverviewEditor}><Pencil className="mr-2 h-4 w-4" aria-hidden />{t('publish.editOverview')}</Button>
+                </div>
               </div>
-              <div className="rounded-xl border border-border bg-background p-5 sm:p-6" aria-labelledby="skill-overview-label" aria-describedby={overviewInvalid && selectedFile ? 'skill-overview-error' : undefined}>
-                {readingOverview ? <p role="status" className="py-5 text-sm text-muted-foreground">{t('publish.readingOverview')}</p> : overviewPreviewFailed ? <p role="status" className="py-5 text-sm text-muted-foreground">{t('publish.overviewPreviewUnavailable')}</p> : previewOverview.trim() ? <div className="max-h-80 overflow-hidden [mask-image:linear-gradient(black_85%,transparent)]"><MarkdownRenderer content={previewOverview} /></div> : <div className="py-5"><h4 className="font-medium">{t('publish.emptyOverview')}</h4><p className="mt-2 text-sm text-muted-foreground">{t('publish.emptyOverviewHelp')}</p></div>}
+              <div id="skill-overview-preview" hidden={hasOverviewPreview && !overviewExpanded} className="rounded-xl border border-border bg-background p-5 sm:p-6" aria-labelledby="skill-overview-label" aria-describedby={overviewInvalid && selectedFile ? 'skill-overview-error' : undefined}>
+                {readingOverview ? <p role="status" className="py-5 text-sm text-muted-foreground">{t('publish.readingOverview')}</p> : overviewPreviewFailed ? <p role="status" className="py-5 text-sm text-muted-foreground">{t('publish.overviewPreviewUnavailable')}</p> : hasOverviewPreview ? <MarkdownRenderer content={previewOverview} /> : <div className="py-5"><h4 className="font-medium">{t('publish.emptyOverview')}</h4><p className="mt-2 text-sm text-muted-foreground">{t('publish.emptyOverviewHelp')}</p></div>}
               </div>
               <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
                 <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
                   <span>{t(overviewSource === 'custom' ? 'publish.form.customized' : 'publish.form.packageContent')}</span>
                   {overviewSource === 'custom' && <button type="button" className="inline-flex items-center gap-1 text-foreground underline-offset-4 hover:underline focus-visible:underline disabled:opacity-50" disabled={ownerReadOnly || isBusy || !selectedFile || !packagePreview.isSuccess || readingPackageOverview} onClick={event => { restoreOpener.current = event.currentTarget; setRestoreField('overview') }}><RotateCcw aria-hidden className="h-3 w-3" />{t('publish.form.restore')}</button>}
                 </div>
-                {previewOverview.trim() && <button type="button" className="underline-offset-4 hover:underline focus-visible:underline" disabled={isBusy} onClick={() => setViewOverview(true)}>{t('publish.source.view')}</button>}
               </div>
               {overviewInvalid && selectedFile && <p id="skill-overview-error" role={attempted ? 'alert' : 'status'} className={attempted ? 'text-sm text-destructive' : 'text-sm text-amber-700 dark:text-amber-400'}>{t('publish.source.overviewRequired')}</p>}
               {overviewPreviewFailed && <Button type="button" variant="outline" disabled={ownerReadOnly || isBusy} onClick={() => packageOverview.refetch()}>{t('publish.retryPackagePreview')}</Button>}
@@ -584,9 +590,6 @@ export function PublishPage() {
           >{isBusy ? t('publish.publishing') : t(avatarOnly ? 'publish.saveAvatar' : 'publish.nextConfirm')}</Button>
         </footer>
 
-        <Dialog open={viewOverview} onOpenChange={setViewOverview}>
-          <DialogContent className="w-[min(calc(100vw-2rem),56rem)]"><DialogTitle>{t('publish.overview')}</DialogTitle><MarkdownRenderer content={previewOverview} /></DialogContent>
-        </Dialog>
         <PresentationEditor open={editorOpen} value={editorOriginal.current} maxLength={overviewMaxLength} onCancel={() => setEditorOpen(false)} onApply={value => {
           if (ownerReadOnly || isBusy) { setEditorOpen(false); return }
           if (value !== editorOriginal.current) {
