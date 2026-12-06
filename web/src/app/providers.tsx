@@ -52,9 +52,8 @@ const queryClient = new QueryClient({
 })
 
 function ConfiguredApplication() {
-  const { isPending, isFetched, isError, refetch } = useSitePresentation()
+  const { isError, refetch } = useSitePresentation()
   const { t } = useTranslation()
-  if (isPending && !isFetched) return <div role="status" className="flex min-h-screen items-center justify-center text-sm text-muted-foreground">{t('common.loading')}</div>
   return <>{isError && <div role="alert" className="border-b bg-secondary px-4 py-3 text-center text-sm text-foreground">{t('sitePresentation.defaultsUnavailable')} <button type="button" className="ml-2 underline underline-offset-4" onClick={() => void refetch()}>{t('sitePresentation.retry')}</button></div>}<PresentationDocument /><RouterProvider router={router} /><Toaster /></>
 }
 
