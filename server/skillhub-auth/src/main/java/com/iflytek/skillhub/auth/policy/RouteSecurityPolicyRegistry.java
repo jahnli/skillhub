@@ -53,6 +53,8 @@ public class RouteSecurityPolicyRegistry {
             RouteAuthorizationPolicy.authenticated(HttpMethod.GET, "/api/v1/skills/*/reviews/me"),
             RouteAuthorizationPolicy.authenticated(HttpMethod.PUT, "/api/v1/skills/*/reviews/me"),
             RouteAuthorizationPolicy.authenticated(HttpMethod.DELETE, "/api/v1/skills/*/reviews/me"),
+            RouteAuthorizationPolicy.authenticated(HttpMethod.GET, "/api/web/skill-namespace-moves/*/targets"),
+            RouteAuthorizationPolicy.authenticated(HttpMethod.POST, "/api/web/skill-namespace-moves/*"),
             RouteAuthorizationPolicy.authenticated(HttpMethod.GET, "/api/web/skills/*/star"),
             RouteAuthorizationPolicy.authenticated(HttpMethod.PUT, "/api/web/skills/*/star"),
             RouteAuthorizationPolicy.authenticated(HttpMethod.DELETE, "/api/web/skills/*/star"),
@@ -344,6 +346,8 @@ public class RouteSecurityPolicyRegistry {
      * on exactly these routes; custom credential filters own their authentication.</p>
      */
     private static final Set<String> SESSION_ONLY_ROUTES = Set.of(
+            "GET /api/web/skill-namespace-moves/*/targets",
+            "POST /api/web/skill-namespace-moves/*",
             "ANY /api/v1/auth/session/bootstrap",
             "ANY /api/v1/auth/direct/login",
             "ANY /api/v1/auth/local/**",

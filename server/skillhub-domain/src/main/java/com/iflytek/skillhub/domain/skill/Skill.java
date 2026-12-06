@@ -6,6 +6,7 @@ import java.time.Clock;
 import java.time.Instant;
 
 @Entity
+@org.hibernate.annotations.DynamicUpdate
 @Table(name = "skill")
 public class Skill {
 
@@ -126,6 +127,11 @@ public class Skill {
     // Getters
     public Long getId() {
         return id;
+    }
+
+    public void moveToNamespace(Long targetId) {
+        this.namespaceId = java.util.Objects.requireNonNull(targetId);
+        this.ownershipRevision++;
     }
 
     public Long getNamespaceId() {

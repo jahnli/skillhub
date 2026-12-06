@@ -50,6 +50,8 @@ public class SkillHandoverService {
 
     static final Duration DEFAULT_EXPIRY = Duration.ofDays(14);
 
+    @jakarta.persistence.PersistenceContext
+    private jakarta.persistence.EntityManager entityManager;
     private final SkillRepository skillRepository;
     private final SkillHandoverRequestRepository requestRepository;
     private final NamespaceRepository namespaceRepository;
@@ -97,6 +99,11 @@ public class SkillHandoverService {
         Skill skill = skillRepository.findById(skillId)
                 .orElseThrow(() -> new DomainBadRequestException("error.skill.notFound", skillId));
         Namespace namespace = lockActiveNamespace(skill.getNamespaceId());
+        // A move may have committed while we waited for the original namespace lock.
+        if (entityManager != null) entityManager.refresh(skill);
+        if (!namespace.getId().equals(skill.getNamespaceId())) {
+            throw new DomainConflictException("error.skill.move.source");
+        }
 
         assertHandoverAllowed(skill);
         requireRecipient(namespace.getId(), toUserId);

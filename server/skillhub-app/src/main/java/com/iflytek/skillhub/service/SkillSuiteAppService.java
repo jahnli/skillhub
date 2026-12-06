@@ -310,7 +310,10 @@ public class SkillSuiteAppService {
                 var snapshot = member.snapshot();
                 SkillQueryService.ResolvedVersionDTO resolved = skillQueryService.resolveVersionById(
                         snapshot.getSkillVersionId(), userId, namespaceRoles, platformRoles);
-                if (!Objects.equals(resolved.namespace(), snapshot.getNamespaceSlugSnapshot())
+                if ((!Objects.equals(resolved.namespace(), snapshot.getNamespaceSlugSnapshot())
+                        && !com.iflytek.skillhub.domain.namespace.SlugValidator.isValid(snapshot.getNamespaceSlugSnapshot()))
+                        || !Objects.equals(resolved.skillId(), snapshot.getSkillId())
+                        || !Objects.equals(resolved.versionId(), snapshot.getSkillVersionId())
                         || !Objects.equals(resolved.slug(), snapshot.getSkillSlugSnapshot())
                         || !Objects.equals(resolved.version(), snapshot.getSkillVersionSnapshot())
                         || !Objects.equals(resolved.fingerprint(), snapshot.getFingerprintSnapshot())) {
@@ -374,7 +377,8 @@ public class SkillSuiteAppService {
         List<SkillSuiteMemberResponse> members = detail.members().stream()
                 .map(member -> new SkillSuiteMemberResponse(
                         member.snapshot().getSkillId(), member.snapshot().getSkillVersionId(),
-                        member.snapshot().getNamespaceSlugSnapshot(), member.snapshot().getSkillSlugSnapshot(),
+                        member.state().viewerCanRead() ? member.state().namespaceSlug() : member.snapshot().getNamespaceSlugSnapshot(),
+                        member.snapshot().getSkillSlugSnapshot(),
                         member.state().viewerCanRead() ? member.state().displayName() : null,
                         member.state().viewerCanRead() ? member.state().summary() : null,
                         member.snapshot().getSkillVersionSnapshot(), member.snapshot().getFingerprintSnapshot(),

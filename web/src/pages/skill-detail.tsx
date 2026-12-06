@@ -11,6 +11,7 @@ import { VersionBumpSelect, type VersionBump } from '@/features/skill/version-bu
 import { useCrossSourceTwin } from '@/features/skill/cross-source-twin'
 import { CrossSourceTwinNotice } from '@/features/skill/cross-source-twin-notice'
 import { MarkdownRenderer } from '@/features/skill/markdown-renderer'
+import { SkillNamespaceMoveDialog } from '@/features/skill/skill-namespace-move-dialog'
 import { SkillVisibilityDialog } from '@/features/skill/skill-visibility-dialog'
 import { SkillHandoverPanel } from '@/features/skill/skill-handover-panel'
 import { SkillAvatar } from '@/features/skill/skill-avatar'
@@ -1280,9 +1281,26 @@ export function SkillDetailPage() {
 
           <div className="h-px bg-border/40" />
 
-          <div className="flex items-center justify-between">
-            <div className="text-sm text-muted-foreground">{t('skillDetail.namespaceLabel')}</div>
-            <NamespaceBadge type="GLOBAL" name={formatNamespaceLabel(namespace, skill.namespaceDisplayName, t('myNamespaces.typeGlobal'))} />
+          <div className="space-y-3">
+            <div className="flex items-center justify-between">
+              <div className="text-sm text-muted-foreground">{t('skillDetail.namespaceLabel')}</div>
+              <NamespaceBadge type="GLOBAL" name={formatNamespaceLabel(namespace, skill.namespaceDisplayName, t('myNamespaces.typeGlobal'))} />
+            </div>
+            {user && skill.status === 'ACTIVE' && !skill.hidden && !skill.githubSource &&
+              (hasRole('SUPER_ADMIN') || (skill.ownerId === user.userId && !skill.ownerReadOnly)) && (
+                <SkillNamespaceMoveDialog
+                  key={skill.id}
+                  skillId={skill.id}
+                  namespace={skill.namespace}
+                  slug={skill.slug}
+                  onMoved={(target) => navigate({
+                    to: '/space/$namespace/$slug',
+                    params: { namespace: target, slug: skill.slug },
+                    search: { ...search, skillId: skill.id },
+                    replace: true,
+                  })}
+                />
+              )}
           </div>
 
           <div className="h-px bg-border/40" />

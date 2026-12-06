@@ -104,7 +104,7 @@ public class SkillSuiteMemberStateResolver {
             return SkillSuiteMemberState.deleted(member.getSkillId(), member.getSkillVersionId());
         }
         return new SkillSuiteMemberState(
-                skill.getId(), version.getId(), skill.getNamespaceId(), skill.getDisplayName(), skill.getSummary(),
+                namespace.getSlug(), skill.getId(), version.getId(), skill.getNamespaceId(), skill.getDisplayName(), skill.getSummary(),
                 namespace.getStatus(), skill.getVisibility(),
                 skill.getStatus(), skill.isHidden(), version.getStatus(), version.isDownloadReady(),
                 version.getYankedAt() != null, viewerAccess.test(skill));

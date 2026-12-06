@@ -107,7 +107,7 @@ public class PostgresFullTextQueryService implements SearchQueryService {
         sql.append("SELECT d.skill_id ");
         sql.append("FROM skill_search_document d ");
         sql.append("JOIN skill s ON s.id = d.skill_id ");
-        sql.append("JOIN namespace n ON n.id = d.namespace_id ");
+        sql.append("JOIN namespace n ON n.id = s.namespace_id ");
         if (query.requireInstallableLatest()) {
             sql.append("JOIN skill_version latest ON latest.id = s.latest_version_id ");
         }
@@ -136,13 +136,13 @@ public class PostgresFullTextQueryService implements SearchQueryService {
         }
         sql.append("AND (n.status <> 'ARCHIVED' ");
         if (query.visibilityScope().userId() != null) {
-            sql.append("OR d.namespace_id IN :memberNamespaceIds ");
+            sql.append("OR s.namespace_id IN :memberNamespaceIds ");
         }
         sql.append(") ");
 
         // Namespace filtering
         if (query.namespaceId() != null) {
-            sql.append("AND d.namespace_id = :namespaceId ");
+            sql.append("AND s.namespace_id = :namespaceId ");
         }
 
         if (query.labelSlugs() != null && !query.labelSlugs().isEmpty()) {

@@ -7,6 +7,7 @@ import com.iflytek.skillhub.domain.namespace.NamespaceStatus;
 
 /** Current state resolved for an immutable member reference. Null IDs represent a tombstone. */
 public record SkillSuiteMemberState(
+        String namespaceSlug,
         Long skillId,
         Long skillVersionId,
         Long namespaceId,
@@ -23,7 +24,7 @@ public record SkillSuiteMemberState(
 ) {
     public static SkillSuiteMemberState deleted(Long skillId, Long skillVersionId) {
         return new SkillSuiteMemberState(
-                skillId, skillVersionId, null, null, null, null, null, null,
+                null, skillId, skillVersionId, null, null, null, null, null, null,
                 false, null, false, false, false);
     }
 

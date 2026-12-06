@@ -109,7 +109,7 @@ public class PromotionService {
                                             Long targetNamespaceId, String userId,
                                             Map<Long, NamespaceRole> userNamespaceRoles,
                                             Set<String> platformRoles, boolean legacyAuth) {
-        Skill sourceSkill = skillRepository.findById(sourceSkillId)
+        Skill sourceSkill = skillRepository.findLockedById(sourceSkillId)
                 .orElseThrow(() -> new DomainNotFoundException("skill.not_found", sourceSkillId));
 
         SkillVersion sourceVersion = skillVersionRepository.findById(sourceVersionId)
@@ -193,6 +193,7 @@ public class PromotionService {
             throw new DomainForbiddenException("promotion.no_permission");
         }
 
+        namespaceRepository.findSharedById(request.getTargetNamespaceId());
         Skill sourceSkill = skillRepository.findLockedById(request.getSourceSkillId())
                 .orElseThrow(() -> new DomainNotFoundException("skill.not_found", request.getSourceSkillId()));
         Map<Long, NamespaceRole> submitterNamespaceRoles = namespaceMemberRepository

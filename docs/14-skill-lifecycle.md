@@ -1,6 +1,6 @@
 # Skill Lifecycle
 
-Date: 2026-10-15
+Date: 2026-12-07
 Status: contract reference with documented implementation exception
 
 本文件是 Skill 生命周期的统一导航入口；业务语义结合正式需求、设计与实现测试维护。发现冲突时应明确记录并确认预期，不能自动以代码或旧文档裁定。本次对齐依据见第 8 节；原始 latest 指针的 PRIVATE 例外见第 3.1 节。本页不定义 SuiteVersion 的状态模型。
@@ -25,6 +25,14 @@ Status: contract reference with documented implementation exception
 
 - `hidden` 是独立治理覆盖层，不属于 `Skill.status`
 - `SkillStatus.HIDDEN` 不再视为有效生命周期语义
+
+#### 迁移命名空间
+
+在 Skill 详情页选择“迁移命名空间”，确认新安装坐标后生效。迁移保留 Skill ID、版本、包内容、所有者、可见性和收藏。原坐标不提供跳转。空间可见的内容改由目标空间成员访问。套件安装按原 Skill ID、版本 ID 和包指纹解析当前坐标，并重新校验受众权限。
+
+个人所有的 Skill 可由仍有维护权限的所有者移入自己管理的团队。超级管理员可迁移到活跃团队或将个人 Skill 移入全局空间。移入团队时，所有者或已指定的维护人必须属于该团队。空间所有的 Skill 仅支持超级管理员在团队间迁移。
+
+来源和目标都须为活跃空间，目标不能有同名 Skill。隐藏、归档、目录托管、GitHub 同步或存在全局推广关联的 Skill 无法迁移。待审核、扫描、推广或交接须先完成。成功操作记录 `SKILL_NAMESPACE_CHANGED` 审计事件，包含来源和目标空间。
 
 ### 2.2 SkillVersion 版本状态
 

@@ -4169,6 +4169,19 @@
     "restoreHint": "Restore the archived space.",
     "deleteHint": "Permanently delete the space. Handle its skills and members first."
   },
+  "skillNamespaceMove": {
+    "title": "Move to another namespace",
+    "description": "Existing links and install coordinates will change. Visibility stays the same. Namespace access will follow the destination membership.",
+    "target": "Destination namespace",
+    "select": "Select a destination",
+    "empty": "No eligible destination. The responsible user must belong to the destination team, and a destination manager or super admin must make the move.",
+    "loading": "Loading destinations…",
+    "loadError": "Could not load destinations.",
+    "coordinate": "New coordinate",
+    "confirm": "Confirm move",
+    "success": "Namespace changed",
+    "failed": "Move failed"
+  },
   "skillVisibility": {
     "pendingList": "Requested {{visibility}} · review pending. Current access remains in effect.",
     "title": "Visibility",

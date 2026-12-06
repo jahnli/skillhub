@@ -1065,6 +1065,16 @@ export const accountApi = {
 }
 
 export const skillLifecycleApi = {
+  namespaceMoveTargets(skillId: number) {
+    return fetchJson<components['schemas']['MoveNamespaceTarget'][]>(`${WEB_API_PREFIX}/skill-namespace-moves/${skillId}/targets`)
+  },
+  async moveNamespace(skillId: number, request: components['schemas']['MoveSkillNamespaceRequest']) {
+    return fetchJson<void>(`${WEB_API_PREFIX}/skill-namespace-moves/${skillId}`, {
+      method: 'POST',
+      headers: await ensureCsrfHeaders({ 'Content-Type': 'application/json' }),
+      body: JSON.stringify(request),
+    })
+  },
   async getVisibility(namespace: string, slug: string) {
     const cleanNamespace = namespace.startsWith('@') ? namespace.slice(1) : namespace
     return fetchJson<components['schemas']['Result']>(

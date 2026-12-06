@@ -137,6 +137,20 @@ class SkillSuiteAppServiceTest {
     }
 
     @Test
+    void installPlanFollowsMovedMemberByIdentityAndRetainsHistoricalSnapshot() {
+        setField(firstMember, "namespaceSlugSnapshot", "old-team");
+        given(queryService.getDetail("semi", "starter", null, "user-1", Map.of(), Set.of())).willReturn(detail(true));
+        given(skillQueryService.resolveVersionById(101L, "user-1", Map.of(), Set.of()))
+                .willReturn(resolved(11L, 101L, "first", "1.0.0", "sha256:first"));
+        given(skillQueryService.resolveVersionById(102L, "user-1", Map.of(), Set.of()))
+                .willReturn(resolved(12L, 102L, "second", "2.0.0", "sha256:second"));
+        given(installOperationRepository.insertIfAbsent(any(), any(), any(), any(), any())).willReturn(1);
+        var plan = service.createInstallPlan("semi", "starter", null, "user-1", Map.of(), Set.of(), "moved", request);
+        assertThat(plan.members().getFirst().namespace()).isEqualTo("semi");
+        assertThat(firstMember.getNamespaceSlugSnapshot()).isEqualTo("old-team");
+    }
+
+    @Test
     void installPlanRejectsAnUnmigratedOldNamespaceSnapshot() {
         setField(firstMember, "namespaceSlugSnapshot", "global");
         given(queryService.getDetail("semi", "starter", null, "user-1", Map.of(), Set.of()))
@@ -415,7 +429,7 @@ class SkillSuiteAppServiceTest {
     @Test
     void getDetail_hidesLiveMemberMetadataWhenTheViewerCannotReadThatSkill() {
         SkillSuiteMemberState restricted = new SkillSuiteMemberState(
-                11L, 101L, 1L, "Private Skill", "Private summary", NamespaceStatus.ACTIVE,
+                "team", 11L, 101L, 1L, "Private Skill", "Private summary", NamespaceStatus.ACTIVE,
                 SkillVisibility.PRIVATE, SkillStatus.ACTIVE, false,
                 SkillVersionStatus.PUBLISHED, true, false, false);
         SkillSuiteQueryService.Detail detail = new SkillSuiteQueryService.Detail(
@@ -526,7 +540,7 @@ class SkillSuiteAppServiceTest {
             String summary
     ) {
         return new SkillSuiteMemberState(
-                skillId, versionId, 1L, displayName, summary, NamespaceStatus.ACTIVE,
+                "semi", skillId, versionId, 1L, displayName, summary, NamespaceStatus.ACTIVE,
                 SkillVisibility.PUBLIC, SkillStatus.ACTIVE, false,
                 SkillVersionStatus.PUBLISHED, true, false, true);
     }

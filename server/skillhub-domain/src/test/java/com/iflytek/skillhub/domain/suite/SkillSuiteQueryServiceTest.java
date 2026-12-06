@@ -71,7 +71,7 @@ class SkillSuiteQueryServiceTest {
         when(memberRepository.findBySuiteVersionIdOrderByPosition(20L)).thenReturn(List.of(member));
         when(stateResolver.resolveForViewer(List.of(member), null, Map.of(), Set.of()))
                 .thenReturn(List.of(new SkillSuiteMemberState(
-                30L, 40L, 1L, "Writer", "Writing helper",
+                "team", 30L, 40L, 1L, "Writer", "Writing helper",
                 NamespaceStatus.ACTIVE, SkillVisibility.PUBLIC, SkillStatus.ACTIVE, false,
                 SkillVersionStatus.PUBLISHED, true, false, true)));
 

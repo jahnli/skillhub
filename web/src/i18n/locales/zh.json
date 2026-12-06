@@ -4158,6 +4158,19 @@
     "restoreHint": "恢复已归档空间。",
     "deleteHint": "永久删除空间，请先处理其中的 Skill 和成员。"
   },
+  "skillNamespaceMove": {
+    "title": "迁移命名空间",
+    "description": "迁移后，原链接和安装坐标将失效。可见性设置会保留，空间成员权限按目标空间计算。",
+    "target": "目标命名空间",
+    "select": "请选择目标空间",
+    "empty": "没有可用的目标空间。负责人须加入目标团队，并由目标团队管理员或超级管理员执行迁移。",
+    "loading": "正在加载可用空间…",
+    "loadError": "无法加载可用空间。",
+    "coordinate": "迁移后",
+    "confirm": "确认迁移",
+    "success": "已迁移命名空间",
+    "failed": "迁移失败"
+  },
   "skillVisibility": {
     "pendingList": "申请{{visibility}} · 审核中，批准前保持当前范围。",
     "title": "可见范围",

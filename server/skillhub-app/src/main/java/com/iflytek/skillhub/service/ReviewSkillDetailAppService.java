@@ -348,6 +348,11 @@ public class ReviewSkillDetailAppService {
         if (!reviewService.canViewReview(task, userId, namespace.getType(), namespaceRoles, platformRoles)) {
             throw new DomainForbiddenException("review.no_permission");
         }
+        // Historical review authority in the former namespace cannot grant access to live files.
+        if (task.getSubjectType() != ReviewSubjectType.SUITE_VERSION && reviewTaskRepository.skillMovedSinceReview(
+                namespace.getId(), task.getSkillId(), task.getSkillVersionId())) {
+            throw new DomainForbiddenException("review.no_permission");
+        }
         return new ReviewAccessContext(task, namespace, userId,
                 reviewService.canReviewNamespace(task, userId, namespace.getType(), namespaceRoles, platformRoles));
     }

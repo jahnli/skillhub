@@ -36,3 +36,4 @@
 | 030 | 2026-12-06 | 移除站点外观配置加载时的整屏「加载中…」及路由懒加载占位。配置未返回时先使用默认外观，失败保留提示和重试；站内切换页面时保留当前内容，目标页面代码就绪后再切换，页面自身的数据加载状态继续保留。 | [详情](details/030-page-loading-transitions.md) |
 | 031 | 2026-12-06 | Skill 详情侧栏的安装卡片移至所属套件和相关 Skill 之前，优先展示安装入口；仍仅在选中版本可安装且用户可交互时显示，保留归档提示和原有分析事件。 | `web/src/pages/skill-detail.tsx`、`docs/frontend-analytics-manifest.json` |
 | 032 | 2026-12-06 | Web 发布页默认完整显示 Markdown 详细概览，可在「编辑概述」旁收起或展开正文。切换 Skill 包后自动展开。 | [详情](details/032-publish-overview-preview.md) |
+| 033 | 2026-12-07 | 支持在详情页迁移单个 Skill 的命名空间。个人所有者可迁入自己管理的团队，超级管理员还可将个人 Skill 迁入公共空间。迁移保留版本和收藏，旧坐标失效，空间成员权限按目标空间计算。 | [详情](details/033-skill-namespace-move.md) |

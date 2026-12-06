@@ -532,6 +532,7 @@ public class SkillPublishService {
         if (publishedVersion.getStatus() != SkillVersionStatus.PUBLISHED) {
             throw new DomainBadRequestException("error.skill.version.notPublished", sourceVersion);
         }
+        namespaceRepository.findSharedById(skill.getNamespaceId());
         skillRepository.findLockedById(skillId);
         List<String> versionHistory = skillVersionRepository.findBySkillId(skillId).stream()
                 .map(SkillVersion::getVersion).toList();
@@ -678,6 +679,8 @@ public class SkillPublishService {
         // 1. Find namespace by slug
         Namespace namespace = namespaceRepository.findBySlug(namespaceSlug)
                 .orElseThrow(() -> new DomainBadRequestException("error.namespace.slug.notFound", namespaceSlug));
+        // Coordinate resolution and creation must not interleave with a namespace move.
+        namespaceRepository.findSharedById(namespace.getId());
         assertNamespaceWritable(namespace);
         if (syncTarget != null && namespace.getType() != NamespaceType.CATALOG
                 && namespace.getType() != NamespaceType.TEAM) {

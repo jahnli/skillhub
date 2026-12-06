@@ -53,7 +53,7 @@ class SkillSuiteMemberEligibilityPolicyTest {
     @Test
     void unpublishedOrNotDownloadReadyVersionIsUnavailable() {
         SkillSuiteMemberState member = new SkillSuiteMemberState(
-                10L, 20L, 1L, null, null,
+                "team", 10L, 20L, 1L, null, null,
                 NamespaceStatus.ACTIVE, SkillVisibility.PUBLIC, SkillStatus.ACTIVE, false,
                 SkillVersionStatus.PUBLISHED, false, false, false);
 
@@ -114,7 +114,7 @@ class SkillSuiteMemberEligibilityPolicyTest {
     @Test
     void archivedMemberNamespaceMakesExactMemberUnavailable() {
         SkillSuiteMemberState member = new SkillSuiteMemberState(
-                10L, 20L, 1L, null, null, NamespaceStatus.ARCHIVED, SkillVisibility.PUBLIC,
+                "team", 10L, 20L, 1L, null, null, NamespaceStatus.ARCHIVED, SkillVisibility.PUBLIC,
                 SkillStatus.ACTIVE, false, SkillVersionStatus.PUBLISHED, true, false, false);
 
         SkillSuiteMemberAvailability result = policy.evaluate(1L, SkillVisibility.PUBLIC, member);
@@ -126,7 +126,7 @@ class SkillSuiteMemberEligibilityPolicyTest {
     @Test
     void frozenMemberNamespaceHasItsOwnBlockingReason() {
         SkillSuiteMemberState member = new SkillSuiteMemberState(
-                10L, 20L, 1L, null, null, NamespaceStatus.FROZEN, SkillVisibility.PUBLIC,
+                "team", 10L, 20L, 1L, null, null, NamespaceStatus.FROZEN, SkillVisibility.PUBLIC,
                 SkillStatus.ACTIVE, false, SkillVersionStatus.PUBLISHED, true, false, false);
 
         SkillSuiteMemberAvailability result = policy.evaluate(1L, SkillVisibility.PUBLIC, member);
@@ -137,7 +137,7 @@ class SkillSuiteMemberEligibilityPolicyTest {
 
     private SkillSuiteMemberState member(Long namespaceId, SkillVisibility visibility) {
         return new SkillSuiteMemberState(
-                10L, 20L, namespaceId, null, null,
+                "team", 10L, 20L, namespaceId, null, null,
                 NamespaceStatus.ACTIVE, visibility, SkillStatus.ACTIVE, false,
                 SkillVersionStatus.PUBLISHED, true, false, false);
     }
@@ -152,7 +152,7 @@ class SkillSuiteMemberEligibilityPolicyTest {
             boolean yanked
     ) {
         return new SkillSuiteMemberState(
-                10L, 20L, 1L, null, null, namespaceStatus, visibility,
+                "team", 10L, 20L, 1L, null, null, namespaceStatus, visibility,
                 skillStatus, hidden, versionStatus, downloadReady, yanked, false);
     }
 }

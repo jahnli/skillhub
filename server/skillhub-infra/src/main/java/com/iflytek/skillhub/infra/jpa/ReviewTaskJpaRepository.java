@@ -24,6 +24,14 @@ import java.util.Optional;
 @Repository
 public interface ReviewTaskJpaRepository extends JpaRepository<ReviewTask, Long>, ReviewTaskRepository {
 
+    @Override
+    @Query("""
+            select (count(s) > 0) from Skill s where s.namespaceId <> :namespaceId and
+            (s.id = :skillId or s.id in (select v.skillId from SkillVersion v where v.id = :versionId))
+            """)
+    boolean skillMovedSinceReview(@Param("namespaceId") Long namespaceId, @Param("skillId") Long skillId,
+            @Param("versionId") Long versionId);
+
     List<ReviewTask> findByAvatarCandidateIdAndStatus(Long candidateId, ReviewTaskStatus status);
 
     Optional<ReviewTask> findBySkillVersionIdAndStatus(Long skillVersionId, ReviewTaskStatus status);

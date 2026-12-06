@@ -27,7 +27,7 @@ class SkillSuiteAvailabilityTest {
 
     private SkillSuiteMemberState member(Long skillId, Long versionId, boolean downloadReady) {
         return new SkillSuiteMemberState(
-                skillId, versionId, 1L, null, null,
+                "team", skillId, versionId, 1L, null, null,
                 NamespaceStatus.ACTIVE, SkillVisibility.PUBLIC, SkillStatus.ACTIVE, false,
                 SkillVersionStatus.PUBLISHED, downloadReady, false, false);
     }

@@ -70,6 +70,14 @@
 
   }
 
+  /* ai-gateway status palette for the namespace move controls and feedback. */
+  .skill-namespace-move {
+    --destructive: 0.000 87.261% 69.216%; /* #f56c6c */
+    --warning: 36.000 77.273% 56.863%; /* #e6a23c */
+    --success: 100.147 53.968% 49.412%; /* #67c23a */
+    --destructive-foreground: 0 0% 10%;
+  }
+
   :root,
   [data-density="regular"] {
     --control-height: 32px;
