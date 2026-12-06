@@ -214,7 +214,7 @@
       },
       "cli": {
         "description": "Установите AI Asset CLI локально, чтобы выполнять ai-asset install для скиллов.",
-        "command": "npm i -g @astron-team/skillhub"
+        "command": "npm i -g @semi/ai-asset"
       },
       "agent": {
         "description": "Отправьте промпт своему Agent, чтобы настроить AI Asset Registry",
@@ -223,8 +223,8 @@
       },
       "human": {
         "description": "Используйте AI Asset CLI для поиска и установки Skills",
-        "command": "npx @astron-team/skillhub@latest search <keyword> --registry https://www.example.com",
-        "commandTemplate": "npx @astron-team/skillhub@latest search <keyword> --registry {{url}}"
+        "command": "npx @semi/ai-asset@latest search <keyword> --registry https://www.example.com",
+        "commandTemplate": "npx @semi/ai-asset@latest search <keyword> --registry {{url}}"
       },
       "steps": {
         "configureEnv": {

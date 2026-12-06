@@ -28,9 +28,10 @@
 | 022 | 2026-12-03 | 中文界面、服务端提示和部分通知邮件统一使用 Skill／Skills 命名。搜索、审核、套件和推荐中的 Skill 数量文案按中文、英文、韩文和俄文的计数规则展示。 | [详情](details/022-skill-terminology.md) |
 | 023 | 2026-12-03 | Web 发布页仅超级管理员可选择私有，发布接口对其他角色提交的 `PRIVATE` 返回 HTTP 403。非超级管理员编辑已有私有 Skill 时，表单保留原值，提交新版本前须主动选择有权使用的范围。 | [详情](details/023-web-private-publishing.md) |
 | 024 | 2026-12-02 | 保留 Casdoor 的 Flyway V132–V136，将命名空间令牌显式授权和 SCIM 目录连接迁移调整为 V137、V138。已在其他分支执行不同内容的 V132 或 V133 的数据库需要单独核对升级路径。 | [详情](details/024-flyway-migration-compatibility.md) |
-| 025 | 2026-12-05 | 产品展示名称统一为 AI Asset，首页默认标签和主标题以 AI 资产管理与复用表述平台定位，支持四种语言。CLI 新增 `ai-asset` 入口，主要组件支持 `AI_ASSET_*` 配置并兼容旧前缀。保留 npm 包坐标、协议和持久化标识；已保存的站点品牌须检查，新版内置 Agent 指南须单独发布后分发。 | [详情](details/025-ai-asset-branding.md) |
+| 025 | 2026-12-06 | 产品展示名称统一为 AI Asset，首页以四种语言表达 AI 资产管理与复用定位。CLI 提供 `ai-asset` 入口，npm 包改为 `@semi/ai-asset`，安装、升级与接入指南同步；新包须先发布，旧包需显式迁移。主要组件支持 `AI_ASSET_*` 并兼容旧前缀，保留协议和用户数据；站点品牌及内置指南分发仍须分别检查。 | [详情](details/025-ai-asset-branding.md) |
 | 026 | 2026-12-05 | 首页静态预览展示四个 @semi 示例 Skill，包括活动策划与 sandbase，并同步四种语言简介；Web 快速开始预览同步使用活动策划示例。预览版本与状态为固定展示值，点击首页示例按名称搜索。 | [详情](details/026-homepage-skill-examples.md) |
 | 027 | 2026-12-05 | Skill 详情的版本标签显示当前已发布版本总数，由后端独立统计，不受列表前 20 条限制；排除待审核、被拒绝和已撤下版本，零值正常显示，接口未返回数量时保留普通标签。 | [详情](details/027-published-version-count.md) |
 | 028 | 2026-12-06 | 平台 Skill 发布版本统一由系统生成 `x.x.x+YYYYMMDD`。作者选择兼容修复、兼容新增或不兼容变更，网页提供说明和示例，CLI 支持对应参数；首次从 1.0.0 开始，后续按保留历史递增。包内版本仅作来源信息，旧版本查询保留。 | [详情](details/028-skill-publication-version.md) |
 | 029 | 2026-12-06 | 全站原生 title 悬浮提示统一为共享 Tooltip，覆盖 Skill、Suite、审核、搜索和管理操作，以及 Markdown 链接与图片说明。支持鼠标悬停、键盘聚焦及 Escape 关闭，长文本随主题换行展示，禁用操作仍可查看提示。 | [详情](details/029-unified-tooltips.md) |
 | 030 | 2026-12-06 | 移除站点外观配置加载时的整屏「加载中…」及路由懒加载占位。配置未返回时先使用默认外观，失败保留提示和重试；站内切换页面时保留当前内容，目标页面代码就绪后再切换，页面自身的数据加载状态继续保留。 | [详情](details/030-page-loading-transitions.md) |
+| 031 | 2026-12-06 | Skill 详情侧栏的安装卡片移至所属套件和相关 Skill 之前，优先展示安装入口；仍仅在选中版本可安装且用户可交互时显示，保留归档提示和原有分析事件。 | `web/src/pages/skill-detail.tsx`、`docs/frontend-analytics-manifest.json` |

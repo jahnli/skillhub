@@ -31,7 +31,7 @@ AI Asset registry
 2. Install AI Asset CLI:
 
 ```bash
-npm install -g @astron-team/skillhub
+npm install -g @semi/ai-asset
 
 ai-asset version
 hermes version

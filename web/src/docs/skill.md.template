@@ -7,7 +7,7 @@ license: Apache-2.0
 
 # AI Asset CLI
 
-使用提供本指南的注册中心，通过第一方 `@astron-team/skillhub` CLI 接入当前 Agent 并管理 AI Asset 包。
+使用提供本指南的注册中心，通过第一方 `@semi/ai-asset` CLI 接入当前 Agent 并管理 AI Asset 包。
 
 ## 确定注册中心
 
@@ -27,13 +27,13 @@ license: Apache-2.0
 先判断 `PATH` 中是否存在 `ai-asset` 或兼容入口 `skillhub`。POSIX shell 使用 `command -v ai-asset` / `command -v skillhub`，PowerShell 使用 `(Get-Command ai-asset -ErrorAction SilentlyContinue).Source` / `(Get-Command skillhub -ErrorAction SilentlyContinue).Source`，分别核实实际命中的启动器。若两个命令都不存在，全局安装最新第一方 CLI，让后续手动 `ai-asset` 命令也使用该实现：
 
 ```bash
-npm install --global @astron-team/skillhub
+npm install --global @semi/ai-asset
 ai-asset version
 ```
 
 若命令已存在，先不要执行全局安装或更新，因为包管理器 shim 可能覆盖已有启动器。只读检查现有命令：解析 shell 实际选择的准确命令，跟随符号链接到最终目标，识别所有者和安装它的包管理器或软件包。若当前仅有已核实的旧版入口，先使用 `skillhub version`；新版使用 `ai-asset version`。版本输出只作为额外兼容性检查，不能证明所有权。不得仅凭命令名或输出推断身份。
 
-只有解析后的包元数据证明安装包是 `@astron-team/skillhub`，且输出符合 `AI Asset CLI <version>`（旧版兼容输出为 `SkillHub CLI <version>`），才能将现有命令视为第一方。此时接入请求授权使用同一全局 npm 命令更新到最新版，之后重新核对包来源和 `ai-asset version`。
+只有解析后的包元数据证明安装包是 `@semi/ai-asset`，且输出符合 `AI Asset CLI <version>`（旧版兼容输出为 `SkillHub CLI <version>`），才能将现有命令视为第一方。此时接入请求授权使用同一全局 npm 命令更新到最新版，之后重新核对包来源和 `ai-asset version`。
 
 若包元数据证明属于其他所有者或软件包，或版本输出不符，即使输出 `AI Asset CLI <version>` 也应视为非第一方。向用户报告解析路径、最终目标、所有者、包来源及版本输出。
 

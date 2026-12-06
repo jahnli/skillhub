@@ -25,7 +25,7 @@ cmp \
   "$REPO_ROOT/builtin-skills/skills/skillhub-cli/SKILL.md" \
   "$REPO_ROOT/web/src/docs/skill.md.template"
 test -f "$REPO_ROOT/builtin-skills/skills/skillhub-cli/references/cli-operations.md"
-grep -F 'npm install --global @astron-team/skillhub' \
+grep -F 'npm install --global @semi/ai-asset' \
   "$REPO_ROOT/builtin-skills/skills/skillhub-cli/SKILL.md" >/dev/null
 grep -F 'version: 2.0.3' \
   "$REPO_ROOT/builtin-skills/skills/skillhub-cli/SKILL.md" >/dev/null
@@ -54,7 +54,7 @@ from pathlib import Path
 
 guide = Path(sys.argv[1]).read_text(encoding="utf-8")
 missing = guide.index("若两个命令都不存在")
-install = guide.index("npm install --global @astron-team/skillhub", missing)
+install = guide.index("npm install --global @semi/ai-asset", missing)
 existing = guide.index("若命令已存在")
 verified = guide.index("只有解析后的包元数据证明")
 foreign = guide.index("若包元数据证明属于其他所有者或软件包")
@@ -67,7 +67,7 @@ for required in ("shell 实际选择的准确命令", "跟随符号链接", "所
 for forbidden in ("npm install --global", "支持的卸载命令", "删除可执行文件链接"):
     assert forbidden not in inspection, forbidden
 assert "解析后的包元数据证明" in guide[verified:foreign]
-assert "安装包是 `@astron-team/skillhub`" in guide[verified:foreign]
+assert "安装包是 `@semi/ai-asset`" in guide[verified:foreign]
 assert "即使输出 `AI Asset CLI <version>`" in guide[foreign:confirm]
 
 authorization = guide[guide.index("明确要求接入 AI Asset，授权"):]

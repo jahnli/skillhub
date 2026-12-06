@@ -1,6 +1,8 @@
 # AI Asset CLI
 
-`ai-asset` is the primary executable; `skillhub` remains a compatible alias. Both use the published `@astron-team/skillhub` package and the existing `~/.skillhub` state. `AI_ASSET_REGISTRY`, `AI_ASSET_TOKEN` and `AI_ASSET_NPM_REGISTRY` take precedence over their nonempty legacy `SKILLHUB_*` counterparts. The alias is available after upgrading to a release that includes it. See [upgrade compatibility](../docs/product-name-migration.md).
+`ai-asset` is the primary executable; `skillhub` remains a compatible alias. Both are provided by `@semi/ai-asset` and use the existing `~/.skillhub` state. `AI_ASSET_REGISTRY`, `AI_ASSET_TOKEN` and `AI_ASSET_NPM_REGISTRY` take precedence over their nonempty legacy `SKILLHUB_*` counterparts. See [upgrade compatibility](../docs/product-name-migration.md).
+
+The new package must be published before the installation commands below work. Existing `@astron-team/skillhub` installations do not automatically migrate: after verifying the new package is available and choosing to migrate, uninstall the identified old package with its original package manager, then install the new one. Keep `~/.skillhub` and installed skills intact.
 
 AI Asset CLI is the official command-line tool for AI Asset, designed for searching, installing, managing, and publishing Agent skill packages.
 
@@ -8,13 +10,13 @@ AI Asset CLI is the official command-line tool for AI Asset, designed for search
 
 ```bash
 # Install globally via npm
-npm install -g @astron-team/skillhub
+npm install -g @semi/ai-asset
 
 # Or run directly with npx
-npx @astron-team/skillhub@latest version
+npx @semi/ai-asset@latest version
 
 # Or install globally via Bun
-bun add -g @astron-team/skillhub
+bun add -g @semi/ai-asset
 ```
 
 ## 🚀 Quick Start
@@ -619,8 +621,8 @@ ai-asset update
 ```
 
 Update mechanism:
-- Installed via npm globally: Auto-executes `npm install -g @astron-team/skillhub@latest`
-- Installed via Bun globally: Auto-executes `bun add -g @astron-team/skillhub@latest`
+- Installed via npm globally: Auto-executes `npm install -g @semi/ai-asset@latest`
+- Installed via Bun globally: Auto-executes `bun add -g @semi/ai-asset@latest`
 - Run via npx: Prompts manual update command
 - Unknown installation method: Prompts manual update
 

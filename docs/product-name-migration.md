@@ -7,12 +7,16 @@
 CLI 新版本同时提供 `ai-asset` 和 `skillhub` 两个可执行入口，行为与状态完全共享。升级后推荐使用：
 
 ```sh
-npm install -g @astron-team/skillhub
+npm install -g @semi/ai-asset
 ai-asset version
 ai-asset login --registry https://your-registry.example.com
 ```
 
-npm 安装包仍为 `@astron-team/skillhub`，DSH 插件仍为 `@astron-team/skillhub-dsh`。新命令需要先发布并升级包含该入口的 CLI；尚未升级的客户端继续使用 `skillhub`。仓库、文档站和软件包 URL 保留实际可访问的地址，不推定新地址已经注册或发布。
+npm 安装包改为 `@semi/ai-asset`，DSH 插件仍为 `@astron-team/skillhub-dsh`。新包需由拥有 npm `semi` scope 发布权限的维护者发布；源码改名不代表已发布，网页和接入指南切换前须确认新包可下载。仓库、文档站地址不因 npm 包改名而变化。
+
+旧包 `@astron-team/skillhub` 不会因本仓库改名而自动迁移，其 `update` 仍跟随旧包。使用旧包的用户可先通过 `npx @semi/ai-asset@latest version` 验证新包，确认迁移后，用原包管理器卸载已核实的旧包，再安装新包，避免两个包争用 `ai-asset` / `skillhub` 启动器。不要使用强制覆盖或直接删除启动器的方式迁移。
+
+新 CLI 继续提供 `ai-asset` 和 `skillhub` 命令并使用原有 `~/.skillhub` 状态，不需删除或重建凭证、配置和已安装技能。回退时同样先卸载新包，再用原包管理器安装之前记录的旧包版本，保留用户数据。历史发布记录、归档及固定字节校验仍保留原 npm 包名。
 
 CLI 支持 `AI_ASSET_REGISTRY`、`AI_ASSET_TOKEN`、`AI_ASSET_NPM_REGISTRY`，同时兼容原有 `SKILLHUB_*`。显式命令参数优先，其次是非空的新变量、旧变量，再按原有配置/凭证/默认值规则处理。两个前缀都设置时，新变量优先；浏览器登录前应清除两个 Token 变量。
 

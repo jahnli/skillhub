@@ -35,7 +35,7 @@ skillhub:
 A: 优先使用第一方 CLI：
 
 ```bash
-npm install -g @astron-team/skillhub
+npm install -g @semi/ai-asset
 ai-asset search pdf
 ```
 

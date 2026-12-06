@@ -174,10 +174,10 @@ function CliAccessPanel() {
           <div className="flex items-start gap-2">
             <span className="select-none font-bold text-emerald-600 dark:text-emerald-400">$</span>
             <div className="flex-1">
-              <span className="text-foreground">npx -y @astron-team/skillhub@latest --version</span>
+              <span className="text-foreground">npx -y @semi/ai-asset@latest --version</span>
               <button data-analytics-id="guide.command.copy"
                 type="button"
-                onClick={() => handleCopy('npx -y @astron-team/skillhub@latest --version', 0)}
+                onClick={() => handleCopy('npx -y @semi/ai-asset@latest --version', 0)}
                 className="ml-2 inline-flex items-center gap-0.5 rounded px-1.5 py-0.5 text-[10px] text-muted-foreground align-middle transition-[color,background-color,transform] hover:bg-accent hover:text-foreground active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
                 {copiedIdx === 0 ? <Check className="h-3 w-3" /> : <Copy className="h-3 w-3" />}
@@ -193,10 +193,10 @@ function CliAccessPanel() {
           <div className="flex items-start gap-2">
             <span className="select-none font-bold text-emerald-600 dark:text-emerald-400">$</span>
             <div className="flex-1">
-              <span className="text-foreground">npx -y @astron-team/skillhub@latest search documentation-writer \</span>
+              <span className="text-foreground">npx -y @semi/ai-asset@latest search documentation-writer \</span>
               <button data-analytics-id="guide.command.copy"
                 type="button"
-                onClick={() => handleCopy(`npx -y @astron-team/skillhub@latest search documentation-writer --registry ${registryUrl} --limit 5`, 1)}
+                onClick={() => handleCopy(`npx -y @semi/ai-asset@latest search documentation-writer --registry ${registryUrl} --limit 5`, 1)}
                 className="ml-2 inline-flex items-center gap-0.5 rounded px-1.5 py-0.5 text-[10px] text-muted-foreground align-middle transition-[color,background-color,transform] hover:bg-accent hover:text-foreground active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
                 {copiedIdx === 1 ? <Check className="h-3 w-3" /> : <Copy className="h-3 w-3" />}
@@ -227,10 +227,10 @@ function CliAccessPanel() {
           <div className="flex items-start gap-2">
             <span className="select-none font-bold text-emerald-600 dark:text-emerald-400">$</span>
             <div className="flex-1">
-              <span className="text-foreground">npx -y @astron-team/skillhub@latest install @semi/documentation-writer \</span>
+              <span className="text-foreground">npx -y @semi/ai-asset@latest install @semi/documentation-writer \</span>
               <button data-analytics-id="guide.command.copy"
                 type="button"
-                onClick={() => handleCopy(`npx -y @astron-team/skillhub@latest install @semi/documentation-writer --dir ./skills --registry ${registryUrl}`, 2)}
+                onClick={() => handleCopy(`npx -y @semi/ai-asset@latest install @semi/documentation-writer --dir ./skills --registry ${registryUrl}`, 2)}
                 className="ml-2 inline-flex items-center gap-0.5 rounded px-1.5 py-0.5 text-[10px] text-muted-foreground align-middle transition-[color,background-color,transform] hover:bg-accent hover:text-foreground active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
                 {copiedIdx === 2 ? <Check className="h-3 w-3" /> : <Copy className="h-3 w-3" />}

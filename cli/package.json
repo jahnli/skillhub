@@ -1,5 +1,5 @@
 {
-  "name": "@astron-team/skillhub",
+  "name": "@semi/ai-asset",
   "version": "0.3.1",
   "description": "AI Asset CLI: manage and install skills for AI coding agents",
   "keywords": [

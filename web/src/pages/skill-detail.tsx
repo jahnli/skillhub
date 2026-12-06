@@ -1317,6 +1317,23 @@ export function SkillDetailPage() {
           </div>
         </Card>
 
+        {selectedVersionEntry && isVersionInstallable && canInteract && (
+          <Card className="p-5 space-y-4">
+            <div className="flex items-center gap-2">
+              <Terminal className="w-4 h-4 text-muted-foreground" />
+              <span className="text-sm font-semibold font-heading text-foreground">{t('skillDetail.install')}</span>
+            </div>
+            {skill.status === 'ARCHIVED' && (
+              <p className="text-sm text-muted-foreground">{t('skillDetail.archivedInstallHint')}</p>
+            )}
+            <InstallCommand analyticsId="skill.command.copy"
+              namespace={namespace}
+              slug={slug}
+              version={selectedVersionEntry.version} skillhubAnalyticsId="skill.command.skillhub.select" clawhubAnalyticsId="skill.command.clawhub.select"
+            />
+          </Card>
+        )}
+
         <Card className="p-5 space-y-4">
           <div className="flex items-center gap-2">
             <Boxes className="h-4 w-4 text-primary" aria-hidden="true" />
@@ -1409,23 +1426,6 @@ export function SkillDetailPage() {
             </p>
           )}
         </Card>
-
-        {selectedVersionEntry && isVersionInstallable && canInteract && (
-          <Card className="p-5 space-y-4">
-            <div className="flex items-center gap-2">
-              <Terminal className="w-4 h-4 text-muted-foreground" />
-              <span className="text-sm font-semibold font-heading text-foreground">{t('skillDetail.install')}</span>
-            </div>
-            {skill.status === 'ARCHIVED' && (
-              <p className="text-sm text-muted-foreground">{t('skillDetail.archivedInstallHint')}</p>
-            )}
-            <InstallCommand analyticsId="skill.command.copy"
-              namespace={namespace}
-              slug={slug}
-              version={selectedVersionEntry.version} skillhubAnalyticsId="skill.command.skillhub.select" clawhubAnalyticsId="skill.command.clawhub.select"
-            />
-          </Card>
-        )}
 
         {hasPublishedPendingReview && ownerPreviewVersion && (
           <Card className="border-amber-500/30 bg-amber-500/5 p-5 space-y-4">

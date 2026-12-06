@@ -159,10 +159,10 @@ Install and manage Agent skills from the command line:
 
 ```bash
 # Install CLI
-npm install -g @astron-team/skillhub
+npm install -g @semi/ai-asset
 
 # Or run directly
-npx @astron-team/skillhub@latest version
+npx @semi/ai-asset@latest version
 
 # Login
 ai-asset login --token sk_xxx --registry https://skill.xfyun.cn
@@ -540,7 +540,7 @@ git clone https://github.com/anthropics/skills
 # ...and publish it into your private AI Asset registry
 export SKILLHUB_REGISTRY=https://skillhub.your-company.com
 export SKILLHUB_TOKEN=YOUR_API_TOKEN
-npx @astron-team/skillhub@latest publish ./skills/<category>/<skill-name>
+npx @semi/ai-asset@latest publish ./skills/<category>/<skill-name>
 ```
 
 > ⚖️ **Licensing**: honor each skill's own license when republishing. Most skills in
@@ -573,7 +573,7 @@ npx clawhub install my-namespace--my-skill
 # Publishing uses the first-party AI Asset CLI
 export SKILLHUB_REGISTRY=https://skillhub.your-company.com
 export SKILLHUB_TOKEN=YOUR_API_TOKEN
-npx @astron-team/skillhub@latest publish ./my-skill --namespace my-space
+npx @semi/ai-asset@latest publish ./my-skill --namespace my-space
 ```
 
 `my-space--my-skill` is the canonical compat slug. AI Asset parses it as

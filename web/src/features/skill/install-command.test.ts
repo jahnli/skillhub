@@ -78,14 +78,14 @@ describe('install-command', () => {
   it('builds a one-line AI Asset npx command for the global namespace', () => {
     expect(buildSkillhubCoordinate('semi', 'my-skill')).toBe('@semi/my-skill')
     expect(buildSkillhubInstallCommand('semi', 'my-skill', 'https://skill.xfyun.cn', '1.2.3')).toBe(
-      'npx @astron-team/skillhub@latest install @semi/my-skill --version 1.2.3 --registry https://skill.xfyun.cn',
+      'npx @semi/ai-asset@latest install @semi/my-skill --version 1.2.3 --registry https://skill.xfyun.cn',
     )
   })
 
   it('builds a one-line AI Asset npx command with namespace for team skills', () => {
     expect(buildSkillhubCoordinate('team-alpha', 'my-skill')).toBe('@semi/team-alpha/my-skill')
     expect(buildSkillhubInstallCommand('team-alpha', 'my-skill', 'https://skill.xfyun.cn')).toBe(
-      'npx @astron-team/skillhub@latest install @semi/team-alpha/my-skill --registry https://skill.xfyun.cn',
+      'npx @semi/ai-asset@latest install @semi/team-alpha/my-skill --registry https://skill.xfyun.cn',
     )
   })
 
@@ -158,7 +158,7 @@ describe('install-command', () => {
     expect(html).toContain('skillDetail.installMethodClawhub')
     expect(html).toContain('skillDetail.installMethodSkillhub')
     expect(html).toContain('aria-selected="true"')
-    expect(html).toContain('npx @astron-team/skillhub@latest install @semi/team-alpha/meeting-minutes-generator --version 2.0.0 --registry https://app.example.com')
+    expect(html).toContain('npx @semi/ai-asset@latest install @semi/team-alpha/meeting-minutes-generator --version 2.0.0 --registry https://app.example.com')
     expect(html).not.toContain('npx clawhub install team-alpha--meeting-minutes-generator --registry https://app.example.com')
   })
 })
