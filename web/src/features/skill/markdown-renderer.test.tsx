@@ -3,6 +3,7 @@
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { MARKDOWN_IMAGE_CLASS_NAME, MarkdownRenderer } from './markdown-renderer'
+import { expectTooltip } from '@/shared/ui/tooltip.test-utils'
 
 const { mermaidInitialize, mermaidModuleLoaded, mermaidRender } = vi.hoisted(() => ({
   mermaidInitialize: vi.fn(),
@@ -39,6 +40,16 @@ describe('MARKDOWN_IMAGE_CLASS_NAME', () => {
 })
 
 describe('MarkdownRenderer links', () => {
+  it('uses tooltips for Markdown link and image titles while retaining href and alt text', async () => {
+    render(<MarkdownRenderer content={'[Usage](docs/usage.md "Read the guide")\n\n![Architecture](diagram.png "System overview")'} />)
+    const link = screen.getByRole('link', { name: 'Usage' })
+    const image = screen.getByRole('img', { name: 'Architecture' })
+    expect(link.getAttribute('href')).toBe('docs/usage.md')
+    expect(image.getAttribute('src')).toBe('diagram.png')
+    await expectTooltip(link, 'Read the guide')
+    await expectTooltip(image, 'System overview')
+  })
+
   it('passes the raw markdown href to the optional link click handler', () => {
     const onLinkClick = vi.fn()
 

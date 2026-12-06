@@ -1,3 +1,4 @@
+import { Tooltip } from '@/shared/ui/tooltip'
 import { formatSkillCoordinate } from '@/shared/lib/skill-coordinate'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate, useParams, useSearch } from '@tanstack/react-router'
@@ -641,10 +642,12 @@ export function SuiteEditor({ namespace: routeNamespace, slug: routeSlug, versio
               return (
                 <div key={member.skillVersionId} className={cn('rounded-lg border p-2.5', isEntry && 'border-amber-300 bg-amber-50/60 dark:bg-amber-950/20')}>
                   <div className="flex flex-wrap items-center gap-2">
-                    <button data-analytics-id="suite.entry.select" type="button" className="min-w-[220px] flex-1 text-left" onClick={() => setEntrySkillVersionId(member.skillVersionId)}>
-                      <span className="block truncate text-sm font-medium" title={member.displayName}>{member.displayName}</span>
-                      <span className="truncate text-xs text-muted-foreground" title={`${formatSkillCoordinate(member.namespace, member.slug)}@${member.version}`}>{formatSkillCoordinate(member.namespace, member.slug)}@{member.version}</span>
-                    </button>
+                    <Tooltip text={`${member.displayName} · ${formatSkillCoordinate(member.namespace, member.slug)}@${member.version}`}>
+                      <button data-analytics-id="suite.entry.select" type="button" className="min-w-[220px] flex-1 text-left" onClick={() => setEntrySkillVersionId(member.skillVersionId)}>
+                        <span className="block truncate text-sm font-medium">{member.displayName}</span>
+                        <span className="truncate text-xs text-muted-foreground">{formatSkillCoordinate(member.namespace, member.slug)}@{member.version}</span>
+                      </button>
+                    </Tooltip>
                     {isEntry ? <span className="rounded-full bg-amber-200/80 px-2 py-0.5 text-xs text-amber-900">{t('suite.entrySkill')}</span> : null}
                     <Button data-analytics-id="suite.member.up" className="h-7 w-7 p-0" aria-label={t('suite.moveMemberUp', { name: member.displayName })} variant="outline" size="sm" disabled={index === 0} onClick={() => moveMember(index, -1)}><ArrowUp className="h-3.5 w-3.5" aria-hidden="true" /></Button>
                     <Button data-analytics-id="suite.member.down" className="h-7 w-7 p-0" aria-label={t('suite.moveMemberDown', { name: member.displayName })} variant="outline" size="sm" disabled={index === selected.length - 1} onClick={() => moveMember(index, 1)}><ArrowDown className="h-3.5 w-3.5" aria-hidden="true" /></Button>

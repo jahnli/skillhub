@@ -1,3 +1,4 @@
+import { Tooltip } from '@/shared/ui/tooltip'
 import { formatSkillCoordinate } from '@/shared/lib/skill-coordinate'
 import { useMemo } from 'react'
 import { isBuiltinNamespace } from '@/shared/lib/builtin-namespace'
@@ -82,18 +83,19 @@ function CommandBlock({ command, analyticsId }: CommandBlockProps) {
 
   return (
     <div className="relative overflow-hidden rounded-xl border border-border/60 bg-muted/50">
-      <Button
-        data-analytics-id={analyticsId}
-        type="button"
-        variant="ghost"
-        size="icon"
-        onClick={handleCopy}
-        title={copied ? t('copyButton.copied') : t('copyButton.copy')}
-        aria-label={copied ? t('copyButton.copied') : t('copyButton.copy')}
-        className="absolute right-2 top-2 z-10 h-8 w-8 rounded-md bg-background/80 backdrop-blur hover:bg-background"
-      >
-        {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
-      </Button>
+      <Tooltip text={copied ? t('copyButton.copied') : t('copyButton.copy')}>
+        <Button
+          data-analytics-id={analyticsId}
+          type="button"
+          variant="ghost"
+          size="icon"
+          onClick={handleCopy}
+          aria-label={copied ? t('copyButton.copied') : t('copyButton.copy')}
+          className="absolute right-2 top-2 z-10 h-8 w-8 rounded-md bg-background/80 backdrop-blur hover:bg-background"
+        >
+          {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
+        </Button>
+      </Tooltip>
       <pre className="px-4 py-3 pr-14 whitespace-pre-wrap break-all">
         <code className="font-mono text-[13px] leading-relaxed text-foreground whitespace-pre-wrap break-all sm:text-sm">
           {command}

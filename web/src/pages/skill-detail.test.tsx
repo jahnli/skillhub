@@ -841,7 +841,7 @@ describe('SkillDetailPage', () => {
     const html = renderToStaticMarkup(<SkillDetailPage />)
 
     expect(html).toContain('Paused Skill')
-    expect(html).toContain('title="skillDetail.suiteMembershipUnavailable"')
+    expect(html).not.toContain('title="skillDetail.suiteMembershipUnavailable"')
     expect(html).not.toContain('/space/team-ai/paused-skill')
   })
 

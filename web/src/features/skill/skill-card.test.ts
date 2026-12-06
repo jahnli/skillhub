@@ -82,7 +82,8 @@ describe('skill-card module exports', () => {
     )
 
     expect(html).toContain('skill-card-summary')
-    expect(html).toContain(`title="${summary}"`)
+    expect(html).not.toContain(`title="${summary}"`)
+    expect(html).toContain(summary)
     expect(html).toContain('[overflow-wrap:anywhere]')
   })
 

@@ -1,3 +1,4 @@
+import { Tooltip } from '@/shared/ui/tooltip'
 import { formatSkillCoordinate } from '@/shared/lib/skill-coordinate'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Archive, ArrowUpRight, Copy, Download, Eye, GitCompareArrows, Globe, Info, LockKeyhole, MoreHorizontal, Package, Plus, RotateCcw, Search, Trash2, Undo2, Upload, UserRound, Users } from 'lucide-react'
@@ -534,15 +535,17 @@ export function MySkillsPage() {
                     <div className={`${styles.cardContent} min-w-0 flex-1`}>
                       <div className={`${styles.cardHeader} flex items-start justify-between gap-3`}>
                         <div className={`${styles.titleGroup} flex min-w-0 flex-1 items-center gap-3`}>
-                          <h3 className={`${styles.skillTitle} min-w-0 flex-1 truncate`} title={displayName}>
-                            {hidden ? displayName : <a href={withBasePath(`/space/${skill.namespace}/${encodeURIComponent(skill.slug)}?${detailSearch}`)}
-                              className="block truncate rounded-sm hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                              onClick={event => {
-                                event.stopPropagation()
-                                if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
-                                event.preventDefault()
-                                openDetail()
-                              }}>{displayName}</a>}
+                          <h3 className={`${styles.skillTitle} min-w-0 flex-1 truncate`}>
+                            {hidden ? <Tooltip text={displayName}><span>{displayName}</span></Tooltip> : (
+                              <Tooltip text={displayName}><a href={withBasePath(`/space/${skill.namespace}/${encodeURIComponent(skill.slug)}?${detailSearch}`)}
+                                className="block truncate rounded-sm hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                                onClick={event => {
+                                  event.stopPropagation()
+                                  if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+                                  event.preventDefault()
+                                  openDetail()
+                                }}>{displayName}</a></Tooltip>
+                            )}
                           </h3>
                           {mainStatus && <span className={`${resolveStatusClassName(mainStatus)} ${styles.status} shrink-0`}>
                             {hasPendingPreview && publishedVersion && mainStatus === 'PENDING_REVIEW'
@@ -557,14 +560,16 @@ export function MySkillsPage() {
                             }}><Upload aria-hidden="true" className="h-4 w-4" />{t('mySkills.update')}</Button>}
                           {/* Keep the menu nonmodal so a new Dialog owns the focus trap during the handoff. */}
                           <DropdownMenu modal={false}>
-                            <DropdownMenuTrigger asChild>
-                              <Button size="icon" variant="outline" className={styles.moreButton}
-                                title={t('mySkills.moreActions')} aria-label={t('mySkills.moreActionsFor', { skill: displayName })}
-                                onClick={event => { event.stopPropagation(); compareTrigger.current = event.currentTarget }}
-                                onKeyDown={event => { compareTrigger.current = event.currentTarget }}>
-                                <MoreHorizontal aria-hidden="true" className="h-4 w-4" />
-                              </Button>
-                            </DropdownMenuTrigger>
+                            <Tooltip text={t('mySkills.moreActions')}>
+                              <DropdownMenuTrigger asChild>
+                                <Button size="icon" variant="outline" className={styles.moreButton}
+                                  aria-label={t('mySkills.moreActionsFor', { skill: displayName })}
+                                  onClick={event => { event.stopPropagation(); compareTrigger.current = event.currentTarget }}
+                                  onKeyDown={event => { compareTrigger.current = event.currentTarget }}>
+                                  <MoreHorizontal aria-hidden="true" className="h-4 w-4" />
+                                </Button>
+                              </DropdownMenuTrigger>
+                            </Tooltip>
                             <DropdownMenuContent align="end" className={styles.moreMenu} onClick={event => event.stopPropagation()}
                               onCloseAutoFocus={event => { if (compareTarget || visibilityTarget || archiveTarget || deleteTarget || unarchiveTarget || withdrawTarget || promotionTarget || restoreHiddenTarget || handoverTarget) event.preventDefault() }}>
                               {!hidden && <DropdownMenuItem onSelect={() => deferMenuNavigation(openDetail)}><Eye aria-hidden="true" className="mr-2 h-4 w-4" />{t('mySkills.viewDetail')}</DropdownMenuItem>}
@@ -611,18 +616,22 @@ export function MySkillsPage() {
                           </DropdownMenu>
                         </div>
                       </div>
-                      <p title={summary?.trim() ? summary : undefined}
-                        className={`${styles.description} truncate text-muted-foreground`}>{summary?.trim() ? summary : t('mySkills.noSummary')}</p>
+                      <Tooltip text={summary?.trim() ? summary : undefined}>
+                        <p
+                          className={`${styles.description} truncate text-muted-foreground`}>{summary?.trim() ? summary : t('mySkills.noSummary')}</p>
+                      </Tooltip>
                       <div className={`${styles.metadata} flex items-center text-muted-foreground`}>
-                        <span className={`${styles.metadataItem} ${styles.coordinate}`} title={coordinate}><Package aria-hidden="true" strokeWidth={1.65} className="h-[13px] w-[13px] shrink-0" /><span className="truncate">{coordinate}</span></span>
-                        <span className={`${styles.metadataItem} ${styles.visibility}`} title={t('skillVisibility.current', { visibility: t(`skillVisibility.${skill.visibility ?? 'PUBLIC'}`) })}>
-                          {skill.visibility === 'PRIVATE' ? <LockKeyhole aria-hidden="true" strokeWidth={1.65} className="h-[13px] w-[13px] shrink-0" />
-                            : skill.visibility === 'NAMESPACE_ONLY' ? <Users aria-hidden="true" strokeWidth={1.65} className="h-[13px] w-[13px] shrink-0" />
-                              : <Globe aria-hidden="true" strokeWidth={1.65} className="h-[13px] w-[13px] shrink-0" />}
-                          <span className="truncate">{visibilityLabel}</span>
-                        </span>
+                        <Tooltip text={coordinate}><span className={`${styles.metadataItem} ${styles.coordinate}`}><Package aria-hidden="true" strokeWidth={1.65} className="h-[13px] w-[13px] shrink-0" /><span className="truncate">{coordinate}</span></span></Tooltip>
+                        <Tooltip text={t('skillVisibility.current', { visibility: t(`skillVisibility.${skill.visibility ?? 'PUBLIC'}`) })}>
+                          <span className={`${styles.metadataItem} ${styles.visibility}`}>
+                            {skill.visibility === 'PRIVATE' ? <LockKeyhole aria-hidden="true" strokeWidth={1.65} className="h-[13px] w-[13px] shrink-0" />
+                              : skill.visibility === 'NAMESPACE_ONLY' ? <Users aria-hidden="true" strokeWidth={1.65} className="h-[13px] w-[13px] shrink-0" />
+                                : <Globe aria-hidden="true" strokeWidth={1.65} className="h-[13px] w-[13px] shrink-0" />}
+                            <span className="truncate">{visibilityLabel}</span>
+                          </span>
+                        </Tooltip>
                         {versionLabel && <span className={`${styles.version} truncate ${preview && publishedVersion ? styles.pendingVersion : 'font-mono'}`}>{versionLabel}</span>}
-                        <span className={`${styles.metadataItem} ${styles.downloads}`} title={t('mySkills.downloadCount')}><Download aria-hidden="true" strokeWidth={1.65} className="h-[13px] w-[13px] shrink-0" />{formatCompactCount(skill.downloadCount)}</span>
+                        <Tooltip text={t('mySkills.downloadCount')}><span className={`${styles.metadataItem} ${styles.downloads}`}><Download aria-hidden="true" strokeWidth={1.65} className="h-[13px] w-[13px] shrink-0" />{formatCompactCount(skill.downloadCount)}</span></Tooltip>
                         {/* Portal overlays also bubble through the card React tree. */}
                         <span className="contents" onClick={event => event.stopPropagation()}>
                         <Dialog>

@@ -1,3 +1,4 @@
+import { Tooltip } from '@/shared/ui/tooltip'
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
@@ -34,9 +35,11 @@ export function InvitationHistory({ slug }: { slug: string }) {
   const identity = (name: string | null | undefined, id: string | null | undefined) => {
     const shortId = id && id.length > 18 ? `${id.slice(0, 8)}…${id.slice(-6)}` : id
     const label = name && id ? `${name} (${id})` : name || id || t('invitation.historyUnknownUser')
-    return <span className="block min-w-0 truncate" title={label} aria-label={label}>
-      {name || shortId || t('invitation.historyUnknownUser')}
-    </span>
+    return <Tooltip text={label}>
+      <span className="block min-w-0 truncate"  aria-label={label}>
+        {name || shortId || t('invitation.historyUnknownUser')}
+      </span>
+    </Tooltip>
   }
   const status = (item: NamespaceInvitationHistory) => (
     <span className="inline-flex flex-wrap items-center gap-1">

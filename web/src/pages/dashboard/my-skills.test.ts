@@ -416,7 +416,7 @@ describe('MySkillsPage', () => {
       visibility: 'PRIVATE', downloadCount: 0, managementState: { requestedVisibility: 'PUBLIC', reviewTaskId: 42 } }
     useMySkillsMock.mockReturnValue({ data: { items: [item], total: 1, page: 0, size: 10 }, isLoading: false })
     const html = renderToStaticMarkup(createElement(MySkillsPage))
-    expect(html).toContain(renderI18n.t('skillVisibility.current', { visibility: renderI18n.t('skillVisibility.PRIVATE') }))
+    expect(html).toContain(renderI18n.t('publish.visibilityOptions.private'))
     expect(html).toContain(renderI18n.t('skillVisibility.pendingList', { visibility: renderI18n.t('skillVisibility.PUBLIC') }))
     expect(html.match(/class="status-pill[^"]*"/g)).toHaveLength(1)
     item.managementState = { requestedVisibility: '', reviewTaskId: 0 }

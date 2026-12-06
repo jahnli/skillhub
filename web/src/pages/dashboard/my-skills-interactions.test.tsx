@@ -1,3 +1,4 @@
+import { expectTooltip } from '@/shared/ui/tooltip.test-utils'
 /** @vitest-environment jsdom */
 import { StrictMode } from 'react'
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
@@ -37,7 +38,7 @@ vi.mock('@tanstack/react-router', () => ({
 }))
 vi.mock('react-i18next', async () => ({
   ...await vi.importActual<typeof import('react-i18next')>('react-i18next'),
-  useTranslation: () => ({ t: (key: string) => key }),
+  useTranslation: () => ({ t: (key: string, options?: { visibility?: string }) => key === 'skillVisibility.current' ? `${key}: ${options?.visibility}` : key }),
 }))
 vi.mock('@/features/auth/use-auth', () => ({ useAuth: () => ({ user: { userId: 'reader' }, hasRole: () => superAdmin }) }))
 vi.mock('@/shared/hooks/use-user-queries', () => ({
@@ -99,6 +100,13 @@ afterEach(() => { cleanup(); vi.restoreAllMocks(); vi.unstubAllGlobals() })
 afterAll(() => vi.unstubAllEnvs())
 
 describe('My Skills interactions with real menu and dialog', () => {
+  it('describes the effective private scope in a tooltip while a public request is pending', async () => {
+    skill = makeSkill({ ownerReadOnly: false, requestedVisibility: 'PUBLIC' })
+    render(<MySkillsPage />)
+    await expectTooltip(screen.getByText('publish.visibilityOptions.private').parentElement!, 'skillVisibility.current: skillVisibility.PRIVATE')
+    expect(screen.getByText('skillVisibility.pendingList')).toBeTruthy()
+  })
+
   it('keeps count badges inside their status buttons and hides zero or unavailable totals', () => {
     useMySkillCounts.mockReturnValue({ ALL: 1234, PUBLISHED: 1233, ARCHIVED: 1, REJECTED: 0 })
     render(<MySkillsPage />)
@@ -117,12 +125,12 @@ describe('My Skills interactions with real menu and dialog', () => {
     )
   })
 
-  it('preserves long descriptions in the card and full-text title without slicing the source text', () => {
+  it('preserves long descriptions in the card and full-text tooltip without slicing the source text', async () => {
     const summary = '用于汇总跨服务任务的输入、执行条件和人工复核结果。'.repeat(20) + 'UnbrokenIdentifier'.repeat(15)
     skill.summary = summary
     render(<MySkillsPage />)
     const description = screen.getByText(summary)
-    expect(description.getAttribute('title')).toBe(summary)
+    await expectTooltip(description, summary)
     expect(screen.getByRole('link', { name: 'Demo' })).toBeTruthy()
   })
 

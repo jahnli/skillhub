@@ -1,3 +1,4 @@
+import { expectTooltip } from '@/shared/ui/tooltip.test-utils'
 /** @vitest-environment jsdom */
 import { Children, type ReactElement, type ReactNode, type Ref } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -124,7 +125,7 @@ describe('NamespaceMembersPage permissions and role actions', () => {
     fireEvent.change(within(row).getByRole('combobox'), { target: { value: 'ADMIN' } })
     const save = within(row).getByRole('button', { name: 'members.saveRole' })
     expect(save.closest('td')).toBe(row.lastElementChild)
-    expect(save.getAttribute('title')).toBe('members.saveRole')
+    await expectTooltip(save, 'members.saveRole')
     expect(save.querySelector('svg')).toBeTruthy()
     save.focus()
     fireEvent.click(save)

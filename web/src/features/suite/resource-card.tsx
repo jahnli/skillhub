@@ -1,3 +1,4 @@
+import { Tooltip } from '@/shared/ui/tooltip'
 import { isBuiltinNamespace } from '@/shared/lib/builtin-namespace'
 import { Boxes, Download, Wrench } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
@@ -30,14 +31,14 @@ export function ResourceCard({ resource, onClick, analyticsId }: { resource: Res
               {isSuite ? <Boxes className="h-3.5 w-3.5" /> : <Wrench className="h-3.5 w-3.5" />}
               {t(isSuite ? 'suite.resourceTypeSuite' : 'suite.resourceTypeSkill')}
             </span>
-            <h3 className="line-clamp-2 text-lg font-semibold [overflow-wrap:anywhere] group-hover:text-primary" title={resource.displayName}>{resource.displayName}</h3>
+            <Tooltip text={resource.displayName}><h3 className="line-clamp-2 text-lg font-semibold [overflow-wrap:anywhere] group-hover:text-primary">{resource.displayName}</h3></Tooltip>
           </div>
           <div className="mt-2 grid justify-items-start">
             <NamespaceBadge
               className="block max-w-full truncate"
               type={isBuiltinNamespace(resource.namespace) ? 'GLOBAL' : 'TEAM'}
               name={`@${resource.namespace}`}
-              title={`@${resource.namespace}`}
+              tooltip={`@${resource.namespace}`}
             />
           </div>
         </div>
@@ -47,23 +48,24 @@ export function ResourceCard({ resource, onClick, analyticsId }: { resource: Res
         {isSuite && resource.labels?.length ? (
           <div className="flex flex-wrap gap-1.5" aria-label={t('suite.assignedLabels')}>
             {resource.labels.map(label => (
-              <span
-                key={label.slug}
-                className="max-w-full truncate rounded-full border border-border bg-secondary px-2 py-0.5 text-[11px] font-medium text-secondary-foreground"
-                title={label.displayName}
-              >
-                {label.displayName}
-              </span>
+              <Tooltip key={label.slug} text={label.displayName}>
+                <span
+                  className="max-w-full truncate rounded-full border border-border bg-secondary px-2 py-0.5 text-[11px] font-medium text-secondary-foreground"
+                >
+                  {label.displayName}
+                </span>
+              </Tooltip>
             ))}
           </div>
         ) : null}
         <div className="mt-auto flex flex-wrap items-center gap-x-3 gap-y-2 text-xs text-muted-foreground">
-          <span
-            className="max-w-[50%] truncate rounded-full bg-secondary/70 px-2.5 py-1 font-mono"
-            title={`v${resource.version}`}
-          >
-            v{resource.version}
-          </span>
+          <Tooltip text={`v${resource.version}`}>
+            <span
+              className="max-w-[50%] truncate rounded-full bg-secondary/70 px-2.5 py-1 font-mono"
+            >
+              v{resource.version}
+            </span>
+          </Tooltip>
           <span className="inline-flex items-center gap-1"><Download className="h-3.5 w-3.5" />{formatCompactCount(resource.installCount)}</span>
           {!resource.available ? <span className="text-destructive">{t('suite.unavailable')}</span> : null}
         </div>

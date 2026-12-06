@@ -1,3 +1,4 @@
+import { Tooltip } from '@/shared/ui/tooltip'
 import { useState } from 'react'
 import { ChevronDown, ChevronUp, ExternalLink, ShieldCheck } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
@@ -45,9 +46,11 @@ export function ComplianceSnapshotPanel({ snapshot, className, defaultExpanded =
           ) : null}
         </div>
         <div className="flex items-center gap-2">
-          <div className="font-mono text-xs text-muted-foreground" title={snapshot?.digest}>
-            {shortDigest(snapshot?.digest)}
-          </div>
+          <Tooltip text={snapshot?.digest}>
+            <div className="font-mono text-xs text-muted-foreground">
+              {shortDigest(snapshot?.digest)}
+            </div>
+          </Tooltip>
           <button data-analytics-id="skill.compliance.toggle"
             type="button"
             className="inline-flex items-center gap-1 rounded-full border border-border/70 bg-background/80 px-2.5 py-1 text-xs font-medium text-foreground transition-colors hover:bg-background"
@@ -97,14 +100,14 @@ export function ComplianceSnapshotPanel({ snapshot, className, defaultExpanded =
               {item.evidence && item.evidence.length > 0 ? (
                 <div className="mt-2 flex flex-wrap gap-2">
                   {item.evidence.map((evidence, evidenceIndex) => (
-                    <span
-                      key={`${evidence.type ?? 'evidence'}-${evidence.path ?? evidence.url ?? evidenceIndex}`}
-                      className="inline-flex items-center gap-1 rounded-full border border-border/60 px-2 py-0.5 text-xs text-muted-foreground"
-                      title={evidence.sha256}
-                    >
-                      {evidence.url ? <ExternalLink className="h-3 w-3" /> : null}
-                      {evidence.path ?? evidence.url ?? evidence.type ?? t('compliance.evidence')}
-                    </span>
+                    <Tooltip key={`${evidence.type ?? 'evidence'}-${evidence.path ?? evidence.url ?? evidenceIndex}`} text={evidence.sha256}>
+                      <span
+                        className="inline-flex items-center gap-1 rounded-full border border-border/60 px-2 py-0.5 text-xs text-muted-foreground"
+                      >
+                        {evidence.url ? <ExternalLink className="h-3 w-3" /> : null}
+                        {evidence.path ?? evidence.url ?? evidence.type ?? t('compliance.evidence')}
+                      </span>
+                    </Tooltip>
                   ))}
                 </div>
               ) : null}

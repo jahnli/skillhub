@@ -1,3 +1,4 @@
+import { Tooltip } from '@/shared/ui/tooltip'
 import { PRODUCT_NAME } from '@/shared/lib/brand'
 import { Suspense, useEffect, useRef, useState } from 'react'
 import { Outlet, Link, useRouterState } from '@tanstack/react-router'
@@ -134,10 +135,12 @@ export function Layout() {
       >
         <div className={isSplitAuthRoute ? 'flex items-center' : APP_HEADER_CONTENT_CLASS_NAME}>
         {!isSplitAuthRoute ? (
-          <Link data-analytics-id="navigation.home.open" to="/" className="flex min-w-0 max-w-[min(40vw,18rem)] items-center gap-2 text-xl font-semibold tracking-tight" style={{ color: 'hsl(var(--foreground))' }}>
-            <BrandMark className="h-8 w-8 shrink-0" alt="" />
-            <span className="truncate" title={presentation.siteName ?? PRODUCT_NAME}>{presentation.siteName ?? PRODUCT_NAME}</span>
-          </Link>
+          <Tooltip text={presentation.siteName ?? PRODUCT_NAME}>
+            <Link data-analytics-id="navigation.home.open" to="/" className="flex min-w-0 max-w-[min(40vw,18rem)] items-center gap-2 text-xl font-semibold tracking-tight" style={{ color: 'hsl(var(--foreground))' }}>
+              <BrandMark className="h-8 w-8 shrink-0" alt="" />
+              <span className="truncate">{presentation.siteName ?? PRODUCT_NAME}</span>
+            </Link>
+          </Tooltip>
         ) : null}
 
         {/* Desktop nav — xl+ leaves room for localized labels and account controls. */}

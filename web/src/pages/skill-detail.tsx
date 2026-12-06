@@ -1,3 +1,4 @@
+import { Tooltip } from '@/shared/ui/tooltip'
 import { formatSkillCoordinate } from '@/shared/lib/skill-coordinate'
 import { formatNamespaceLabel, isBuiltinNamespace } from '@/shared/lib/builtin-namespace'
 import { startTransition, useCallback, useEffect, useRef, useState, type MouseEvent } from 'react'
@@ -1373,13 +1374,13 @@ export function SkillDetailPage() {
                             <span className="block max-w-[13rem] truncate">{member.displayName}</span>
                           </Link>
                         ) : (
-                          <span
-                            key={member.skillId}
-                            className="max-w-full rounded-full bg-muted px-2.5 py-1 text-xs text-muted-foreground"
-                            title={t('skillDetail.suiteMembershipUnavailable')}
-                          >
-                            <span className="block max-w-[13rem] truncate">{member.displayName}</span>
-                          </span>
+                          <Tooltip key={member.skillId} text={t('skillDetail.suiteMembershipUnavailable')}>
+                            <span
+                              className="max-w-full rounded-full bg-muted px-2.5 py-1 text-xs text-muted-foreground"
+                            >
+                              <span className="block max-w-[13rem] truncate">{member.displayName}</span>
+                            </span>
+                          </Tooltip>
                         ))}
                       </div>
                     </div>

@@ -1,3 +1,4 @@
+import { expectTooltip } from '@/shared/ui/tooltip.test-utils'
 // @vitest-environment jsdom
 
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
@@ -28,14 +29,14 @@ const baseSkill = {
 afterEach(cleanup)
 
 describe('SkillCard Suite membership hint', () => {
-  it('shows one passive hint when a visible Suite references the skill', () => {
+  it('shows one passive hint when a visible Suite references the skill', async () => {
     const skill = { ...baseSkill, hasVisibleSuites: true }
     render(<SkillCard skill={skill} />)
 
     const badge = screen.getByText('skillCard.relatedSuites')
-    expect(badge.getAttribute('title')).toBe('skillCard.relatedSuitesHint')
+    await expectTooltip(badge, 'skillCard.relatedSuitesHint')
     expect(badge.closest('a, button')).toBeNull()
-    expect(badge.hasAttribute('tabindex')).toBe(false)
+    expect(badge.tabIndex).toBe(0)
     expect(screen.getAllByText('skillCard.relatedSuites')).toHaveLength(1)
   })
 
@@ -63,7 +64,7 @@ describe('SkillCard Suite membership hint', () => {
     expect(screen.getByRole('button', { name: 'skillDetail.copyCoordinate: @semi/team-a/workflow-helper' })).toBeDefined()
   })
 
-  it('retains long names and namespaces with a secondary wrapping hint', () => {
+  it('retains long names and namespaces with a secondary wrapping hint', async () => {
     const skill = {
       ...baseSkill,
       displayName: 'A'.repeat(180),
@@ -73,16 +74,16 @@ describe('SkillCard Suite membership hint', () => {
     }
     render(<SkillCard skill={skill} />)
 
-    expect(screen.getByTitle(skill.displayName).textContent).toBe(skill.displayName)
+    await expectTooltip(screen.getByRole('heading', { name: skill.displayName }), skill.displayName)
     const namespaceLabel = `myNamespaces.typeGlobal / ${skill.namespaceDisplayName}`
-    expect(screen.getByTitle(namespaceLabel).textContent).toBe(namespaceLabel)
+    await expectTooltip(screen.getByText(namespaceLabel), namespaceLabel)
     expect(screen.getByText('skillCard.relatedSuites').className).toContain('shrink-0')
   })
 })
 
 
 describe('market skill cards', () => {
-  it('keeps the restored card metadata and existing keyboard navigation', () => {
+  it('keeps the restored card metadata and existing keyboard navigation', async () => {
     const onClick = vi.fn()
     const skill = {
       ...baseSkill,
@@ -96,14 +97,14 @@ describe('market skill cards', () => {
     }
     render(<SkillCard variant="market" skill={skill} labels={skill.labels} onClick={onClick} />)
 
-    expect(screen.getByTitle(skill.displayName).textContent).toBe(skill.displayName)
+    await expectTooltip(screen.getByRole('heading', { name: skill.displayName }), skill.displayName)
     const namespaceLabel = `myNamespaces.typeGlobal / ${skill.namespaceDisplayName.trim()}`
-    expect(screen.getByTitle(namespaceLabel).textContent).toBe(namespaceLabel)
+    await expectTooltip(screen.getByText(namespaceLabel), namespaceLabel)
     expect(screen.getByRole('list').textContent).toBe('Writing')
     expect(screen.getByText('skillCard.source.platform')).toBeDefined()
     expect(screen.getByText('skillCard.relatedSuites')).toBeDefined()
     expect(screen.getByLabelText(skill.ownerDisplayName, { selector: '.si-identity-avatar' }).tabIndex).toBe(0)
-    expect(screen.getByTitle(new Date(skill.updatedAt).toLocaleString('en'))).toBeDefined()
+    await expectTooltip(document.querySelector('svg.lucide-clock')!.parentElement!, new Date(skill.updatedAt).toLocaleString('en'))
     fireEvent.click(screen.getByText('Writing'))
     fireEvent.keyDown(screen.getByRole('link'), { key: 'Enter' })
     fireEvent.keyDown(screen.getByRole('link'), { key: ' ' })
@@ -113,10 +114,10 @@ describe('market skill cards', () => {
     expect(screen.getByRole('button', { name: `skillDetail.copyCoordinate: @semi/${skill.namespace}/${skill.slug}` })).toBeDefined()
   })
 
-  it.each(['platform', 'github'])('shows the %s source alongside the update metadata', (source) => {
+  it.each(['platform', 'github'])('shows the %s source alongside the update metadata', async (source) => {
     render(<SkillCard variant="market" skill={{ ...baseSkill, source }} />)
     const sourceLabel = screen.getByText(`skillCard.source.${source}`)
-    expect(sourceLabel.getAttribute('title')).toBe(`search.source.${source}Hint`)
+    await expectTooltip(sourceLabel, `search.source.${source}Hint`)
     expect(sourceLabel.parentElement?.textContent).not.toContain('@team-a')
     expect(sourceLabel.parentElement?.querySelector('svg.lucide-clock')).not.toBeNull()
   })

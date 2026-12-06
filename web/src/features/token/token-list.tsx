@@ -1,3 +1,4 @@
+import { Tooltip } from '@/shared/ui/tooltip'
 import { useRef, useState } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
@@ -471,12 +472,13 @@ export function TokenList() {
                             aria-hidden="true"
                           />
                           <div className="min-w-0">
-                            <p
-                              className="break-all text-sm font-medium"
-                              title={token.name}
-                            >
-                              {token.name}
-                            </p>
+                            <Tooltip text={token.name}>
+                              <p
+                                className="break-all text-sm font-medium"
+                              >
+                                {token.name}
+                              </p>
+                            </Tooltip>
                             <code className="mt-1 block text-xs text-muted-foreground">
                               {token.tokenPrefix}…
                             </code>

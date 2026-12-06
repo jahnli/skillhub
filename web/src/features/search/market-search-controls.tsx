@@ -1,3 +1,4 @@
+import { Tooltip } from '@/shared/ui/tooltip'
 import { useEffect, useState, type ReactNode } from 'react'
 import * as Popover from '@radix-ui/react-popover'
 import { Bookmark, Check, ChevronDown, GitBranch, Layers, LayoutGrid, SlidersHorizontal } from 'lucide-react'
@@ -52,16 +53,18 @@ export function MarketSearchControls(props: MarketSearchControlsProps) {
   }, [desktopOpen, mobileOpen])
 
   const favoritesToggle = (mobile: boolean) => (
-    <Button size="sm" variant="outline" aria-pressed={props.starredOnly}
-      data-analytics-id="search.starred.filter" title={t('search.market.onlyFavorites')} onClick={props.onStarredToggle}
-      className={cn(
-        'shrink-0 gap-1.5 px-3 font-normal text-[hsl(var(--text-secondary))] hover:bg-accent/50',
-        mobile ? 'absolute right-0 top-1/2 h-7 w-[84px] -translate-y-1/2 text-xs sm:hidden' : 'ml-auto hidden h-8 w-28 text-[13px] sm:inline-flex',
-        props.starredOnly && 'border-primary/15 bg-accent font-medium text-accent-foreground hover:bg-accent',
-      )}>
-      <Bookmark aria-hidden="true" fill={props.starredOnly ? 'currentColor' : 'none'} className={cn('h-4 w-4 shrink-0', !props.starredOnly && 'text-muted-foreground')} />
-      <span className="min-w-0 truncate">{t(mobile ? 'search.market.favorites' : 'search.market.onlyFavorites')}</span>
-    </Button>
+    <Tooltip text={t('search.market.onlyFavorites')}>
+      <Button size="sm" variant="outline" aria-pressed={props.starredOnly}
+        data-analytics-id="search.starred.filter" onClick={props.onStarredToggle}
+        className={cn(
+          'shrink-0 gap-1.5 px-3 font-normal text-[hsl(var(--text-secondary))] hover:bg-accent/50',
+          mobile ? 'absolute right-0 top-1/2 h-7 w-[84px] -translate-y-1/2 text-xs sm:hidden' : 'ml-auto hidden h-8 w-28 text-[13px] sm:inline-flex',
+          props.starredOnly && 'border-primary/15 bg-accent font-medium text-accent-foreground hover:bg-accent',
+        )}>
+        <Bookmark aria-hidden="true" fill={props.starredOnly ? 'currentColor' : 'none'} className={cn('h-4 w-4 shrink-0', !props.starredOnly && 'text-muted-foreground')} />
+        <span className="min-w-0 truncate">{t(mobile ? 'search.market.favorites' : 'search.market.onlyFavorites')}</span>
+      </Button>
+    </Tooltip>
   )
 
   const labelOptions = (mobile: boolean) => (
@@ -71,15 +74,17 @@ export function MarketSearchControls(props: MarketSearchControlsProps) {
         {(mobile ? [{ slug: '', displayName: t('search.market.all') }, ...matchingLabels] : desktopLabels).map(label => {
           const active = (mobile ? draftLabel : props.selectedLabel) === label.slug
           return (
-            <button key={label.slug} type="button" aria-pressed={active}
-              className={cn('flex w-full items-center justify-between gap-3 rounded-md text-left text-sm hover:bg-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring', mobile ? 'min-h-9 px-3 py-2' : 'h-8 px-2 py-1', active && 'bg-accent text-accent-foreground')}
-              onClick={() => {
-                if (mobile) setDraftLabel(label.slug)
-                else { props.onLabelChange(label.slug); setDesktopOpen(false) }
-              }}>
-              <span className={cn('min-w-0', mobile ? 'break-words' : 'truncate')} title={label.displayName}>{label.displayName}</span>
-              {active && <Check aria-hidden="true" className="h-4 w-4 shrink-0" />}
-            </button>
+            <Tooltip key={label.slug} text={label.displayName}>
+              <button type="button" aria-pressed={active}
+                className={cn('flex w-full items-center justify-between gap-3 rounded-md text-left text-sm hover:bg-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring', mobile ? 'min-h-9 px-3 py-2' : 'h-8 px-2 py-1', active && 'bg-accent text-accent-foreground')}
+                onClick={() => {
+                  if (mobile) setDraftLabel(label.slug)
+                  else { props.onLabelChange(label.slug); setDesktopOpen(false) }
+                }}>
+                <span className={cn('min-w-0', mobile ? 'break-words' : 'truncate')}>{label.displayName}</span>
+                {active && <Check aria-hidden="true" className="h-4 w-4 shrink-0" />}
+              </button>
+            </Tooltip>
           )
         })}
         {(mobile ? matchingLabels : desktopLabels).length === 0 && <p className="px-3 py-4 text-sm text-muted-foreground">{t('search.market.noLabels')}</p>}
@@ -102,12 +107,14 @@ export function MarketSearchControls(props: MarketSearchControlsProps) {
                 {(['platform', 'github', 'all'] as const).map(value => {
                   const Icon = value === 'platform' ? LayoutGrid : value === 'github' ? GitBranch : Layers
                   return (
-                    <Button key={value} size="default" variant="ghost" data-analytics-id="search.source.filter" aria-pressed={props.source === value}
-                      title={t(`search.source.${value}Hint`)} onClick={() => props.onSourceChange(value)}
-                      className={cn('h-8 min-w-0 gap-1.5 px-1 text-xs sm:text-[13px]', props.source === value && 'border border-border bg-card shadow-sm hover:bg-card')}>
-                      <Icon aria-hidden="true" className="h-4 w-4 shrink-0" />
-                      <span className="truncate">{t(`search.source.${value}`)}</span>
-                    </Button>
+                    <Tooltip key={value} text={t(`search.source.${value}Hint`)}>
+                      <Button size="default" variant="ghost" data-analytics-id="search.source.filter" aria-pressed={props.source === value}
+                        onClick={() => props.onSourceChange(value)}
+                        className={cn('h-8 min-w-0 gap-1.5 px-1 text-xs sm:text-[13px]', props.source === value && 'border border-border bg-card shadow-sm hover:bg-card')}>
+                        <Icon aria-hidden="true" className="h-4 w-4 shrink-0" />
+                        <span className="truncate">{t(`search.source.${value}`)}</span>
+                      </Button>
+                    </Tooltip>
                   )
                 })}
               </div>
@@ -124,12 +131,14 @@ export function MarketSearchControls(props: MarketSearchControlsProps) {
           <div className="flex min-w-0 flex-wrap items-center gap-2">
             <Button size="sm" variant={!props.selectedLabel ? 'soft' : 'outline'} aria-pressed={!props.selectedLabel} disabled={props.starredOnly} onClick={() => props.onLabelChange('')}>{t('search.market.all')}</Button>
             {!props.starredOnly && props.labels.slice(0, 6).map((label, index) => (
-              <Button key={label.slug} size="sm" variant={props.selectedLabel === label.slug ? 'soft' : 'outline'}
-                className={cn('max-w-40', index > 0 && 'hidden sm:inline-flex')}
-                data-analytics-id="search.label.filter" aria-pressed={props.selectedLabel === label.slug}
-                title={label.displayName} onClick={() => props.onLabelChange(label.slug)}>
-                <span className="truncate">{label.displayName}</span>
-              </Button>
+              <Tooltip key={label.slug} text={label.displayName}>
+                <Button size="sm" variant={props.selectedLabel === label.slug ? 'soft' : 'outline'}
+                  className={cn('max-w-40', index > 0 && 'hidden sm:inline-flex')}
+                  data-analytics-id="search.label.filter" aria-pressed={props.selectedLabel === label.slug}
+                  onClick={() => props.onLabelChange(label.slug)}>
+                  <span className="truncate">{label.displayName}</span>
+                </Button>
+              </Tooltip>
             ))}
 
             {!props.starredOnly && <>

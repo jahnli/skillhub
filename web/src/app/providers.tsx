@@ -7,6 +7,7 @@ import { router } from './router'
 import { useSitePresentation } from '@/shared/hooks/use-site-presentation'
 import { PresentationDocument } from '@/features/site-presentation/presentation-document'
 import { useTranslation } from 'react-i18next'
+import { TooltipProvider } from '@/shared/ui/tooltip'
 
 /**
  * Front-end application root.
@@ -60,7 +61,7 @@ function ConfiguredApplication() {
 export function App() {
   return (
     <QueryClientProvider client={queryClient}>
-      <ConfiguredApplication />
+      <TooltipProvider><ConfiguredApplication /></TooltipProvider>
     </QueryClientProvider>
   )
 }

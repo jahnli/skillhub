@@ -15,6 +15,7 @@ import rehypeHighlight from 'rehype-highlight'
 import rehypeSanitize from 'rehype-sanitize'
 import remarkGfm from 'remark-gfm'
 import { cn } from '@/shared/lib/utils'
+import { Tooltip } from '@/shared/ui/tooltip'
 import { remarkInferCodeLanguage } from './code-language'
 import { stripMarkdownFrontmatter } from './markdown-frontmatter'
 
@@ -168,18 +169,20 @@ function MarkdownRendererComponent({ content, className, onLinkClick }: Markdown
               {children}
             </p>
           ),
-          a: ({ className: linkClassName, children, href, ...props }) => (
-            <a data-analytics-id="skill.markdown.link"
-              className={cn(
-                'font-medium text-primary underline decoration-primary/30 underline-offset-4 transition-colors hover:text-primary/80',
-                linkClassName
-              )}
-              {...props}
-              href={href}
-              onClick={(event) => onLinkClick?.(href ?? '', event)}
-            >
-              {children}
-            </a>
+          a: ({ className: linkClassName, children, href, title, ...props }) => (
+            <Tooltip text={title}>
+              <a data-analytics-id="skill.markdown.link"
+                className={cn(
+                  'font-medium text-primary underline decoration-primary/30 underline-offset-4 transition-colors hover:text-primary/80',
+                  linkClassName
+                )}
+                {...props}
+                href={href}
+                onClick={(event) => onLinkClick?.(href ?? '', event)}
+              >
+                {children}
+              </a>
+            </Tooltip>
           ),
           strong: ({ className: strongClassName, children, ...props }) => (
             <strong className={cn('font-semibold text-foreground', strongClassName)} {...props}>
@@ -324,8 +327,10 @@ function MarkdownRendererComponent({ content, className, onLinkClick }: Markdown
               {children}
             </td>
           ),
-          img: ({ className: imageClassName, alt, ...props }) => (
-            <img className={cn(MARKDOWN_IMAGE_CLASS_NAME, imageClassName)} alt={alt ?? ''} {...props} />
+          img: ({ className: imageClassName, alt, title, ...props }) => (
+            <Tooltip text={title}>
+              <img className={cn(MARKDOWN_IMAGE_CLASS_NAME, imageClassName)} alt={alt ?? ''} {...props} />
+            </Tooltip>
           ),
         }}
       >

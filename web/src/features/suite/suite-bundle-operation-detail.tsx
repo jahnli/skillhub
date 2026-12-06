@@ -1,3 +1,4 @@
+import { Tooltip } from '@/shared/ui/tooltip'
 import { parseSkillCoordinate } from '@/shared/lib/skill-coordinate'
 /* Hallmark · component: publishing task detail · genre: modern-minimal · tone: utilitarian · pre-emit critique: P5 H5 E5 S5 R5 V4 */
 import { useState } from 'react'
@@ -265,9 +266,11 @@ export function SuiteBundleOperationDetail({ operationId }: { operationId: strin
                 ) : <span>—</span>}
                 <p className="min-w-0 font-mono text-xs text-muted-foreground">
                   {member.visibility ?? '—'}<br />
-                  <span className="block truncate" title={member.version ? `v${member.version}` : undefined}>
-                    v{member.version ?? '—'}
-                  </span>
+                  <Tooltip text={member.version ? `v${member.version}` : undefined}>
+                    <span className="block truncate">
+                      v{member.version ?? '—'}
+                    </span>
+                  </Tooltip>
                 </p>
                 <div className="space-y-2">
                   <span className={cn(

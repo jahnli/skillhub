@@ -1,3 +1,4 @@
+import { Tooltip } from '@/shared/ui/tooltip'
 import { useEffect, useRef, useState } from 'react'
 import { Check, Loader2, Trash2, X } from 'lucide-react'
 import { useParams } from '@tanstack/react-router'
@@ -419,30 +420,36 @@ export function NamespaceMembersPage() {
                               <div className="flex items-center justify-end gap-1">
                                 {roleValue !== member.role ? (
                                   <>
-                                    <Button data-analytics-id="namespace.member.role.save" type="button" variant="ghost" size="icon"
-                                      aria-label={t('members.saveRole')} title={t('members.saveRole')}
-                                      disabled={isSavingRole || isRemoving}
-                                      onClick={() => handleRoleSave(member.userId, member.role)}>
-                                      {isSavingRole ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <Check className="h-4 w-4" aria-hidden="true" />}
-                                    </Button>
-                                    <Button data-analytics-id="namespace.member.role.cancel" type="button" variant="ghost" size="icon"
-                                      aria-label={t('members.cancelRole')} title={t('members.cancelRole')}
-                                      disabled={isSavingRole || isRemoving}
-                                      onClick={() => {
-                                        setDraftRoles((current) => { const next = { ...current }; delete next[member.userId]; return next })
-                                        roleSelectRefs.current[member.userId]?.focus()
-                                      }}>
-                                      <X className="h-4 w-4" aria-hidden="true" />
-                                    </Button>
+                                    <Tooltip text={t('members.saveRole')}>
+                                      <Button data-analytics-id="namespace.member.role.save" type="button" variant="ghost" size="icon"
+                                        aria-label={t('members.saveRole')}
+                                        disabled={isSavingRole || isRemoving}
+                                        onClick={() => handleRoleSave(member.userId, member.role)}>
+                                        {isSavingRole ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <Check className="h-4 w-4" aria-hidden="true" />}
+                                      </Button>
+                                    </Tooltip>
+                                    <Tooltip text={t('members.cancelRole')}>
+                                      <Button data-analytics-id="namespace.member.role.cancel" type="button" variant="ghost" size="icon"
+                                        aria-label={t('members.cancelRole')}
+                                        disabled={isSavingRole || isRemoving}
+                                        onClick={() => {
+                                          setDraftRoles((current) => { const next = { ...current }; delete next[member.userId]; return next })
+                                          roleSelectRefs.current[member.userId]?.focus()
+                                        }}>
+                                        <X className="h-4 w-4" aria-hidden="true" />
+                                      </Button>
+                                    </Tooltip>
                                   </>
                                 ) : null}
-                                <Button data-analytics-id="namespace.member.remove" type="button" variant="ghost" size="icon"
-                                  className="text-destructive hover:bg-destructive/10 hover:text-destructive"
-                                  aria-label={t('members.remove')} title={t('members.remove')}
-                                  disabled={isRemoving || isSavingRole}
-                                  onClick={() => setPendingRemoval({ userId: member.userId })}>
-                                  <Trash2 className="h-4 w-4" aria-hidden="true" />
-                                </Button>
+                                <Tooltip text={t('members.remove')}>
+                                  <Button data-analytics-id="namespace.member.remove" type="button" variant="ghost" size="icon"
+                                    className="text-destructive hover:bg-destructive/10 hover:text-destructive"
+                                    aria-label={t('members.remove')}
+                                    disabled={isRemoving || isSavingRole}
+                                    onClick={() => setPendingRemoval({ userId: member.userId })}>
+                                    <Trash2 className="h-4 w-4" aria-hidden="true" />
+                                  </Button>
+                                </Tooltip>
                               </div>
                             ) : null}
                           </td>

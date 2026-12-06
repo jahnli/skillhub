@@ -1,3 +1,4 @@
+import { Tooltip } from '@/shared/ui/tooltip'
 import { useId, type FormEvent } from 'react'
 import { Search } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
@@ -43,7 +44,7 @@ export function ReviewCenterFilterForm({ value, namespaces, namespaceLoading, on
         <SelectTrigger id={`${id}-${key}`} data-analytics-id={key === 'status' ? 'review.filter.status.interact' : key === 'namespace' ? 'review.filter.namespace.interact' : key === 'reviewKind' ? 'review.filter.kind.interact' : 'review.filter.verdict.interact'} className={REVIEW_FILTER_TRIGGER_CLASS_NAME}><SelectValue /></SelectTrigger>
         <SelectContent sideOffset={8} align="start" className={`${REVIEW_FILTER_CONTENT_CLASS_NAME} ${key === 'namespace' ? 'review-scope-menu' : ''}`}
           onKeyDownCapture={key === 'namespace' ? (event) => event.currentTarget.removeAttribute('data-pointer') : undefined}>
-          {options.map((option) => <SelectItem key={option.value} value={option.value} textValue={option.label} title={option.label} onPointerEnter={key === 'namespace' ? (event) => measureScopeLabel(event.currentTarget) : undefined} data-analytics-id={key === 'status' ? 'review.filter.status.select' : key === 'namespace' ? 'review.filter.namespace.select' : key === 'reviewKind' ? 'review.filter.kind.select' : 'review.filter.verdict.select'}><span className={key === 'namespace' ? 'review-scope-label' : 'block truncate'}>{key === 'namespace' ? <span>{option.label}</span> : option.label}</span></SelectItem>)}
+          {options.map((option) => <Tooltip key={option.value} text={option.label}><SelectItem value={option.value} textValue={option.label} onPointerEnter={key === 'namespace' ? (event) => measureScopeLabel(event.currentTarget) : undefined} data-analytics-id={key === 'status' ? 'review.filter.status.select' : key === 'namespace' ? 'review.filter.namespace.select' : key === 'reviewKind' ? 'review.filter.kind.select' : 'review.filter.verdict.select'}><span className={key === 'namespace' ? 'review-scope-label' : 'block truncate'}>{key === 'namespace' ? <span>{option.label}</span> : option.label}</span></SelectItem></Tooltip>)}
         </SelectContent>
       </Select>
     </div>

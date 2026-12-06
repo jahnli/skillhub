@@ -58,10 +58,10 @@ afterEach(() => {
 beforeEach(() => { permissions.ownerReadOnly = false; searchParams.value.namespace = 'team-ai'; searchParams.value.visibility = undefined; platform.role = 'USER'; zipFolder.mockReset(); snapshots.values = {}; readOverview.mockReset(); readOverview.mockResolvedValue({ content: '# Default package documentation', source: 'skill' }); searchParams.value.updateSkill = undefined; preview.mockReset(); publish.mockReset(); publish.mockResolvedValue({ namespace: 'team-ai', slug: 'stable-slug', version: '1.0.0', status: 'PENDING_REVIEW' }) })
 
 describe('web presentation publishing', () => {
-  it('shows the built-in namespace as Semi with its lowercase slug', () => {
+  it('shows the localized built-in namespace name with its lowercase slug', () => {
     searchParams.value.namespace = 'semi'
     mount()
-    expect(screen.getByLabelText(/publish.namespace/).textContent).toBe('Semi (@semi)')
+    expect(screen.getByLabelText(/publish.namespace/).textContent).toBe('赛美特 (@semi)')
   })
 
   it.each(['USER', 'SKILL_ADMIN', 'SUPER_ADMIN'])('offers private visibility only to a super admin (%s)', async role => {

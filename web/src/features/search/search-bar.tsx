@@ -1,3 +1,4 @@
+import { Tooltip } from '@/shared/ui/tooltip'
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Loader2, Search, X } from 'lucide-react'
@@ -68,15 +69,16 @@ export function SearchBar({ defaultValue = '', value, placeholder, isSearching =
           className={cn('pr-10 border-0 bg-transparent focus-visible:ring-0 focus-visible:ring-offset-0', isMarket ? 'h-9 pl-8 text-sm sm:pl-10 sm:text-base' : 'h-10 pl-10')}
         />
         {currentQuery ? (
-          <button data-analytics-id={analyticsId ? 'search.query.clear' : undefined}
-            type="button"
-            onClick={handleClear}
-            className="absolute right-3 top-1/2 inline-flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-secondary/70 hover:text-foreground"
-            aria-label={t('searchBar.clear')}
-            title={t('searchBar.clear')}
-          >
-            <X className="h-4 w-4" />
-          </button>
+          <Tooltip text={t('searchBar.clear')}>
+            <button data-analytics-id={analyticsId ? 'search.query.clear' : undefined}
+              type="button"
+              onClick={handleClear}
+              className="absolute right-3 top-1/2 inline-flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-secondary/70 hover:text-foreground"
+              aria-label={t('searchBar.clear')}
+            >
+              <X className="h-4 w-4" />
+            </button>
+          </Tooltip>
         ) : null}
       </div>
       <Button type="submit" size={isMarket ? 'lg' : 'default'} className={cn(isMarket ? 'h-8 min-w-[4.5rem] px-3 sm:h-9 sm:min-w-24' : 'px-5 min-w-24')} disabled={isSearching}>

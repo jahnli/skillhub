@@ -1,3 +1,4 @@
+import { Tooltip } from '@/shared/ui/tooltip'
 import { useState, type MouseEvent } from 'react'
 import { Copy, Check, Download, X } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
@@ -98,40 +99,46 @@ export function FilePreviewDialog({
           </div>
           <div className="flex items-center gap-1 flex-shrink-0">
             {content && (
+              <Tooltip text={t('filePreview.copy')}>
+                <Button
+                  data-analytics-id={copyAnalyticsId}
+                  variant="ghost"
+                  size="icon"
+                  className="h-8 w-8 opacity-60 hover:opacity-100 hover:bg-accent transition-all duration-200 active:scale-95"
+                  onClick={handleCopy}
+                  aria-label={t('filePreview.copy')}
+                  disabled={copyState !== 'idle'}
+                >
+                  {copyState === 'done'
+                    ? <Check className="h-4 w-4 text-emerald-500" />
+                    : <Copy className={`h-4 w-4 transition-transform duration-300 ${copyState === 'spinning' ? 'animate-spin' : 'hover:rotate-180'}`} />}
+                </Button>
+              </Tooltip>
+            )}
+            <Tooltip text={t('filePreview.downloadHint', { name: node.name })}>
               <Button
-                data-analytics-id={copyAnalyticsId}
+                data-analytics-id={downloadAnalyticsId}
                 variant="ghost"
                 size="icon"
-                className="h-8 w-8 opacity-60 hover:opacity-100 hover:bg-accent transition-all duration-200 active:scale-95"
-                onClick={handleCopy}
-                title={t('filePreview.copy')}
-                disabled={copyState !== 'idle'}
+                className="h-8 w-8 opacity-60 hover:opacity-100 hover:bg-accent transition-all duration-200 hover:scale-110 active:scale-95"
+                onClick={onDownload}
+                aria-label={t('filePreview.downloadHint', { name: node.name })}
               >
-                {copyState === 'done'
-                  ? <Check className="h-4 w-4 text-emerald-500" />
-                  : <Copy className={`h-4 w-4 transition-transform duration-300 ${copyState === 'spinning' ? 'animate-spin' : 'hover:rotate-180'}`} />}
+                <Download className="h-4 w-4 transition-transform duration-200 hover:translate-y-0.5" />
               </Button>
-            )}
-            <Button
-              data-analytics-id={downloadAnalyticsId}
-              variant="ghost"
-              size="icon"
-              className="h-8 w-8 opacity-60 hover:opacity-100 hover:bg-accent transition-all duration-200 hover:scale-110 active:scale-95"
-              onClick={onDownload}
-              title={t('filePreview.downloadHint', { name: node.name })}
-            >
-              <Download className="h-4 w-4 transition-transform duration-200 hover:translate-y-0.5" />
-            </Button>
-            <Button
-              data-analytics-id={closeAnalyticsId}
-              variant="ghost"
-              size="icon"
-              className="h-8 w-8 opacity-60 hover:opacity-100 hover:bg-destructive/10 hover:text-destructive transition-all duration-200 hover:rotate-90 active:scale-95"
-              onClick={() => onOpenChange(false)}
-              title={t('filePreview.close')}
-            >
-              <X className="h-4 w-4" />
-            </Button>
+            </Tooltip>
+            <Tooltip text={t('filePreview.close')}>
+              <Button
+                data-analytics-id={closeAnalyticsId}
+                variant="ghost"
+                size="icon"
+                className="h-8 w-8 opacity-60 hover:opacity-100 hover:bg-destructive/10 hover:text-destructive transition-all duration-200 hover:rotate-90 active:scale-95"
+                onClick={() => onOpenChange(false)}
+                aria-label={t('filePreview.close')}
+              >
+                <X className="h-4 w-4" />
+              </Button>
+            </Tooltip>
           </div>
         </div>
 

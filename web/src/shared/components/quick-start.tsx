@@ -1,3 +1,4 @@
+import { Tooltip } from '@/shared/ui/tooltip'
 import { useTranslation } from 'react-i18next'
 import { Check, Copy, Settings, Download, Upload } from 'lucide-react'
 import { useMemo } from 'react'
@@ -28,16 +29,17 @@ function CopyButton({ text }: { text: string }) {
   }
 
   return (
-    <button data-analytics-id="guide.command.copy"
-      type="button"
-      onClick={handleCopy}
-      className="ml-4 text-xs px-3 py-1.5 rounded-md flex items-center gap-1.5 transition-colors hover:bg-accent"
-      style={{ color: 'hsl(var(--foreground))' }}
-      title={copied ? (t('copyButton.copied') || 'Copied') : (t('copyButton.copy') || 'Copy')}
-    >
-      {copied ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
-      {copied ? t('copyButton.copied') : t('copyButton.copy')}
-    </button>
+    <Tooltip text={copied ? (t('copyButton.copied') || 'Copied') : (t('copyButton.copy') || 'Copy')}>
+      <button data-analytics-id="guide.command.copy"
+        type="button"
+        onClick={handleCopy}
+        className="ml-4 text-xs px-3 py-1.5 rounded-md flex items-center gap-1.5 transition-colors hover:bg-accent"
+        style={{ color: 'hsl(var(--foreground))' }}
+      >
+        {copied ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+        {copied ? t('copyButton.copied') : t('copyButton.copy')}
+      </button>
+    </Tooltip>
   )
 }
 

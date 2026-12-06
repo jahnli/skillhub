@@ -1,3 +1,4 @@
+import { Tooltip } from '@/shared/ui/tooltip'
 import { useEffect, useState, type FormEvent } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Link, useLocation, useNavigate } from '@tanstack/react-router'
@@ -134,9 +135,11 @@ export function GithubRepositoryResults({ repositoryId, repositoryPage, memberQu
               {item.preview?.map(member => <div key={member.id} className="flex min-w-0 items-center gap-2 py-1.5 text-xs">
                 <Package className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
                 <span className="min-w-0 truncate">{member.displayName}</span>
-                <code className="ml-auto max-w-28 shrink-0 truncate text-muted-foreground" title={member.version}>
-                  {member.syncRevision ? t('review.githubRevisionValue', { count: member.syncRevision }) : member.version}
-                </code>
+                <Tooltip text={member.version}>
+                  <code className="ml-auto max-w-28 shrink-0 truncate text-muted-foreground">
+                    {member.syncRevision ? t('review.githubRevisionValue', { count: member.syncRevision }) : member.version}
+                  </code>
+                </Tooltip>
               </div>)}
             </div>
             <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3">

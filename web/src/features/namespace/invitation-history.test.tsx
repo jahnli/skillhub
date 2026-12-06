@@ -1,3 +1,4 @@
+import { expectTooltip } from '@/shared/ui/tooltip.test-utils'
 /** @vitest-environment jsdom */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
@@ -29,7 +30,7 @@ describe('InvitationHistory', () => {
     const table = await screen.findByRole('table')
     expect(within(table).getByText('Owner then')).toBeTruthy()
     expect(within(table).queryByText('joined-user')).toBeNull()
-    expect(within(table).getByText('Original joiner').getAttribute('title')).toBe('Original joiner (joined-user)')
+    await expectTooltip(within(table).getByText('Original joiner'), 'Original joiner (joined-user)')
     expect(within(table).getByText('Original joiner').getAttribute('aria-label')).toBe('Original joiner (joined-user)')
     expect(within(table).getByText('Original joiner')).toBeTruthy()
     expect(within(table).getByText('invitation.historyUsed')).toBeTruthy()
@@ -64,7 +65,7 @@ describe('InvitationHistory', () => {
     mount()
     const table = await screen.findByRole('table')
     const identity = within(table).getByText(name)
-    expect(identity.getAttribute('title')).toBe(`${name} (${id})`)
+    await expectTooltip(identity, `${name} (${id})`)
     expect(identity.getAttribute('aria-label')).toBe(`${name} (${id})`)
     expect(identity.classList.contains('truncate')).toBe(true)
     expect(within(table).queryByText(id)).toBeNull()
@@ -76,7 +77,7 @@ describe('InvitationHistory', () => {
     mount()
     const table = await screen.findByRole('table')
     const identity = within(table).getByText('usr_6ac9…5f6208')
-    expect(identity.getAttribute('title')).toBe(id)
+    await expectTooltip(identity, id)
     expect(identity.getAttribute('aria-label')).toBe(id)
     expect(within(table).queryByText(id)).toBeNull()
   })
@@ -84,7 +85,7 @@ describe('InvitationHistory', () => {
     api.invitationHistory.mockResolvedValue(page([{ ...record, consumedByName: '' }]))
     mount()
     const table = await screen.findByRole('table')
-    expect(within(table).getByText('joined-user').getAttribute('title')).toBe('joined-user')
+    await expectTooltip(within(table).getByText('joined-user'), 'joined-user')
   })
   it('hides prior records when refresh fails including 403, then allows retry', async () => {
     api.invitationHistory.mockResolvedValueOnce(page()).mockRejectedValueOnce(new Error('403 forbidden')).mockResolvedValue(page([]))

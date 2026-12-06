@@ -131,7 +131,7 @@ describe('MyNamespacesPage', () => {
   })
 
   it.each([
-    { language: 'zh', name: 'Semi', description: '平台级公共命名空间', roles: ['成员', '所有者', '管理员'] },
+    { language: 'zh', name: '赛美特', description: '平台级公共命名空间', roles: ['成员', '所有者', '管理员'] },
     { language: 'en', name: 'Semi', description: 'Platform-level public namespace', roles: ['MEMBER', 'OWNER', 'ADMIN'] },
   ])('localizes built-in content and roles in $language while preserving team content and slugs', async ({ language, name, description, roles }) => {
     const instance = createInstance()

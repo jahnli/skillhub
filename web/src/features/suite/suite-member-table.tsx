@@ -1,3 +1,4 @@
+import { Tooltip } from '@/shared/ui/tooltip'
 import { formatSkillCoordinate } from '@/shared/lib/skill-coordinate'
 import { AlertTriangle, ArrowUpRight, CheckCircle2 } from 'lucide-react'
 import { Link } from '@tanstack/react-router'
@@ -49,14 +50,14 @@ export function SuiteMemberTable({ suite, returnTo, management = false, onEdit }
           const identity = (
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
-                <span className={cn('truncate font-medium', navigable && 'text-primary')} title={memberName}>{memberName}</span>
+                <span className={cn('truncate font-medium', navigable && 'text-primary')}>{memberName}</span>
                 {member.entry ? (
                   <span className="rounded-md border border-primary/20 bg-primary/10 px-1.5 py-0.5 text-[11px] font-medium text-primary">
                     {t('suite.entrySkill')}
                   </span>
                 ) : null}
               </div>
-              <p className="mt-0.5 truncate font-mono text-xs text-muted-foreground" title={coordinate}>{coordinate}</p>
+              <p className="mt-0.5 truncate font-mono text-xs text-muted-foreground">{coordinate}</p>
               {member.summary ? (
                 <p className="mt-1 line-clamp-1 text-xs text-muted-foreground md:hidden">{member.summary}</p>
               ) : null}
@@ -69,16 +70,18 @@ export function SuiteMemberTable({ suite, returnTo, management = false, onEdit }
               className="grid gap-2 px-3 py-2 text-xs md:grid-cols-[minmax(200px,1.25fr)_88px_minmax(160px,1fr)_100px_108px] md:items-center md:gap-3"
             >
               {navigable ? (
-                <Link data-analytics-id="skill.detail.open"
-                  to="/space/$namespace/$slug"
-                  params={{ namespace: member.namespace, slug: member.slug }}
-                  search={{ returnTo, version: member.version, skillId: member.skillId }}
-                  className="min-w-0 rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/70"
-                >
-                  {identity}
-                </Link>
-              ) : identity}
-              <span className="block min-w-0 truncate font-mono text-xs" title={`v${member.version}`}>{`v${member.version}`}</span>
+                <Tooltip text={`${memberName} · ${coordinate}`}>
+                  <Link data-analytics-id="skill.detail.open"
+                    to="/space/$namespace/$slug"
+                    params={{ namespace: member.namespace, slug: member.slug }}
+                    search={{ returnTo, version: member.version, skillId: member.skillId }}
+                    className="min-w-0 rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/70"
+                  >
+                    {identity}
+                  </Link>
+                </Tooltip>
+              ) : <Tooltip text={`${memberName} · ${coordinate}`}>{identity}</Tooltip>}
+              <Tooltip text={`v${member.version}`}><span className="block min-w-0 truncate font-mono text-xs">{`v${member.version}`}</span></Tooltip>
               <p className="line-clamp-2 text-xs leading-5 text-muted-foreground">
                 {member.summary || t(member.entry ? 'suite.entryMemberPurpose' : 'suite.memberPurposeFallback')}
               </p>

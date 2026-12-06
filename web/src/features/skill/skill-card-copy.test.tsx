@@ -1,3 +1,4 @@
+import { expectTooltip } from '@/shared/ui/tooltip.test-utils'
 /** @vitest-environment jsdom */
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -28,15 +29,15 @@ describe('skill card coordinate copy', () => {
       mocks.writeText.mockResolvedValue(undefined)
       render(<SkillCard skill={{ ...skill, namespace: 'eed', namespaceDisplayName }} variant={variant} />)
       const label = `myNamespaces.typeGlobal / ${namespaceDisplayName.trim()}`
-      expect(screen.getByText(label).getAttribute('title')).toBe(label)
+      await expectTooltip(screen.getByText(label), label)
       expect(screen.queryByText('@eed')).toBeNull()
       fireEvent.click(screen.getByRole('button', { name: 'skillDetail.copyCoordinate: @semi/eed/writer' }))
       await waitFor(() => expect(mocks.writeText).toHaveBeenCalledExactlyOnceWith('@semi/eed/writer'))
     })
 
-    it.each([undefined, '', '   '])('falls back to the slug when the display name is %s', namespaceDisplayName => {
+    it.each([undefined, '', '   '])('falls back to the slug when the display name is %s', async namespaceDisplayName => {
       render(<SkillCard skill={{ ...skill, namespace: 'eed', namespaceDisplayName }} variant={variant} />)
-      expect(screen.getByText('myNamespaces.typeGlobal / eed').getAttribute('title')).toBe('myNamespaces.typeGlobal / eed')
+      await expectTooltip(screen.getByText('myNamespaces.typeGlobal / eed'), 'myNamespaces.typeGlobal / eed')
     })
 
     it('preserves the localized public namespace label', () => {

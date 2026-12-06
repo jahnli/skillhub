@@ -1,3 +1,4 @@
+import { Tooltip } from '@/shared/ui/tooltip'
 import { ChevronDown, ShieldAlert, ShieldCheck } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import type { ComplianceMapping, ComplianceSnapshot, SkillVersion } from '@/api/types'
@@ -145,18 +146,18 @@ function MappingDetails({
       <div className="mt-3 space-y-2">
         {(mapping.evidence ?? []).length > 0 ? (
           (mapping.evidence ?? []).map((evidence, index) => (
-            <div
-              key={`${evidence.type ?? 'evidence'}-${evidence.path ?? evidence.url ?? index}`}
-              className="flex min-w-0 flex-wrap items-center gap-2 rounded-md border border-border/60 bg-muted/20 px-2 py-1.5 text-xs text-muted-foreground"
-              title={evidence.sha256}
-            >
-              <span className="min-w-0 break-words rounded-full bg-background px-2 py-0.5 font-medium text-foreground">
-                {renderEvidenceLabel(evidence.path, evidence.url, evidence.type)}
-              </span>
-              {evidence.sha256 ? (
-                <span className="font-mono break-all leading-5">{evidence.sha256}</span>
-              ) : null}
-            </div>
+            <Tooltip key={`${evidence.type ?? 'evidence'}-${evidence.path ?? evidence.url ?? index}`} text={evidence.sha256}>
+              <div
+                className="flex min-w-0 flex-wrap items-center gap-2 rounded-md border border-border/60 bg-muted/20 px-2 py-1.5 text-xs text-muted-foreground"
+              >
+                <span className="min-w-0 break-words rounded-full bg-background px-2 py-0.5 font-medium text-foreground">
+                  {renderEvidenceLabel(evidence.path, evidence.url, evidence.type)}
+                </span>
+                {evidence.sha256 ? (
+                  <span className="font-mono break-all leading-5">{evidence.sha256}</span>
+                ) : null}
+              </div>
+            </Tooltip>
           ))
         ) : (
           <div className="text-sm text-muted-foreground">{t('compliance.evidence')}</div>
@@ -302,17 +303,21 @@ export function ReviewComplianceDiffPanel({ baseVersion, pendingVersion, classNa
           <div className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
             {t('review.complianceDiffBaseDigest')}
           </div>
-          <div className="mt-1 min-w-0 break-all font-mono text-xs leading-5 text-foreground" title={baseVersion.complianceSnapshot?.digest}>
-            {shortDigest(baseVersion.complianceSnapshot?.digest)}
-          </div>
+          <Tooltip text={baseVersion.complianceSnapshot?.digest}>
+            <div className="mt-1 min-w-0 break-all font-mono text-xs leading-5 text-foreground">
+              {shortDigest(baseVersion.complianceSnapshot?.digest)}
+            </div>
+          </Tooltip>
         </div>
         <div className="rounded-md border border-border/60 bg-background/70 p-2">
           <div className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
             {t('review.complianceDiffPendingDigest')}
           </div>
-          <div className="mt-1 min-w-0 break-all font-mono text-xs leading-5 text-foreground" title={pendingVersion.complianceSnapshot?.digest}>
-            {shortDigest(pendingVersion.complianceSnapshot?.digest)}
-          </div>
+          <Tooltip text={pendingVersion.complianceSnapshot?.digest}>
+            <div className="mt-1 min-w-0 break-all font-mono text-xs leading-5 text-foreground">
+              {shortDigest(pendingVersion.complianceSnapshot?.digest)}
+            </div>
+          </Tooltip>
         </div>
       </div>
 

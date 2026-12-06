@@ -1,3 +1,4 @@
+import { Tooltip } from '@/shared/ui/tooltip'
 import { formatSkillCoordinate } from '@/shared/lib/skill-coordinate'
 import { useState } from 'react'
 import { ChevronDown, ChevronRight } from 'lucide-react'
@@ -93,26 +94,30 @@ export function SuiteVersionLedger({
           return (
             <div key={version.id}>
               <div className="grid gap-1.5 px-3 py-2 text-xs md:grid-cols-[84px_104px_minmax(112px,1fr)_136px_88px] md:items-center md:gap-2.5">
-                <button data-analytics-id="suite.version.expand"
-                  type="button"
-                  className="flex min-w-0 items-center gap-1.5 text-left font-mono font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/70"
-                  aria-expanded={expanded}
-                  onClick={() => setExpandedVersion(expanded ? '' : version.version)}
-                >
-                  {expanded
-                    ? <ChevronDown className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                    : <ChevronRight className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />}
-                  <span className="min-w-0 truncate" title={`v${version.version}`}>{`v${version.version}`}</span>
-                </button>
+                <Tooltip text={`v${version.version}`}>
+                  <button data-analytics-id="suite.version.expand"
+                    type="button"
+                    className="flex min-w-0 items-center gap-1.5 text-left font-mono font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/70"
+                    aria-expanded={expanded}
+                    onClick={() => setExpandedVersion(expanded ? '' : version.version)}
+                  >
+                    {expanded
+                      ? <ChevronDown className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                      : <ChevronRight className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />}
+                    <span className="min-w-0 truncate">{`v${version.version}`}</span>
+                  </button>
+                </Tooltip>
                 <span className={cn(
                   'w-fit rounded-md border px-1.5 py-0.5 text-[11px] font-medium',
                   versionStatusTone(version.status),
                 )}>
                   {suiteStatusLabel(t, version.status)}
                 </span>
-                <span className="truncate text-[11px]" title={version.createdByName || version.createdBy}>
-                  {version.createdByName || version.createdBy}
-                </span>
+                <Tooltip text={version.createdByName || version.createdBy}>
+                  <span className="truncate text-[11px]">
+                    {version.createdByName || version.createdBy}
+                  </span>
+                </Tooltip>
                 <span className="text-[11px] text-muted-foreground">
                   {formatLocalDateTime(version.publishedAt || version.createdAt, i18n.language)}
                 </span>
@@ -228,7 +233,7 @@ function ExpandedVersion({
                           {formatSkillCoordinate(member.namespace, member.slug)}
                         </Link>
                       ) : <span className="truncate font-mono">{formatSkillCoordinate(member.namespace, member.slug)}</span>}
-                      <span className="block min-w-0 truncate font-mono" title={`v${member.version}`}>{`v${member.version}`}</span>
+                      <Tooltip text={`v${member.version}`}><span className="block min-w-0 truncate font-mono">{`v${member.version}`}</span></Tooltip>
                       <span>{member.entry ? t('suite.entrySkill') : t('suite.management.memberRole')}</span>
                       <span className={cn(
                         kind === 'ADDED' && 'text-emerald-700 dark:text-emerald-300',

@@ -1,3 +1,4 @@
+import { expectTooltip } from '@/shared/ui/tooltip.test-utils'
 /** @vitest-environment jsdom */
 
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
@@ -128,7 +129,7 @@ describe('SuiteBundleOperationDetail', () => {
     })
   })
 
-  it('clips a long immutable member version so it cannot bleed into the status column', () => {
+  it('clips a long immutable member version so it cannot bleed into the status column', async () => {
     const version = `snapshot-${'a'.repeat(60)}`
     mocks.operation.data = {
       operationId: 'operation-1',
@@ -154,7 +155,8 @@ describe('SuiteBundleOperationDetail', () => {
 
     render(<SuiteBundleOperationDetail operationId="operation-1" />)
 
-    const cell = screen.getByTitle(`v${version}`)
+    const cell = screen.getByText(`v${version}`)
+    await expectTooltip(cell, `v${version}`)
     expect(cell.className).toContain('truncate')
     expect(cell.textContent).toBe(`v${version}`)
   })
