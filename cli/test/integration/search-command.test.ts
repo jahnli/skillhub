@@ -75,9 +75,9 @@ describe('search command', () => {
       const result = await runCli(['search', 'pdf', '--registry', registryUrl, '--token', 'sk_bad'])
 
       expect(result.exitCode).toBe(2)
-      expect(result.stderr).toContain('Error: authentication failed')
-      expect(result.stderr).toContain(`Context: registry ${registryUrl}`)
-      expect(result.stderr).toContain('Next:')
+      expect(result.stderr).toContain('错误：authentication failed')
+      expect(result.stderr).toContain(`注册中心：${registryUrl}`)
+      expect(result.stderr).toContain('处理建议：')
       expect(authHeaders).toEqual(['Bearer sk_bad'])
     } finally {
       server.stop()

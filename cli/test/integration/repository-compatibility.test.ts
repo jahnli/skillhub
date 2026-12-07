@@ -123,7 +123,7 @@ test('human output explains unavailable repository support and a safe next step'
   expect(result.exitCode).toBe(1)
   expect(result.stdout).toBe('')
   expect(result.stderr).toContain('Repository batch operations are not available')
-  expect(result.stderr).toContain('Next:')
+  expect(result.stderr).toContain('处理建议：')
   expect(result.stderr).toContain('ai-asset install <coordinate>')
   await f.assertUnchanged()
 })

@@ -732,6 +732,12 @@ For structured registry failures, the CLI prints the server's public `msg` and
 it is not automatically described as a missing token scope. Include the
 request ID when asking a registry operator to investigate.
 
+Human-readable error labels and anonymous HTTP 403 login guidance are displayed in
+Simplified Chinese. If no credential is configured, the guidance includes
+`ai-asset login --registry <registry>` and asks you to check skill or namespace
+permissions if login does not resolve the denial. Server error messages retain
+their original language; JSON field names and exit codes remain unchanged.
+
 ### Network Error
 
 ```bash

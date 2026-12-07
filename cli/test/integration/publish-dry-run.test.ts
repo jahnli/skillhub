@@ -172,7 +172,7 @@ describe('publish --dry-run', () => {
 
     expect(result.exitCode).toBe(2)
     expect(result.stderr).toContain('scope')
-    expect(result.stderr).toContain('Request ID: req-test-forbidden')
+    expect(result.stderr).toContain('请求 ID：req-test-forbidden')
   })
 
   test('--dry-run uses a neutral fallback without leaking an unstructured 403 body', async () => {

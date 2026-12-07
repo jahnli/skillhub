@@ -69,7 +69,7 @@ describe('saved credential recovery boundaries', () => {
     const result = await runCli(args, { ...f.env, ...(source === 'environment' ? { SKILLHUB_TOKEN: 'sk_recovery_explicit' } : {}) }, { cwd: f.cwd })
     expect(result.exitCode).toBe(2); expect(result.stdout).toBe('')
     const error = json ? jsonEvents(result.stderr)[0]! : undefined
-    const next = json ? String((error!.details as Record<string, unknown>)?.next ?? '') : result.stderr.split('\n').find(line => line.startsWith('Next:')) ?? ''
+    const next = json ? String((error!.details as Record<string, unknown>)?.next ?? '') : result.stderr.split('\n').find(line => line.startsWith('处理建议：')) ?? ''
     if (status === 401) {
       expect(next).toContain(source === 'argument' ? 'without --token' : 'Unset AI_ASSET_TOKEN and SKILLHUB_TOKEN')
       expect(next).toContain('--registry <registry>')

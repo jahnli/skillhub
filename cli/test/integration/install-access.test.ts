@@ -52,12 +52,13 @@ describe('install access guidance', () => {
                 details: { registry, requestId: 'req-install-access', errorCode: 'error.skill.access.denied', errorArgs: ['git-commit-push'] }
               })
               if (authenticated) expect(error.details.next).toBeUndefined()
-              else expect(error.details.next).toContain(`ai-asset login --registry ${registry}`)
+              else expect(error.details.next).toBe(`尚未配置此注册中心的登录凭证。请运行 \`ai-asset login --registry ${registry}\` 登录后重试。若仍提示无权访问，请检查当前账号对此技能或命名空间的访问权限。`)
             } else {
-              expect(result.stderr).toContain('Error: Access denied to skill: git-commit-push')
-              expect(result.stderr).toContain('Request ID: req-install-access')
+              expect(result.stderr).toContain('错误：Access denied to skill: git-commit-push')
+              expect(result.stderr).toContain(`注册中心：${registry}`)
+              expect(result.stderr).toContain('请求 ID：req-install-access')
               if (authenticated) expect(result.stderr).not.toContain('ai-asset login')
-              else expect(result.stderr).toContain(`Next: No credential is configured for this registry. Run \`ai-asset login --registry ${registry}\``)
+              else expect(result.stderr).toContain(`处理建议：尚未配置此注册中心的登录凭证。请运行 \`ai-asset login --registry ${registry}\` 登录后重试。若仍提示无权访问，请检查当前账号对此技能或命名空间的访问权限。`)
             }
             expect(requests).toHaveLength(stage === 'resolve' ? 1 : 2)
             expect(requests.every(request => request.authorization === (authenticated ? 'Bearer fixture-token' : null))).toBe(true)

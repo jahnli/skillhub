@@ -23,18 +23,18 @@ export function renderError(error: unknown, json: boolean): string {
     })
   }
 
-  const lines = [`Error: ${cliError.message}`]
+  const lines = [`错误：${cliError.message}`]
   if (typeof cliError.details.registry === 'string') {
-    lines.push(`Context: registry ${cliError.details.registry}`)
+    lines.push(`注册中心：${cliError.details.registry}`)
   }
   if (typeof cliError.details.path === 'string') {
-    lines.push(`Context: path ${cliError.details.path}`)
+    lines.push(`路径：${cliError.details.path}`)
   }
   if (typeof cliError.details.requestId === 'string') {
-    lines.push(`Request ID: ${cliError.details.requestId}`)
+    lines.push(`请求 ID：${cliError.details.requestId}`)
   }
   if (typeof cliError.details.next === 'string') {
-    lines.push(`Next: ${cliError.details.next}`)
+    lines.push(`处理建议：${cliError.details.next}`)
   }
   return lines.join('\n')
 }

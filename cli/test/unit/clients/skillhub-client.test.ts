@@ -36,7 +36,7 @@ describe('SkillHubClient', () => {
     const client = new SkillHubClient('https://registry.test', undefined, fetchImpl)
     await expect(client.resolve('eed', 'git-commit-push')).rejects.toMatchObject({
       message: 'access denied',
-      details: { next: expect.stringContaining('No credential is configured for this registry') }
+      details: { next: expect.stringContaining('尚未配置此注册中心的登录凭证') }
     })
   })
 

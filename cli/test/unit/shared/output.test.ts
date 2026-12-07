@@ -20,10 +20,10 @@ describe('renderError', () => {
       next: 'check network or pass --registry'
     })
     expect(renderError(error, false)).toBe([
-      'Error: registry unreachable',
-      'Context: registry https://registry.example.com',
-      'Request ID: req-610',
-      'Next: check network or pass --registry'
+      '错误：registry unreachable',
+      '注册中心：https://registry.example.com',
+      '请求 ID：req-610',
+      '处理建议：check network or pass --registry'
     ].join('\n'))
   })
 
@@ -33,9 +33,9 @@ describe('renderError', () => {
       requestId: 'req-403'
     })
     expect(renderError(error, false)).toBe([
-      'Error: token has been revoked',
-      'Context: registry https://registry.example.com',
-      'Request ID: req-403'
+      '错误：token has been revoked',
+      '注册中心：https://registry.example.com',
+      '请求 ID：req-403'
     ].join('\n'))
   })
 })

@@ -507,7 +507,7 @@ export class SkillHubClient {
       fallback = 'access denied'
       exitCode = EXIT.auth
       if (!this.token) {
-        details.next = `No credential is configured for this registry. Run \`ai-asset login --registry ${this.registry}\` to sign in, then retry. If access is still denied, check the account's permissions for this skill or namespace.`
+        details.next = `尚未配置此注册中心的登录凭证。请运行 \`ai-asset login --registry ${this.registry}\` 登录后重试。若仍提示无权访问，请检查当前账号对此技能或命名空间的访问权限。`
       }
     } else if (response.status === 404) {
       fallback = kind === 'download' ? 'skill or version not found' : 'resource not found'
