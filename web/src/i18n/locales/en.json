@@ -1945,6 +1945,7 @@
     "department": "Department",
     "casdoor": {
       "jobLevel": "Job level",
+      "location": "Family visit destination",
       "hireDate": "Hire date",
       "jobDescription": "Job description",
       "externalUserId": "External user ID",

@@ -1930,6 +1930,7 @@
     "department": "부서",
     "casdoor": {
       "jobLevel": "직급",
+      "location": "가족 방문지",
       "hireDate": "입사일",
       "jobDescription": "직무 설명",
       "externalUserId": "외부 사용자 ID",

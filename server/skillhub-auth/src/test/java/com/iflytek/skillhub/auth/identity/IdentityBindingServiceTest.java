@@ -84,7 +84,7 @@ class IdentityBindingServiceTest {
         when(userRepo.findLockedFreshById("usr_1")).thenReturn(Optional.of(employee));
         when(userRepo.save(employee)).thenReturn(employee);
         service.bindOrCreate(new OAuthClaims("github", "sub", null, false, "alice",
-                Map.of("email", "unverified@example.test", "affiliation", "Other", "properties", Map.of("department", "Other", "open_id", "other-id"))), UserStatus.ACTIVE);
+                Map.of("email", "unverified@example.test", "affiliation", "Other", "location", "Beijing", "properties", Map.of("department", "Other", "open_id", "other-id"))), UserStatus.ACTIVE);
         assertThat(employee.getCasdoorProfile()).isEmpty();
         assertThat(employee.getEmail()).isNull();
         assertThat(employee.getCompany()).isEqualTo("Example");
@@ -95,7 +95,7 @@ class IdentityBindingServiceTest {
     void casdoorImportsEmployeeProfileAndRefreshesSameUserOnNextLogin() {
         OAuthClaims first = new OAuthClaims("oidc", "subject-1", "user@example.test", true, "login-id",
                 Map.of("preferred_username", "employee.one", "displayName", "Employee One", "affiliation", "Example", "phone", "+86-123",
-                        "bio", "Example bio", "gender", "Female", "birthday", "1990-01-01", "originalToken", "ignored",
+                        "bio", "Example bio", "gender", "Female", "birthday", "1990-01-01", "location", " Beijing ",
                         "avatar", "https://example.test/one.png", "properties", Map.of(
                                 "department", "Research", "job_number", "00123", "job_type", "Engineer",
                                 "job_level", "L1", "job_date", "2025/04/01", "job_description", "Testing",
@@ -112,7 +112,7 @@ class IdentityBindingServiceTest {
         assertThat(employee.getJobTitle()).isEqualTo("Engineer");
         assertThat(employee.getPhone()).isEqualTo("+86-123");
         assertThat(employee.getCasdoorProfile()).containsExactlyInAnyOrderEntriesOf(Map.ofEntries(
-                Map.entry("bio", "Example bio"), Map.entry("gender", "Female"), Map.entry("birthday", "1990-01-01"),
+                Map.entry("location", "Beijing"), Map.entry("bio", "Example bio"), Map.entry("gender", "Female"), Map.entry("birthday", "1990-01-01"),
                 Map.entry("ethnicity", "Example ethnicity"), Map.entry("jobLevel", "L1"),
                 Map.entry("hireDate", "2025/04/01"), Map.entry("jobDescription", "Testing"), Map.entry("externalUserId", "0007"),
                 Map.entry("openId", "open-1"), Map.entry("departmentValue", List.of(Map.of("department_id", "dep1")))));
@@ -124,7 +124,8 @@ class IdentityBindingServiceTest {
         when(userRepo.findLockedFreshById(principal.userId())).thenReturn(Optional.of(employee));
         when(userRepo.save(employee)).thenReturn(employee);
         OAuthClaims next = new OAuthClaims("oidc", "subject-1", null, false, "login-id",
-                Map.of("phone", " ", "preferred_username", "employee.two", "properties", Map.of("department", "Operations",
+                Map.of("address", Map.of("locality", "Shanghai", "street_address", "Example Street"),
+                        "phone", " ", "preferred_username", "employee.two", "properties", Map.of("department", "Operations",
                         "job_level", "L2", "open_id", " ", "department_value", List.of(Map.of("department_id", "dep2",
                                 "department_path_infos", List.of(Map.of("department_id", "root")))))));
         PlatformPrincipal updated = service.bindOrCreate(next, UserStatus.ACTIVE);
@@ -132,11 +133,14 @@ class IdentityBindingServiceTest {
         assertThat(updated.displayName()).isEqualTo("Employee One");
         assertThat(updated.email()).isEqualTo("user@example.test");
         assertThat(employee.getDepartment()).isEqualTo("Operations");
-        assertThat(employee.getCasdoorProfile()).doesNotContainKey("username").containsEntry("jobLevel", "L2")
+        assertThat(employee.getCasdoorProfile()).containsEntry("location", "Shanghai").doesNotContainKey("username").containsEntry("jobLevel", "L2")
                 .containsEntry("openId", "open-1").containsEntry("externalUserId", "0007").containsEntry("departmentValue",
                         List.of(Map.of("department_id", "dep2", "department_path_infos", List.of(Map.of("department_id", "root")))));
         assertThat(employee.getEmployeeNumber()).isEqualTo("00123");
         assertThat(employee.getPhone()).isEqualTo("+86-123");
+        service.bindOrCreate(new OAuthClaims("oidc", "subject-1", null, false, "login-id",
+                Map.of("location", " ", "address", Map.of("street_address", "Street only"))), UserStatus.ACTIVE);
+        assertThat(employee.getCasdoorProfile()).containsEntry("location", "Shanghai");
         var binding = ArgumentCaptor.forClass(IdentityBinding.class);
         verify(bindingRepo).saveAndFlush(binding.capture());
         assertThat(binding.getValue().getLoginName()).isEqualTo(principal.userId());
@@ -157,7 +161,7 @@ class IdentityBindingServiceTest {
                 Map.entry("firstName", "Alice"), Map.entry("given_name", "Alice"),
                 Map.entry("title", "Title"), Map.entry("avatarCover", "cover.png"),
                 Map.entry("homepage", "https://example.test/home"), Map.entry("website", "https://example.test/site"),
-                Map.entry("registerType", "SSO")));
+                Map.entry("registerType", "SSO"), Map.entry("originalToken", "ignored")));
 
         service.bindOrCreate(claims, UserStatus.ACTIVE);
 

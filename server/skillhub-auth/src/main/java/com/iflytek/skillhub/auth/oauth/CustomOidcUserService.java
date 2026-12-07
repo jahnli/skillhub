@@ -136,6 +136,8 @@ public class CustomOidcUserService implements OAuth2UserService<OidcUserRequest,
         info.forEach((key, value) -> {
             if (isPresent(value)) profile.put(key, value);
         });
+        String location = firstPresent(CasdoorProfileClaims.location(info), CasdoorProfileClaims.location(token));
+        if (location != null) profile.put("location", location);
         if (token.get("properties") instanceof Map<?, ?> tokenProperties) {
             Map<Object, Object> properties = new HashMap<>(tokenProperties);
             if (info.get("properties") instanceof Map<?, ?> infoProperties) {

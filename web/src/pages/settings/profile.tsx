@@ -90,6 +90,7 @@ export function ProfileSettingsPage() {
   const fields = [
     ['profile.company', profileData?.company],
     ['profile.department', department],
+    ['profile.casdoor.location', profileData?.casdoorProfile?.location],
     ['profile.jobTitle', profileData?.jobTitle],
     ['profile.employeeNumber', profileData?.employeeNumber],
     ['profile.casdoor.jobLevel', profileData?.casdoorProfile?.jobLevel],

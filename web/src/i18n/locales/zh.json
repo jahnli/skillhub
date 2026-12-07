@@ -1940,6 +1940,7 @@
     "department": "部门",
     "casdoor": {
       "jobLevel": "职级",
+      "location": "探亲地",
       "hireDate": "入职日期",
       "jobDescription": "岗位说明",
       "externalUserId": "外部 User ID",

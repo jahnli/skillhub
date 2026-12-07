@@ -67,7 +67,7 @@ AI Asset 在该用户后续请求时检查其保存的 ID Token 是否早于 Red
 
 ### 5.1 数据字段与来源
 
-资料在 AI Asset `user_account` 中保存。迁移 `V129__employee_profile.sql` 增加以下可空列：
+资料在 AI Asset `user_account` 中保存。主要字段及映射如下。
 
 | AI Asset 字段 | 数据库列 | 当前 Casdoor 声明读取位置 |
 |---|---|---|
@@ -75,6 +75,7 @@ AI Asset 在该用户后续请求时检查其保存的 ID Token 是否早于 Red
 | 部门 `department` | `employee_department` | `properties.department` |
 | 工号 `employeeNumber` | `employee_number` | `properties.job_number` |
 | 岗位 `jobTitle` | `employee_job_title` | `properties.job_type` |
+| 探亲地 `casdoorProfile.location` | `employee_location`（V143） | `location` 或标准 OIDC `address.locality` |
 | 手机号 `phone` | `employee_phone` | `phone` |
 | 姓名 `displayName` | 既有显示名列 | `displayName`，为空时取 `name` |
 | 邮箱 `email` | 既有邮箱列 | `email` 且 `email_verified=true` 才作为可信邮箱 |
@@ -82,13 +83,15 @@ AI Asset 在该用户后续请求时检查其保存的 ID Token 是否早于 Red
 
 字段映射以 `IdentityBindingService.updateCasdoorProfile()` 实际使用的声明为准。若 Casdoor 应用释放的名称不同，需要调整 Casdoor claim/property 映射或代码映射；Scope 包含 `profile,email,phone` 并不自动保证自定义员工属性已在 UserInfo/ID Token 中释放。
 
+标准 OIDC 模式下，SkillHub 的 Casdoor 注册需要请求 `address` scope。若应用配置了 Token Fields 白名单，需包含 `Location`。该字段只取探亲地，空值保留已同步的值。
+
 ### 5.2 首次登录与后续更新
 
 首次通过 Casdoor 建立 AI Asset 用户和身份绑定时，初始化姓名、可信邮箱、头像及员工字段。已有身份再次登录时，`IdentityBindingService` 重新读取并保存 Casdoor 资料；并发登录发生唯一键冲突时，会重新读取获胜绑定并刷新资料。Casdoor 用户资料变更后，需要下一次成功登录才能同步到 AI Asset。
 
 自定义员工字段采用“未提供或为空白时保留既有值、提供非空字符串时更新”的语义；当前不能通过空字符串清空已有员工字段。姓名和头像在未提供时不会被清空；邮箱未验证时不写入可信邮箱。
 
-个人资料 API 将这五个员工属性附加在既有当前用户资料响应中，前端个人资料页读取并展示。员工字段由身份提供方维护；资料页的展示不等同于允许用户直接修改这些字段。
+个人资料 API 通过 `casdoorProfile.location` 返回探亲地。同步到有效值后，员工可以在自己的个人资料页查看探亲地。该字段由 Casdoor 维护。
 
 ## 6. 配置与部署检查
 
@@ -96,6 +99,7 @@ AI Asset 在该用户后续请求时检查其保存的 ID Token 是否早于 Red
 
 ```properties
 spring.security.oauth2.client.registration.oidc.provider=oidc
+spring.security.oauth2.client.registration.oidc.scope=openid,profile,email,address
 spring.security.oauth2.client.provider.oidc.issuer-uri=https://<casdoor-host>
 spring.security.oauth2.client.registration.oidc.redirect-uri=http://localhost:3000/api/v1/auth/login/callback
 ```

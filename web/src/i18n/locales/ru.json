@@ -2012,6 +2012,7 @@
     "department": "Отдел",
     "casdoor": {
       "jobLevel": "Уровень должности",
+      "location": "Место посещения родственников",
       "hireDate": "Дата приёма на работу",
       "jobDescription": "Описание должности",
       "externalUserId": "Внешний User ID",

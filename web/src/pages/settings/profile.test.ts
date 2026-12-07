@@ -82,7 +82,7 @@ describe('ProfileSettingsPage', () => {
         { name: 'Support', department_path_infos: [{ department_name: 'Services' }, { department_name: 'Support' }] },
       ],
       username: 'legacy-casdoor-login',
-      bio: 'I work in training.', title: 'legacy-title', homepage: 'legacy-homepage',
+      bio: 'I work in training.', location: 'Shanghai', title: 'legacy-title', homepage: 'legacy-homepage',
       avatarCover: 'legacy-cover', registerType: 'legacy-registration',
       groups: ['0017', 'open-example', 'Engineering', 'Quality'], externalUserId: '0017', openId: 'open-example', jobLevel: 'L2',
     } }
@@ -92,7 +92,7 @@ describe('ProfileSettingsPage', () => {
       expect(html).toContain('Operations / Training\nServices / Support')
       expect(html).toContain('profile.department')
       expect(html).not.toContain('profile.casdoor.departmentValue')
-      for (const text of ['I work in training.', 'L2']) {
+      for (const text of ['I work in training.', 'Shanghai', 'profile.casdoor.location', 'L2']) {
         expect(html).toContain(text)
       }
       for (const hidden of ['0017', 'open-example', 'Engineering', 'Quality', 'dept-42', 'parent-1', 'leader-1', 'department_path_infos', 'Support / Support']) {
