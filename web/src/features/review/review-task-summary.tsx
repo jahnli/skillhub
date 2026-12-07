@@ -16,9 +16,9 @@ export function reviewRequestKey(review: ReviewTask, hasBaseline: boolean) {
 
 export function ReviewTaskStatus({ status }: { status: ReviewTask['status'] }) {
   const { t } = useTranslation()
-  const color = status === 'APPROVED' ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400'
-    : status === 'REJECTED' ? 'border-red-500/30 bg-red-500/10 text-red-700 dark:text-red-400'
-      : status === 'PENDING' ? 'border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-400'
+  const color = status === 'APPROVED' ? 'border-success/30 bg-success/10 text-success'
+    : status === 'REJECTED' ? 'border-destructive/30 bg-destructive/10 text-destructive'
+      : status === 'PENDING' ? 'border-warning/30 bg-warning/10 text-warning'
         : 'border-border/60 bg-secondary text-muted-foreground'
   return <span className={`inline-flex rounded-full border px-2.5 py-1 text-xs font-medium ${color}`}>{t(status === 'PENDING' ? 'review.statusPending' : status === 'APPROVED' ? 'review.statusApproved' : status === 'REJECTED' ? 'review.statusRejected' : 'review.statusSuperseded')}</span>
 }

@@ -168,7 +168,7 @@ export function UploadZone({
               <p className="break-all text-sm font-medium sm:text-base">{selectedFile.name}</p>
               <p className="text-xs text-muted-foreground">{(selectedFile.size / 1024).toFixed(1)} KB</p>
               <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-                <p id={inlinePreviewError ? errorId : undefined} role={inlinePreviewError ? 'alert' : 'status'} className={cn('flex min-w-0 items-center gap-2 text-xs text-muted-foreground', previewStatus === 'ready' && !isPackaging && 'text-emerald-700 dark:text-emerald-400', inlinePreviewError && 'text-destructive')}>
+                <p id={inlinePreviewError ? errorId : undefined} role={inlinePreviewError ? 'alert' : 'status'} className={cn('flex min-w-0 items-center gap-2 text-xs text-muted-foreground', previewStatus === 'ready' && !isPackaging && 'text-success', inlinePreviewError && 'text-destructive')}>
                   {reading ? <Loader2 className="h-4 w-4 shrink-0 animate-spin motion-reduce:animate-none" aria-hidden="true" /> : previewStatus === 'ready' ? <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" /> : previewStatus === 'error' ? <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" /> : null}
                   {visibleStatus}
                 </p>

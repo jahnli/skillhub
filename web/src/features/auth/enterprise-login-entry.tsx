@@ -58,7 +58,7 @@ export function EnterpriseLoginEntry({ returnTo }: EnterpriseLoginEntryProps) {
         </Button>
       </form>
 
-      {error ? <p role="alert" className="text-sm text-red-600">{t('login.enterpriseDiscoveryUnavailable')}</p> : null}
+      {error ? <p role="alert" className="text-sm text-destructive">{t('login.enterpriseDiscoveryUnavailable')}</p> : null}
       {result && result.organizations.length === 0 ? (
         <p role="status" className="rounded-lg border border-border bg-muted/40 px-3 py-2 text-sm text-muted-foreground">
           {t('login.noEnterpriseMethods')}

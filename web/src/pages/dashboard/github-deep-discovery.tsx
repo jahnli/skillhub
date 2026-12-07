@@ -55,7 +55,7 @@ function WaitNotice({ wait, onConfigure }: { wait: GithubDeepDiscoveryWait; onCo
   const { t, i18n } = useTranslation()
   const action = wait.action
   const separator = i18n.language.startsWith('zh') ? '、' : ', '
-  return <div className="flex flex-wrap items-center justify-between gap-3 border-t border-amber-500/30 bg-amber-500/5 px-4 py-3 text-sm">
+  return <div className="flex flex-wrap items-center justify-between gap-3 border-t border-warning/30 bg-warning/5 px-4 py-3 text-sm">
     <div className="min-w-0">
       <p className="font-medium" style={{ color: 'var(--sync-amber)' }}>{t(`deepDiscovery.reason.${wait.reason}`, { defaultValue: wait.reason ?? '—' })}</p>
       <p className="text-xs text-muted-foreground">{t('deepDiscovery.affectedWork')}: {(wait.affectedWork ?? []).map((work) => t(`deepDiscovery.work.${work}`, { defaultValue: work })).join(separator)}</p>
@@ -129,7 +129,7 @@ export function GithubDeepDiscoveryPage() {
     </div>
     {configuration.error ? <p role="alert" className="text-sm text-destructive">{t('deepDiscovery.configLoadFailed')}: {configuration.error.message}</p> : null}
     {!configuration.data && configuration.isLoading ? <p className="text-sm text-muted-foreground">{t('deepDiscovery.loading')}</p> : null}
-    {configuration.data && !configuration.data.enabled ? <div className="rounded border border-amber-500/40 bg-amber-500/5 p-4 text-sm">
+    {configuration.data && !configuration.data.enabled ? <div className="rounded border border-warning/40 bg-warning/5 p-4 text-sm">
       <p className="font-semibold" style={{ color: 'var(--sync-amber)' }}>{t('deepDiscovery.pausedTitle')}</p>
       <p className="mt-1 text-muted-foreground">{t('deepDiscovery.pausedHelp')}</p>
     </div> : null}

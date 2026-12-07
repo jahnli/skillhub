@@ -283,7 +283,7 @@ function ReviewDetailScreen({
                           <p className="break-words font-medium">{member.displayName || formatSkillCoordinate(member.namespace, member.slug)}</p>
                           <p className="break-all text-xs text-muted-foreground">{formatSkillCoordinate(member.namespace, member.slug)} · {t('suite.pinnedVersion', { version: member.version })}{member.entry ? ` · ${t('suite.entrySkill')}` : ''}</p>
                         </div>
-                        {member.blockingReason ? <span className="text-sm text-destructive">{suiteBlockingReasonLabel(t, member.blockingReason)}</span> : <span className="text-sm text-emerald-600">{t('suite.publishable')}</span>}
+                        {member.blockingReason ? <span className="text-sm text-destructive">{suiteBlockingReasonLabel(t, member.blockingReason)}</span> : <span className="text-sm text-success">{t('suite.publishable')}</span>}
                       </div>
                     ))}
                   </div>
@@ -442,7 +442,7 @@ function ReviewDetailScreen({
                 {isApprovalBlockedByScanning && <p className="text-muted-foreground">{t('review.approveDisabledScanning')}</p>}
                 {isAvatarOverrideReasonRequired && <p className="text-muted-foreground">{t('review.avatarOverrideReason')}</p>}
                 {isApprovalBlockedByAvatar && <p className="text-muted-foreground">{t('review.approveDisabledAvatar')}</p>}
-                {hasUnconfirmedLicense && <p className="text-amber-700 dark:text-amber-400">{t('review.githubLicenseWarning')}</p>}
+                {hasUnconfirmedLicense && <p className="text-warning">{t('review.githubLicenseWarning')}</p>}
                 {showRejectForm && !comment.trim() && <p className="text-destructive">{t('review.rejectReasonRequired')}</p>}
               </div>
             )}

@@ -23,9 +23,9 @@ export function Toaster() {
             content: 'w-full text-center',
             actionButton: 'bg-primary text-primary-foreground',
             cancelButton: 'bg-muted text-muted-foreground',
-            error: 'border-destructive/40',
-            success: 'border-success/40',
-            warning: 'border-warning/40',
+            error: '!border-destructive/40 [&_[data-icon]]:text-destructive',
+            success: '!border-success/40 [&_[data-icon]]:text-success',
+            warning: '!border-warning/40 [&_[data-icon]]:text-warning',
             info: 'border-info/40',
           },
         }}

@@ -103,9 +103,9 @@ function CodeBlock({ icon, iconBg, iconColor, title, description, code }: CodeBl
           </div>
         </div>
         <div className="flex items-center gap-2">
-          <span className="w-3 h-3 rounded-full bg-red-500/80" />
-          <span className="w-3 h-3 rounded-full bg-amber-500/80" />
-          <span className="w-3 h-3 rounded-full bg-emerald-500/80" />
+          <span className="w-3 h-3 rounded-full bg-destructive/80" />
+          <span className="w-3 h-3 rounded-full bg-warning/80" />
+          <span className="w-3 h-3 rounded-full bg-success/80" />
           <CopyButton text={code} />
         </div>
       </div>

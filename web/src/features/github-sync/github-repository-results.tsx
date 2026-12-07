@@ -165,7 +165,7 @@ export function GithubRepositoryResults({ repositoryId, repositoryPage, memberQu
           {selected ? <>
             <code>{selected.commit.slice(0, 10)}</code>
             <span className="text-xs text-muted-foreground">{t('githubCatalog.repositoryMemberCount', { count: selected.memberCount })}</span>
-            <span className={selected.status === 'AVAILABLE' ? 'badge-soft badge-soft-green' : 'badge-soft badge-soft-amber'}>
+            <span className={selected.status === 'AVAILABLE' ? 'badge-soft badge-soft-green' : 'badge-soft bg-warning/10 text-warning'}>
               {t(`githubCatalog.repositorySnapshotStatus.${selected.status}`)}
             </span>
           </> : <p className="text-xs text-muted-foreground">{t('githubCatalog.repositorySnapshotMissing')}</p>}
@@ -175,9 +175,9 @@ export function GithubRepositoryResults({ repositoryId, repositoryPage, memberQu
           repositoryId={repository.repositoryId} repositoryName={`${repository.owner}/${repository.name}`} snapshot={selected} /> : null}
 
       </div>
-      {latest?.status === 'PENDING' ? <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-500/35 bg-amber-500/5 px-4 py-3">
+      {latest?.status === 'PENDING' ? <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-warning/35 bg-warning/5 px-4 py-3">
         <div className="flex items-start gap-2.5">
-          <Clock3 className="mt-0.5 size-4 shrink-0 text-amber-700 dark:text-amber-300" aria-hidden="true" />
+          <Clock3 className="mt-0.5 size-4 shrink-0 text-warning" aria-hidden="true" />
           <div>
             <p className="text-sm font-medium">{t('githubCatalog.repositorySnapshotStatus.PENDING')} · {latest.availableCount} / {latest.memberCount}</p>
             {latest.id !== selected?.id && selected?.status === 'AVAILABLE' ? <p className="text-xs text-muted-foreground">

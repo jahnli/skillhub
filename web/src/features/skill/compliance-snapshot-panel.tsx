@@ -31,12 +31,12 @@ export function ComplianceSnapshotPanel({ snapshot, className, defaultExpanded =
   }
 
   return (
-    <div className={cn('rounded-2xl border border-emerald-500/20 bg-emerald-500/5 p-4', className)} data-compliance-snapshot-panel>
+    <div className={cn('rounded-2xl border border-success/20 bg-success/5 p-4', className)} data-compliance-snapshot-panel>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2 text-sm font-semibold text-foreground">
-          <ShieldCheck className="h-4 w-4 text-emerald-500" />
+          <ShieldCheck className="h-4 w-4 text-success" />
           {t('compliance.title')}
-          <span className="rounded-full bg-emerald-500/10 px-2 py-0.5 text-xs font-medium text-emerald-700 dark:text-emerald-300">
+          <span className="rounded-full bg-success/10 px-2 py-0.5 text-xs font-medium text-success">
             {t('compliance.mappingCount', { count: items.length })}
           </span>
           {snapshot?.schemaVersion ? (
@@ -68,7 +68,7 @@ export function ComplianceSnapshotPanel({ snapshot, className, defaultExpanded =
         {items.slice(0, isExpanded ? items.length : 2).map((item, index) => (
           <span
             key={`${item.standard ?? 'standard'}-${item.version ?? 'version'}-${item.controlId ?? index}`}
-            className="inline-flex items-center gap-1 rounded-full border border-emerald-500/20 bg-emerald-500/10 px-2.5 py-1 text-xs font-medium text-emerald-800 dark:text-emerald-200"
+            className="inline-flex items-center gap-1 rounded-full border border-success/20 bg-success/10 px-2.5 py-1 text-xs font-medium text-success"
           >
             <ShieldCheck className="h-3 w-3" />
             {[item.standard, item.controlId].filter(Boolean).join(' · ')}

@@ -87,7 +87,7 @@ export function SuiteMemberTable({ suite, returnTo, management = false, onEdit }
               </p>
               <span className={cn(
                 'flex items-center gap-1.5 text-xs font-medium',
-                member.blockingReason ? 'text-amber-700' : 'text-emerald-700',
+                member.blockingReason ? 'text-warning' : 'text-success',
               )}>
                 {member.blockingReason
                   ? <AlertTriangle className="h-3.5 w-3.5" aria-hidden="true" />
@@ -115,7 +115,7 @@ export function SuiteMemberTable({ suite, returnTo, management = false, onEdit }
       </div>
 
       <div className="flex items-start gap-2 border-t bg-secondary/20 px-3 py-2 text-[11px] text-muted-foreground">
-        <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-700" aria-hidden="true" />
+        <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-success" aria-hidden="true" />
         <p>
           <span className="font-medium text-foreground">
             {t('suite.availableMemberCount', { available: availableCount, total: suite.members.length })}

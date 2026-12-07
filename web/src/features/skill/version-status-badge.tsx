@@ -13,17 +13,17 @@ type VersionStatus =
 
 const statusStyles: Record<VersionStatus, string> = {
   PUBLISHED:
-    'border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400',
+    'border-success/30 bg-success/10 text-success',
   UPLOADED:
     'border-primary/30 bg-primary/10 text-primary',
   PENDING_REVIEW:
-    'border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-400',
+    'border-warning/30 bg-warning/10 text-warning',
   REJECTED:
-    'border-red-500/30 bg-red-500/10 text-red-700 dark:text-red-400',
+    'border-destructive/30 bg-destructive/10 text-destructive',
   SCANNING:
     'border-purple-500/30 bg-purple-500/10 text-purple-700 dark:text-purple-400',
   SCAN_FAILED:
-    'border-red-500/30 bg-red-500/10 text-red-700 dark:text-red-400',
+    'border-destructive/30 bg-destructive/10 text-destructive',
   YANKED:
     'border-border/60 bg-secondary/40 text-muted-foreground',
   DRAFT:
@@ -46,13 +46,13 @@ export const versionRowStyles: Record<VersionStatus, string> = {
   UPLOADED:
     'border-l-[3px] !border-l-primary bg-primary/[0.03]',
   PENDING_REVIEW:
-    'border-l-[3px] !border-l-amber-500 bg-amber-500/[0.03]',
+    'border-l-[3px] !border-l-warning bg-warning/[0.03]',
   REJECTED:
-    'border-l-[3px] !border-l-red-500 bg-red-500/[0.04]',
+    'border-l-[3px] !border-l-destructive bg-destructive/[0.04]',
   SCANNING:
     'border-l-[3px] !border-l-purple-500 bg-purple-500/[0.03]',
   SCAN_FAILED:
-    'border-l-[3px] !border-l-red-500 bg-red-500/[0.04]',
+    'border-l-[3px] !border-l-destructive bg-destructive/[0.04]',
   PUBLISHED: '',
   YANKED: '',
   DRAFT: '',

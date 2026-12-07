@@ -311,9 +311,9 @@ export function SuiteBundleImport({ expectedMode, expectedCoordinate, returnToSu
                       : t('suite.bundle.path.publish')}
                 </p>
                 {(member.errors ?? []).map((error) => <p key={error} className="mt-2 text-xs text-destructive">{error}</p>)}
-                {(member.warnings ?? []).map((warning) => <p key={warning} className="mt-2 text-xs text-amber-700 dark:text-amber-300">{warning}</p>)}
+                {(member.warnings ?? []).map((warning) => <p key={warning} className="mt-2 text-xs text-warning">{warning}</p>)}
                 {(member.warnings?.length ?? 0) > 0 ? (
-                  <label className="mt-3 flex items-start gap-2 rounded-md border border-amber-500/30 p-2 text-xs">
+                  <label className="mt-3 flex items-start gap-2 rounded-md border border-warning/30 p-2 text-xs">
                     <input data-analytics-id="suite.bundle.warning"
                       type="checkbox"
                       checked={Boolean(

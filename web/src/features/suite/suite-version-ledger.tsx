@@ -36,13 +36,13 @@ function memberKey(member: SkillSuiteMember) {
 function versionStatusTone(status: string) {
   switch (status) {
     case 'PUBLISHED':
-      return 'border-emerald-500/20 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300'
+      return 'border-success/20 bg-success/10 text-success'
     case 'YANKED':
     case 'PENDING_REVIEW':
     case 'SCANNING':
-      return 'border-amber-500/20 bg-amber-500/10 text-amber-700 dark:text-amber-300'
+      return 'border-warning/20 bg-warning/10 text-warning'
     case 'REJECTED':
-      return 'border-red-500/20 bg-red-500/10 text-red-700 dark:text-red-300'
+      return 'border-destructive/20 bg-destructive/10 text-destructive'
     default:
       return 'border-primary/20 bg-primary/10 text-primary'
   }
@@ -236,9 +236,9 @@ function ExpandedVersion({
                       <Tooltip text={`v${member.version}`}><span className="block min-w-0 truncate font-mono">{`v${member.version}`}</span></Tooltip>
                       <span>{member.entry ? t('suite.entrySkill') : t('suite.management.memberRole')}</span>
                       <span className={cn(
-                        kind === 'ADDED' && 'text-emerald-700 dark:text-emerald-300',
+                        kind === 'ADDED' && 'text-success',
                         kind === 'UPDATED' && 'text-primary',
-                        kind === 'REMOVED' && 'text-red-700 dark:text-red-300',
+                        kind === 'REMOVED' && 'text-destructive',
                       )}>
                         {t(`suite.memberChangeKinds.${kind}`, { version: prior })}
                       </span>

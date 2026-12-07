@@ -397,7 +397,7 @@ export function PublishPage() {
           <Button type="button" variant="outline" onClick={() => retryPublished()}>{t('publish.retryPackagePreview')}</Button>
         </div>}
         {ownerReadOnly && <p role="status" className="rounded-lg border bg-muted/20 p-3 text-sm text-muted-foreground">{t('mySkills.ownerReadOnly')}</p>}
-        {prefill.resubmitSkill && prefill.resubmitVersion && <div className="rounded-xl border border-amber-500/25 bg-amber-500/5 p-4">
+        {prefill.resubmitSkill && prefill.resubmitVersion && <div className="rounded-xl border border-warning/25 bg-warning/5 p-4">
           <h2 className="text-sm font-semibold">{t('publish.resubmitNotice.title', { skill: formatSkillCoordinate(prefill.namespace, prefill.resubmitSkill), version: prefill.resubmitVersion })}</h2>
           <p className="mt-1 text-sm text-muted-foreground">{t('publish.resubmitNotice.description')}</p>
         </div>}
@@ -546,7 +546,7 @@ export function PublishPage() {
                 </div>
                 <span className="tabular-nums">{previewShortDescription.length} / 200</span>
               </div>
-              {shortInvalid && selectedFile && <p id="skill-short-description-error" role={attempted ? 'alert' : 'status'} className={attempted ? 'text-sm text-destructive' : 'text-sm text-amber-700 dark:text-amber-400'}>{t('publish.source.shortRequired')}</p>}
+              {shortInvalid && selectedFile && <p id="skill-short-description-error" role={attempted ? 'alert' : 'status'} className={attempted ? 'text-sm text-destructive' : 'text-sm text-warning'}>{t('publish.source.shortRequired')}</p>}
             </div>
 
             <div className="space-y-3">
@@ -570,7 +570,7 @@ export function PublishPage() {
                   {overviewSource === 'custom' && <button type="button" className="inline-flex items-center gap-1 text-foreground underline-offset-4 hover:underline focus-visible:underline disabled:opacity-50" disabled={ownerReadOnly || isBusy || !selectedFile || !packagePreview.isSuccess || readingPackageOverview} onClick={event => { restoreOpener.current = event.currentTarget; setRestoreField('overview') }}><RotateCcw aria-hidden className="h-3 w-3" />{t('publish.form.restore')}</button>}
                 </div>
               </div>
-              {overviewInvalid && selectedFile && <p id="skill-overview-error" role={attempted ? 'alert' : 'status'} className={attempted ? 'text-sm text-destructive' : 'text-sm text-amber-700 dark:text-amber-400'}>{t('publish.source.overviewRequired')}</p>}
+              {overviewInvalid && selectedFile && <p id="skill-overview-error" role={attempted ? 'alert' : 'status'} className={attempted ? 'text-sm text-destructive' : 'text-sm text-warning'}>{t('publish.source.overviewRequired')}</p>}
               {overviewPreviewFailed && <Button type="button" variant="outline" disabled={ownerReadOnly || isBusy} onClick={() => packageOverview.refetch()}>{t('publish.retryPackagePreview')}</Button>}
             </div>
           </section>

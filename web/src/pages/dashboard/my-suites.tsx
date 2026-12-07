@@ -74,7 +74,7 @@ export function MySuitesPage() {
         {data && <button data-analytics-id="suite.attention.filter" type="button" aria-pressed={filters.state === 'ATTENTION'}
           onClick={() => update({ state: filters.state === 'ATTENTION' ? 'ALL' : 'ATTENTION' })}
           className={cn('inline-flex h-7 items-center gap-1.5 rounded-md px-2 text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
-            data.attentionCount ? 'bg-amber-500/10 text-amber-800 dark:text-amber-300' : 'text-muted-foreground', filters.state === 'ATTENTION' && 'ring-1 ring-amber-500/30')}>
+            data.attentionCount ? 'bg-warning/10 text-warning' : 'text-muted-foreground', filters.state === 'ATTENTION' && 'ring-1 ring-warning/30')}>
           {t('suite.workspace.attention')}{' '}<span className="font-medium tabular-nums">{data.attentionCount}</span>
         </button>}
       </div>
@@ -104,8 +104,8 @@ export function MySuitesPage() {
                   <span className="pl-5 font-mono text-[11px] sm:pl-0">v{item.version}</span>
                   <div className="min-w-0 pl-5 sm:pl-0">
                     <span className={cn('inline-flex rounded-md border px-1.5 py-0.5 text-[11px] font-medium',
-                      item.state === 'ATTENTION' || item.state === 'REJECTED' ? 'border-amber-500/20 bg-amber-500/10 text-amber-800 dark:text-amber-300'
-                        : item.state === 'PUBLISHED' ? 'border-emerald-500/20 bg-emerald-500/10 text-emerald-800 dark:text-emerald-300'
+                      item.state === 'ATTENTION' || item.state === 'REJECTED' ? 'border-warning/20 bg-warning/10 text-warning'
+                        : item.state === 'PUBLISHED' ? 'border-success/20 bg-success/10 text-success'
                           : item.state === 'PREPARING' || item.state === 'PENDING_REVIEW' ? 'border-primary/20 bg-primary/10 text-primary' : 'border-border bg-secondary text-muted-foreground')}>
                       {item.operationStatus ? t(`suite.bundle.statusLabel.${item.operationStatus}`) : suiteStatusLabel(t, item.state)}
                     </span>

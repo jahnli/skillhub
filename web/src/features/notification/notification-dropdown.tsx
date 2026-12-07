@@ -93,7 +93,7 @@ export function NotificationDropdown({ onClose }: Props) {
                 <span className="relative mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-muted text-muted-foreground" aria-hidden="true">
                   <CategoryIcon className="h-4 w-4" />
                   {item.status === 'UNREAD' ? (
-                    <span className="absolute -right-0.5 -top-0.5 h-2 w-2 rounded-full bg-red-500" />
+                    <span className="absolute -right-0.5 -top-0.5 h-2 w-2 rounded-full bg-destructive" />
                   ) : null}
                 </span>
                 <div className="flex-1 min-w-0">

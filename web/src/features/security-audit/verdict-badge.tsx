@@ -18,11 +18,11 @@ export function VerdictBadge({ verdict, displayState, compact = false }: Verdict
 
   const styles = {
     SCANNING: 'bg-primary/10 text-primary',
-    SCAN_FAILED: 'bg-red-500/10 text-red-700 dark:text-red-400',
-    SAFE: 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400',
-    SUSPICIOUS: 'bg-amber-500/10 text-amber-700 dark:text-amber-400',
-    DANGEROUS: 'bg-orange-500/10 text-orange-700 dark:text-orange-400',
-    BLOCKED: 'bg-red-500/10 text-red-700 dark:text-red-400',
+    SCAN_FAILED: 'bg-destructive/10 text-destructive',
+    SAFE: 'bg-success/10 text-success',
+    SUSPICIOUS: 'bg-warning/10 text-warning',
+    DANGEROUS: 'bg-destructive/10 text-destructive',
+    BLOCKED: 'bg-destructive/10 text-destructive',
   }
 
   const label = state === 'SCANNING'

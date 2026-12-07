@@ -480,11 +480,11 @@ export function SuiteEditor({ namespace: routeNamespace, slug: routeSlug, versio
         <h2 className="text-sm font-semibold">{t('suite.publishReadinessTitle')}</h2>
         <p className="mt-1 text-xs text-muted-foreground">{t('suite.publishReadinessDescription')}</p>
         <div className="mt-2.5 flex flex-wrap gap-2 text-xs">
-          <span className={summary.trim() ? 'text-emerald-600' : 'text-amber-700 dark:text-amber-400'}>
+          <span className={summary.trim() ? 'text-success' : 'text-warning'}>
             {summary.trim() ? t('suite.summaryComplete') : t('suite.summaryIncomplete')}
           </span>
           <span aria-hidden="true" className="text-muted-foreground">·</span>
-          <span className={overview.trim() ? 'text-emerald-600' : 'text-amber-700 dark:text-amber-400'}>
+          <span className={overview.trim() ? 'text-success' : 'text-warning'}>
             {overview.trim() ? t('suite.overviewComplete') : t('suite.overviewIncomplete')}
           </span>
         </div>
@@ -610,7 +610,7 @@ export function SuiteEditor({ namespace: routeNamespace, slug: routeSlug, versio
                     </span>
                     <span className="min-w-0 text-xs text-muted-foreground">
                       <span className="inline-flex rounded-full bg-purple-500/10 px-2 py-0.5 text-purple-700 dark:text-purple-300">{candidate.visibility}</span>
-                      {candidate.recommended ? <span className="ml-1 inline-flex rounded-full bg-emerald-500/10 px-2 py-0.5 text-emerald-700 dark:text-emerald-300">{t('suite.recommendedCandidate')}</span> : null}
+                      {candidate.recommended ? <span className="ml-1 inline-flex rounded-full bg-success/10 px-2 py-0.5 text-success">{t('suite.recommendedCandidate')}</span> : null}
                     </span>
                     <span className="font-mono text-xs">v{candidate.version}</span>
                     <span className="flex justify-end">
@@ -640,7 +640,7 @@ export function SuiteEditor({ namespace: routeNamespace, slug: routeSlug, versio
             {selected.map((member, index) => {
               const isEntry = entrySkillVersionId === member.skillVersionId
               return (
-                <div key={member.skillVersionId} className={cn('rounded-lg border p-2.5', isEntry && 'border-amber-300 bg-amber-50/60 dark:bg-amber-950/20')}>
+                <div key={member.skillVersionId} className={cn('rounded-lg border p-2.5', isEntry && 'border-warning/30 bg-warning/10')}>
                   <div className="flex flex-wrap items-center gap-2">
                     <Tooltip text={`${member.displayName} · ${formatSkillCoordinate(member.namespace, member.slug)}@${member.version}`}>
                       <button data-analytics-id="suite.entry.select" type="button" className="min-w-[220px] flex-1 text-left" onClick={() => setEntrySkillVersionId(member.skillVersionId)}>
@@ -648,7 +648,7 @@ export function SuiteEditor({ namespace: routeNamespace, slug: routeSlug, versio
                         <span className="truncate text-xs text-muted-foreground">{formatSkillCoordinate(member.namespace, member.slug)}@{member.version}</span>
                       </button>
                     </Tooltip>
-                    {isEntry ? <span className="rounded-full bg-amber-200/80 px-2 py-0.5 text-xs text-amber-900">{t('suite.entrySkill')}</span> : null}
+                    {isEntry ? <span className="rounded-full bg-warning/10 px-2 py-0.5 text-xs text-warning">{t('suite.entrySkill')}</span> : null}
                     <Button data-analytics-id="suite.member.up" className="h-7 w-7 p-0" aria-label={t('suite.moveMemberUp', { name: member.displayName })} variant="outline" size="sm" disabled={index === 0} onClick={() => moveMember(index, -1)}><ArrowUp className="h-3.5 w-3.5" aria-hidden="true" /></Button>
                     <Button data-analytics-id="suite.member.down" className="h-7 w-7 p-0" aria-label={t('suite.moveMemberDown', { name: member.displayName })} variant="outline" size="sm" disabled={index === selected.length - 1} onClick={() => moveMember(index, 1)}><ArrowDown className="h-3.5 w-3.5" aria-hidden="true" /></Button>
                     <Button data-analytics-id="suite.member.remove" className="h-7 w-7 p-0" aria-label={t('suite.removeMember', { name: member.displayName })} variant="ghost" size="sm" onClick={() => removeMember(member.skillVersionId)}><Trash2 className="h-3.5 w-3.5" aria-hidden="true" /></Button>
@@ -670,13 +670,13 @@ export function SuiteEditor({ namespace: routeNamespace, slug: routeSlug, versio
           <div className="min-w-0 flex-1">
             <div className="flex items-center gap-2 text-sm font-medium">
               <span>{t('suite.selectedMembers', { count: selected.length })}</span>
-              {selectedEntry ? <span className="rounded-full bg-amber-200/80 px-2 py-0.5 text-xs text-amber-900">{t('suite.entrySkill')}: {selectedEntry.displayName}</span> : null}
+              {selectedEntry ? <span className="rounded-full bg-warning/10 px-2 py-0.5 text-xs text-warning">{t('suite.entrySkill')}: {selectedEntry.displayName}</span> : null}
             </div>
             <div className="mt-2 flex gap-2 overflow-x-auto pb-1">
               {selected.length === 0 ? (
                 <span className="text-xs text-muted-foreground">{t('suite.addMemberHint')}</span>
               ) : selected.map((member) => (
-                <span key={member.skillVersionId} className={cn('inline-flex shrink-0 items-center gap-2 rounded-md border px-2 py-1 text-xs', entrySkillVersionId === member.skillVersionId && 'border-amber-300 bg-amber-50 text-amber-950')}>
+                <span key={member.skillVersionId} className={cn('inline-flex shrink-0 items-center gap-2 rounded-md border px-2 py-1 text-xs', entrySkillVersionId === member.skillVersionId && 'border-warning/30 bg-warning/10 text-warning')}>
                   <span className="max-w-56 truncate">{formatSkillCoordinate(member.namespace, member.slug)}@{member.version}</span>
                   <button data-analytics-id="suite.member.remove" type="button" aria-label={t('suite.removeMember', { name: member.displayName })} onClick={() => removeMember(member.skillVersionId)}>
                     <X className="h-3 w-3" aria-hidden="true" />

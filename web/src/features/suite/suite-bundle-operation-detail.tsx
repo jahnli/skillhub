@@ -97,11 +97,11 @@ export function SuiteBundleOperationDetail({ operationId }: { operationId: strin
               <span className={cn(
               'w-fit rounded-md border px-2 py-1 text-xs font-medium',
               status === 'BLOCKED_RETRYABLE' || status === 'REPREVIEW_REQUIRED'
-                ? 'border-amber-500/30 bg-amber-500/10 text-amber-800 dark:text-amber-300'
+                ? 'border-warning/30 bg-warning/10 text-warning'
                 : status === 'CANCELLED'
                   ? 'border-border bg-muted text-muted-foreground'
                   : status === 'SUITE_DRAFT_CREATED'
-                    ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-800 dark:text-emerald-300'
+                    ? 'border-success/30 bg-success/10 text-success'
                     : 'border-primary/20 bg-primary/10 text-primary',
               )}>
                 {t(`suite.bundle.statusLabel.${status}`)}
@@ -193,8 +193,8 @@ export function SuiteBundleOperationDetail({ operationId }: { operationId: strin
       ) : null}
 
       {problemKind ? (
-        <div className="flex gap-3 rounded-lg border border-amber-500/30 bg-amber-500/5 p-3.5 text-sm" role="status">
-          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-700 dark:text-amber-300" aria-hidden="true" />
+        <div className="flex gap-3 rounded-lg border border-warning/30 bg-warning/5 p-3.5 text-sm" role="status">
+          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-warning" aria-hidden="true" />
           <div className="min-w-0">
             <p className="font-medium text-foreground">{t(`suite.bundle.problem.${problemKind}.title`)}</p>
             <p className="mt-1 text-xs leading-5 text-muted-foreground">
@@ -206,7 +206,7 @@ export function SuiteBundleOperationDetail({ operationId }: { operationId: strin
               <p className="mt-2 flex flex-wrap items-center gap-1.5 text-xs text-foreground">
                 <span className="text-muted-foreground">{t('suite.bundle.problem.affectedMembersLabel')}</span>
                 {affectedMemberNames.map((memberName) => (
-                  <span key={memberName} className="rounded-md bg-amber-500/10 px-1.5 py-0.5 font-mono text-amber-900 dark:text-amber-200">
+                  <span key={memberName} className="rounded-md bg-warning/10 px-1.5 py-0.5 font-mono text-warning">
                     {memberName}
                   </span>
                 ))}
@@ -245,7 +245,7 @@ export function SuiteBundleOperationDetail({ operationId }: { operationId: strin
             return (
               <div key={member.position} className={cn(
                 'grid gap-2 px-4 py-3 text-sm md:grid-cols-[minmax(220px,1.4fr)_minmax(160px,1fr)_90px_130px] md:gap-3',
-                needsAttention && 'border-l-2 border-amber-500 bg-amber-500/[0.06]',
+                needsAttention && 'border-l-2 border-warning bg-warning/[0.06]',
               )}>
                 <div className="min-w-0">
                   <p className="break-all font-mono text-xs font-medium">
@@ -276,7 +276,7 @@ export function SuiteBundleOperationDetail({ operationId }: { operationId: strin
                   <span className={cn(
                     'inline-flex rounded-md px-2 py-1 text-xs',
                     needsAttention
-                      ? 'bg-amber-500/15 font-medium text-amber-900 dark:text-amber-200'
+                      ? 'bg-warning/15 font-medium text-warning'
                       : 'bg-secondary text-muted-foreground',
                   )}>
                     {needsAttention ? t('suite.bundle.memberStatus.ATTENTION') : t(`suite.bundle.memberStatus.${member.status}`)}
@@ -300,7 +300,7 @@ export function SuiteBundleOperationDetail({ operationId }: { operationId: strin
                 {!member.redacted && (errors.length > 0 || warnings.length > 0) ? (
                   <div className="space-y-1 md:col-span-4">
                     {errors.map((error) => <p key={error} className="text-xs text-destructive">{error}</p>)}
-                    {warnings.map((warning) => <p key={warning} className="text-xs text-amber-700 dark:text-amber-300">{warning}</p>)}
+                    {warnings.map((warning) => <p key={warning} className="text-xs text-warning">{warning}</p>)}
                   </div>
                 ) : null}
               </div>
@@ -337,13 +337,13 @@ function LifecycleStep({ icon, title, description, state }: {
   return (
     <li className={cn(
       'flex gap-2.5 rounded-lg border p-2.5',
-      state === 'complete' && 'border-emerald-500/25 bg-emerald-500/5',
+      state === 'complete' && 'border-success/25 bg-success/5',
       state === 'active' && 'border-primary/25 bg-primary/5',
       state === 'inactive' && 'bg-muted/20 text-muted-foreground',
     )}>
       <span className={cn(
         'flex h-6 w-6 shrink-0 items-center justify-center rounded-full border [&>svg]:h-3.5 [&>svg]:w-3.5',
-        state === 'complete' && 'border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300',
+        state === 'complete' && 'border-success/30 bg-success/10 text-success',
         state === 'active' && 'border-primary/30 bg-primary/10 text-primary',
       )}>
         {icon}

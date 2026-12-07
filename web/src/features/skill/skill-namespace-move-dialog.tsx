@@ -31,7 +31,7 @@ export function SkillNamespaceMoveDialog({ skillId, namespace, slug, onMoved }: 
     mutationFn: (destination: string) => skillLifecycleApi.moveNamespace(skillId, { source: namespace, target: destination }),
     onSuccess: async (_, destination) => {
       setOpen(false)
-      toast.success(t('skillNamespaceMove.success'), undefined, { className: 'skill-namespace-move', classNames: { icon: 'text-success' } })
+      toast.success(t('skillNamespaceMove.success'))
       await client.invalidateQueries({ refetchType: 'none' })
       await onMoved(destination)
     },
@@ -42,8 +42,8 @@ export function SkillNamespaceMoveDialog({ skillId, namespace, slug, onMoved }: 
     if (next) { setTarget(''); move.reset() }
     setOpen(next)
   }}>
-    <DialogTrigger asChild><Button className="skill-namespace-move w-full bg-destructive/10 text-red-800 hover:bg-destructive/20 dark:bg-destructive/20 dark:text-red-200 dark:hover:bg-destructive/30" variant="secondary" size="sm" data-analytics-id="skill.namespace.move.open">{t('skillNamespaceMove.title')}</Button></DialogTrigger>
-    <DialogContent className="skill-namespace-move" closeAnalyticsId="skill.namespace.move.cancel">
+    <DialogTrigger asChild><Button className="w-full bg-destructive/10 text-destructive hover:bg-destructive/20 dark:bg-destructive/20 dark:hover:bg-destructive/30" variant="secondary" size="sm" data-analytics-id="skill.namespace.move.open">{t('skillNamespaceMove.title')}</Button></DialogTrigger>
+    <DialogContent closeAnalyticsId="skill.namespace.move.cancel">
       <DialogHeader>
         <DialogTitle>{t('skillNamespaceMove.title')}</DialogTitle>
         <DialogDescription className="flex items-start gap-2 rounded-lg bg-warning/10 p-3 text-left text-foreground">

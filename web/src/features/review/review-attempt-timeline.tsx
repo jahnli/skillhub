@@ -4,9 +4,9 @@ import { formatLocalDateTime } from '@/shared/lib/date-time'
 import { cn } from '@/shared/lib/utils'
 
 const statusClassNames: Record<ReviewTask['status'], string> = {
-  PENDING: 'border-amber-500/25 bg-amber-500/10 text-amber-800 dark:text-amber-300',
-  APPROVED: 'border-emerald-500/25 bg-emerald-500/10 text-emerald-800 dark:text-emerald-300',
-  REJECTED: 'border-red-500/25 bg-red-500/10 text-red-800 dark:text-red-300',
+  PENDING: 'border-warning/25 bg-warning/10 text-warning',
+  APPROVED: 'border-success/25 bg-success/10 text-success',
+  REJECTED: 'border-destructive/25 bg-destructive/10 text-destructive',
   SUPERSEDED: 'border-border bg-muted text-muted-foreground',
 }
 

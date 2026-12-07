@@ -23,22 +23,22 @@ describe('SeverityBadge', () => {
     expect(html).toContain(`securityAudit.severity.${severity}`)
   })
 
-  it('applies the red color classes for CRITICAL severity', () => {
+  it('applies the destructive theme color for CRITICAL severity', () => {
     const html = renderToStaticMarkup(<SeverityBadge severity="CRITICAL" />)
 
-    expect(html).toContain('text-red-700')
+    expect(html).toContain('text-destructive')
   })
 
-  it('applies the orange color classes for HIGH severity', () => {
+  it('applies the destructive theme color for HIGH severity', () => {
     const html = renderToStaticMarkup(<SeverityBadge severity="HIGH" />)
 
-    expect(html).toContain('text-orange-700')
+    expect(html).toContain('text-destructive')
   })
 
-  it('applies the amber color classes for MEDIUM severity', () => {
+  it('applies the warning theme color for MEDIUM severity', () => {
     const html = renderToStaticMarkup(<SeverityBadge severity="MEDIUM" />)
 
-    expect(html).toContain('text-amber-700')
+    expect(html).toContain('text-warning')
   })
 
   it('uses the shared primary color for LOW severity', () => {

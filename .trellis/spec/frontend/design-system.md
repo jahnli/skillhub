@@ -56,6 +56,11 @@ python3 scripts/read-design-system.py spec task-composition
 产品圆角按角色统一：普通控件共用 `--control-radius`，卡片/弹窗/弹层共用 `--radius`；
 页面 CSS 不再为同类控件设置独立固定圆角。标签、头像与贴边面板保留对应形状。
 
+全站状态色统一为 `success`（`#67C23A`）、`warning`（`#E6A23C`）、`destructive`（`#F56C6C`），
+亮暗主题使用同一组基色。状态徽标、提示、通知、表单反馈、危险操作及变更对比复用这些语义变量，
+软底和边框使用基色透明度；实心底文字使用对应 foreground，报错实心底在亮暗主题均使用白字。不再以固定 red/emerald/amber 等色阶
+或局部状态变量覆盖主题；品牌插画、头像和内容配色不属于状态色。
+
 基础主题使用中文优先字体和亮暗语义色；默认控件32px、compact28px。
 Button 的 xs/sm/default/lg 对应24/28/32/36（default随容器compact变28），icon28。
 非文本 Button 使用键盘 outline，Input/Select/Textarea 使用边框焦点。

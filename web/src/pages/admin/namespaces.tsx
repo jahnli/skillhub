@@ -86,9 +86,9 @@ function statusLabel(t: (key: string) => string, status: string) {
 }
 
 function statusClassName(status: string) {
-  if (status === 'FROZEN') return 'bg-amber-500/10 text-amber-500 border-amber-500/20'
+  if (status === 'FROZEN') return 'bg-warning/10 text-warning border-warning/20'
   if (status === 'ARCHIVED') return 'bg-slate-500/10 text-slate-500 border-slate-500/20'
-  return 'bg-emerald-500/10 text-emerald-500 border-emerald-500/20'
+  return 'bg-success/10 text-success border-success/20'
 }
 
 function namespaceTypeLabel(t: (key: string) => string, type: string) {
@@ -630,7 +630,7 @@ export function AdminNamespacesPage() {
             <DialogDescription>{t('members.transferDialogDescription')}</DialogDescription>
           </DialogHeader>
           <div className="space-y-4">
-            <div className="rounded-lg border border-amber-500/20 bg-amber-500/10 p-3 text-sm text-amber-700 dark:text-amber-400">
+            <div className="rounded-lg border border-warning/20 bg-warning/10 p-3 text-sm text-warning">
               {t('members.transferWarning')}
             </div>
             <div className="space-y-2">
@@ -729,9 +729,9 @@ export function AdminNamespacesPage() {
 
 function StatCard({ label, value, tone = 'default' }: { label: string; value: number; tone?: 'default' | 'success' | 'warning' | 'muted' }) {
   const toneClassName = tone === 'success'
-    ? 'text-emerald-500'
+    ? 'text-success'
     : tone === 'warning'
-      ? 'text-amber-500'
+      ? 'text-warning'
       : tone === 'muted'
         ? 'text-muted-foreground'
         : 'text-foreground'

@@ -45,7 +45,7 @@ function ReviewStars({ value, onChange, disabled = false }: {
             aria-hidden="true"
             className={cn(
               'h-4 w-4',
-              score <= value ? 'fill-yellow-400 text-yellow-400' : 'text-muted-foreground/40',
+              score <= value ? 'fill-warning text-warning' : 'text-muted-foreground/40',
             )}
           />
         ))}
@@ -74,7 +74,7 @@ function ReviewStars({ value, onChange, disabled = false }: {
           >
             <Star aria-hidden="true" className={cn(
               'h-4 w-4',
-              score <= value ? 'fill-yellow-400 text-yellow-400' : 'text-muted-foreground/40',
+              score <= value ? 'fill-warning text-warning' : 'text-muted-foreground/40',
             )} />
           </label>
         </span>

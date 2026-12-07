@@ -30,7 +30,7 @@ export function PublishResultPanel({ state, onReturnToForm, onReplacePackage, on
     : state.kind === 'submitting' ? { skill: state.label, version: state.version ?? '' } : state.kind === 'version-conflict' ? { version: state.version ?? '' } : {}
 
   return (
-    <section aria-busy={submitting} aria-labelledby="publish-result-heading" role={error ? 'alert' : 'status'} className={cn('rounded-xl border p-5 sm:p-7', error ? 'border-destructive/25 bg-destructive/5' : state.kind === 'accepted' && phase === 'PUBLISHED' ? 'border-emerald-600/20 bg-emerald-600/5' : 'border-border bg-muted/30')}>
+    <section aria-busy={submitting} aria-labelledby="publish-result-heading" role={error ? 'alert' : 'status'} className={cn('rounded-xl border p-5 sm:p-7', error ? 'border-destructive/25 bg-destructive/5' : state.kind === 'accepted' && phase === 'PUBLISHED' ? 'border-success/20 bg-success/5' : 'border-border bg-muted/30')}>
       <div className="flex items-start gap-3">
         {submitting ? <Loader2 aria-hidden="true" className="mt-0.5 h-5 w-5 shrink-0 animate-spin motion-reduce:animate-none" /> : error || state.kind === 'unknown' ? <AlertCircle aria-hidden="true" className="mt-0.5 h-5 w-5 shrink-0" /> : <CheckCircle2 aria-hidden="true" className="mt-0.5 h-5 w-5 shrink-0" />}
         <div className="min-w-0 flex-1">

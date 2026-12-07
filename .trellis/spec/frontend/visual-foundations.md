@@ -18,7 +18,7 @@
 |---|---|---|
 | 页面、表面、弹层 | background/card/popover 与各自 foreground 成对 | 亮色白底、暗色炭灰逐层提亮；卡片和弹层保持中性表面，避免硬编码白色 |
 | 主要操作 | primary 使用 Azure Sky 蓝色；次操作 outline/ghost | 选中与 hover 使用淡蓝语义色；不把整张内容卡片填成主蓝色 |
-| 状态 | info/success/warning/destructive 与 foreground 成对 | 同时提供文字或图标，不能只靠颜色表达状态；先核对变量是否存在 |
+| 状态 | info 随主色；success=#67C23A、warning=#E6A23C、destructive=#F56C6C，亮暗共用基色并与 foreground 成对 | 组件使用语义变量，软底/边框使用透明度，避免硬编码色阶；同时提供文字或图标，不能只靠颜色表达状态 |
 | 正文与标题 | 自托管 Inter 400/500/600/700；中文系统 sans 回退 | CSS 与 Tailwind 字体同源；核对实际加载资源，不假设未提供字重可用 |
 | 代码与品牌 | 自托管 JetBrains Mono；既有品牌字体限品牌场景 | 品牌字体不作为正文；不增加运行时远程字体请求 |
 | 字号 | 页面标题30/36px、区域20/28px、卡片18/28px；正文16/24或14/20px；辅助12/16px | 使用有限尺度；长标题允许换行，场景需要可调整，不以缩字解决拥挤 |

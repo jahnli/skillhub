@@ -96,9 +96,9 @@ describe('ReviewPresentationComparison', () => {
     expect(newSummary.parentElement?.className).toContain('grid-cols-[repeat(auto-fit,minmax(min(100%,28rem),1fr))]')
     expect(newSummary.parentElement?.className).not.toContain('md:grid-cols-2')
     expect(newSummary.parentElement?.className).toContain('items-start')
-    expect(newSummary.className).toContain('bg-amber-500/5')
-    expect(newSummary.className).toContain('dark:border-amber-400/30')
-    expect(oldSummary.className).not.toContain('bg-amber-500/5')
+    expect(newSummary.className).toContain('bg-warning/5')
+    expect(newSummary.className).toContain('border-warning/40')
+    expect(oldSummary.className).not.toContain('bg-warning/5')
     expect(screen.getAllByTestId('comparison-markdown')).toHaveLength(2)
     for (const markdown of screen.getAllByTestId('comparison-markdown')) {
       expect(markdown.className).toContain('[&_h1]:text-xl')
@@ -110,13 +110,13 @@ describe('ReviewPresentationComparison', () => {
 
   it('retains labels alongside distinct semantic file-change colors in both themes', () => {
     render(<ReviewPresentationComparison detail={detail()} />)
-    for (const [kind, color] of [['ADDED', 'emerald'], ['MODIFIED', 'amber'], ['REMOVED', 'red']]) {
+    for (const [kind, color] of [['ADDED', 'success'], ['MODIFIED', 'warning'], ['REMOVED', 'destructive']]) {
       const badge = screen.getByText(`reviewWorkbench.file${kind}`)
-      expect(badge.className).toContain(`bg-${color}-500/10`)
-      expect(badge.className).toContain(`dark:text-${color}-200`)
+      expect(badge.className).toContain(`bg-${color}/10`)
+      expect(badge.className).toContain(`text-${color}`)
     }
     expect(screen.getByText('reviewWorkbench.fileUNCHANGED').className).toContain('text-muted-foreground')
-    expect(screen.getAllByText('reviewWorkbench.modified').every((badge) => badge.className.includes('bg-amber-500/10'))).toBe(true)
+    expect(screen.getAllByText('reviewWorkbench.modified').every((badge) => badge.className.includes('bg-warning/10'))).toBe(true)
   })
 
 

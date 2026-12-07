@@ -51,12 +51,12 @@ export function MyNamespacesPage() {
 
   const resolveStatusClassName = (status: string) => {
     if (status === 'FROZEN') {
-      return 'bg-amber-500/10 text-amber-500 border-amber-500/20'
+      return 'bg-warning/10 text-warning border-warning/20'
     }
     if (status === 'ARCHIVED') {
       return 'bg-slate-500/10 text-slate-500 border-slate-500/20'
     }
-    return 'bg-emerald-500/10 text-emerald-500 border-emerald-500/20'
+    return 'bg-success/10 text-success border-success/20'
   }
 
   const resolveHint = (status: string, type: string) => {

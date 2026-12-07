@@ -183,9 +183,9 @@ function DiffItem({ entry }: { entry: DiffEntry }) {
         <span
           className={cn(
             'mt-0.5 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full',
-            entry.kind === 'added' && 'bg-emerald-500/10 text-emerald-600',
-            entry.kind === 'removed' && 'bg-rose-500/10 text-rose-600',
-            entry.kind === 'modified' && 'bg-amber-500/10 text-amber-600',
+            entry.kind === 'added' && 'bg-success/10 text-success',
+            entry.kind === 'removed' && 'bg-destructive/10 text-destructive',
+            entry.kind === 'modified' && 'bg-warning/10 text-warning',
           )}
         >
           {entry.kind === 'removed' ? <ShieldAlert className="h-3.5 w-3.5" /> : <ShieldCheck className="h-3.5 w-3.5" />}
@@ -196,9 +196,9 @@ function DiffItem({ entry }: { entry: DiffEntry }) {
             <span
               className={cn(
                 'rounded-full px-2.5 py-0.5 text-xs font-medium',
-                entry.kind === 'added' && 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300',
-                entry.kind === 'removed' && 'bg-rose-500/10 text-rose-700 dark:text-rose-300',
-                entry.kind === 'modified' && 'bg-amber-500/10 text-amber-700 dark:text-amber-300',
+                entry.kind === 'added' && 'bg-success/10 text-success',
+                entry.kind === 'removed' && 'bg-destructive/10 text-destructive',
+                entry.kind === 'modified' && 'bg-warning/10 text-warning',
               )}
             >
               {label}
@@ -268,11 +268,11 @@ export function ReviewComplianceDiffPanel({ baseVersion, pendingVersion, classNa
   }
 
   return (
-    <div className={cn('rounded-md border border-amber-500/20 bg-amber-500/5 p-3', className)}>
+    <div className={cn('rounded-md border border-warning/20 bg-warning/5 p-3', className)}>
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="space-y-1">
           <div className="flex flex-wrap items-center gap-2 text-sm font-semibold text-foreground">
-            <ShieldAlert className="h-4 w-4 text-amber-500" />
+            <ShieldAlert className="h-4 w-4 text-warning" />
             {t('review.complianceDiffTitle')}
           </div>
           <p className="break-words text-sm leading-6 text-muted-foreground">
@@ -286,13 +286,13 @@ export function ReviewComplianceDiffPanel({ baseVersion, pendingVersion, classNa
         </div>
 
         <div className="flex flex-wrap gap-2">
-          <span className="rounded-full bg-emerald-500/10 px-2.5 py-1 text-xs font-medium text-emerald-700 dark:text-emerald-300">
+          <span className="rounded-full bg-success/10 px-2.5 py-1 text-xs font-medium text-success">
             {t('review.complianceDiffAddedLabel', { count: diff.added })}
           </span>
-          <span className="rounded-full bg-rose-500/10 px-2.5 py-1 text-xs font-medium text-rose-700 dark:text-rose-300">
+          <span className="rounded-full bg-destructive/10 px-2.5 py-1 text-xs font-medium text-destructive">
             {t('review.complianceDiffRemovedLabel', { count: diff.removed })}
           </span>
-          <span className="rounded-full bg-amber-500/10 px-2.5 py-1 text-xs font-medium text-amber-700 dark:text-amber-300">
+          <span className="rounded-full bg-warning/10 px-2.5 py-1 text-xs font-medium text-warning">
             {t('review.complianceDiffModifiedLabel', { count: diff.modified })}
           </span>
         </div>

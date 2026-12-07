@@ -75,7 +75,7 @@ export function SessionBootstrapEntry({ onAuthenticated, methodDisplayName, comp
         </Button>
 
         {manualError ? (
-          <p className="text-sm text-red-600">{manualError}</p>
+          <p className="text-sm text-destructive">{manualError}</p>
         ) : null}
       </div>
     )
@@ -116,7 +116,7 @@ export function SessionBootstrapEntry({ onAuthenticated, methodDisplayName, comp
       </Button>
 
       {manualError ? (
-        <p className="text-sm text-red-600">{manualError}</p>
+        <p className="text-sm text-destructive">{manualError}</p>
       ) : null}
     </div>
   )

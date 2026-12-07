@@ -1,12 +1,16 @@
 # 统一 Azure Sky 主题、圆角与滚动条
 
-日期：2026-12-03
+日期：2026-12-07
 
 ## 配色与亮暗模式
 
 前端采用 AI Gateway 默认 Azure Sky 配色参考，通过现有 HSL 语义变量映射到 Tailwind 3。主要操作、链接、选中导航和焦点使用蓝色；亮色模式保留白色卡片与弹层，交互区域使用淡蓝色；暗色模式使用炭灰页面、卡片和弹层，并提亮主蓝色、配合深色主按钮文字。
 
-首页、登录页、工作台、技能与套件详情、通知、快速开始示例和 GitHub 同步等界面中的相关固定颜色改用共享变量。发布、审核、安全扫描等已有状态继续沿用成功、警告、危险和信息的语义区分；信息态与主色统一，通知未读标记使用主色。卡片阴影、悬停表面、代码示例和消息提示随亮暗主题取色。
+首页、登录页、工作台、技能与套件详情、通知、快速开始示例和 GitHub 同步等界面中的相关固定颜色改用共享变量。信息态与主色统一。公共空间和团队空间的命名空间标签均使用主蓝色文字及对应的半透明背景、边框；正常等成功状态标签使用成功绿。卡片阴影、悬停表面、代码示例和消息提示随亮暗主题取色。
+
+全站成功、警告和报错状态分别统一为 `#67C23A`、`#E6A23C` 和 `#F56C6C`，亮暗模式共享相同基色。表单校验、登录反馈、管理操作、发布结果、审核、安全扫描、Skill 与版本状态、通知及文件差异展示等组件引用共享语义变量，浅色背景和边框通过相应基色的透明度生成。命名空间迁移也使用全站配色，不再单独覆盖状态色。
+
+删除 Skill、撤下当前版本等实心危险按钮使用报错红背景和白色文字；成功、警告实心背景使用深色前景。消息提示的图标和边框使用对应状态色，通知未读标记使用报错红。安全扫描的 HIGH 严重级别和 DANGEROUS 判定使用报错红，MEDIUM 和 SUSPICIOUS 使用警告橙；文件差异中的新增和删除分别使用成功绿和报错红。
 
 ## 圆角与交互
 
@@ -28,6 +32,7 @@
 
 - `web/src/index.css`、`web/tailwind.config.ts`：亮暗语义色、圆角、阴影与 Tailwind 映射。
 - `web/src/shared/ui/card.tsx`、`web/src/shared/ui/dialog.tsx`、`web/src/shared/ui/dropdown-menu.tsx`、`web/src/shared/components/toaster.tsx`：卡片、弹层及提示的表面和圆角。
+- `web/src/shared/components/namespace-badge.tsx`、`web/src/features/review/review-file-diff.tsx`：命名空间标签的主色，以及文件差异的新增、删除配色。
 - `web/src/app/layout.tsx`、`web/src/pages/home.tsx`、`web/src/pages/landing.tsx`、`web/src/pages/dashboard.tsx`：导航与主要入口配色。
 - `web/src/pages/login.tsx`、`web/src/features/auth/auth-shell.tsx`、`web/src/features/auth/session-bootstrap-entry.tsx`：登录操作使用共享主题色。当前登录布局与主次按钮样式见[集团账号登录入口](004-login-entry.md)。
 - `web/src/shared/components/quick-start.tsx`、`web/src/shared/components/landing-quick-start.tsx`：随主题取色的命令示例和引导操作。

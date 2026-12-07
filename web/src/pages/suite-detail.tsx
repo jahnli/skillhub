@@ -112,8 +112,8 @@ export function SuiteDetailPage() {
               <p className={cn(
                 'mt-1 flex w-fit items-center gap-1.5 rounded-md border px-2 py-1 text-xs font-medium',
                 suite.available
-                  ? 'border-emerald-500/20 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300'
-                  : 'border-amber-500/20 bg-amber-500/10 text-amber-700 dark:text-amber-300',
+                  ? 'border-success/20 bg-success/10 text-success'
+                  : 'border-warning/20 bg-warning/10 text-warning',
               )}>
                 {suite.available
                   ? <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
@@ -150,8 +150,8 @@ export function SuiteDetailPage() {
         </div>
 
         {!suite.available && suite.status === 'PUBLISHED' ? (
-          <div className="flex items-start gap-2.5 rounded-lg border border-amber-500/30 bg-amber-500/5 px-4 py-3 text-sm">
-            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-700" aria-hidden="true" />
+          <div className="flex items-start gap-2.5 rounded-lg border border-warning/30 bg-warning/5 px-4 py-3 text-sm">
+            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-warning" aria-hidden="true" />
             <div>
               <p className="font-medium">{t('suite.degraded')}</p>
               <p className="mt-0.5 text-xs text-muted-foreground">{t('suite.degradedDescription')}</p>

@@ -24,10 +24,10 @@ export function NamespaceHeader({ namespace, canEdit = false }: NamespaceHeaderP
       ? t('namespaceStatus.archived')
       : t('namespaceStatus.active')
   const statusClassName = namespace.status === 'FROZEN'
-    ? 'bg-amber-500/10 text-amber-500 border-amber-500/20'
+    ? 'bg-warning/10 text-warning border-warning/20'
     : namespace.status === 'ARCHIVED'
       ? 'bg-slate-500/10 text-slate-500 border-slate-500/20'
-      : 'bg-emerald-500/10 text-emerald-500 border-emerald-500/20'
+      : 'bg-success/10 text-success border-success/20'
   const hint = namespace.type === 'GLOBAL'
     ? t('namespaceStatus.immutableHint')
     : namespace.status === 'FROZEN'

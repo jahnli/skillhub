@@ -26,25 +26,25 @@ describe('VerdictBadge', () => {
   it('applies emerald color classes for SAFE verdict', () => {
     const html = renderToStaticMarkup(<VerdictBadge verdict="SAFE" />)
 
-    expect(html).toContain('text-emerald-700')
+    expect(html).toContain('text-success')
   })
 
   it('applies amber color classes for SUSPICIOUS verdict', () => {
     const html = renderToStaticMarkup(<VerdictBadge verdict="SUSPICIOUS" />)
 
-    expect(html).toContain('text-amber-700')
+    expect(html).toContain('text-warning')
   })
 
-  it('applies orange color classes for DANGEROUS verdict', () => {
+  it('uses the destructive theme color for DANGEROUS verdict', () => {
     const html = renderToStaticMarkup(<VerdictBadge verdict="DANGEROUS" />)
 
-    expect(html).toContain('text-orange-700')
+    expect(html).toContain('text-destructive')
   })
 
   it('applies red color classes for BLOCKED verdict', () => {
     const html = renderToStaticMarkup(<VerdictBadge verdict="BLOCKED" />)
 
-    expect(html).toContain('text-red-700')
+    expect(html).toContain('text-destructive')
   })
 
   it('renders the scanning label for pending scan display state', () => {

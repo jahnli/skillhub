@@ -30,15 +30,15 @@
     --scrollbar-thumb: hsl(var(--border));
     --scrollbar-thumb-hover: hsl(var(--primary) / 0.3);
 
-    /* Keep accessible status colors and their established business meanings. */
-    --destructive: 4.231 76.471% 40%;
+    /* Match ai-gateway's status palette in both themes, with white on error fills. */
+    --destructive: 0.000 87.261% 69.216%; /* #f56c6c */
     --destructive-foreground: 0 0% 100%;
-    --success: 160 60% 28%;
-    --success-foreground: 0 0% 100%;
+    --success: 100.147 53.968% 49.412%; /* #67c23a */
+    --success-foreground: 0 0% 10%;
     --info: var(--primary);
     --info-foreground: var(--primary-foreground);
-    --warning: 34 90% 32%;
-    --warning-foreground: 0 0% 100%;
+    --warning: 36.000 77.273% 56.863%; /* #e6a23c */
+    --warning-foreground: 0 0% 10%;
 
     --surface-glass: var(--card);
     --glow-primary: var(--primary);
@@ -68,14 +68,6 @@
     --control-xs-height: 24px;
     --control-lg-height: 36px;
 
-  }
-
-  /* ai-gateway status palette for the namespace move controls and feedback. */
-  .skill-namespace-move {
-    --destructive: 0.000 87.261% 69.216%; /* #f56c6c */
-    --warning: 36.000 77.273% 56.863%; /* #e6a23c */
-    --success: 100.147 53.968% 49.412%; /* #67c23a */
-    --destructive-foreground: 0 0% 10%;
   }
 
   :root,
@@ -118,14 +110,9 @@
     --ring: var(--primary);
     --scrollbar-thumb: hsl(var(--primary) / 0.35);
     --scrollbar-thumb-hover: hsl(var(--primary) / 0.5);
-    --destructive: 5.373 54.472% 75.882%;
-    --destructive-foreground: 6.667 17.647% 10%;
-    --success: 160 50% 48%;
-    --success-foreground: 160 70% 8%;
+    /* Status colors and their foregrounds inherit the shared ai-gateway palette. */
     --info: var(--primary);
     --info-foreground: var(--primary-foreground);
-    --warning: 38 90% 60%;
-    --warning-foreground: 26 60% 12%;
     --surface-glass: var(--card);
     --glow-primary: var(--primary);
     --glow-accent: 205.762 70% 60%;
@@ -655,14 +642,12 @@
   font-size: 0.75rem;
   font-weight: 500;
 }
-.tag-orange { background: hsl(30 70% 90%); color: hsl(25 70% 28%); }
+.tag-orange { background: hsl(var(--warning) / .1); color: hsl(var(--warning)); }
 .tag-purple { background: hsl(270 45% 92%); color: hsl(270 40% 32%); }
 .tag-blue   { background: hsl(var(--accent)); color: hsl(var(--primary)); }
-.tag-green  { background: hsl(155 50% 90%); color: hsl(155 55% 24%); }
+.tag-green  { background: hsl(var(--success) / .1); color: hsl(var(--success)); }
 
-.dark .tag-orange { background: hsl(25 45% 18%); color: hsl(30 70% 72%); }
 .dark .tag-purple { background: hsl(270 30% 20%); color: hsl(270 45% 80%); }
-.dark .tag-green  { background: hsl(155 40% 16%); color: hsl(155 50% 68%); }
 
 /* ─── Card hover follows the active palette without movement ─── */
 .card-hover {

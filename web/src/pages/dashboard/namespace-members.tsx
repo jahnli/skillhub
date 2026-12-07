@@ -302,7 +302,7 @@ export function NamespaceMembersPage() {
         </div> : null}
 
         {membersError ? (
-          <Card className="p-6 text-center text-red-600">
+          <Card className="p-6 text-center text-destructive">
             {membersError.message}
           </Card>
         ) : isLoadingMembers ? (

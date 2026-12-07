@@ -65,7 +65,7 @@ function AgentAccessPanel() {
           ))}
         </div>
         <span className="inline-flex items-center gap-2 text-xs text-muted-foreground">
-          <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-500" />
+          <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-success" />
           {t('landing.experience.quickStart.agent.live')}
         </span>
       </div>
@@ -123,7 +123,7 @@ function AgentAccessPanel() {
             ))}
           </div>
           <p className="mt-6 border-t-2 border-foreground pt-5 text-sm leading-7 text-foreground">
-            <strong className="text-emerald-700 dark:text-emerald-400">{t('landing.experience.quickStart.agent.answerLead')}</strong>{t('landing.experience.quickStart.agent.answerTail')}
+            <strong className="text-success">{t('landing.experience.quickStart.agent.answerLead')}</strong>{t('landing.experience.quickStart.agent.answerTail')}
           </p>
         </div>
       )}
@@ -154,9 +154,9 @@ function CliAccessPanel() {
       <div className="flex items-center justify-between border-b border-border/60 bg-card px-4 py-3">
         <div className="flex items-center gap-2">
           <div className="flex gap-1.5">
-            <span className="h-3 w-3 rounded-full bg-[#ff5f57]" />
-            <span className="h-3 w-3 rounded-full bg-[#febc2e]" />
-            <span className="h-3 w-3 rounded-full bg-[#28c840]" />
+            <span className="h-3 w-3 rounded-full bg-destructive" />
+            <span className="h-3 w-3 rounded-full bg-warning" />
+            <span className="h-3 w-3 rounded-full bg-success" />
           </div>
           <span className="ml-2 font-mono text-xs text-muted-foreground">Terminal — {settings.siteName ?? 'skillhub'}</span>
         </div>
@@ -172,7 +172,7 @@ function CliAccessPanel() {
         {/* Version check */}
         <div className="mb-3">
           <div className="flex items-start gap-2">
-            <span className="select-none font-bold text-emerald-600 dark:text-emerald-400">$</span>
+            <span className="select-none font-bold text-success">$</span>
             <div className="flex-1">
               <span className="text-foreground">npx -y @semi-ai/asset@latest --version</span>
               <button data-analytics-id="guide.command.copy"
@@ -191,7 +191,7 @@ function CliAccessPanel() {
         {/* Search */}
         <div className="mb-3">
           <div className="flex items-start gap-2">
-            <span className="select-none font-bold text-emerald-600 dark:text-emerald-400">$</span>
+            <span className="select-none font-bold text-success">$</span>
             <div className="flex-1">
               <span className="text-foreground">npx -y @semi-ai/asset@latest search documentation-writer \</span>
               <button data-analytics-id="guide.command.copy"
@@ -225,7 +225,7 @@ function CliAccessPanel() {
         {/* Install */}
         <div className="mb-3">
           <div className="flex items-start gap-2">
-            <span className="select-none font-bold text-emerald-600 dark:text-emerald-400">$</span>
+            <span className="select-none font-bold text-success">$</span>
             <div className="flex-1">
               <span className="text-foreground">npx -y @semi-ai/asset@latest install @semi/documentation-writer \</span>
               <button data-analytics-id="guide.command.copy"
@@ -246,7 +246,7 @@ function CliAccessPanel() {
             <span className="text-muted-foreground">{'  --registry'} </span>
             <span className="break-all text-primary">{registryUrl}</span>
           </div>
-          <div className="mt-1 flex items-center gap-1.5 pl-5 text-[11px] text-emerald-600 dark:text-emerald-400">
+          <div className="mt-1 flex items-center gap-1.5 pl-5 text-[11px] text-success">
             <Check className="h-3 w-3" strokeWidth={2.5} />
             <span>{t('landing.experience.quickStart.cli.installed')}</span>
           </div>
@@ -254,7 +254,7 @@ function CliAccessPanel() {
 
         {/* Cursor */}
         <div className="flex items-center gap-2">
-          <span className="select-none font-bold text-emerald-600 dark:text-emerald-400">$</span>
+          <span className="select-none font-bold text-success">$</span>
           <span className="inline-block h-3.5 w-2 animate-pulse bg-muted-foreground" />
         </div>
       </div>
@@ -263,7 +263,7 @@ function CliAccessPanel() {
       <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border/60 bg-card px-4 py-2.5 text-[11px]">
         <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 text-muted-foreground">
           <span className="flex items-center gap-1">
-            <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+            <span className="h-1.5 w-1.5 rounded-full bg-success" />
             {t('landing.experience.quickStart.cli.connected')}
           </span>
           <span className="text-border">·</span>
@@ -311,8 +311,8 @@ function WebAccessPanel() {
         <div className="py-1">
           <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
             <div>
-              <span className="inline-flex items-center gap-1.5 text-[10px] font-medium text-emerald-700 dark:text-emerald-400">
-                <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />{t('landing.experience.quickStart.web.status')}
+              <span className="inline-flex items-center gap-1.5 text-[10px] font-medium text-success">
+                <span className="h-1.5 w-1.5 rounded-full bg-success" />{t('landing.experience.quickStart.web.status')}
               </span>
               <h3 className="mt-2 text-xl font-semibold tracking-tight text-foreground">documentation-writer <span className="font-mono text-xs font-normal text-muted-foreground">@semi</span></h3>
               <p className="mt-1 text-xs text-muted-foreground">{t('landing.experience.quickStart.web.summary')}</p>

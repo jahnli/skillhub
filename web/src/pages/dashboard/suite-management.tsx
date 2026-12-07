@@ -119,16 +119,16 @@ export function SuiteManagementPage() {
       <div className={cn(
         'flex items-start gap-2 rounded-md border px-3 py-2 text-xs',
         bannerAttention
-          ? 'border-amber-500/30 bg-amber-500/5'
+          ? 'border-warning/30 bg-warning/5'
           : bannerNeutral
             ? 'border-primary/20 bg-primary/5'
-            : 'border-emerald-500/25 bg-emerald-500/5',
+            : 'border-success/25 bg-success/5',
       )}>
         {bannerAttention
-          ? <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-700" aria-hidden="true" />
+          ? <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-warning" aria-hidden="true" />
           : bannerNeutral
             ? <Info className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
-            : <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-700" aria-hidden="true" />}
+            : <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-success" aria-hidden="true" />}
         <div className="min-w-0">
           <p className="font-medium leading-5">
             v{suite.version} · {suiteStatusLabel(t, suite.status)} · {suiteVisibilityLabel(t, suite.visibility)} · {t('suite.management.memberCountValue', { count: suite.members.length })}
@@ -186,15 +186,15 @@ export function SuiteManagementPage() {
                     <div key={item.label} className="flex items-center justify-between gap-3 border-b border-border/60 py-2 text-xs last:border-b-0 sm:[&:nth-last-child(-n+2)]:border-b-0">
                       <span className="flex items-center gap-2">
                         {item.ready
-                          ? <CheckCircle2 className="h-3.5 w-3.5 text-emerald-700" aria-hidden="true" />
-                          : <AlertTriangle className="h-3.5 w-3.5 text-amber-700" aria-hidden="true" />}
+                          ? <CheckCircle2 className="h-3.5 w-3.5 text-success" aria-hidden="true" />
+                          : <AlertTriangle className="h-3.5 w-3.5 text-warning" aria-hidden="true" />}
                         {item.label}
                       </span>
                       <span className={cn(
                         'rounded-md border px-1.5 py-0.5 text-[11px] font-medium',
                         item.ready
-                          ? 'border-emerald-500/20 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300'
-                          : 'border-amber-500/20 bg-amber-500/10 text-amber-700 dark:text-amber-300',
+                          ? 'border-success/20 bg-success/10 text-success'
+                          : 'border-warning/20 bg-warning/10 text-warning',
                       )}>
                         {t(item.ready ? 'suite.management.ready' : 'suite.management.incomplete')}
                       </span>
@@ -249,8 +249,8 @@ export function SuiteManagementPage() {
                   <p className={cn(
                     'w-fit rounded-md border px-1.5 py-0.5 text-[11px] font-medium',
                     membersReady
-                      ? 'border-emerald-500/20 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300'
-                      : 'border-amber-500/20 bg-amber-500/10 text-amber-700 dark:text-amber-300',
+                      ? 'border-success/20 bg-success/10 text-success'
+                      : 'border-warning/20 bg-warning/10 text-warning',
                   )}>
                     {t('suite.availableMemberCount', { available: availableMembers, total: suite.members.length })}
                   </p>
@@ -365,9 +365,9 @@ function OperationRows({ operations, locale, suite, compact = false }: {
               <span className={cn(
                 'w-fit rounded-md border px-2 py-1 text-xs font-medium',
                 problemKind
-                  ? 'border-amber-500/20 bg-amber-500/10 text-amber-700 dark:text-amber-300'
+                  ? 'border-warning/20 bg-warning/10 text-warning'
                   : operation.status === 'SUITE_DRAFT_CREATED'
-                    ? 'border-emerald-500/20 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300'
+                    ? 'border-success/20 bg-success/10 text-success'
                     : 'border-primary/20 bg-primary/10 text-primary',
               )}>
                 {t(`suite.bundle.statusLabel.${operation.status}`)}

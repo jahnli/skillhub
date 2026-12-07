@@ -67,7 +67,7 @@ export function GithubDeepDiscoveryRepositoryDrawer({ repositoryId, onClose, vis
               <div><dt className="text-xs text-muted-foreground">{t('deepDiscovery.nextEligible')}</dt><dd>{date(detail.data?.nextEligibleAt)}</dd></div>
               <div className="col-span-2"><dt className="text-xs text-muted-foreground">{t('deepDiscovery.processingStatus')}</dt><dd>{t(`deepDiscovery.reason.${detail.data?.notImportedReason}`, { defaultValue: detail.data?.notImportedReason ?? '—' })}</dd></div>
             </dl>
-            {detail.data?.waits?.map((wait, index) => <div key={`${wait.reason}:${index}`} className="rounded border-l-2 border-amber-500 bg-amber-500/5 px-3 py-2 text-sm">
+            {detail.data?.waits?.map((wait, index) => <div key={`${wait.reason}:${index}`} className="rounded border-l-2 border-warning bg-warning/5 px-3 py-2 text-sm">
               <p className="font-medium">{t(`deepDiscovery.reason.${wait.reason}`, { defaultValue: wait.reason ?? '—' })}</p>
               <p className="text-xs text-muted-foreground">{t('deepDiscovery.affectedWork')}: {(wait.affectedWork ?? []).map((work) => t(`deepDiscovery.work.${work}`, { defaultValue: work })).join(separator)}</p>
               {wait.retryAt ? <p className="text-xs text-muted-foreground">{t('deepDiscovery.retryAt')}: {date(wait.retryAt)}</p> : null}

@@ -90,9 +90,9 @@ export const FileTreeNodeComponent = memo(function FileTreeNodeComponent({
           <ChevronRight className={cn('h-4 w-4 text-muted-foreground flex-shrink-0', compact && 'h-3.5 w-3.5')} />
         )}
         {isExpanded ? (
-          <FolderOpen className={cn('h-4 w-4 text-amber-500 flex-shrink-0', compact && 'h-3.5 w-3.5')} />
+          <FolderOpen className={cn('h-4 w-4 text-warning flex-shrink-0', compact && 'h-3.5 w-3.5')} />
         ) : (
-          <Folder className={cn('h-4 w-4 text-amber-500 flex-shrink-0', compact && 'h-3.5 w-3.5')} />
+          <Folder className={cn('h-4 w-4 text-warning flex-shrink-0', compact && 'h-3.5 w-3.5')} />
         )}
         <span className={cn('font-mono text-sm text-foreground truncate', compact && 'text-xs')}>{node.name}</span>
       </div>

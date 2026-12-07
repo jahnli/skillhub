@@ -40,23 +40,23 @@ const HERO_SKILLS: HeroSkillItem[] = [
     summaryKey: 'landing.experience.demoSkills.documentation',
     version: '1.0.0',
     badgeClassName: 'bg-indigo-50 text-indigo-600 dark:bg-indigo-500/10 dark:text-indigo-300',
-    statusClassName: 'bg-emerald-500',
+    statusClassName: 'bg-success',
   },
   {
     name: 'event-planner',
     namespace: 'semi',
     summaryKey: 'landing.experience.demoSkills.eventPlanner',
     version: '1.0.1',
-    badgeClassName: 'bg-emerald-50 text-emerald-600 dark:bg-emerald-500/10 dark:text-emerald-300',
-    statusClassName: 'bg-emerald-500',
+    badgeClassName: 'bg-success/10 text-success',
+    statusClassName: 'bg-success',
   },
   {
     name: 'diagram-maker',
     namespace: 'semi',
     summaryKey: 'landing.experience.demoSkills.diagramMaker',
     version: '0.9.2',
-    badgeClassName: 'bg-amber-50 text-amber-600 dark:bg-amber-500/10 dark:text-amber-300',
-    statusClassName: 'bg-amber-500',
+    badgeClassName: 'bg-warning/10 text-warning',
+    statusClassName: 'bg-warning',
   },
   {
     name: 'sandbase',
@@ -64,7 +64,7 @@ const HERO_SKILLS: HeroSkillItem[] = [
     summaryKey: 'landing.experience.demoSkills.sandbase',
     version: '0.1.17',
     badgeClassName: 'bg-cyan-50 text-cyan-600 dark:bg-cyan-500/10 dark:text-cyan-300',
-    statusClassName: 'bg-emerald-500',
+    statusClassName: 'bg-success',
   },
 ]
 
@@ -79,9 +79,9 @@ function HeroBrowserMockup({ onSearch }: { onSearch: (query: string) => void }) 
       <div className="overflow-hidden rounded-xl border border-border/70 bg-card shadow-[var(--shadow-card)]">
         <div className="flex items-center justify-between border-b border-border/70 bg-secondary/70 px-4 py-3">
           <div className="flex items-center gap-2" aria-hidden>
-            <span className="h-3 w-3 rounded-full bg-[#ff5f57]" />
-            <span className="h-3 w-3 rounded-full bg-[#febc2e]" />
-            <span className="h-3 w-3 rounded-full bg-[#28c840]" />
+            <span className="h-3 w-3 rounded-full bg-destructive" />
+            <span className="h-3 w-3 rounded-full bg-warning" />
+            <span className="h-3 w-3 rounded-full bg-success" />
           </div>
           <span className="rounded-full bg-background px-3 py-1 text-[11px] font-medium text-muted-foreground ring-1 ring-border/70">
             {text('hero', 'previewTitle')}

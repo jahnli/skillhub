@@ -72,11 +72,11 @@ export function ResetPasswordPage() {
           <CardDescription>{t('resetPassword.subtitle')}</CardDescription>
         </CardHeader>
         <CardContent>
-          {capabilitiesError ? <p role="alert" className="text-sm text-red-600">{t('systemConfig.capabilitiesUnavailable')}</p> : null}
+          {capabilitiesError ? <p role="alert" className="text-sm text-destructive">{t('systemConfig.capabilitiesUnavailable')}</p> : null}
           {capabilities && !capabilities.passwordLoginEnabled ? <p className="text-sm text-muted-foreground">{t('systemConfig.passwordDisabled')}</p> : null}
           {capabilities?.passwordLoginEnabled && isSuccess ? (
             <div className="space-y-4">
-              <p className="rounded-md border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-700">
+              <p className="rounded-md border border-success/30 bg-success/10 px-3 py-2 text-sm text-success">
                 {t('resetPassword.successMessage')}
               </p>
               <Link data-analytics-id="auth.login.open" to="/login" className="block text-center font-medium text-primary hover:underline">
@@ -138,7 +138,7 @@ export function ResetPasswordPage() {
                 />
               </div>
               {errorMessage ? (
-                <p className="text-sm text-red-600">{errorMessage}</p>
+                <p className="text-sm text-destructive">{errorMessage}</p>
               ) : null}
               <Button className="w-full" disabled={isSubmitting} type="submit">
                 {isSubmitting ? t('resetPassword.submitting') : t('resetPassword.submit')}

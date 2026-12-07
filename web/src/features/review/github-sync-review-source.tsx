@@ -148,7 +148,7 @@ export function GithubSyncReviewEvidence({ source }: { source: GithubSyncReviewS
         <div><dt className="text-muted-foreground">{t('review.githubLicenseStatus')}</dt><dd className="mt-1 font-medium">{t(`review.githubLicense${source.evidence.status}`, { defaultValue: source.evidence.status })}</dd></div>
       </dl>
       {source.evidence.status !== 'RECOGNIZED' && (
-        <p className="rounded-md border border-amber-500/40 bg-amber-500/10 p-2 text-xs">{t('review.githubLicenseWarning')}</p>
+        <p className="rounded-md border border-warning/40 bg-warning/10 p-2 text-xs">{t('review.githubLicenseWarning')}</p>
       )}
       <div>
         <h3 className="text-sm font-semibold">{t('review.githubLicenseDocuments')}</h3>

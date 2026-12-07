@@ -11,11 +11,11 @@ interface ReviewPresentationComparisonProps {
 
 const COMPARISON_GRID = 'grid min-w-0 items-start grid-cols-[repeat(auto-fit,minmax(min(100%,28rem),1fr))] gap-3'
 const COMPARISON_MARKDOWN = 'text-sm leading-6 [&_h1]:mb-4 [&_h1]:pb-2 [&_h1]:text-xl [&_h1]:leading-7 [&_h2]:mb-3 [&_h2]:mt-6 [&_h2]:pb-2 [&_h2]:text-lg [&_h2]:leading-7 [&_h3]:mb-2 [&_h3]:mt-5 [&_h3]:text-base [&_h3]:leading-6 [&_h4]:text-sm [&_p]:my-3 [&_p]:text-sm [&_p]:leading-6 [&_li]:text-sm [&_li]:leading-6 [&_pre]:text-xs [&_table]:text-sm [&>:first-child]:mt-0 [&>:last-child]:mb-0'
-const CHANGED_STATUS = 'border-amber-500/30 bg-amber-500/10 text-amber-900 dark:text-amber-200'
+const CHANGED_STATUS = 'border-warning/30 bg-warning/10 text-warning'
 const FILE_STATUS: Record<string, string> = {
-  ADDED: 'border-emerald-500/30 bg-emerald-500/10 text-emerald-800 dark:text-emerald-200',
+  ADDED: 'border-success/30 bg-success/10 text-success',
   MODIFIED: CHANGED_STATUS,
-  REMOVED: 'border-red-500/30 bg-red-500/10 text-red-800 dark:text-red-200',
+  REMOVED: 'border-destructive/30 bg-destructive/10 text-destructive',
 }
 
 // Keep the existing file-tree 1024-unit convention local to this review context.
@@ -75,8 +75,8 @@ export function ReviewPresentationComparison({ detail, concealTechnicalVersions 
             </summary>
             <div className={cn(COMPARISON_GRID, 'border-t border-border/60 p-3 sm:p-4')}>
               {([{ label: 'before', value: before, snapshot: comparison.baseline }, { label: 'after', value: after, snapshot: comparison.current }] as const).map(({ label, value, snapshot }) => (
-                <div key={label} className={cn('min-w-0 space-y-3 rounded-lg border border-border/60 bg-card p-4 sm:p-5', label === 'after' && changed && 'border-amber-500/40 bg-amber-500/5 dark:border-amber-400/30 dark:bg-amber-400/5')}>
-                  <p className={cn('text-xs font-medium', label === 'after' && changed ? 'text-amber-900 dark:text-amber-200' : 'text-muted-foreground')}>{t(`reviewWorkbench.${label}`)}</p>
+                <div key={label} className={cn('min-w-0 space-y-3 rounded-lg border border-border/60 bg-card p-4 sm:p-5', label === 'after' && changed && 'border-warning/40 bg-warning/5')}>
+                  <p className={cn('text-xs font-medium', label === 'after' && changed ? 'text-warning' : 'text-muted-foreground')}>{t(`reviewWorkbench.${label}`)}</p>
                   {value ? markdown ? <MarkdownRenderer content={value} className={COMPARISON_MARKDOWN} /> : <p className="whitespace-pre-wrap break-words text-sm leading-6">{value}</p>
                     : <p className="text-sm text-muted-foreground">{t(markdown && snapshot.overviewSource !== 'NONE' ? 'reviewWorkbench.overviewUnavailable' : 'reviewWorkbench.notProvided')}</p>}
                 </div>

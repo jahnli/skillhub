@@ -146,12 +146,12 @@ export function ProfileSettingsPage() {
           )}
           {/* Review status banner */}
           {pendingChanges?.status === 'PENDING' ? (
-            <div className="rounded-lg border border-yellow-500/30 bg-yellow-500/10 p-3 text-sm text-yellow-700 dark:text-yellow-400">
+            <div className="rounded-lg border border-warning/30 bg-warning/10 p-3 text-sm text-warning">
               {t('profile.pendingReview', { name: pendingChanges.changes?.displayName })}
             </div>
           ) : null}
           {pendingChanges?.status === 'REJECTED' ? (
-            <div className="rounded-lg border border-red-500/30 bg-red-500/10 p-3 text-sm text-red-700 dark:text-red-400">
+            <div className="rounded-lg border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive">
               <p>{t('profile.rejected')}</p>
               {pendingChanges.reviewComment ? (
                 <p className="mt-1 text-xs opacity-80">{t('profile.rejectedReason', { reason: pendingChanges.reviewComment })}</p>

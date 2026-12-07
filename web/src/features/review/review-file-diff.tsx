@@ -6,10 +6,10 @@ const palette = {
   gutterBackground: 'hsl(var(--muted))',
   gutterColor: 'hsl(var(--muted-foreground))',
   codeFoldBackground: 'hsl(var(--muted))',
-  addedBackground: 'rgba(16, 185, 129, 0.13)',
-  removedBackground: 'rgba(239, 68, 68, 0.13)',
-  addedGutterBackground: 'rgba(16, 185, 129, 0.18)',
-  removedGutterBackground: 'rgba(239, 68, 68, 0.18)',
+  addedBackground: 'hsl(var(--success) / 0.13)',
+  removedBackground: 'hsl(var(--destructive) / 0.13)',
+  addedGutterBackground: 'hsl(var(--success) / 0.18)',
+  removedGutterBackground: 'hsl(var(--destructive) / 0.18)',
 }
 
 export default function ReviewFileDiff({ oldText, newText }: { oldText: string; newText: string }) {
