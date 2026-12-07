@@ -99,6 +99,12 @@ explicit token-based login and all other authenticated commands is:
 
 ### Login
 
+Public skills can be installed without logging in. If a request is denied with HTTP 403
+and no credential is configured for the selected registry, the CLI preserves the server
+reason and request ID and suggests `ai-asset login --registry <url>` before retrying.
+Login does not grant skill or namespace permissions; a denial with a configured token
+remains a permission error and does not automatically start browser login.
+
 ```bash
 # Interactive login: opens the registry's verification page and displays a user code
 ai-asset login

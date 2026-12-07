@@ -506,6 +506,9 @@ export class SkillHubClient {
     } else if (response.status === 403) {
       fallback = 'access denied'
       exitCode = EXIT.auth
+      if (!this.token) {
+        details.next = `No credential is configured for this registry. Run \`ai-asset login --registry ${this.registry}\` to sign in, then retry. If access is still denied, check the account's permissions for this skill or namespace.`
+      }
     } else if (response.status === 404) {
       fallback = kind === 'download' ? 'skill or version not found' : 'resource not found'
     } else if (response.status === 502 || response.status === 503 || response.status === 504) {

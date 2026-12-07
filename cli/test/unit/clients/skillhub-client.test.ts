@@ -5,6 +5,41 @@ import { EXIT } from '../../../src/shared/constants'
 import { renderError } from '../../../src/shared/output'
 
 describe('SkillHubClient', () => {
+  test.each(['resolve', 'download', 'downloadFromUrl'] as const)('%s suggests registry login after an anonymous 403', async operation => {
+    const fetchImpl = (async () => Response.json({
+      msg: 'Access denied to skill: git-commit-push',
+      requestId: 'req-anonymous',
+      errorCode: 'error.skill.access.denied',
+      errorArgs: ['git-commit-push']
+    }, { status: 403 })) as unknown as typeof fetch
+    const client = new SkillHubClient('https://registry.test/prefix', undefined, fetchImpl)
+    const request = operation === 'downloadFromUrl'
+      ? client.downloadFromUrl('/api/v1/skills/eed/git-commit-push/download')
+      : client[operation]('eed', 'git-commit-push', '1.0.1+20261207')
+
+    await expect(request).rejects.toMatchObject({
+      message: 'Access denied to skill: git-commit-push',
+      exitCode: EXIT.auth,
+      httpStatus: 403,
+      details: {
+        registry: client.registry,
+        requestId: 'req-anonymous',
+        errorCode: 'error.skill.access.denied',
+        errorArgs: ['git-commit-push'],
+        next: expect.stringContaining('ai-asset login --registry https://registry.test/prefix')
+      }
+    })
+  })
+
+  test('an anonymous unstructured 403 keeps the neutral error and adds login guidance', async () => {
+    const fetchImpl = (async () => new Response('<html>denied</html>', { status: 403 })) as unknown as typeof fetch
+    const client = new SkillHubClient('https://registry.test', undefined, fetchImpl)
+    await expect(client.resolve('eed', 'git-commit-push')).rejects.toMatchObject({
+      message: 'access denied',
+      details: { next: expect.stringContaining('No credential is configured for this registry') }
+    })
+  })
+
   test.each([401, 403, 500])('keeps HTTP %i as internal metadata without changing error JSON', async status => {
     const fetchImpl = (async () => Response.json({ msg: 'request denied', requestId: 'request-fixture' }, { status })) as unknown as typeof fetch
     const client = new SkillHubClient('https://registry.test', 'fixture-token', fetchImpl)
