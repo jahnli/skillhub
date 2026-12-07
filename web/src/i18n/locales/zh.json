@@ -2309,7 +2309,7 @@
     },
     "installForAgent": {
       "button": "安装到 Agent",
-      "copied": "安装指令已复制",
+      "copied": "指令已复制",
       "prompt": "请根据 {{guideUrl}} 接入 AI Asset，并从该 AI Asset 安装 {{skill}} 的 {{version}} 版本。"
     },
     "crossSourceTwinGithub": "该 Skill 在 @{{namespace}} 还有同名版本（开源同步）。",

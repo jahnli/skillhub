@@ -175,7 +175,6 @@ function ResourceLabelPanel({
                     >
                       {label.displayName}
                     </div>
-                    <div className="mt-1 text-xs text-muted-foreground">{label.slug}</div>
                   </div>
                   {removable ? (
                     <Button data-analytics-id={translationPrefix === 'suite' ? label.type === 'PRIVILEGED' ? 'suite.label.privileged.detach' : 'suite.label.recommended.detach' : label.type === 'PRIVILEGED' ? 'skill.label.privileged.detach' : 'skill.label.recommended.detach'}

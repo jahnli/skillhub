@@ -384,13 +384,17 @@ describe('SkillDetailPage', () => {
     expect(within(author).queryByText(/作者/)).toBeNull()
   })
 
-  it('puts subscription beside the star action and keeps rating below them', () => {
+  it('groups sharing and agent installation with star and subscription above rating', () => {
     render(<SkillDetailPage />)
 
     const star = screen.getByText('__STAR_WIDGET__')
     const subscribe = screen.getByText('__SUBSCRIBE_WIDGET__')
     const rating = screen.getByText('__RATING_WIDGET__')
+    const share = screen.getByRole('button', { name: 'skillDetail.share.button' })
+    const install = screen.getByRole('button', { name: 'skillDetail.installForAgent.button' })
     expect(star.nextElementSibling).toBe(subscribe)
+    expect(subscribe.nextElementSibling).toBe(share)
+    expect(share.nextElementSibling).toBe(install)
     expect(star.parentElement?.nextElementSibling).toBe(rating)
   })
 

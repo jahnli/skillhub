@@ -2,6 +2,7 @@ import { useTranslation } from 'react-i18next'
 import { formatSkillCoordinate } from '@/shared/lib/skill-coordinate'
 import { Share2, Check } from 'lucide-react'
 import { useCopyToClipboard } from '@/shared/lib/clipboard'
+import { Button } from '@/shared/ui/button'
 import { getBaseUrl } from './install-command'
 
 interface ShareButtonProps {
@@ -42,18 +43,18 @@ export function ShareButton({ namespace, slug, description }: ShareButtonProps) 
   }
 
   return (
-    <button data-analytics-id="skill.share.request"
+    <Button data-analytics-id="skill.share.request"
       type="button"
       data-testid="share-skill-button"
       onClick={handleShare}
-      className="relative w-full overflow-hidden rounded-xl border border-border/60 bg-muted/50 px-4 py-3 transition-colors hover:bg-muted/70 active:bg-muted/80"
+      variant="outline"
+      size="sm"
+      className="h-auto min-h-[var(--control-sm-height)] w-full min-w-0 whitespace-normal py-1"
     >
-      <div className="flex items-center justify-center gap-2">
-        {copied ? <Check className="h-4 w-4" /> : <Share2 className="h-4 w-4" />}
-        <span className="text-[13px] leading-relaxed text-foreground sm:text-sm">
-          {copied ? t('skillDetail.share.copied') : t('skillDetail.share.button')}
-        </span>
-      </div>
-    </button>
+      {copied ? <Check className="h-4 w-4 shrink-0" /> : <Share2 className="h-4 w-4 shrink-0" />}
+      <span className="min-w-0 [overflow-wrap:anywhere]">
+        {copied ? t('skillDetail.share.copied') : t('skillDetail.share.button')}
+      </span>
+    </Button>
   )
 }

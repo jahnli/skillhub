@@ -37,5 +37,6 @@
 | 031 | 2026-12-06 | Skill 详情侧栏的安装卡片移至所属套件和相关 Skill 之前，优先展示安装入口；仍仅在选中版本可安装且用户可交互时显示，保留归档提示和原有分析事件。 | `web/src/pages/skill-detail.tsx`、`docs/frontend-analytics-manifest.json` |
 | 032 | 2026-12-06 | Web 发布页默认完整显示 Markdown 详细概览，可在「编辑概述」旁收起或展开正文。切换 Skill 包后自动展开。 | [详情](details/032-publish-overview-preview.md) |
 | 033 | 2026-12-07 | 支持在详情页迁移单个 Skill 的命名空间。个人所有者可迁入自己管理的团队，超级管理员还可将个人 Skill 迁入公共空间。迁移保留版本和收藏，旧坐标失效，空间成员权限按目标空间计算。 | [详情](details/033-skill-namespace-move.md) |
-| 034 | 2026-12-07 | Skill 详情顶部的命名空间、状态和可见性标签等高。Skill 图标调整为 56px，坐标及复制按钮与标题沿基线排列，窄屏时可成组换行。侧栏收藏在左、订阅在右，评分位于下方。 | `web/src/pages/skill-detail.tsx`、`web/src/pages/skill-detail.test.tsx` |
+| 034 | 2026-12-07 | Skill 详情顶部标签等高，56px 图标、标题与坐标对齐，窄屏可换行。侧栏以两列集中展示收藏、订阅、分享和安装到 Agent，评分位于下方；标签管理移至安装卡片之后、所属套件之前。分享和 Agent 安装使用共享小号按钮，中文复制成功提示为「指令已复制」。 | [详情](details/034-skill-detail-layout.md) |
 | 035 | 2026-12-07 | Skill 详情初次打开或切换版本时默认展开 Markdown 概述。根据实际渲染的正文高度显示折叠入口，长概述可手动收起和重新展开。 | `web/src/pages/skill-detail.tsx`、`web/src/pages/skill-detail.test.tsx` |
+| 036 | 2026-12-07 | Skill 详情及 Suite 编辑、管理页面的标签管理面板仅显示当前标签名称，不再额外显示 slug；添加、移除仍使用原标识并遵循原有权限。 | `web/src/features/skill/skill-label-panel.tsx` |

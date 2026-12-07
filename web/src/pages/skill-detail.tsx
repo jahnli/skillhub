@@ -915,17 +915,6 @@ export function SkillDetailPage() {
         <div className="space-y-3">
           <div className="flex items-stretch gap-3 mb-1">
             <NamespaceBadge type="GLOBAL" name={formatNamespaceLabel(namespace, skill.namespaceDisplayName, t('myNamespaces.typeGlobal'))} />
-            {skill.status && (
-              <span className={cn(
-                'badge-soft',
-                skill.status === 'ACTIVE' && 'badge-soft-green',
-                skill.status === 'ARCHIVED' && 'bg-secondary text-muted-foreground',
-                skill.status === 'HIDDEN' && 'bg-warning/10 text-warning',
-                !['ACTIVE', 'ARCHIVED', 'HIDDEN'].includes(skill.status) && 'badge-soft-blue',
-              )}>
-                {resolveSkillStatusLabel(skill.status)}
-              </span>
-            )}
             {skill.visibility && (
               <span className={cn(
                 'badge-soft inline-flex items-center gap-1',
@@ -939,6 +928,17 @@ export function SkillDetailPage() {
                 {skill.visibility === 'PUBLIC' && t('publish.visibilityOptions.public')}
                 {skill.visibility === 'PRIVATE' && t('publish.visibilityOptions.private')}
                 {skill.visibility === 'NAMESPACE_ONLY' && t('publish.visibilityOptions.namespaceOnly')}
+              </span>
+            )}
+            {skill.status && (
+              <span className={cn(
+                'badge-soft',
+                skill.status === 'ACTIVE' && 'badge-soft-green',
+                skill.status === 'ARCHIVED' && 'bg-secondary text-muted-foreground',
+                skill.status === 'HIDDEN' && 'bg-warning/10 text-warning',
+                !['ACTIVE', 'ARCHIVED', 'HIDDEN'].includes(skill.status) && 'badge-soft-blue',
+              )}>
+                {resolveSkillStatusLabel(skill.status)}
               </span>
             )}
             {isReviewFlowPending && (
@@ -1300,16 +1300,29 @@ export function SkillDetailPage() {
           <div className="h-px bg-border/40" />
 
           <div className="space-y-3">
+            <div className="grid grid-cols-2 items-start gap-3">
+              {canInteract && !isFetchingSkill && (
+                <>
+                  <StarButton skillId={skill.id} starCount={skill.starCount} onRequireLogin={requireLogin} />
+                  <SubscribeButton skillId={skill.id} subscriptionCount={skill.subscriptionCount ?? 0} onRequireLogin={requireLogin} />
+                </>
+              )}
+              <ShareButton
+                namespace={namespace}
+                slug={slug}
+                description={skill.summary}
+              />
+              <InstallForAgentButton analyticsId="skill.prompt.copy"
+                namespace={namespace}
+                slug={slug}
+                version={selectedVersionEntry?.version ?? publishedVersion?.version ?? ''}
+                disabled={!selectedVersionEntry || skill.status === 'ARCHIVED' || !isVersionInstallable}
+              />
+            </div>
             {canInteract ? (
               <>
                 {!isFetchingSkill ? (
-                  <>
-                    <div className="flex flex-wrap items-center justify-between gap-3 empty:hidden">
-                      <StarButton skillId={skill.id} starCount={skill.starCount} onRequireLogin={requireLogin} />
-                      <SubscribeButton skillId={skill.id} subscriptionCount={skill.subscriptionCount ?? 0} onRequireLogin={requireLogin} />
-                    </div>
-                    <RatingInput skillId={skill.id} onRequireLogin={requireLogin} />
-                  </>
+                  <RatingInput skillId={skill.id} onRequireLogin={requireLogin} />
                 ) : null}
                 {canReport ? (
                   <Button data-analytics-id="report.create.open" variant="outline" className="w-full" onClick={handleOpenReport} disabled={hasReported || reportMutation.isPending}>
@@ -1346,6 +1359,14 @@ export function SkillDetailPage() {
             />
           </Card>
         )}
+
+        <SkillLabelPanel
+          namespace={namespace}
+          slug={slug}
+          initialLabels={skill.labels ?? []}
+          canManage={canManageLabels}
+          isSuperAdmin={hasRole('SUPER_ADMIN')}
+        />
 
         <Card className="p-5 space-y-4">
           <div className="flex items-center gap-2">
@@ -1495,19 +1516,6 @@ export function SkillDetailPage() {
           {t('skillDetail.download')}
         </Button>
 
-        <ShareButton
-          namespace={namespace}
-          slug={slug}
-          description={skill.summary}
-        />
-
-        <InstallForAgentButton analyticsId="skill.prompt.copy"
-          namespace={namespace}
-          slug={slug}
-          version={selectedVersionEntry?.version ?? publishedVersion?.version ?? ''}
-          disabled={!selectedVersionEntry || skill.status === 'ARCHIVED' || !isVersionInstallable}
-        />
-
         {canManageSecurityScan && securityAuditVersion && (
           <SecurityAuditSummary
             skillId={skill.id}
@@ -1516,14 +1524,6 @@ export function SkillDetailPage() {
             canRetry
           />
         )}
-
-        <SkillLabelPanel
-          namespace={namespace}
-          slug={slug}
-          initialLabels={skill.labels ?? []}
-          canManage={canManageLabels}
-          isSuperAdmin={hasRole('SUPER_ADMIN')}
-        />
 
         {skill.githubSource && publishedVersion && (
           <GithubSkillSourceCard source={skill.githubSource} version={publishedVersion.version} />
