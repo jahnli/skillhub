@@ -251,7 +251,7 @@ DeepSeek Harness 从最近的 Git 仓库根目录解析项目技能，而 AI Ass
 ```
 .codex/skills/pdf-parser/
 ├── ...                          # 技能包解压后的文件
-└── .skillhub/
+└── .ai-asset/
     └── metadata.json            # 安装元数据
 ```
 
@@ -267,6 +267,10 @@ DeepSeek Harness 从最近的 Git 仓库根目录解析项目技能，而 AI Ass
   "installedAt": "2026-04-28T06:00:00.000Z"
 }
 ```
+
+CLI 解压技能包后生成 `.ai-asset/metadata.json`，发布目录时排除此文件和旧的 `.skillhub/metadata.json`，保留作者声明的 `.skillhub/examples.json` 等文件。
+
+新版不读取或迁移旧安装记录。旧安装需要先备份本地修改，再明确移除旧目标并重新安装；`--force` 不会接管只有旧记录的安装。
 
 ## 只读检查技能更新
 
@@ -370,7 +374,7 @@ ai-asset doctor
 
 `doctor` 执行以下操作：
 
-1. 扫描 `<cwd>/.<agent>/skills/<slug>/.skillhub/metadata.json`
+1. 扫描 `<cwd>/.<agent>/skills/<slug>/.ai-asset/metadata.json`
 2. 按 `registry + namespace + slug` 分组
 3. 备份旧的 `inventory.json`（如果存在）
 4. 写入新的 `inventory.json`

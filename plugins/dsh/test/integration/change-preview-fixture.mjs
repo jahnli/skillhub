@@ -24,7 +24,7 @@ async function run(ctx,config,signal,checkpoint){
  await completed(await invoke('startInstall',{input:{detailToken:detail.detailToken,targetToken:target.targetToken,hostInstanceId:targets.hostInstanceId,requestKey:randomUUID(),mode:'new',initiatedFrom:'plaza'}}));
  const directory=join(project,'.dsh/skills/document-helper');const original=await readFile(join(directory,'SKILL.md'),'utf8');
  let item=(await list()).items.find(i=>i.scope==='project');assert(item);
- const metadataPath=join(directory,'.skillhub/metadata.json');const metadata=await readFile(metadataPath,'utf8');
+ const metadataPath=join(directory,'.ai-asset/metadata.json');const metadata=await readFile(metadataPath,'utf8');
  if(config.previewOnly){await writeFile(join(directory,'SKILL.md'),original+'\n人工验收：本地修改示例。\n'+Array.from({length:90},(_,i)=>'本地说明 '+i).join('\n'));return {realHost:true,modelCalled:false,sessionId:session.sessionId,title,project,directory,manualPreview:true};}
 
  const inspect=()=>invoke('inspectLocalChanges',{sourceRevision:revision(),itemKey:item.itemKey});

@@ -2,6 +2,7 @@ import { lstat, readdir } from 'node:fs/promises'
 import { join, relative } from 'node:path'
 import { MAX_SINGLE_FILE_BYTES, MAX_ZIP_ENTRIES } from '../platform/archive'
 import { MAX_PACKAGE_BYTES } from '../platform/download'
+import { isInstallMetadataPath } from '../shared/install-metadata.js'
 
 /** New automatic comparison reads enforce the package budget before allocating file bodies. */
 export async function assertChangeTreeBudget(root: string): Promise<void> {
@@ -16,7 +17,7 @@ export async function assertChangeTreeBudget(root: string): Promise<void> {
     } else {
       if (info.nlink !== 1 || info.size > MAX_SINGLE_FILE_BYTES) throw new Error('Change file exceeds package limit')
       bytes += info.size
-      if (relative(root, path).split('\\').join('/') !== '.skillhub/metadata.json') files++
+      if (!isInstallMetadataPath(relative(root, path).split('\\').join('/'))) files++
       if (bytes > MAX_PACKAGE_BYTES || files > MAX_ZIP_ENTRIES) throw new Error('Change tree exceeds package limit')
     }
   }

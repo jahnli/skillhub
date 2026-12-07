@@ -1,6 +1,7 @@
 import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { pathExists } from '../platform/paths'
+import { INSTALL_METADATA_PATH } from '../shared/install-metadata.js'
 
 export interface InstalledSkillIdentity {
   registry: string
@@ -27,7 +28,7 @@ export type InstalledMetadataReadResult =
   | { status: 'valid'; metadata: InstalledSkillMetadata }
 
 export async function readInstalledSkillMetadata(skillDir: string): Promise<InstalledMetadataReadResult> {
-  const metadataPath = join(skillDir, '.skillhub', 'metadata.json')
+  const metadataPath = join(skillDir, INSTALL_METADATA_PATH)
   if (!(await pathExists(metadataPath))) return { status: 'missing' }
 
   try {
@@ -39,8 +40,8 @@ export async function readInstalledSkillMetadata(skillDir: string): Promise<Inst
         return { status: 'invalid', reason: `metadata field "${field}" must be a non-empty string` }
       }
     }
-    if (value.source !== undefined && value.source !== 'skillhub' && !(value.source === 'local-import' && value.registry === 'local:import' && value.namespace === 'local' && value.version === 'local')) {
-      return { status: 'invalid', reason: 'metadata field "source" must be "skillhub"' }
+    if (value.source !== undefined && value.source !== 'ai-asset' && !(value.source === 'local-import' && value.registry === 'local:import' && value.namespace === 'local' && value.version === 'local')) {
+      return { status: 'invalid', reason: 'metadata field "source" must be "ai-asset" (or a valid local import)' }
     }
     if (value.schemaVersion !== undefined && value.schemaVersion !== 1) {
       return { status: 'invalid', reason: 'metadata schema version is not supported' }

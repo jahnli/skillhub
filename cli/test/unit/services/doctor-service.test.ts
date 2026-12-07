@@ -14,13 +14,28 @@ type InventoryFile = {
 
 async function setupSkillDir(cwd: string, agentDir: string, slug: string, metadata: Record<string, string>) {
   const skillDir = join(cwd, agentDir, 'skills', slug)
-  const metaDir = join(skillDir, '.skillhub')
+  const metaDir = join(skillDir, '.ai-asset')
   await mkdir(metaDir, { recursive: true })
   await writeFile(join(metaDir, 'metadata.json'), JSON.stringify(metadata))
   return skillDir
 }
 
 describe('doctor-service', () => {
+  test('does not rebuild inventory from the obsolete source value', async () => {
+    const cwd = await mkdtemp(join(tmpdir(), 'ai-asset-doctor-source-'))
+    const home = await mkdtemp(join(tmpdir(), 'ai-asset-doctor-home-'))
+    for (const source of ['ai-asset', 'skillhub']) {
+      await setupSkillDir(cwd, '.codex', source, {
+        registry: 'https://registry.test', namespace: 'eed', slug: source,
+        version: '1.0.0', agent: 'codex', installedAt: '2026-12-07T00:00:00Z', source
+      })
+    }
+    const result = await runDoctor(cwd, home)
+    expect(result.itemsScanned).toBe(1)
+    expect((await new InventoryStore(home).read()).items.map(item => item.slug)).toEqual(['ai-asset'])
+    expect(result.skipped.some(item => item.reason.includes('source'))).toBe(true)
+  })
+
   test('rebuilds inventory from metadata files', async () => {
     const cwd = await mkdtemp(join(tmpdir(), 'doctor-test-'))
     const home = await mkdtemp(join(tmpdir(), 'doctor-home-'))
@@ -50,7 +65,7 @@ describe('doctor-service', () => {
     const result = await runDoctor(cwd, home)
     expect(result.itemsScanned).toBe(0)
     expect(result.skipped).toHaveLength(1)
-    expect(result.skipped[0]!.reason).toBe('no .skillhub directory')
+    expect(result.skipped[0]!.reason).toBe('no .ai-asset directory')
   })
 
   test('rebuilds distinct versions at different positions', async () => {
@@ -107,7 +122,7 @@ describe('doctor-service', () => {
     expect(result.targetsScanned).toBe(1)
   })
 
-  test('skips symlinked .skillhub directories', async () => {
+  test('skips symlinked .ai-asset directories', async () => {
     const cwd = await mkdtemp(join(tmpdir(), 'doctor-test-'))
     const home = await mkdtemp(join(tmpdir(), 'doctor-home-'))
 
@@ -123,11 +138,11 @@ describe('doctor-service', () => {
       agent: 'codex',
       installedAt: '2026-04-20T12:00:00Z'
     }))
-    await symlink(realMetaDir, join(skillDir, '.skillhub'))
+    await symlink(realMetaDir, join(skillDir, '.ai-asset'))
 
     const result = await runDoctor(cwd, home)
     expect(result.itemsScanned).toBe(0)
-    expect(result.skipped.some(s => s.reason === '.skillhub is not a regular directory')).toBe(true)
+    expect(result.skipped.some(s => s.reason === '.ai-asset is not a regular directory')).toBe(true)
   })
 
   test('merges scan results with existing inventory', async () => {

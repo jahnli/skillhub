@@ -24,7 +24,7 @@
 
 使用实时帮助列出的 Agent 配置，多目标重复 `--agent`。不支持的 Agent 使用用户选择的绝对 `--dir`，不将 `--dir` 与 `--scope` 或 `--agent` 组合。
 
-安装后以同一注册中心和 Agent 筛选运行 `list`，确认版本以及 `SKILL.md`、`.skillhub/metadata.json` 都存在。
+安装后以同一注册中心和 Agent 筛选运行 `list`，确认版本以及 `SKILL.md`、`.ai-asset/metadata.json` 都存在。
 
 ## 升级已安装技能
 

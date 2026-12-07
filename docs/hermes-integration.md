@@ -94,7 +94,7 @@ ai-asset install "$SKILLHUB_SKILL" \
   --registry "$SKILLHUB_REGISTRY"
 ```
 
-AI Asset CLI 会保留技能包中的 `SKILL.md`、`references/`、`scripts/`、`templates/`、`assets/` 等文件，并额外写入 `.skillhub/metadata.json` 记录安装来源。目录结构类似：
+AI Asset CLI 会保留技能包中的 `SKILL.md`、`references/`、`scripts/`、`templates/`、`assets/` 等文件，并额外写入 `.ai-asset/metadata.json` 记录安装来源。目录结构类似：
 
 ```text
 $HERMES_HOME/skills/
@@ -104,7 +104,7 @@ $HERMES_HOME/skills/
             ├── SKILL.md
             ├── references/          # 可选
             ├── scripts/             # 可选
-            └── .skillhub/
+            └── .ai-asset/
                 └── metadata.json
 ```
 

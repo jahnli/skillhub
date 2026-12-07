@@ -9,6 +9,7 @@ import { InventoryStore } from '../stores/inventory-store'
 import { SyncWorkspaceStore, type NamespaceSyncState } from '../stores/sync-workspace-store'
 import { createZip, isZipFile } from '../platform/archive'
 import { pathExists } from '../platform/paths'
+import { isPackagedInstallMetadataPath } from '../shared/install-metadata.js'
 import { compareSkillVersions } from './skill-version-order'
 import { CliError } from '../shared/errors'
 import { EXIT } from '../shared/constants'
@@ -381,7 +382,7 @@ export async function discoverSkillDirectories(rootDir: string): Promise<string[
   const entries = await readdir(rootDir, { withFileTypes: true })
   const paths: string[] = []
   for (const entry of entries) {
-    if (!entry.isDirectory() || entry.name === '.skillhub') continue
+    if (!entry.isDirectory() || (entry.name === '.skillhub' || entry.name === '.ai-asset')) continue
     const path = join(rootDir, entry.name)
     if (await pathExists(join(path, 'SKILL.md'))) paths.push(path)
   }
@@ -392,7 +393,7 @@ async function prepareArchive(path: string): Promise<{ blob: Blob; fileName: str
   const pathStat = await stat(path)
   if (pathStat.isDirectory()) {
     return {
-      blob: await createZip(path, { exclude: relativePath => relativePath.toLowerCase() === '.skillhub/metadata.json' }),
+      blob: await createZip(path, { exclude: isPackagedInstallMetadataPath }),
       fileName: `${basename(path)}.zip`
     }
   }
@@ -411,12 +412,12 @@ async function scanManagedSkills(
   if (!(await pathExists(rootDir))) return managed
   const entries = await readdir(rootDir, { withFileTypes: true })
   for (const entry of entries) {
-    if (!entry.isDirectory() || entry.name === '.skillhub') continue
-    const metadataPath = join(rootDir, entry.name, '.skillhub', 'metadata.json')
+    if (!entry.isDirectory() || (entry.name === '.skillhub' || entry.name === '.ai-asset')) continue
+    const metadataPath = join(rootDir, entry.name, '.ai-asset', 'metadata.json')
     if (!(await pathExists(metadataPath))) continue
     try {
       const metadata = JSON.parse(await readFile(metadataPath, 'utf8')) as SkillSyncMetadata
-      if (metadata.source === 'skillhub'
+      if (metadata.source === 'ai-asset'
           && normalizeRegistry(metadata.registry) === normalizeRegistry(registry)
           && metadata.namespace === namespace
           && metadata.slug === entry.name) {

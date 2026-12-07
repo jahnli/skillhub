@@ -163,7 +163,7 @@ export async function collectFolderEntries(files: File[]): Promise<ZipEntry[]> {
     // A folder picker includes one selected-root segment. Only its installer record
     // is private; nested author resources named metadata.json remain publishable.
     const relative = path.replace(/\\/g, '/').split('/').slice(path.includes('/') ? 1 : 0).join('/')
-    if (relative.toLowerCase() === '.skillhub/metadata.json') continue
+    if (['.ai-asset/metadata.json', '.skillhub/metadata.json'].includes(relative.toLowerCase())) continue
     const data = new Uint8Array(await file.arrayBuffer())
     entries.push({ path, data })
   }

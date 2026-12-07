@@ -424,6 +424,9 @@ class SkillPackageValidatorTest {
     @Test
     void protectsInternalInstallerRecordIncludingPortableAliases() {
         for (String path : List.of(".skillhub/metadata.json", ".SKILLHUB/METADATA.JSON", ".skillhub/metadata.json/child.txt",
+                ".ai-asset/metadata.json", ".AI-ASSET/METADATA.JSON", ".ai-asset/metadata.json/child.txt",
+                ".ai-asset./metadata.json", ".ai-asset/metadata.json.", ".ai-asset/metadata.json ",
+                ".ai-asset\\metadata.json", ".ai-asset/./metadata.json", ".ai-asset/metadata.json:stream", ".ai-asset",
                 ".skillhub./metadata.json", ".skillhub/metadata.json.", ".skillhub/metadata.json ",
                 ".skillhub\\metadata.json", ".skillhub/./metadata.json", ".skillhub/metadata.json:stream", ".skillhub")) {
             byte[] content = "{}".getBytes();

@@ -52,7 +52,7 @@ test('pins mixed published versions in one plan without resolving latest or writ
   expect(result.stderr).toBe('')
   expect(JSON.parse(result.stdout).summary).toEqual({ installed: 2, skipped: 0, failed: 0 })
   for (const member of f.plan.members) {
-    const metadata = JSON.parse(await readFile(join(f.target, member.slug, '.skillhub', 'metadata.json'), 'utf8'))
+    const metadata = JSON.parse(await readFile(join(f.target, member.slug, '.ai-asset', 'metadata.json'), 'utf8'))
     expect(metadata).toMatchObject({ namespace: 'github', slug: member.slug, version: member.version, versionId: member.versionId, fingerprint: member.fingerprint, sourceRepositoryId: '42' })
   }
   expect(f.requests).toEqual(['/api/cli/v1/github-repositories/42/install-plan', ...f.plan.members.map(member => member.downloadUrl)])

@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto'
 import { readdir, readFile } from 'node:fs/promises'
 import { join, relative } from 'node:path'
+import { isInstallMetadataPath } from '../shared/install-metadata.js'
 
 export interface SkillSnapshot {
   fingerprint: string
@@ -40,7 +41,7 @@ async function listSkillFiles(root: string): Promise<string[]> {
     const entries = await readdir(current, { withFileTypes: true })
     for (const entry of entries) {
       const absolute = join(current, entry.name)
-      if (relative(root, absolute).split('\\').join('/') === '.skillhub/metadata.json') continue
+      if (isInstallMetadataPath(relative(root, absolute).split('\\').join('/'))) continue
       if (entry.isDirectory()) {
         await walk(absolute)
       } else if (entry.isFile()) {

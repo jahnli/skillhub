@@ -23,7 +23,7 @@
 
 [registry-service.ts](../../../cli/src/services/registry-service.ts) 定义 registry 优先级：
 显式参数 → 非空 `AI_ASSET_REGISTRY` → `SKILLHUB_REGISTRY` → config → 内置默认；token 为显式参数 → 非空 `AI_ASSET_TOKEN` → `SKILLHUB_TOKEN` → 对应 registry 的存储凭证。
-主命令为 `ai-asset`，保留 `skillhub` 可执行别名和既有 `.skillhub` 状态/包协议；改名边界见[升级兼容](../../../docs/product-name-migration.md)。
+主命令为 `ai-asset`，保留 `skillhub` 可执行别名及用户主目录中的 `.skillhub` 状态；Skill 内安装记录仅使用 `.ai-asset/metadata.json`，不读取或自动迁移旧目录。注册中心安装的 `source` 为 `ai-asset`，不接受旧 `skillhub` 值，`registry` 保留实际来源地址；本地导入与作者 `.skillhub/examples.json` 协议不变。改名边界见[升级兼容](../../../docs/product-name-migration.md)。
 修改时同步子进程集成测试，不只测 resolver。不同 registry 凭证不能串用；登出只移除目标凭证，
 不删除其他 registry、配置或安装记录。配置写入保留不属于本次更新的字段。
 

@@ -36,7 +36,7 @@ async function fixture(boundary: string, disabled: boolean, conflict = false, em
   })))!
   await writeFile(join(home, 'reset-input.json'), JSON.stringify({ operationId: operation.operationId, ownerId: 'owner', snapshot, paths: ['resource.txt'] }), { mode: 0o600 })
   return { home, root, path, disabled, conflict, emptyConflict, boundary, selected, runtime, operationId: operation.operationId,
-    metadata: await readFile(join(path, '.skillhub', 'metadata.json')), inventory: await readFile(inventory.path), inventoryPath: inventory.path, server }
+    metadata: await readFile(join(path, '.ai-asset', 'metadata.json')), inventory: await readFile(inventory.path), inventoryPath: inventory.path, server }
 }
 async function exited<T>(value: Promise<T>, milliseconds = 10000): Promise<T> {
   let timer: ReturnType<typeof setTimeout> | undefined
@@ -121,7 +121,7 @@ test('real killed file-reset writers recover five boundaries in enabled and disa
         expect(await readFile(join(f.path, 'resource.txt'), 'utf8')).toBe(committed ? 'original resource' : 'local resource customization')
         expect(await readFile(join(f.path, 'untouched.txt'), 'utf8')).toBe('local unselected customization')
         expect(await readFile(join(f.path, f.disabled ? 'SKILL.md.disabled' : 'SKILL.md'), 'utf8')).toBe('# Installed version\n')
-        expect(await readFile(join(f.path, '.skillhub', 'metadata.json'))).toEqual(f.metadata)
+        expect(await readFile(join(f.path, '.ai-asset', 'metadata.json'))).toEqual(f.metadata)
         expect(await readFile(f.inventoryPath)).toEqual(f.inventory)
         expect(await readdir(f.root)).toEqual(['writer'])
         expect(await readdir(join(f.path, 'original-empty'))).toEqual(['nested'])
@@ -153,7 +153,7 @@ for (const mode of ['new-file', 'metadata-change', 'hardlink', 'symlink', 'overs
       const backup = `${f.path}.skillhub-backup-${f.operationId}`
       await unlink(join(backup, 'resource.txt'))
       if (mode === 'new-file') await writeFile(join(backup, 'foreign.txt'), 'keep foreign bytes')
-      if (mode === 'metadata-change') await writeFile(join(backup, '.skillhub', 'metadata.json'), '{}')
+      if (mode === 'metadata-change') await writeFile(join(backup, '.ai-asset', 'metadata.json'), '{}')
       if (mode === 'hardlink' || mode === 'symlink') {
         await unlink(join(backup, 'untouched.txt'))
         if (mode === 'hardlink') await link(join(f.path, 'untouched.txt'), join(backup, 'untouched.txt'))

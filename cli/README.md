@@ -287,7 +287,7 @@ DeepSeek Harness resolves project skills from the nearest Git repository root, w
 ```
 .codex/skills/pdf-parser/
 ├── ...                          # Extracted skill package files
-└── .skillhub/
+└── .ai-asset/
     └── metadata.json            # Installation metadata
 ```
 
@@ -303,14 +303,18 @@ DeepSeek Harness resolves project skills from the nearest Git repository root, w
   "versionId": 123,
   "fingerprint": "sha256:...",
   "files": { "SKILL.md": "sha256..." },
-  "source": "skillhub",
+  "source": "ai-asset",
   "agent": "codex",
   "installedAt": "2026-04-28T06:00:00.000Z"
 }
 ```
 
-The CLI creates `.skillhub/metadata.json` after extracting a downloaded package. It is not part of
+The CLI creates `.ai-asset/metadata.json` after extracting a downloaded package. It is not part of
 the published ZIP and is excluded when a managed directory is published again.
+Legacy `.skillhub/metadata.json` records are neither read nor migrated. Existing installations
+require an explicit reinstall with the new CLI; occupied legacy directories are not overwritten,
+even with `--force`. Back up local changes and explicitly remove the old target before reinstalling.
+Older CLI/plugin builds do not recognize the new record. User-level `~/.skillhub` state is unchanged.
 
 ## ⬆️ Upgrade Installed Skills
 
@@ -467,7 +471,7 @@ version, an unorderable version pair, or changed remote content without a versio
 
 Workspace push is non-overwriting: an existing namespace/slug/version is reported as a conflict, including versions that are still uploaded or pending review. Other skills in the same `--all` run continue processing.
 
-Namespace sync writes `.skillhub/namespace-sync.json` in the workspace and per-skill `.skillhub/metadata.json` files. These files contain the registry coordinate, published version, aggregate fingerprint, and file hashes used by `status` and `diff`.
+Namespace sync writes `.skillhub/namespace-sync.json` in the workspace and per-skill `.ai-asset/metadata.json` files. These files contain the registry coordinate, published version, aggregate fingerprint, and file hashes used by `status` and `diff`.
 
 ## Using installed skills and Suites
 
@@ -541,7 +545,7 @@ ai-asset doctor
 
 `doctor` performs the following operations:
 
-1. Scans `<cwd>/.<agent>/skills/<slug>/.skillhub/metadata.json`
+1. Scans `<cwd>/.<agent>/skills/<slug>/.ai-asset/metadata.json`
 2. Groups by `registry + namespace + slug`
 3. Backs up old `inventory.json` (if exists)
 4. Writes new `inventory.json`
@@ -785,8 +789,9 @@ upgrade/sync integrity checks. No separate Web configuration is required.
 The native DSH plugin recognizes this bounded UTF-8 declaration and offers editable task
 prompts. Unsupported declarations remain ordinary package files. See the
 [protocol and limits](../openspec/changes/add-dsh-native-plugin/skill-examples-design.md).
-Only `.skillhub/metadata.json` is an installer-owned record: directory publishing and sync
-push omit it, and installation rejects a package that supplies it (including path aliases).
+The installer owns `.ai-asset/metadata.json`: directory publishing and sync push omit it.
+Obsolete `.skillhub/metadata.json` records are also excluded from publication; installation
+rejects packages supplying either record, including path aliases.
 Other authored `.skillhub` files are retained and fingerprinted.
 
 Older consumers that ignore the whole `.skillhub` directory do not support packages with

@@ -35,11 +35,11 @@ async function inspectTree(path: string, root: string, authoredMetadataPaths: st
   const local = relative(root, path).split('\\').join('/')
   if (!info.isDirectory()) {
     // Authored files are permitted only when the installed baseline records them.
-    if (local.split('/').includes('.skillhub') && local !== '.skillhub/metadata.json') authoredMetadataPaths.push(local)
+    if (local.split('/').some(segment => segment === '.ai-asset' || segment === '.skillhub') && local !== '.ai-asset/metadata.json') authoredMetadataPaths.push(local)
     return
   }
   const names = await readdir(path)
-  if (!names.length && local.split('/').includes('.skillhub') && local !== '.skillhub') {
+  if (!names.length && local.split('/').some(segment => segment === '.ai-asset' || segment === '.skillhub') && local !== '.skillhub' && local !== '.ai-asset') {
     throw new Error('Untracked recovery metadata content')
   }
   for (const name of names) await inspectTree(join(path, name), root, authoredMetadataPaths)

@@ -256,7 +256,7 @@ DeepSeek Harness resolves project skills from the nearest Git repository root, w
 ```
 .codex/skills/pdf-parser/
 ├── ...                          # Extracted skill package files
-└── .skillhub/
+└── .ai-asset/
     └── metadata.json            # Installation metadata
 ```
 
@@ -277,8 +277,11 @@ DeepSeek Harness resolves project skills from the nearest Git repository root, w
 }
 ```
 
-The CLI creates this file after extracting the registry package. It is not included in the downloaded
-ZIP, and `.skillhub/` is excluded when an installed directory is published again.
+The CLI creates `.ai-asset/metadata.json` after extracting the registry package. It is not included
+in the downloaded ZIP. Directory publishing excludes this installer record and obsolete
+`.skillhub/metadata.json` records, while preserving authored files such as `.skillhub/examples.json`.
+Legacy installation records are not read or migrated. Back up local changes and explicitly
+remove the old target before reinstalling; `--force` does not adopt legacy installations.
 
 ## Check Installed Skills for Updates
 
@@ -408,7 +411,7 @@ ai-asset doctor
 
 `doctor` performs the following operations:
 
-1. Scans `<cwd>/.<agent>/skills/<slug>/.skillhub/metadata.json`
+1. Scans `<cwd>/.<agent>/skills/<slug>/.ai-asset/metadata.json`
 2. Groups by `registry + namespace + slug`
 3. Backs up old `inventory.json` (if exists)
 4. Writes new `inventory.json`

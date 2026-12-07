@@ -16,7 +16,7 @@ npm 安装包改为 `@semi-ai/asset`，DSH 插件仍为 `@astron-team/skillhub-d
 
 旧包 `@astron-team/skillhub` 不会因本仓库改名而自动迁移，其 `update` 仍跟随旧包。使用旧包的用户可先通过 `npx @semi-ai/asset@latest version` 验证新包，确认迁移后，用原包管理器卸载已核实的旧包，再安装新包，避免两个包争用 `ai-asset` / `skillhub` 启动器。不要使用强制覆盖或直接删除启动器的方式迁移。
 
-新 CLI 继续提供 `ai-asset` 和 `skillhub` 命令并使用原有 `~/.skillhub` 状态，不需删除或重建凭证、配置和已安装技能。回退时同样先卸载新包，再用原包管理器安装之前记录的旧包版本，保留用户数据。历史发布记录、归档及固定字节校验仍保留原 npm 包名。
+新 CLI 继续提供 `ai-asset` 和 `skillhub` 命令并使用原有 `~/.skillhub` 状态，无需删除或重建凭证、配置。回退时同样先卸载新包，再用原包管理器安装之前记录的旧包版本，保留用户数据。历史发布记录、归档及固定字节校验仍保留原 npm 包名。
 
 CLI 支持 `AI_ASSET_REGISTRY`、`AI_ASSET_TOKEN`、`AI_ASSET_NPM_REGISTRY`，同时兼容原有 `SKILLHUB_*`。显式命令参数优先，其次是非空的新变量、旧变量，再按原有配置/凭证/默认值规则处理。两个前缀都设置时，新变量优先；浏览器登录前应清除两个 Token 变量。
 
@@ -24,9 +24,17 @@ Java 后端、扫描器、Go 同步服务、Web 容器及 Compose 支持把相�
 
 浏览器运行配置提供 `window.__AI_ASSET_RUNTIME_CONFIG__`，并保留指向同一对象的 `window.__SKILLHUB_RUNTIME_CONFIG__`。分析工具提供 `window.aiAssetAnalytics`，同时兼容 `window.skillhubAnalytics`。
 
+## Skill 安装记录目录
+
+新安装仅生成并读取 `<Skill目录>/.ai-asset/metadata.json`，不再读取、迁移或回退到 `.skillhub/metadata.json`。安装、升级、同步、删除、doctor 和原生插件均以新记录校验身份；已有 inventory 记录不能代替缺失的新文件。
+
+旧安装需要明确重新安装。先备份本地修改并确认原注册中心、坐标、版本和安装目标，再显式移除旧目标目录并使用新版 CLI 安装；`--force` 不会把只有旧记录的目录接管为受管安装。不要直接重命名旧目录来绕过重新安装。未完成的旧版安装、删除或恢复操作应先用原版本处理完，再切换 CLI/插件。
+
+本次不改用户级 `~/.skillhub` 配置、凭证、inventory 或工作区 `.skillhub/namespace-sync.json`，也不修改作者包中的 `.skillhub/examples.json`。注册中心安装的 `source` 统一写入并校验为 `"ai-asset"`，不兼容旧的 `"skillhub"` 值；本地导入仍为 `"local-import"`。`registry` 保留实际安装来源地址，不随产品名称改写。发布时排除新旧两种内部安装记录，后端和安装器拒绝包内伪造记录；这是内容保护，不提供旧安装兼容。旧 CLI/插件无法管理新记录，回退同样需要按目标版本重新安装。
+
 ## 已部署实例
 
-Agent 指南源版本已更新为 `skillhub-cli@2.0.3`；匿名接入指南使用新版正文。内置技能的运行清单仍指向已发布的 `2.0.2` 包，新版需要单独发布并更新清单后才会通过内置初始化分发。
+Agent 指南源版本已更新为 `skillhub-cli@2.0.4`；匿名接入指南使用新版正文。内置技能的运行清单仍指向已发布的 `2.0.2` 包，新版需要单独发布并更新清单后才会通过内置初始化分发。
 
 站点配置 `system_setting` 中的 `site.presentation` 会跨升级保留。默认名称已改为 AI Asset；部署前检查后台站点展示设置中的名称、首页多语言覆盖、Logo、favicon 和邮件发件人。若曾显式保存旧名称或旧文案，需要通过现有管理入口更新；升级不会覆盖组织自行定制的品牌。
 
@@ -36,7 +44,7 @@ Agent 指南源版本已更新为 `skillhub-cli@2.0.3`；匿名接入指南使�
 
 以下名称承担已有安装的数据、协议或工程身份，保留原值：
 
-- CLI 用户状态 `~/.skillhub`，包内 `.skillhub/metadata.json`、`.skillhub/examples.json` 及其他已定义的文件格式。
+- CLI 用户状态 `~/.skillhub`、作者声明 `.skillhub/examples.json` 及其他未另行变更的文件格式。
 - Java 包、Maven 模块、内部类型、插件 ID、翻译键、DOM ID、浏览器持久化键。
 - HTTP Header、Cookie、SCIM schema、ClawHub 兼容协议、既有 API 路径和权限标识。
 - 数据库、Redis 会话命名空间、数据卷、对象存储路径、Kubernetes 资源选择器、镜像仓库和监控指标。

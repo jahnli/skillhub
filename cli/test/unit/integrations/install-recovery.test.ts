@@ -79,7 +79,7 @@ test.each(['content', 'missing', 'symlink', 'metadata', 'inventory'] as const)('
     if (change === 'missing' || change === 'symlink') await rm(second, { recursive: true })
     if (change === 'symlink') await symlink(options.trustedTargetPaths[0]!, second, 'junction')
     if (change === 'metadata') {
-      const path = join(second, '.skillhub/metadata.json')
+      const path = join(second, '.ai-asset/metadata.json')
       const metadata = JSON.parse(await readFile(path, 'utf8'))
       await writeFile(path, JSON.stringify({ ...metadata, registry: 'https://other.example' }))
     }
@@ -219,7 +219,7 @@ test.each(['content', 'symlink', 'metadata', 'path', 'untracked-metadata'] as co
     if (conflict === 'untracked-metadata') await writeFile(join(backup.to, '.skillhub/local-notes'), 'User content')
     if (conflict === 'symlink') await symlink(options.trustedTargetPaths[0]!, join(backup.to, 'linked'), 'junction')
     if (conflict === 'metadata') {
-      const path = join(backup.to, '.skillhub/metadata.json')
+      const path = join(backup.to, '.ai-asset/metadata.json')
       await writeFile(path, JSON.stringify({ ...JSON.parse(await readFile(path, 'utf8')), registry: 'https://foreign.example' }))
     }
     if (conflict === 'path') {

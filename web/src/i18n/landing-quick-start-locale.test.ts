@@ -40,7 +40,7 @@ describe('landing quick start locales', () => {
 
   it('keeps the native CLI guide bound to the selected registry', () => {
     expect(skillGuideTemplate).toContain('name: skillhub-cli')
-    expect(skillGuideTemplate).toContain('version: 2.0.3')
+    expect(skillGuideTemplate).toContain('version: 2.0.4')
     expect(skillGuideTemplate).toContain('npm install --global @semi-ai/asset')
     expect(skillGuideTemplate).not.toContain('@semi-ai/asset@0.1.12')
     expect(skillGuideTemplate).toContain('`~/.skillhub/config.json` 中的 `registry` 字段')

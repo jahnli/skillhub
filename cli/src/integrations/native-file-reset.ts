@@ -31,7 +31,7 @@ async function remainingBackup(path: string, before: Raw, beforeDirectories?: re
   try { await lstat(path) } catch (error) { if ((error as NodeJS.ErrnoException).code === 'ENOENT') return undefined; throw error }
   await assertChangeTreeBudget(path)
   const expected: Record<string, string> = { ...before.files,
-    '.skillhub/metadata.json': createHash('sha256').update(before.metadata).digest('hex') }
+    '.ai-asset/metadata.json': createHash('sha256').update(before.metadata).digest('hex') }
   const files: Record<string, string> = {}, directories: string[] = []
   const walk = async (current: string): Promise<void> => {
     const info = await lstat(current), local = relative(path, current).split('\\').join('/')

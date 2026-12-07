@@ -90,7 +90,7 @@ await writeFile(join(skillPath, 'SKILL.md'), '# Removal fixture');
 const snapshot = await snapshotSkillDirectory(skillPath);
 const identity = { registry: 'https://historical.example', namespace: 'team', slug: 'removal-fixture', version: '1' };
 const target = { version: identity.version, fingerprint: snapshot.fingerprint, agent: 'dsh', rootDir: skillRoot, installDir: skillPath, installedAt: '2026-10-14' };
-await writeFile(join(skillPath, '.skillhub/metadata.json'), JSON.stringify({ ...identity, ...snapshot, agent: 'dsh', installedAt: target.installedAt }));
+await writeFile(join(skillPath, '.ai-asset/metadata.json'), JSON.stringify({ ...identity, ...snapshot, agent: 'dsh', installedAt: target.installedAt }));
 const inventory = new InventoryStore(process.env.HOME);
 await inventory.writeAtomic({ items: [{ registry: identity.registry, namespace: identity.namespace, slug: identity.slug, targets: [target] }] });
 const core = await openNativeRuntime({ stateDirectory: store.root, inventoryHome: process.env.HOME });

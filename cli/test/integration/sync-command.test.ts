@@ -313,9 +313,9 @@ describe('sync command', () => {
 
       expect(pulled.exitCode).toBe(0)
       expect(JSON.parse(pulled.stdout).actions).toHaveLength(2)
-      const metadata = JSON.parse(await readFile(join(skillsDir, 'first', '.skillhub', 'metadata.json'), 'utf8'))
+      const metadata = JSON.parse(await readFile(join(skillsDir, 'first', '.ai-asset', 'metadata.json'), 'utf8'))
       expect(metadata).toMatchObject({
-        source: 'skillhub', namespace: 'team-a', slug: 'first', fingerprint: first.fingerprint
+        source: 'ai-asset', namespace: 'team-a', slug: 'first', fingerprint: first.fingerprint
       })
       expect(await readFile(join(skillsDir, '.skillhub', 'namespace-sync.json'), 'utf8')).toContain('team-a')
 
@@ -326,6 +326,14 @@ describe('sync command', () => {
       expect(secondPull.exitCode).toBe(0)
       expect(JSON.parse(secondPull.stdout).actions).toHaveLength(0)
       expect(JSON.parse(secondPull.stdout).entries.every((item: { status: string }) => item.status === 'up-to-date')).toBe(true)
+      await writeFile(join(skillsDir, 'first', '.ai-asset', 'metadata.json'), JSON.stringify({ ...metadata, source: 'skillhub' }))
+      const legacyStatus = await runCli([
+        'sync', 'status', '--namespace', 'team-a', '--dir', skillsDir,
+        '--registry', registry.url, '--token', 'token', '--json'
+      ], { HOME: env.home }, { cwd: env.cwd })
+      expect(legacyStatus.exitCode).toBe(0)
+      expect(JSON.parse(legacyStatus.stdout).items.find((item: { slug: string }) => item.slug === 'first'))
+        .toMatchObject({ status: 'local-changed', reason: 'directory is not managed by AI Asset' })
     } finally {
       registry.stop()
     }
@@ -705,9 +713,10 @@ describe('sync command', () => {
     const env = await createTempHome()
     const skillsDir = join(env.cwd, 'team-skills')
     const skillDir = join(skillsDir, 'demo')
-    await mkdir(join(skillDir, '.skillhub'), { recursive: true })
+    await mkdir(join(skillDir, '.ai-asset'), { recursive: true })
     await writeFile(join(skillDir, 'SKILL.md'), '---\nname: demo\ndescription: Demo\nversion: 1.0.0\n---\n')
-    await writeFile(join(skillDir, '.skillhub', 'metadata.json'), '{"must":"not be uploaded"}')
+    await writeFile(join(skillDir, '.ai-asset', 'metadata.json'), '{"must":"not be uploaded"}')
+    await mkdir(join(skillDir, '.skillhub'), { recursive: true })
     await writeFile(join(skillDir, '.skillhub', 'examples.json'), '{invalid authored content}')
     const registry = await startFakeRegistry({ token: 'token', publishStatus: 'UPLOADED' })
 
@@ -726,7 +735,7 @@ describe('sync command', () => {
       expect(registry.received.publish?.visibility).toBe('NAMESPACE_ONLY')
       expect(registry.received.publish?.rejectExistingVersion).toBe(true)
       expect(registry.received.publish?.archiveEntries).toContain('.skillhub/examples.json')
-      expect(registry.received.publish?.archiveEntries).not.toContain('.skillhub/metadata.json')
+      expect(registry.received.publish?.archiveEntries).not.toContain('.ai-asset/metadata.json')
       expect(registry.received.review).toMatchObject({
         namespace: 'team-a', slug: 'demo', version: '1.0.0', targetVisibility: 'NAMESPACE_ONLY'
       })

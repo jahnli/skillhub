@@ -16,7 +16,7 @@ test.each(['uninstall', 'stale', 'stale-root-file', 'local-change', 'commit-deni
     try {
       const target = { scope: 'project' as const, root: join(home, '.dsh/skills') }
       const path = join(target.root, 'writer')
-      await mkdir(join(path, '.skillhub'), { recursive: true })
+      await mkdir(join(path, '.ai-asset'), { recursive: true })
       await writeFile(join(path, 'SKILL.md'), '# Original')
       const snapshot = await snapshotSkillDirectory(path)
       const selected = { registry: 'https://registry.example', namespace: 'demo', slug: 'writer', version: '1.0.0' }
@@ -25,7 +25,7 @@ test.each(['uninstall', 'stale', 'stale-root-file', 'local-change', 'commit-deni
       const item = { registry: selected.registry, namespace: selected.namespace, slug: selected.slug, targets: [entry, retained] }
       const inventory = new InventoryStore(home)
       await inventory.writeAtomic({ items: [item] })
-      await writeFile(join(path, '.skillhub/metadata.json'), JSON.stringify({ ...selected, ...snapshot,
+      await writeFile(join(path, '.ai-asset/metadata.json'), JSON.stringify({ ...selected, ...snapshot,
         agent: 'dsh', installedAt: entry.installedAt }))
       if (scenario === 'stale' || scenario === 'stale-root-file') await rm(path, { recursive: true })
       const baseline = await inspectRemovalBaseline(inventory, selected, target)

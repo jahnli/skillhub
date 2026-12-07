@@ -65,7 +65,7 @@ test.each(['content', 'metadata', 'symlink'] as const)('existing %s conflict nev
     await f.runtime.executeInstall(f.request)
     const path = join(f.root, 'skills/writer/SKILL.md')
     if (change === 'content') await writeFile(path, '# Local changes')
-    if (change === 'metadata') await writeFile(join(f.root, 'skills/writer/.skillhub/metadata.json'), '{}')
+    if (change === 'metadata') await writeFile(join(f.root, 'skills/writer/.ai-asset/metadata.json'), '{}')
     if (change === 'symlink') {
       await rm(path)
       await writeFile(join(f.root, 'outside.md'), '# Outside')
@@ -387,7 +387,7 @@ test.each(['legacy', 'fingerprint', 'versionId', 'digest', 'metadata', 'version'
       if (change === 'versionId') value.existingInstallation.versionId = 2
       if (change === 'digest') value.existingInstallation.inventoryDigest = '0'.repeat(64)
       if (['legacy', 'fingerprint', 'versionId', 'digest'].includes(change)) await writeFile(path, JSON.stringify(value))
-      if (change === 'metadata') await writeFile(join(f.request.root, 'writer/.skillhub/metadata.json'), '{}')
+      if (change === 'metadata') await writeFile(join(f.request.root, 'writer/.ai-asset/metadata.json'), '{}')
       if (change === 'version' || change === 'ownership') {
         const inventoryPath = join(f.root, 'home/.skillhub/inventory.json')
         const inventory = JSON.parse(await readFile(inventoryPath, 'utf8'))

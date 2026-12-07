@@ -2,6 +2,7 @@ import { mkdir, readdir, readFile, writeFile } from 'node:fs/promises'
 import { dirname, isAbsolute, join, relative, resolve } from 'node:path'
 import { zipSync, unzipSync } from 'fflate'
 import { MAX_PACKAGE_BYTES } from './download.js'
+import { isReservedInstallMetadataPath } from '../shared/install-metadata.js'
 
 export const MAX_ZIP_ENTRIES = 500
 export const MAX_SINGLE_FILE_BYTES = 10 * 1024 * 1024
@@ -104,7 +105,8 @@ function validateZipCentralDirectory(archive: Uint8Array, rejectInternalMetadata
     if (rejectInternalMetadata && destination === '.skillhub/examples.json' && normalized.join('/') !== destination) {
       throw new Error('Ambiguous skill examples path casing')
     }
-    if (rejectInternalMetadata && ((!directory && destination === '.skillhub') || destination === '.skillhub/metadata.json' || destination.startsWith('.skillhub/metadata.json/'))) {
+    if (rejectInternalMetadata && isReservedInstallMetadataPath(destination)
+      && !(directory && ['.ai-asset', '.skillhub'].includes(destination))) {
       throw new Error('Installer metadata cannot be supplied by a skill package')
     }
     if (destinations.has(destination) || [...destinations].some(([path, isDirectory]) =>

@@ -3,6 +3,7 @@ import { assertEntryAbsent, snapshotInstalledSkillDirectory, snapshotPreparedBac
 import { assertDirectTargetOwnership } from './inventory-ownership'
 import { captureInstallInventory } from './inventory-cas'
 import { randomUUID } from 'node:crypto'
+import { INSTALL_METADATA_DIR } from '../shared/install-metadata.js'
 import type { InstallMove, InstallPreparation, InstallTransactionObserver, InstallTransactionWarning } from './install-transaction'
 import { mkdir, rename, rm, writeFile } from 'node:fs/promises'
 import { join, relative, resolve } from 'node:path'
@@ -198,7 +199,7 @@ export async function installSkill(options: InstallOptions): Promise<InstallResu
           })
         }
         await options.validateStagedSkill?.(tempDir)
-        const metaDir = join(tempDir, '.skillhub')
+        const metaDir = join(tempDir, INSTALL_METADATA_DIR)
         await options.authorizeTargetMutation?.([metaDir], 'staging')
         await mkdir(metaDir, { recursive: true })
         const previousMetadata = await readInstalledSkillMetadata(skillDir)
@@ -213,7 +214,7 @@ export async function installSkill(options: InstallOptions): Promise<InstallResu
           versionId: resolved.versionId,
           fingerprint: resolved.fingerprint,
           files: snapshot.files,
-          source: options.metadataSource ?? 'skillhub',
+          source: options.metadataSource ?? 'ai-asset',
           ...(sourceRepositoryId ? { sourceRepositoryId } : {}),
           agent: target.agent,
           installedAt

@@ -1,7 +1,7 @@
 ---
 name: skillhub-cli
 description: 将 Agent 接入 AI Asset 注册中心，使用官方 AI Asset CLI 搜索、安装、列出或明确升级 AI Asset 技能。适用于接入 AI Asset、安装指定技能或管理此前从 AI Asset 安装的技能。
-version: 2.0.3
+version: 2.0.4
 license: Apache-2.0
 ---
 
@@ -11,7 +11,7 @@ license: Apache-2.0
 
 ## 确定注册中心
 
-编写命令前只解析一次 `<registry>`。对于已安装技能，以其旁边 `.skillhub/metadata.json` 记录的 `registry` 为准，后续搜索和升级继续使用该来源。其他情况按顺序解析：
+编写命令前只解析一次 `<registry>`。对于已安装技能，以其旁边 `.ai-asset/metadata.json` 记录的 `registry` 为准，后续搜索和升级继续使用该来源。其他情况按顺序解析：
 
 1. 用户明确选择的绝对 HTTP(S) 注册中心，包括从获取本指南的 URL 中去掉末尾 `/registry/skill.md` 得到的 base URL；
 2. `AI_ASSET_REGISTRY`，为空时兼容 `SKILLHUB_REGISTRY`；
@@ -151,7 +151,9 @@ ai-asset upgrade @semi/<namespace>/<slug> \
   --json
 ```
 
-展示计划，在应用可用升级前询问。CLI 使用 `.skillhub/metadata.json` 保留原始来源，并一起更新该安装记录的所有 Agent 目标。
+展示计划，在应用可用升级前询问。CLI 使用 `.ai-asset/metadata.json` 保留原始来源，并一起更新该安装记录的所有 Agent 目标。
+
+新版不读取或自动迁移旧的 `.skillhub/metadata.json` 安装记录。旧安装需要先备份本地修改，再重新安装；不要通过改目录名或 `--force` 接管旧安装。
 
 ## 完成检查
 
@@ -160,7 +162,7 @@ ai-asset upgrade @semi/<namespace>/<slug> \
 - 安装坐标和版本；
 - 注册中心来源；
 - Agent 配置名称和安装目录；
-- `SKILL.md` 与 `.skillhub/metadata.json` 是否存在；
+- `SKILL.md` 与 `.ai-asset/metadata.json` 是否存在；
 - 能观察时，当前 Agent 会话是否加载了技能；
 - 是否查询过其他注册中心；
 - 跳过的接入、认证、完整性或本地修改问题。

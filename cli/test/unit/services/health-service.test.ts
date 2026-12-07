@@ -18,14 +18,14 @@ async function save(home: string, name: string, value: unknown) {
 }
 async function install(home: string, cwd: string, options: { modified?: boolean; disabled?: boolean; legacy?: boolean; registry?: string } = {}) {
   const root = join(await realpath(cwd), 'skills'), dir = join(root, 'example')
-  await mkdir(join(dir, '.skillhub'), { recursive: true })
+  await mkdir(join(dir, '.ai-asset'), { recursive: true })
   await writeFile(join(dir, 'SKILL.md'), 'original content')
   const snapshot = await snapshotSkillDirectory(dir)
   const target = { rootDir: root, installDir: dir, agent: 'codex', version: '1.0.0', installedAt: '2026-01-01',
     ...(options.legacy ? {} : { fingerprint: snapshot.fingerprint }) }
   const metadata = { ...target, registry: options.registry ?? 'https://registry.example.com', namespace: 'semi', slug: 'example',
     ...(options.legacy ? {} : { files: snapshot.files }) }
-  await writeFile(join(dir, '.skillhub', 'metadata.json'), JSON.stringify(metadata))
+  await writeFile(join(dir, '.ai-asset', 'metadata.json'), JSON.stringify(metadata))
   if (options.modified) await writeFile(join(dir, 'SKILL.md'), 'user changes must survive')
   if (options.disabled) { await writeFile(join(dir, 'SKILL.md.disabled'), 'original content'); await rm(join(dir, 'SKILL.md')) }
   await save(home, 'inventory', { schemaVersion: 2, records: [{ registry: metadata.registry, namespace: 'semi', slug: 'example', targets: [target] }] })
@@ -107,7 +107,7 @@ describe('read-only health diagnosis', () => {
     const { home, cwd } = await fixture(); const dir = await install(home, cwd, { disabled: true })
     const result = await runHealth({ offline: true }, { home, env })
     expect(result.checks.some(x => x.code === 'INSTALLATION_VERIFIED')).toBe(true)
-    expect((await readdir(dir)).sort()).toEqual(['.skillhub', 'SKILL.md.disabled'])
+    expect((await readdir(dir)).sort()).toEqual(['.ai-asset', 'SKILL.md.disabled'])
   })
   test('legacy missing baseline is not synthesized or certified', async () => {
     const { home, cwd } = await fixture(); await install(home, cwd, { legacy: true })

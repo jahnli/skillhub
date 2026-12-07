@@ -66,7 +66,7 @@ async function run(ctx,root,signal) {
    }
    assert.equal(outcome.phase,mode==='normal'?'completed':'failed');
    assert.equal(outcome.recovery,'not-needed');
-   const metadata=JSON.parse(await readFile(join(project,'.dsh/skills/document-helper/.skillhub/metadata.json'),'utf8'));
+   const metadata=JSON.parse(await readFile(join(project,'.dsh/skills/document-helper/.ai-asset/metadata.json'),'utf8'));
    assert.equal(metadata.version,mode==='normal'?'1.3.0':'1.2.0');
    assert.equal(await readFile(join(project,'.dsh/skills/document-helper/references/note.md'),'utf8'),
     mode==='normal'?'Native upgraded resource 1.3.0':'Native installation resource');

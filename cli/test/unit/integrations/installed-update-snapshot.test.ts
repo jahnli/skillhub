@@ -16,9 +16,9 @@ async function fixture(count: number, run: (inventory: InventoryStore, targets: 
       const slug = `skill-${index}`
       const entries = targets.map(target => ({ rootDir: target.root, installDir: join(target.root, slug), agent: 'dsh', version: '1.0.0', installedAt: '2026-10-28', fingerprint: 'original' }))
       for (const entry of entries) {
-        await fs.mkdir(join(entry.installDir, '.skillhub'), { recursive: true })
+        await fs.mkdir(join(entry.installDir, '.ai-asset'), { recursive: true })
         await fs.writeFile(join(entry.installDir, 'SKILL.md'), 'local content')
-        await fs.writeFile(join(entry.installDir, '.skillhub/metadata.json'), JSON.stringify({ registry, namespace: 'demo', slug, ...entry }))
+        await fs.writeFile(join(entry.installDir, '.ai-asset/metadata.json'), JSON.stringify({ registry, namespace: 'demo', slug, ...entry }))
       }
       items.push({ registry, namespace: 'demo', slug, targets: entries })
     }
@@ -63,7 +63,7 @@ test('snapshot rejects inventory ABA, atomic replacement and target metadata cha
     await fs.rename(inventory.path + '.replacement', inventory.path)
     await expect(snapshot.read(snapshot.projection.items[0]!)).rejects.toThrow('Inventory changed')
     snapshot = await openInstalledProjectionSnapshot(inventory, registry, targets)
-    await fs.writeFile(join(snapshot.projection.items[0]!.targetPath, '.skillhub/metadata.json'), '{}')
+    await fs.writeFile(join(snapshot.projection.items[0]!.targetPath, '.ai-asset/metadata.json'), '{}')
     await expect(snapshot.read(snapshot.projection.items[0]!)).rejects.toThrow('Installed target changed')
   })
 })

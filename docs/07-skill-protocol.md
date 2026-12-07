@@ -22,7 +22,7 @@ skillhub 的目标是客户端可互操作：skillhub CLI 安装的技能可以�
 
 - `<skills_system>` / `<available_skills>` 区块格式：skillhub CLI 可自定义，但必须保证 `<skill>` 节点格式与 OpenSkills 一致
 - progressive disclosure（按需加载技能内容）：skillhub CLI 自行实现
-- `.astron/metadata.json`：skillhub 私有元数据，其他客户端可忽略
+- `.ai-asset/metadata.json`：skillhub 私有元数据，其他客户端可忽略
 
 ## 8.2 SKILL.md 规范
 
@@ -152,22 +152,27 @@ DeepSeek Harness 的 `dsh` profile 使用项目级 `./.dsh/skills/` 和用户级
 
 ## 8.6 客户端本地元数据文件（AI Asset 私有实现）
 
-以下为 skillhub CLI 的私有实现细节，不属于互操作协议的一部分。其他客户端可忽略此文件。
+以下为 AI Asset CLI 的私有实现细节，不属于互操作协议的一部分。其他客户端可忽略此文件。
 
-CLI 安装后在本地写入 `.astron/metadata.json`：
+CLI 安装后在本地写入 `.ai-asset/metadata.json`：
 
 ```json
 {
-  "source": "skillhub",
-  "sourceType": "registry",
-  "registryUrl": "https://skills.example.com",
-  "namespace": "@ai-platform-team",
-  "skillSlug": "code-review",
+  "source": "ai-asset",
+  "schemaVersion": 1,
+  "registry": "https://skills.example.com",
+  "namespace": "semi",
+  "slug": "code-review",
   "version": "1.2.0",
-  "installedAt": "2026-03-11T10:00:00Z",
-  "sha256": "abc123..."
+  "versionId": 123,
+  "fingerprint": "sha256:...",
+  "files": { "SKILL.md": "..." },
+  "agent": "generic",
+  "installedAt": "2026-03-11T10:00:00Z"
 }
 ```
+
+只读取 `.ai-asset/metadata.json`，不兼容或自动迁移旧 `.skillhub/metadata.json`。旧安装须在备份本地修改后显式重新安装；用户级配置和凭证目录不变，见[升级兼容说明](product-name-migration.md#skill-安装记录目录)。
 
 ## 8.7 版本解析规则
 

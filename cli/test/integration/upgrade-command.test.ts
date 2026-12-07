@@ -64,7 +64,7 @@ describe('upgrade command', () => {
     Object.assign(skill, makeSkill('# v2'))
 
     const inventoryPath = join(env.home, '.skillhub', 'inventory.json')
-    const metadataPath = join(rootDir, 'skillhub-registry', '.skillhub', 'metadata.json')
+    const metadataPath = join(rootDir, 'skillhub-registry', '.ai-asset', 'metadata.json')
     const inventoryBeforeCheck = await readFile(inventoryPath, 'utf-8')
     const metadataBeforeCheck = await readFile(metadataPath, 'utf-8')
     const checked = await runCli([
@@ -294,7 +294,7 @@ describe('upgrade command', () => {
       USERPROFILE: env.home
     })
 
-    const metadataPath = join(rootDir, 'demo', '.skillhub', 'metadata.json')
+    const metadataPath = join(rootDir, 'demo', '.ai-asset', 'metadata.json')
     const metadata = JSON.parse(await readFile(metadataPath, 'utf-8'))
     metadata.namespace = 'another-team'
     await writeFile(metadataPath, JSON.stringify(metadata))
@@ -650,7 +650,7 @@ describe('upgrade command', () => {
       HOME: env.home,
       USERPROFILE: env.home
     })
-    const metadataPath = join(rootDir, 'legacy', '.skillhub', 'metadata.json')
+    const metadataPath = join(rootDir, 'legacy', '.ai-asset', 'metadata.json')
     const metadata = JSON.parse(await readFile(metadataPath, 'utf-8'))
     delete metadata.files
     delete metadata.schemaVersion
@@ -710,15 +710,15 @@ describe('upgrade command', () => {
     const items = []
     for (const skill of skills) {
       const skillDir = join(rootDir, skill.slug)
-      await mkdir(join(skillDir, '.skillhub'), { recursive: true })
+      await mkdir(join(skillDir, '.ai-asset'), { recursive: true })
       await writeFile(join(skillDir, 'SKILL.md'), `# ${skill.slug}`)
-      await writeFile(join(skillDir, '.skillhub', 'metadata.json'), JSON.stringify({
+      await writeFile(join(skillDir, '.ai-asset', 'metadata.json'), JSON.stringify({
         registry: registry.url,
         namespace: skill.namespace,
         slug: skill.slug,
         version: skill.version,
         fingerprint: skill.fingerprint,
-        source: 'skillhub'
+        source: 'ai-asset'
       }))
       items.push({
         registry: registry.url,

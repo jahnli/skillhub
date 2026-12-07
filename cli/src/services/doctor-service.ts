@@ -1,5 +1,6 @@
 import { isDeepStrictEqual } from 'node:util'
 import { acquireSkillTargetLock } from './skill-target-lock'
+import { readInstalledSkillMetadata } from './installed-skill-metadata'
 import { lstat, readdir, writeFile, readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { CliError } from '../shared/errors'
@@ -32,7 +33,7 @@ export async function runDoctor(cwd: string, home?: string): Promise<DoctorResul
   const skipped: DoctorResult['skipped'] = []
   const conflicts: DoctorResult['conflicts'] = []
 
-  // Scan <cwd>/.*/skills/<slug>/.skillhub/metadata.json
+  // Scan <cwd>/.*/skills/<slug>/.ai-asset/metadata.json
   const entries = await scanMetadata(cwd, skipped)
 
   // Group by registry + namespace + slug
@@ -191,15 +192,15 @@ async function scanMetadata(cwd: string, skipped: DoctorResult['skipped']): Prom
           continue
         }
       }
-      const skillhubDir = join(slugPath, '.skillhub')
+      const skillhubDir = join(slugPath, '.ai-asset')
       try {
         const skillhubSt = await lstat(skillhubDir)
         if (skillhubSt.isSymbolicLink() || !skillhubSt.isDirectory()) {
-          skipped.push({ path: slugPath, reason: '.skillhub is not a regular directory' })
+          skipped.push({ path: slugPath, reason: '.ai-asset is not a regular directory' })
           continue
         }
       } catch {
-        skipped.push({ path: slugPath, reason: 'no .skillhub directory' })
+        skipped.push({ path: slugPath, reason: 'no .ai-asset directory' })
         continue
       }
       const metadataPath = join(skillhubDir, 'metadata.json')
@@ -210,9 +211,14 @@ async function scanMetadata(cwd: string, skipped: DoctorResult['skipped']): Prom
           skipped.push({ path: slugPath, reason: 'incomplete metadata' })
           continue
         }
+        const validated = await readInstalledSkillMetadata(slugPath)
+        if (validated.status !== 'valid') {
+          skipped.push({ path: slugPath, reason: validated.status === 'invalid' ? validated.reason : 'installation metadata is missing' })
+          continue
+        }
         results.push({ metadata, installDir: slugPath })
       } catch {
-        skipped.push({ path: slugPath, reason: 'no .skillhub/metadata.json' })
+        skipped.push({ path: slugPath, reason: 'no .ai-asset/metadata.json' })
       }
     }
   }

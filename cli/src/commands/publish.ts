@@ -1,4 +1,5 @@
 import { formatSkillCoordinate } from '../shared/skill-name-parser'
+import { isPackagedInstallMetadataPath } from '../shared/install-metadata.js'
 import { stat, readFile } from 'node:fs/promises'
 import { basename } from 'node:path'
 import { ConfigStore } from '../stores/config-store'
@@ -64,7 +65,7 @@ export async function publishCommand(path: string, options: PublishCommandOption
     }
   } else if (pathStat.isDirectory()) {
     archiveBlob = await createZip(path, {
-      exclude: relativePath => relativePath.toLowerCase() === '.skillhub/metadata.json'
+      exclude: isPackagedInstallMetadataPath
     })
     archiveName = `${basename(path)}.zip`
   } else {

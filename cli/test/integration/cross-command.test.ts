@@ -300,7 +300,7 @@ describe('cross-command — doctor idempotence', () => {
     const env = await createTempHome()
 
     // Seed one valid metadata file.
-    const metaDir = join(env.cwd, '.codex', 'skills', 'pdf-parser', '.skillhub')
+    const metaDir = join(env.cwd, '.codex', 'skills', 'pdf-parser', '.ai-asset')
     await mkdir(metaDir, { recursive: true })
     await writeFile(join(metaDir, 'metadata.json'), JSON.stringify({
       registry: 'https://skill.xfyun.cn',
@@ -445,7 +445,7 @@ describe('cross-command — metadata.json drift', () => {
     // Corrupt the installed metadata. inventory.json (the authoritative
     // source for `list`) is untouched, so `list` should still work.
     await writeFile(
-      join(installDir, 'pdf-parser', '.skillhub', 'metadata.json'),
+      join(installDir, 'pdf-parser', '.ai-asset', 'metadata.json'),
       '{ truncated'
     )
 
