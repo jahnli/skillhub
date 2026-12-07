@@ -2,6 +2,14 @@
 
 All notable CLI behavior changes are documented in this file.
 
+## 0.4.1
+
+### Fixed
+
+- Display runtime error labels and anonymous HTTP 403 login guidance in Simplified Chinese.
+  Preserve server error messages, registry addresses, request IDs, commands, JSON field names
+  and exit codes. Public skills remain installable without login.
+
 ## 0.4.0
 
 ### Breaking changes
