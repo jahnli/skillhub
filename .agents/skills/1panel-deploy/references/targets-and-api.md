@@ -18,7 +18,7 @@
 | accessUrl | 用户访问的完整入口，含实际子路径；不从 healthUrl 推算 |
 | defaultTarget | 可选，位于顶层，仅在用户未指定时采用已配置且唯一的目标 |
 
-`services` 的键是实际 Compose 服务名，值为 `component`（server/web/scanner/github-sync）及可选 `imageVariable`（镜像仓库变量名）。服务映射必须对照实际编排；参考 `compose.release.yml` 的对应关系是：
+`services` 的键是实际 Compose 服务名，值为 `component`（server/web/scanner/github-sync）及可选 `imageVariable`（镜像仓库变量名）。可选 `containerName` 对应服务的 `container_name`；省略时沿用当前设置。使用 `composeName` 定位原编排，以服务键匹配应用。提交前核对名称无冲突和容器名以外的配置差异，重建后按服务验证实际容器名与镜像 digest。服务映射必须对照实际编排；参考 `compose.release.yml` 的对应关系是：
 
 | Compose 服务 | 组件 | 默认仓库变量 |
 | --- | --- | --- |
@@ -41,7 +41,7 @@
 核对以下 POST 路由（追加到 baseUrl，不重复 API 版本前缀），要求 HTTP 成功及业务响应成功：
 
 - `/containers/compose/search`：分页查询，精确匹配 composeName，保留 path、createdBy、env。
-- `/containers/inspect`：按 type=compose、实际 name/path 获取编排；按 type=container、实际容器标识取得 Id、Image、Config.Image、State 和 RestartCount。data 为 JSON 字符串时先解析。
+- `/containers/inspect`：按 `type=compose`、`id=composeName` 获取编排，多文件时用 `detail` 指定已核实的文件路径；按 `type=container`、`id=containerID` 取得 Id、Image、Config.Image、State 和 RestartCount。data 为 JSON 字符串时先解析。
 - `/containers/compose/update`：核对 taskID、name、path、detailPath、content、createdBy、env、forcePull 的当前字段契约。原配置原样保留，forcePull=true，仅提交一次。
 - `/logs/tasks/read`：按 taskID 查询并按 totalLines 分页读取必要任务日志，确认任务状态、拉取及重建结果。
 

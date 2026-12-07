@@ -38,7 +38,7 @@ jobs:
           echo "tag=$version" >> "$GITHUB_OUTPUT"
 
   publish:
-    name: Publish skillhub-${{ matrix.component }}
+    name: Publish ai-asset-${{ matrix.component }}
     needs: version
     runs-on: ubuntu-latest
     strategy:
@@ -75,7 +75,7 @@ jobs:
           platforms: linux/amd64,linux/arm64
           push: true
           tags: |
-            ${{ secrets.DOCKER_USERNAME }}/skillhub-${{ matrix.component }}:latest
-            ${{ secrets.DOCKER_USERNAME }}/skillhub-${{ matrix.component }}:${{ needs.version.outputs.tag }}
+            ${{ secrets.DOCKER_USERNAME }}/ai-asset-${{ matrix.component }}:latest
+            ${{ secrets.DOCKER_USERNAME }}/ai-asset-${{ matrix.component }}:${{ needs.version.outputs.tag }}
           cache-from: type=gha,scope=dockerhub-${{ matrix.component }}
           cache-to: type=gha,scope=dockerhub-${{ matrix.component }},mode=max

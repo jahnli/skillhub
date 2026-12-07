@@ -18,7 +18,7 @@ description: 为 AI Asset 触发已确认 GitHub 仓库的镜像发布工作流�
 | Docker Hub | 手动触发，可传 `reason`；四组件均发布 `latest` 和 `git describe --tags --always` 生成的同一版本标签；架构为 amd64/arm64 |
 | GHCR | 手动或 Release published 触发；按 metadata-action 生成 tag/sha/semver，默认分支才有 edge；server/web 另支持 riscv64；可能镜像到已配置仓库 |
 
-两者均包含 `server`、`web`、`scanner`、`github-sync`；最后一个构建上下文是 `github-sync-go/`。读取远端定义核实当前矩阵、输入、标签和触发副作用。Docker Hub 命名空间来自 secret，不能从 GitHub owner 推断。GHCR 不支持 `reason` 输入时不传。
+两者均包含 `server`、`web`、`scanner`、`github-sync`；最后一个构建上下文是 `github-sync-go/`。读取远端定义核实当前矩阵、输入、标签和触发副作用。Docker Hub 镜像名为 `ai-asset-<component>`，命名空间来自 secret，不能从 GitHub owner 推断。GHCR 不支持 `reason` 输入时不传。
 
 未指定 ref 时查询目标仓库的默认分支；固定其 SHA 并报告。只发布远端版本，本地未推送修改不会进入产物。标签、同名分支存在歧义时解析完整 ref；触发前后分支变化导致 SHA 不一致时不交给部署。
 
