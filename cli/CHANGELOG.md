@@ -2,6 +2,31 @@
 
 All notable CLI behavior changes are documented in this file.
 
+## 0.4.0
+
+### Breaking changes
+
+- Store user configuration, credentials and inventory exclusively in `~/.asset`, and workspace
+  synchronization state in `.asset/namespace-sync.json`. Previous `.skillhub` state is not read
+  or migrated automatically; back up and explicitly migrate the state you need before upgrading.
+- Use `.asset/metadata.json` and the `ai-asset` registry source for installed skills. Old
+  `.skillhub` and `.ai-asset` installation records are not adopted, including with `--force`.
+  Back up local skill changes and explicitly reinstall verified sources with the new client.
+
+### Fixed
+
+- When an anonymous request receives HTTP 403, preserve the registry's reason and request ID
+  and suggest login to that registry before retrying. Authenticated permission denials retain
+  their meaning, and public skills remain installable without login.
+
+### Upgrade and rollback
+
+- `AI_ASSET_*` environment variables take priority over compatible `SKILLHUB_*` variables.
+  Current state-file updates preserve unknown fields and credentials for other registries.
+- Finish outstanding operations with the old client first. Verify state and installation-record
+  compatibility before rolling back; old and new clients do not share managed state automatically.
+  See `docs/product-name-migration.md` in the repository for the full migration requirements.
+
 ## Unreleased — optional repository compatibility
 
 ### Fixed
