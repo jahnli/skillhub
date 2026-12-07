@@ -77,7 +77,7 @@ describe('search command', () => {
       expect(result.exitCode).toBe(2)
       expect(result.stderr).toContain('错误：authentication failed')
       expect(result.stderr).toContain(`注册中心：${registryUrl}`)
-      expect(result.stderr).toContain('处理建议：')
+      expect(result.stderr).toContain(`\nrun \`npx @semi-ai/asset@latest login --registry ${registryUrl}\``)
       expect(authHeaders).toEqual(['Bearer sk_bad'])
     } finally {
       server.stop()
@@ -107,7 +107,7 @@ describe('search command', () => {
       expect(parsed.exitCode).toBe(2)
       expect(parsed.details.registry).toBe(registryUrl)
       expect(typeof parsed.details.next).toBe('string')
-      expect(parsed.details.next).toContain('ai-asset login')
+      expect(parsed.details.next).toContain(`npx @semi-ai/asset@latest login --registry ${registryUrl}`)
     } finally {
       server.stop()
     }

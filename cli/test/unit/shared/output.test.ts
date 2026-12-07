@@ -23,7 +23,7 @@ describe('renderError', () => {
       '错误：registry unreachable',
       '注册中心：https://registry.example.com',
       '请求 ID：req-610',
-      '处理建议：check network or pass --registry'
+      'check network or pass --registry'
     ].join('\n'))
   })
 

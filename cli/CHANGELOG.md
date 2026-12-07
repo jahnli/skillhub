@@ -2,6 +2,16 @@
 
 All notable CLI behavior changes are documented in this file.
 
+## 0.4.3
+
+### Fixed
+
+- Suggest `npx @semi-ai/asset@latest login --registry <url>` for HTTP 401 and
+  anonymous HTTP 403 errors so login works without a global CLI installation and
+  targets the registry that denied the request.
+- Display recovery instructions directly without the `处理建议：` prefix.
+  Preserve server messages, request IDs, JSON field names and exit codes.
+
 ## 0.4.2
 
 ### Fixed

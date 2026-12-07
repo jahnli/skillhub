@@ -26,7 +26,7 @@ describe('SkillHubClient', () => {
         requestId: 'req-anonymous',
         errorCode: 'error.skill.access.denied',
         errorArgs: ['git-commit-push'],
-        next: expect.stringContaining('ai-asset login --registry https://registry.test/prefix')
+        next: expect.stringContaining('npx @semi-ai/asset@latest login --registry https://registry.test/prefix')
       }
     })
   })
@@ -374,7 +374,7 @@ describe('SkillHubClient', () => {
     expect((error as CliError).details).toEqual({
       registry: 'http://registry.test',
       requestId: 'req-401',
-      next: 'run `ai-asset login`'
+      next: 'run `npx @semi-ai/asset@latest login --registry http://registry.test`'
     })
   })
 

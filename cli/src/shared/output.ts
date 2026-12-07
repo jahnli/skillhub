@@ -34,7 +34,7 @@ export function renderError(error: unknown, json: boolean): string {
     lines.push(`请求 ID：${cliError.details.requestId}`)
   }
   if (typeof cliError.details.next === 'string') {
-    lines.push(`处理建议：${cliError.details.next}`)
+    lines.push(cliError.details.next)
   }
   return lines.join('\n')
 }

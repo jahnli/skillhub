@@ -101,7 +101,8 @@ explicit token-based login and all other authenticated commands is:
 
 Public skills can be installed without logging in. If a request is denied with HTTP 403
 and no credential is configured for the selected registry, the CLI preserves the server
-reason and request ID and suggests `ai-asset login --registry <url>` before retrying.
+reason and request ID and suggests `npx @semi-ai/asset@latest login --registry <url>`
+before retrying. This command also works without a global CLI installation.
 Login does not grant skill or namespace permissions; a denial with a configured token
 remains a permission error and does not automatically start browser login.
 
@@ -734,7 +735,7 @@ request ID when asking a registry operator to investigate.
 
 Human-readable error labels and anonymous HTTP 403 login guidance are displayed in
 Simplified Chinese. If no credential is configured, the guidance includes
-`ai-asset login --registry <registry>` and asks you to check skill or namespace
+`npx @semi-ai/asset@latest login --registry <registry>` and asks you to check skill or namespace
 permissions if login does not resolve the denial. Server error messages retain
 their original language; JSON field names and exit codes remain unchanged.
 

@@ -1,5 +1,5 @@
 import { CliError } from '../shared/errors'
-import { EXIT } from '../shared/constants'
+import { CLI_PACKAGE_NAME, EXIT } from '../shared/constants'
 import { z } from 'zod'
 import type { GithubSource } from '../shared/github-source'
 
@@ -502,12 +502,12 @@ export class SkillHubClient {
     if (response.status === 401) {
       fallback = 'authentication failed'
       exitCode = EXIT.auth
-      details.next = 'run `ai-asset login`'
+      details.next = `run \`npx ${CLI_PACKAGE_NAME}@latest login --registry ${this.registry}\``
     } else if (response.status === 403) {
       fallback = 'access denied'
       exitCode = EXIT.auth
       if (!this.token) {
-        details.next = `尚未配置此注册中心的登录凭证。请运行 \`ai-asset login --registry ${this.registry}\` 登录后重试。若仍提示无权访问，请检查当前账号对此技能或命名空间的访问权限。`
+        details.next = `尚未配置此注册中心的登录凭证。请运行 \`npx ${CLI_PACKAGE_NAME}@latest login --registry ${this.registry}\` 登录后重试。若仍提示无权访问，请检查当前账号对此技能或命名空间的访问权限。`
       }
     } else if (response.status === 404) {
       fallback = kind === 'download' ? 'skill or version not found' : 'resource not found'

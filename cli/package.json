@@ -1,6 +1,6 @@
 {
   "name": "@semi-ai/asset",
-  "version": "0.4.2",
+  "version": "0.4.3",
   "description": "AI Asset CLI: manage and install skills for AI coding agents",
   "keywords": [
     "ai-asset",
