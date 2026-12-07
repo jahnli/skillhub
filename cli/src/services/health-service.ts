@@ -85,7 +85,11 @@ export async function runHealth(options: HealthOptions, dependencies: HealthDepe
     add('connectivity', 'skipped', 'REGISTRY_UNRESOLVED', 'Remote connectivity was not checked.')
     add('identity', 'skipped', 'REGISTRY_UNRESOLVED', 'Remote identity was not checked.')
   } else {
-    report.paths = { config: new ConfigStore(home).path, credentials: new CredentialsStore(home).path, inventory: new InventoryStore(home).path }
+    report.paths = {
+      config: new ConfigStore(home).path,
+      credentials: new CredentialsStore(home).path,
+      inventory: new InventoryStore(home).path
+    }
     const config = await state('config', report.paths.config!, value => value.registry === undefined || typeof value.registry === 'string')
     const credentials = await state('credentials', report.paths.credentials!, value => value.tokens === undefined
       || record(value.tokens) && Object.values(value.tokens).every(token => typeof token === 'string'))

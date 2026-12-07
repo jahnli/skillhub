@@ -117,9 +117,9 @@ describe('whoami command', () => {
 
     const { mkdir, writeFile } = await import('node:fs/promises')
     const { join } = await import('node:path')
-    await mkdir(join(home, '.skillhub'), { recursive: true })
+    await mkdir(join(home, '.asset'), { recursive: true })
     await writeFile(
-      join(home, '.skillhub', 'credentials.json'),
+      join(home, '.asset', 'credentials.json'),
       JSON.stringify({ tokens: { [registry.url]: 'sk_old_revoked' } })
     )
 

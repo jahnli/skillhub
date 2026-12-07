@@ -1,6 +1,7 @@
 /** Installer-owned records. Authored .skillhub/examples.json keeps its package path. */
-export const INSTALL_METADATA_DIR = '.ai-asset'
+export const INSTALL_METADATA_DIR = '.asset'
 export const INSTALL_METADATA_PATH = `${INSTALL_METADATA_DIR}/metadata.json`
+export const RESERVED_METADATA_DIRS = [INSTALL_METADATA_DIR, '.ai-asset', '.skillhub']
 
 export function isInstallMetadataPath(path: string): boolean {
   return path.toLowerCase() === INSTALL_METADATA_PATH
@@ -8,11 +9,11 @@ export function isInstallMetadataPath(path: string): boolean {
 
 export function isReservedInstallMetadataPath(path: string): boolean {
   const key = path.toLowerCase()
-  return ['.ai-asset', '.skillhub'].some(directory => key === directory
+  return RESERVED_METADATA_DIRS.some(directory => key === directory
     || key === `${directory}/metadata.json` || key.startsWith(`${directory}/metadata.json/`))
 }
 
-/** Neither installer record belongs in a published package, including an obsolete local record. */
+/** Current and obsolete private records must never be published. */
 export function isPackagedInstallMetadataPath(path: string): boolean {
-  return isInstallMetadataPath(path) || path.toLowerCase() === '.skillhub/metadata.json'
+  return [INSTALL_METADATA_PATH, '.ai-asset/metadata.json', '.skillhub/metadata.json'].includes(path.toLowerCase())
 }

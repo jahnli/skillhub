@@ -1,8 +1,8 @@
 # AI Asset CLI
 
-`ai-asset` is the primary executable; `skillhub` remains a compatible alias. Both are provided by `@semi-ai/asset` and use the existing `~/.skillhub` state. `AI_ASSET_REGISTRY`, `AI_ASSET_TOKEN` and `AI_ASSET_NPM_REGISTRY` take precedence over their nonempty legacy `SKILLHUB_*` counterparts. See [upgrade compatibility](../docs/product-name-migration.md).
+`ai-asset` is the primary executable; `skillhub` remains a compatible alias. Both are provided by `@semi-ai/asset` and write user state to `~/.asset`. `AI_ASSET_REGISTRY`, `AI_ASSET_TOKEN` and `AI_ASSET_NPM_REGISTRY` take precedence over their nonempty legacy `SKILLHUB_*` counterparts. See [upgrade compatibility](../docs/product-name-migration.md).
 
-The new package must be published before the installation commands below work. Existing `@astron-team/skillhub` installations do not automatically migrate: after verifying the new package is available and choosing to migrate, uninstall the identified old package with its original package manager, then install the new one. Keep `~/.skillhub` and installed skills intact.
+The new package must be published before the installation commands below work. Existing `@astron-team/skillhub` installations do not automatically migrate: after verifying the new package is available and choosing to migrate, uninstall the identified old package with its original package manager, then install the new one. User state must be explicitly moved or reconciled into `~/.asset` before it can be used; the CLI does not read or migrate old directories. Back up installed skills before reinstalling them.
 
 AI Asset CLI is the official command-line tool for AI Asset, designed for searching, installing, managing, and publishing Agent skill packages.
 
@@ -61,7 +61,7 @@ The active registry is resolved in the following priority order:
 
 1. `--registry <url>` command-line argument
 2. `AI_ASSET_REGISTRY`, falling back to `SKILLHUB_REGISTRY`
-3. `registry` in `~/.skillhub/config.json`
+3. `registry` in `~/.asset/config.json`
 4. Default value `https://skill.xfyun.cn`
 
 ```bash
@@ -95,7 +95,7 @@ explicit token-based login and all other authenticated commands is:
 
 1. `--token <token>` command-line argument
 2. `AI_ASSET_TOKEN`, falling back to `SKILLHUB_TOKEN`
-3. Token stored in `~/.skillhub/credentials.json` (per registry)
+3. Token stored in `~/.asset/credentials.json` (per registry)
 
 ### Login
 
@@ -112,7 +112,7 @@ ai-asset login --token sk_xxx --registry https://skillhub.example.com
 
 During interactive login, complete authentication in the browser and enter the displayed user code.
 The CLI polls only until the server-provided expiry. It then validates the issued token, stores it in
-`~/.skillhub/credentials.json`, and writes the registry to `~/.skillhub/config.json`. `--no-open`
+`~/.asset/credentials.json`, and writes the registry to `~/.asset/config.json`. `--no-open`
 suppresses automatic browser launch while retaining the verification URL and code in the terminal.
 
 Token-based login remains available for CI and other non-interactive automation. In both modes,
@@ -131,7 +131,7 @@ Existing legacy tokens retain their stored scopes and route authorization until 
 
 Both files are updated non-destructively: AI Asset CLI changes only its own `tokens` and `registry`
 fields and preserves unknown fields written by other compatible tools. This allows tools that share
-the `~/.skillhub` directory to keep independently named state in the same JSON documents.
+the `~/.asset` directory to keep independently named state in the same JSON documents.
 
 ### Check Current Identity
 
@@ -287,7 +287,7 @@ DeepSeek Harness resolves project skills from the nearest Git repository root, w
 ```
 .codex/skills/pdf-parser/
 ├── ...                          # Extracted skill package files
-└── .ai-asset/
+└── .asset/
     └── metadata.json            # Installation metadata
 ```
 
@@ -309,12 +309,14 @@ DeepSeek Harness resolves project skills from the nearest Git repository root, w
 }
 ```
 
-The CLI creates `.ai-asset/metadata.json` after extracting a downloaded package. It is not part of
+The CLI creates `.asset/metadata.json` after extracting a downloaded package. It is not part of
 the published ZIP and is excluded when a managed directory is published again.
-Legacy `.skillhub/metadata.json` records are neither read nor migrated. Existing installations
+Legacy `.ai-asset/metadata.json` and `.skillhub/metadata.json` records are neither read nor migrated. Those installations
 require an explicit reinstall with the new CLI; occupied legacy directories are not overwritten,
 even with `--force`. Back up local changes and explicitly remove the old target before reinstalling.
-Older CLI/plugin builds do not recognize the new record. User-level `~/.skillhub` state is unchanged.
+Only `.asset/metadata.json` establishes installation ownership and is excluded from fingerprints. Older CLI/plugin builds do not recognize this record.
+
+User configuration, credentials and inventory only read and write `~/.asset`. There is no fallback or automatic migration from `~/.skillhub`. Updates preserve unknown fields in current configuration and credentials; inventory retains its schema migration and locking. Workspace sync only uses `.asset/namespace-sync.json`. Health diagnosis is read-only and inspects only these current paths. Finish pending transactions with the original client before upgrading. See [upgrade instructions](../docs/product-name-migration.md).
 
 ## ⬆️ Upgrade Installed Skills
 
@@ -471,7 +473,7 @@ version, an unorderable version pair, or changed remote content without a versio
 
 Workspace push is non-overwriting: an existing namespace/slug/version is reported as a conflict, including versions that are still uploaded or pending review. Other skills in the same `--all` run continue processing.
 
-Namespace sync writes `.skillhub/namespace-sync.json` in the workspace and per-skill `.ai-asset/metadata.json` files. These files contain the registry coordinate, published version, aggregate fingerprint, and file hashes used by `status` and `diff`.
+Namespace sync writes `.asset/namespace-sync.json` in the workspace and per-skill `.asset/metadata.json` files. These files contain the registry coordinate, published version, aggregate fingerprint, and file hashes used by `status` and `diff`.
 
 ## Using installed skills and Suites
 
@@ -545,7 +547,7 @@ ai-asset doctor
 
 `doctor` performs the following operations:
 
-1. Scans `<cwd>/.<agent>/skills/<slug>/.ai-asset/metadata.json`
+1. Scans `<cwd>/.<agent>/skills/<slug>/.asset/metadata.json`
 2. Groups by `registry + namespace + slug`
 3. Backs up old `inventory.json` (if exists)
 4. Writes new `inventory.json`
@@ -643,7 +645,7 @@ Update mechanism:
 ## 📂 Local File Structure
 
 ```
-~/.skillhub/
+~/.asset/
 ├── config.json           # User configuration (registry, defaultAgent, etc.)
 ├── credentials.json      # API tokens (stored per registry, permissions 0600)
 └── inventory.json        # Installed skills inventory
@@ -698,7 +700,7 @@ No automatic command substitution or new aliases are introduced.
 
 ## 🔒 Security Notes
 
-- Tokens are stored only in user directory `~/.skillhub/credentials.json`
+- Tokens are stored only in user directory `~/.asset/credentials.json`
 - On Linux/macOS, credential file permissions are automatically set to `0600`
 - Tokens are never written to any project-local files
 - Remote delete operations require explicit confirmation or `--hard` parameter
@@ -789,10 +791,10 @@ upgrade/sync integrity checks. No separate Web configuration is required.
 The native DSH plugin recognizes this bounded UTF-8 declaration and offers editable task
 prompts. Unsupported declarations remain ordinary package files. See the
 [protocol and limits](../openspec/changes/add-dsh-native-plugin/skill-examples-design.md).
-The installer owns `.ai-asset/metadata.json`: directory publishing and sync push omit it.
-Obsolete `.skillhub/metadata.json` records are also excluded from publication; installation
-rejects packages supplying either record, including path aliases.
-Other authored `.skillhub` files are retained and fingerprinted.
+The installer owns `.asset/metadata.json`: directory publishing and sync push omit it.
+Obsolete `.ai-asset/metadata.json` and `.skillhub/metadata.json` records are also
+excluded from publication; installation rejects packages supplying any of these records,
+including path aliases. Other authored `.skillhub` files are retained and fingerprinted.
 
 Older consumers that ignore the whole `.skillhub` directory do not support packages with
 these files. Publish/install them only with lifecycle-capable CLI/plugin builds; old package

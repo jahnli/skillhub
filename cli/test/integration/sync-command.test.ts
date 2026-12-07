@@ -185,7 +185,7 @@ describe('sync command', () => {
       expect(JSON.parse(result.stdout)).toMatchObject({ ok: true, check: true })
       expect(JSON.parse(result.stdout).entries).toHaveLength(2)
       expect(await Bun.file(join(skillsDir, 'first', 'SKILL.md')).exists()).toBe(false)
-      expect(await Bun.file(join(skillsDir, '.skillhub', 'namespace-sync.json')).exists()).toBe(false)
+      expect(await Bun.file(join(skillsDir, '.asset', 'namespace-sync.json')).exists()).toBe(false)
     } finally {
       registry.stop()
     }
@@ -213,7 +213,7 @@ describe('sync command', () => {
       expect(await Bun.file(join(skillsDir, 'first')).exists()).toBe(false)
       expect(await Bun.file(join(skillsDir, 'second', 'SKILL.md')).exists()).toBe(true)
       const workspaceState = JSON.parse(
-        await readFile(join(skillsDir, '.skillhub', 'namespace-sync.json'), 'utf8')
+        await readFile(join(skillsDir, '.asset', 'namespace-sync.json'), 'utf8')
       )
       expect(Object.keys(workspaceState.skills)).toEqual(['second'])
     } finally {
@@ -313,11 +313,11 @@ describe('sync command', () => {
 
       expect(pulled.exitCode).toBe(0)
       expect(JSON.parse(pulled.stdout).actions).toHaveLength(2)
-      const metadata = JSON.parse(await readFile(join(skillsDir, 'first', '.ai-asset', 'metadata.json'), 'utf8'))
+      const metadata = JSON.parse(await readFile(join(skillsDir, 'first', '.asset', 'metadata.json'), 'utf8'))
       expect(metadata).toMatchObject({
         source: 'ai-asset', namespace: 'team-a', slug: 'first', fingerprint: first.fingerprint
       })
-      expect(await readFile(join(skillsDir, '.skillhub', 'namespace-sync.json'), 'utf8')).toContain('team-a')
+      expect(await readFile(join(skillsDir, '.asset', 'namespace-sync.json'), 'utf8')).toContain('team-a')
 
       const secondPull = await runCli([
         'sync', 'pull', '--namespace', 'team-a', '--skill', 'first', '--skill', 'second', '--dir', skillsDir,
@@ -326,7 +326,7 @@ describe('sync command', () => {
       expect(secondPull.exitCode).toBe(0)
       expect(JSON.parse(secondPull.stdout).actions).toHaveLength(0)
       expect(JSON.parse(secondPull.stdout).entries.every((item: { status: string }) => item.status === 'up-to-date')).toBe(true)
-      await writeFile(join(skillsDir, 'first', '.ai-asset', 'metadata.json'), JSON.stringify({ ...metadata, source: 'skillhub' }))
+      await writeFile(join(skillsDir, 'first', '.asset', 'metadata.json'), JSON.stringify({ ...metadata, source: 'skillhub' }))
       const legacyStatus = await runCli([
         'sync', 'status', '--namespace', 'team-a', '--dir', skillsDir,
         '--registry', registry.url, '--token', 'token', '--json'
@@ -713,9 +713,9 @@ describe('sync command', () => {
     const env = await createTempHome()
     const skillsDir = join(env.cwd, 'team-skills')
     const skillDir = join(skillsDir, 'demo')
-    await mkdir(join(skillDir, '.ai-asset'), { recursive: true })
+    await mkdir(join(skillDir, '.asset'), { recursive: true })
     await writeFile(join(skillDir, 'SKILL.md'), '---\nname: demo\ndescription: Demo\nversion: 1.0.0\n---\n')
-    await writeFile(join(skillDir, '.ai-asset', 'metadata.json'), '{"must":"not be uploaded"}')
+    await writeFile(join(skillDir, '.asset', 'metadata.json'), '{"must":"not be uploaded"}')
     await mkdir(join(skillDir, '.skillhub'), { recursive: true })
     await writeFile(join(skillDir, '.skillhub', 'examples.json'), '{invalid authored content}')
     const registry = await startFakeRegistry({ token: 'token', publishStatus: 'UPLOADED' })
@@ -735,7 +735,7 @@ describe('sync command', () => {
       expect(registry.received.publish?.visibility).toBe('NAMESPACE_ONLY')
       expect(registry.received.publish?.rejectExistingVersion).toBe(true)
       expect(registry.received.publish?.archiveEntries).toContain('.skillhub/examples.json')
-      expect(registry.received.publish?.archiveEntries).not.toContain('.ai-asset/metadata.json')
+      expect(registry.received.publish?.archiveEntries).not.toContain('.asset/metadata.json')
       expect(registry.received.review).toMatchObject({
         namespace: 'team-a', slug: 'demo', version: '1.0.0', targetVisibility: 'NAMESPACE_ONLY'
       })

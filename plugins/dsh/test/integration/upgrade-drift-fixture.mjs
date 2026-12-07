@@ -76,7 +76,7 @@ async function run(ctx,root,signal) {
   assert(injected);
   assert.equal(outcome.phase,'failed');assert.equal(outcome.recovery,'not-needed');
   assert.equal(await readFile(join(project,'.dsh/skills/document-helper/references/note.md'),'utf8'),'Preserved concurrent edit');
-  const metadata=JSON.parse(await readFile(join(project,'.dsh/skills/document-helper/.ai-asset/metadata.json'),'utf8'));
+  const metadata=JSON.parse(await readFile(join(project,'.dsh/skills/document-helper/.asset/metadata.json'),'utf8'));
   assert.equal(metadata.version,'1.2.0');
   await writeFile(join(root,'upgrade-drift-result.json'),JSON.stringify({passed:true,installedClientVerified:true,
    stagedDriftRejected:true,oldVersionPreserved:true,concurrentEditPreserved:true,noRecoveryRequired:true,modelInvoked:false},null,2));

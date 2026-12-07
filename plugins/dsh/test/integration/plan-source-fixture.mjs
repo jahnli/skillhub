@@ -75,7 +75,7 @@ async function run(ctx,root,signal) {
   for(const plan of plans) await assert.rejects(invoke('executePlan',{input:{planId:plan.planId,requestKey:randomUUID()}}),
    error=>error.code==='skillhub/context-stale');
   assert.deepEqual(await records(),before);
-  const metadata=JSON.parse(await readFile(join(project,'.dsh/skills/document-helper/.ai-asset/metadata.json'),'utf8'));
+  const metadata=JSON.parse(await readFile(join(project,'.dsh/skills/document-helper/.asset/metadata.json'),'utf8'));
   assert.equal(metadata.version,'1.2.0');
   const requests=(await readFile(process.env.DSH_FIXTURE_REQUEST_LOG,'utf8')).trim().split('\n').map(line=>JSON.parse(line));
   assert.equal(requests.filter(request=>request.path==='/download').length,1);

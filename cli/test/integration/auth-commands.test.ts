@@ -13,9 +13,9 @@ afterEach(() => {
 })
 
 async function seedCredentials(home: string, registryUrl: string, token: string): Promise<void> {
-  await mkdir(join(home, '.skillhub'), { recursive: true })
+  await mkdir(join(home, '.asset'), { recursive: true })
   await writeFile(
-    join(home, '.skillhub', 'credentials.json'),
+    join(home, '.asset', 'credentials.json'),
     JSON.stringify({ tokens: { [registryUrl]: token } })
   )
 }
@@ -36,31 +36,31 @@ describe('auth commands', () => {
 
     expect(result.exitCode).toBe(0)
     expect(result.stdout).toContain('Logged in')
-    expect(await Bun.file(`${env.home}/.skillhub/config.json`).json()).toMatchObject({ registry: registry.url })
-    expect(await Bun.file(`${env.home}/.skillhub/credentials.json`).json()).toMatchObject({ tokens: { [registry.url]: 'sk_ok' } })
+    expect(await Bun.file(`${env.home}/.asset/config.json`).json()).toMatchObject({ registry: registry.url })
+    expect(await Bun.file(`${env.home}/.asset/credentials.json`).json()).toMatchObject({ tokens: { [registry.url]: 'sk_ok' } })
   })
 
   test('login and logout preserve compatible third-party state', async () => {
     const env = await createTempHome()
     registry = await startFakeRegistry({ token: 'sk_ok', user: { handle: 'u1', displayName: 'User One' } })
     const thirdPartyUser = { token: 'third-party-token', host: 'https://api.skillhub.cn' }
-    await Bun.write(`${env.home}/.skillhub/config.json`, JSON.stringify({
+    await Bun.write(`${env.home}/.asset/config.json`, JSON.stringify({
       self_update_url: 'https://skillhub.example.com/version.json',
       auto_self_upgrade: false
     }))
-    await Bun.write(`${env.home}/.skillhub/credentials.json`, JSON.stringify({ user: thirdPartyUser }))
+    await Bun.write(`${env.home}/.asset/credentials.json`, JSON.stringify({ user: thirdPartyUser }))
 
     const login = await runCli(['login', '--registry', registry.url, '--token', 'sk_ok'], {
       HOME: env.home,
       USERPROFILE: env.home
     })
     expect(login.exitCode).toBe(0)
-    expect(await Bun.file(`${env.home}/.skillhub/config.json`).json()).toEqual({
+    expect(await Bun.file(`${env.home}/.asset/config.json`).json()).toEqual({
       self_update_url: 'https://skillhub.example.com/version.json',
       auto_self_upgrade: false,
       registry: registry.url
     })
-    expect(await Bun.file(`${env.home}/.skillhub/credentials.json`).json()).toEqual({
+    expect(await Bun.file(`${env.home}/.asset/credentials.json`).json()).toEqual({
       user: thirdPartyUser,
       tokens: { [registry.url]: 'sk_ok' }
     })
@@ -70,7 +70,7 @@ describe('auth commands', () => {
       USERPROFILE: env.home
     })
     expect(logout.exitCode).toBe(0)
-    expect(await Bun.file(`${env.home}/.skillhub/credentials.json`).json()).toEqual({
+    expect(await Bun.file(`${env.home}/.asset/credentials.json`).json()).toEqual({
       user: thirdPartyUser,
       tokens: {}
     })
@@ -107,7 +107,7 @@ describe('auth commands', () => {
     expect(result.stderr).toContain('ABCD-2345')
     expect(result.stderr).toContain('/device')
     expect(`${result.stdout}\n${result.stderr}`).not.toContain('oauth-secret')
-    expect(await Bun.file(`${env.home}/.skillhub/credentials.json`).json())
+    expect(await Bun.file(`${env.home}/.asset/credentials.json`).json())
       .toMatchObject({ tokens: { [registry.url]: 'oauth-secret' } })
     expect(registry.received.devicePolls).toBe(2)
   })
@@ -149,7 +149,7 @@ describe('auth commands', () => {
 
     expect(result.exitCode).not.toBe(0)
 
-    const credFile = Bun.file(`${env.home}/.skillhub/credentials.json`)
+    const credFile = Bun.file(`${env.home}/.asset/credentials.json`)
     const exists = await credFile.exists()
     if (exists) {
       const creds = await credFile.json() as { tokens?: Record<string, string> }
@@ -213,7 +213,7 @@ describe('auth commands', () => {
     expect(result.stderr).toContain('saved credential')
     expect(result.stderr).toContain('ABCD-2345')
     expect(`${result.stdout}\n${result.stderr}`).not.toContain('sk_stale')
-    expect(await Bun.file(`${env.home}/.skillhub/credentials.json`).json())
+    expect(await Bun.file(`${env.home}/.asset/credentials.json`).json())
       .toMatchObject({ tokens: { [registry.url]: 'sk_recovered' } })
     expect(registry.received.devicePolls).toBe(1)
   })
@@ -239,7 +239,7 @@ describe('auth commands', () => {
       userCode: 'ABCD-2345',
       browserOpened: false
     })
-    expect(await Bun.file(`${env.home}/.skillhub/credentials.json`).json())
+    expect(await Bun.file(`${env.home}/.asset/credentials.json`).json())
       .toMatchObject({ tokens: { [registry.url]: 'sk_recovered' } })
   })
 
@@ -277,7 +277,7 @@ describe('auth commands', () => {
     expect(result.stderr).toContain('without --token')
     expect(result.stderr).not.toContain('ABCD-2345')
     expect(registry.received.devicePolls).toBe(0)
-    expect(await Bun.file(`${env.home}/.skillhub/credentials.json`).json())
+    expect(await Bun.file(`${env.home}/.asset/credentials.json`).json())
       .toMatchObject({ tokens: { [registry.url]: 'sk_saved' } })
   })
 
@@ -331,7 +331,7 @@ describe('auth commands', () => {
     })
 
     // Confirm token is present before logout
-    const before = await Bun.file(`${env.home}/.skillhub/credentials.json`).json() as { tokens: Record<string, string> }
+    const before = await Bun.file(`${env.home}/.asset/credentials.json`).json() as { tokens: Record<string, string> }
     expect(before.tokens[registry.url]).toBe('sk_ok')
 
     await runCli(['logout', '--registry', registry.url], {
@@ -340,7 +340,7 @@ describe('auth commands', () => {
     })
 
     // Token must be absent after logout
-    const after = await Bun.file(`${env.home}/.skillhub/credentials.json`).json() as { tokens: Record<string, string> }
+    const after = await Bun.file(`${env.home}/.asset/credentials.json`).json() as { tokens: Record<string, string> }
     expect(after.tokens[registry.url]).toBeUndefined()
   })
 

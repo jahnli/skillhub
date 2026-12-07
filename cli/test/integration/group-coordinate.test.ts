@@ -24,7 +24,7 @@ describe('group-qualified command inputs', () => {
     expect(installed.stdout).toContain(coordinate)
     expect(registry.received.resolve).toMatchObject({ namespace, slug })
     expect(await readFile(join(directory, slug, 'SKILL.md'), 'utf8')).toBe(`# ${namespace}`)
-    const metadata = JSON.parse(await readFile(join(directory, slug, '.ai-asset', 'metadata.json'), 'utf8'))
+    const metadata = JSON.parse(await readFile(join(directory, slug, '.asset', 'metadata.json'), 'utf8'))
     expect(metadata).toMatchObject({ namespace, slug })
     const upgraded = await runCli(['upgrade', coordinate, '--registry', registry.url, '--check', '--json'], cliEnv)
     expect(upgraded.exitCode).toBe(0)

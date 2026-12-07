@@ -63,8 +63,8 @@ describe('upgrade command', () => {
     skill.versionId = 2
     Object.assign(skill, makeSkill('# v2'))
 
-    const inventoryPath = join(env.home, '.skillhub', 'inventory.json')
-    const metadataPath = join(rootDir, 'skillhub-registry', '.ai-asset', 'metadata.json')
+    const inventoryPath = join(env.home, '.asset', 'inventory.json')
+    const metadataPath = join(rootDir, 'skillhub-registry', '.asset', 'metadata.json')
     const inventoryBeforeCheck = await readFile(inventoryPath, 'utf-8')
     const metadataBeforeCheck = await readFile(metadataPath, 'utf-8')
     const checked = await runCli([
@@ -190,7 +190,7 @@ describe('upgrade command', () => {
     expect(result.items[0]?.reason).toContain('local changes detected after upgrade planning')
     expect(await readFile(join(rootDir, 'late-edit', 'SKILL.md'), 'utf-8'))
       .toBe('# edited after planning')
-    const inventory = JSON.parse(await readFile(join(env.home, '.skillhub', 'inventory.json'), 'utf-8'))
+    const inventory = JSON.parse(await readFile(join(env.home, '.asset', 'inventory.json'), 'utf-8'))
     expect(inventory.records[0].targets[0]).toMatchObject({ version: '1.0.0', fingerprint: makeSkill('# v1').fingerprint })
   })
 
@@ -230,7 +230,7 @@ describe('upgrade command', () => {
     expect(result.items[0]).toMatchObject({ action: 'failed' })
     expect(result.items[0]?.reason).toContain('installed target disappeared before upgrade commit')
     expect(await exists(skillDir)).toBe(false)
-    const inventory = JSON.parse(await readFile(join(env.home, '.skillhub', 'inventory.json'), 'utf-8'))
+    const inventory = JSON.parse(await readFile(join(env.home, '.asset', 'inventory.json'), 'utf-8'))
     expect(inventory.records[0].targets[0]).toMatchObject({ version: '1.0.0', fingerprint: makeSkill('# v1').fingerprint })
   })
 
@@ -250,7 +250,7 @@ describe('upgrade command', () => {
     ], { HOME: env.home, USERPROFILE: env.home }, { cwd: env.cwd })
     expect(installed.exitCode).toBe(0)
 
-    const inventoryPath = join(env.home, '.skillhub', 'inventory.json')
+    const inventoryPath = join(env.home, '.asset', 'inventory.json')
     const inventory = JSON.parse(await readFile(inventoryPath, 'utf-8'))
     expect(isAbsolute(inventory.records[0].targets[0].rootDir)).toBe(true)
     expect(inventory.records[0].targets[0].installDir)
@@ -294,7 +294,7 @@ describe('upgrade command', () => {
       USERPROFILE: env.home
     })
 
-    const metadataPath = join(rootDir, 'demo', '.ai-asset', 'metadata.json')
+    const metadataPath = join(rootDir, 'demo', '.asset', 'metadata.json')
     const metadata = JSON.parse(await readFile(metadataPath, 'utf-8'))
     metadata.namespace = 'another-team'
     await writeFile(metadataPath, JSON.stringify(metadata))
@@ -436,7 +436,7 @@ describe('upgrade command', () => {
     expect(JSON.parse(selected.stdout).items).toHaveLength(1)
     expect(await readFile(join(env.home, '.codex', 'skills', 'shared', 'SKILL.md'), 'utf-8')).toBe('# v2')
     expect(await readFile(join(env.home, '.claude', 'skills', 'shared', 'SKILL.md'), 'utf-8')).toBe('# v1')
-    const split = JSON.parse(await readFile(join(env.home, '.skillhub', 'inventory.json'), 'utf-8'))
+    const split = JSON.parse(await readFile(join(env.home, '.asset', 'inventory.json'), 'utf-8'))
     expect(split.records[0].targets.map((target: { version: string }) => target.version).sort()).toEqual(['1.0.0', '1.1.0'])
 
     const upgraded = await runCli(['upgrade', '@semi/shared', '--registry', registry.url], {
@@ -448,7 +448,7 @@ describe('upgrade command', () => {
     expect(registry.received.downloads).toBe(3)
     expect(await readFile(join(env.home, '.codex', 'skills', 'shared', 'SKILL.md'), 'utf-8')).toBe('# v2')
     expect(await readFile(join(env.home, '.claude', 'skills', 'shared', 'SKILL.md'), 'utf-8')).toBe('# v2')
-    const inventory = JSON.parse(await readFile(join(env.home, '.skillhub', 'inventory.json'), 'utf-8'))
+    const inventory = JSON.parse(await readFile(join(env.home, '.asset', 'inventory.json'), 'utf-8'))
     expect(inventory.records[0].targets[0]).toMatchObject({ version: '1.1.0', fingerprint: makeSkill('# v2').fingerprint })
     expect(inventory.records[0].targets).toHaveLength(2)
 
@@ -590,7 +590,7 @@ describe('upgrade command', () => {
     expect(await readFile(join(rootDir, 'first', 'SKILL.md'), 'utf-8')).toBe('# first v2')
     expect(await readFile(join(rootDir, 'second', 'SKILL.md'), 'utf-8')).toBe('# second v1')
     expect(await readFile(join(rootDir, 'third', 'SKILL.md'), 'utf-8')).toBe('# third v1')
-    const inventory = JSON.parse(await readFile(join(env.home, '.skillhub', 'inventory.json'), 'utf-8'))
+    const inventory = JSON.parse(await readFile(join(env.home, '.asset', 'inventory.json'), 'utf-8'))
     expect(inventory.records.find((item: { slug: string }) => item.slug === 'first').targets[0].version).toBe('1.1.0')
     expect(inventory.records.find((item: { slug: string }) => item.slug === 'second').targets[0].version).toBe('1.0.0')
     expect(inventory.records.find((item: { slug: string }) => item.slug === 'third').targets[0].version).toBe('1.0.0')
@@ -635,7 +635,7 @@ describe('upgrade command', () => {
     expect(renderUpgradeResult(plan, result, false)).toContain('upgraded')
     expect(renderUpgradeResult(plan, result, false)).toContain('[warning: target lock cleanup failed')
     expect(await readFile(join(rootDir, 'warned', 'SKILL.md'), 'utf-8')).toBe('# v2')
-    const inventory = JSON.parse(await readFile(join(env.home, '.skillhub', 'inventory.json'), 'utf-8'))
+    const inventory = JSON.parse(await readFile(join(env.home, '.asset', 'inventory.json'), 'utf-8'))
     expect(inventory.records[0].targets[0]).toMatchObject({ version: '1.1.0', fingerprint: makeSkill('# v2').fingerprint })
   })
 
@@ -650,7 +650,7 @@ describe('upgrade command', () => {
       HOME: env.home,
       USERPROFILE: env.home
     })
-    const metadataPath = join(rootDir, 'legacy', '.ai-asset', 'metadata.json')
+    const metadataPath = join(rootDir, 'legacy', '.asset', 'metadata.json')
     const metadata = JSON.parse(await readFile(metadataPath, 'utf-8'))
     delete metadata.files
     delete metadata.schemaVersion
@@ -710,9 +710,9 @@ describe('upgrade command', () => {
     const items = []
     for (const skill of skills) {
       const skillDir = join(rootDir, skill.slug)
-      await mkdir(join(skillDir, '.ai-asset'), { recursive: true })
+      await mkdir(join(skillDir, '.asset'), { recursive: true })
       await writeFile(join(skillDir, 'SKILL.md'), `# ${skill.slug}`)
-      await writeFile(join(skillDir, '.ai-asset', 'metadata.json'), JSON.stringify({
+      await writeFile(join(skillDir, '.asset', 'metadata.json'), JSON.stringify({
         registry: registry.url,
         namespace: skill.namespace,
         slug: skill.slug,
@@ -731,8 +731,8 @@ describe('upgrade command', () => {
         }]
       })
     }
-    await mkdir(join(env.home, '.skillhub'), { recursive: true })
-    await writeFile(join(env.home, '.skillhub', 'inventory.json'), JSON.stringify({ items }))
+    await mkdir(join(env.home, '.asset'), { recursive: true })
+    await writeFile(join(env.home, '.asset', 'inventory.json'), JSON.stringify({ items }))
 
     const result = await runCli([
       'upgrade', ...skills.map(skill => `@semi/${skill.slug}`),

@@ -1,6 +1,6 @@
 import { readFile, writeFile } from 'node:fs/promises'
 import { dirname } from 'node:path'
-import { joinPath, userStateDir, ensureDir, pathExists } from '../platform/paths'
+import { joinPath, userStateDir, ensureDir } from '../platform/paths'
 
 export interface CliConfig extends Record<string, unknown> {
   registry?: string
@@ -16,8 +16,10 @@ export class ConfigStore {
   }
 
   async read(): Promise<CliConfig> {
-    if (!(await pathExists(this.path))) return {}
-    return JSON.parse(await readFile(this.path, 'utf-8')) as CliConfig
+    try { return JSON.parse(await readFile(this.path, 'utf-8')) as CliConfig } catch (error) {
+      if ((error as NodeJS.ErrnoException).code === 'ENOENT') return {}
+      throw error
+    }
   }
 
   async write(config: CliConfig): Promise<void> {

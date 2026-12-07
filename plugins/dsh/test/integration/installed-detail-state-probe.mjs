@@ -8,7 +8,7 @@ const { DSH_PROBE_URL: entry, DSH_PROBE_OUTPUT: output, DSH_INSTALL_FIXTURE_TITL
   DSH_INSTALL_FIXTURE_WORKSPACE: workspace, DSH_INSTALL_FIXTURE_PROJECT: project } = process.env;
 assert(entry && output && title && workspace && project);
 assert(resolve(project).startsWith(resolve(tmpdir()) + sep));
-const metadataPath = join(project, '.dsh/skills/document-helper/.ai-asset/metadata.json');
+const metadataPath = join(project, '.dsh/skills/document-helper/.asset/metadata.json');
 const metadata = await readFile(metadataPath, 'utf8');
 const browser = await chromium.launch({ headless: true, executablePath: process.env.DSH_PROBE_CHROMIUM });
 const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } });

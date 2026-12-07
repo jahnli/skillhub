@@ -54,7 +54,7 @@ async function run(ctx,root,signal) {
  const results=[];
  const permissionsCovered=process.platform!=='win32' && typeof process.getuid==='function' && process.getuid()!==0;
  for(const scope of ['project','user']){
-  const target=paths[scope];const metadataPath=join(target,'.ai-asset/metadata.json');
+  const target=paths[scope];const metadataPath=join(target,'.asset/metadata.json');
   const metadata=await readFile(metadataPath,'utf8');const skill=await readFile(join(target,'SKILL.md'),'utf8');
   for(const mode of ['missing','symlink','metadata-invalid','metadata-mismatch','skill-missing','content-modified',...(permissionsCovered?['permission-denied']:[])]){
    const backup=join(root,'state-backup-'+randomUUID());

@@ -1,3 +1,4 @@
+import { installedSkillMetadataPath } from './installed-skill-metadata.js'
 import { assertDirectTargetOwnership } from './inventory-ownership'
 import { acquireSkillTargetLock } from './skill-target-lock'
 import { readdir, readFile, rename, rm, stat } from 'node:fs/promises'
@@ -382,7 +383,7 @@ export async function discoverSkillDirectories(rootDir: string): Promise<string[
   const entries = await readdir(rootDir, { withFileTypes: true })
   const paths: string[] = []
   for (const entry of entries) {
-    if (!entry.isDirectory() || (entry.name === '.skillhub' || entry.name === '.ai-asset')) continue
+    if (!entry.isDirectory() || ['.asset', '.ai-asset', '.skillhub'].includes(entry.name)) continue
     const path = join(rootDir, entry.name)
     if (await pathExists(join(path, 'SKILL.md'))) paths.push(path)
   }
@@ -412,8 +413,8 @@ async function scanManagedSkills(
   if (!(await pathExists(rootDir))) return managed
   const entries = await readdir(rootDir, { withFileTypes: true })
   for (const entry of entries) {
-    if (!entry.isDirectory() || (entry.name === '.skillhub' || entry.name === '.ai-asset')) continue
-    const metadataPath = join(rootDir, entry.name, '.ai-asset', 'metadata.json')
+    if (!entry.isDirectory() || ['.asset', '.ai-asset', '.skillhub'].includes(entry.name)) continue
+    const metadataPath = installedSkillMetadataPath(join(rootDir, entry.name))
     if (!(await pathExists(metadataPath))) continue
     try {
       const metadata = JSON.parse(await readFile(metadataPath, 'utf8')) as SkillSyncMetadata

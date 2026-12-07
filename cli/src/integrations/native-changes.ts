@@ -1,5 +1,6 @@
 import { createHash, randomUUID } from 'node:crypto'
 import { isReservedInstallMetadataPath } from '../shared/install-metadata.js'
+import { installedSkillMetadataPath } from '../services/installed-skill-metadata.js'
 import { chmod, cp, lstat, mkdir, mkdtemp, open, readFile, readdir, realpath, rm, stat } from 'node:fs/promises'
 import { dirname, isAbsolute, join } from 'node:path'
 import { isDeepStrictEqual } from 'node:util'
@@ -159,7 +160,8 @@ export async function prepareVersionChanges(state: string, inventory: InventoryS
 export async function rawSnapshot(directory: string): Promise<{files: Record<string, string>; metadata: string}> {
   await assertOwnedRegularTree(directory)
   await treeBytes(directory)
-  return { files: (await snapshotSkillDirectory(directory)).files, metadata: await readFile(join(directory, '.ai-asset', 'metadata.json'), 'utf8') }
+  return { files: (await snapshotSkillDirectory(directory)).files,
+    metadata: await readFile(installedSkillMetadataPath(directory), 'utf8') }
 }
 export async function treeBytes(directory: string): Promise<number> {
   let bytes = 0

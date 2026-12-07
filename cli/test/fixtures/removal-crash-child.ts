@@ -47,12 +47,12 @@ if (mode === 'recover') {
   for (const scope of ['selected', 'retained']) {
     const rootDir = join(root, scope, 'skills')
     const installDir = join(rootDir, identity.slug)
-    await mkdir(join(installDir, '.ai-asset'), { recursive: true })
+    await mkdir(join(installDir, '.asset'), { recursive: true })
     await writeFile(join(installDir, 'SKILL.md'), content)
     const snapshot = await snapshotSkillDirectory(installDir)
     const target = { installationState: 'enabled' as const, version: identity.version, fingerprint: snapshot.fingerprint, agent: 'dsh', rootDir, installDir, installedAt: '2026-10-14' }
     targets.push(target)
-    await writeFile(join(installDir, '.ai-asset/metadata.json'), JSON.stringify({ ...identity, ...snapshot,
+    await writeFile(join(installDir, '.asset/metadata.json'), JSON.stringify({ ...identity, ...snapshot,
       agent: 'dsh', installedAt: target.installedAt }))
   }
   const inventory = new InventoryStore(join(root, 'home'))

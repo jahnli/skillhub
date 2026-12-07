@@ -15,9 +15,9 @@ afterEach(() => {
 // Helpers
 // ---------------------------------------------------------------------------
 
-/** Write a minimal inventory.json under <home>/.skillhub/ */
+/** Write a minimal inventory.json under <home>/.asset/ */
 async function seedInventory(home: string, items: object[]) {
-  const dir = `${home}/.skillhub`
+  const dir = `${home}/.asset`
   await mkdir(dir, { recursive: true })
   await writeFile(`${dir}/inventory.json`, JSON.stringify({ items }, null, 2))
 }
@@ -389,7 +389,7 @@ describe('remove command — local remove (P1)', () => {
     )
     expect(result.exitCode).toBe(0)
 
-    const inv = JSON.parse(await Bun.file(`${env.home}/.skillhub/inventory.json`).text()) as {
+    const inv = JSON.parse(await Bun.file(`${env.home}/.asset/inventory.json`).text()) as {
       records: Array<{ slug: string; targets: Array<{ agent: string }> }>
     }
     const survived = inv.records.find(i => i.slug === 'keep-others')
@@ -454,7 +454,7 @@ describe('remove command — local remove (P1)', () => {
     expect(await pathExists(teamDir)).toBe(false)
     expect(await pathExists(otherDir)).toBe(true)
 
-    const inv = JSON.parse(await Bun.file(`${env.home}/.skillhub/inventory.json`).text()) as {
+    const inv = JSON.parse(await Bun.file(`${env.home}/.asset/inventory.json`).text()) as {
       records: Array<{ namespace: string; slug: string; targets: Array<{ installDir: string }> }>
     }
     expect(inv.records.map(item => item.namespace).sort()).toEqual(['other', 'semi'])
@@ -517,7 +517,7 @@ describe('remove command — local remove (P1)', () => {
     expect(await pathExists(teamDir)).toBe(false)
     expect(await pathExists(otherDir)).toBe(false)
 
-    const inv = JSON.parse(await Bun.file(`${env.home}/.skillhub/inventory.json`).text()) as {
+    const inv = JSON.parse(await Bun.file(`${env.home}/.asset/inventory.json`).text()) as {
       records: object[]
     }
     expect(inv.records).toEqual([])

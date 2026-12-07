@@ -10,22 +10,22 @@ afterEach(async () => { for (const home of homes.splice(0)) await rm(home, { rec
 async function fixture() {
   const { home, cwd } = await createTempHome()
   homes.push(home, cwd)
-  await mkdir(join(home, '.skillhub'))
+  await mkdir(join(home, '.asset'))
   return { home, cwd }
 }
 async function save(home: string, name: string, value: unknown) {
-  await writeFile(join(home, '.skillhub', name + '.json'), JSON.stringify(value))
+  await writeFile(join(home, '.asset', name + '.json'), JSON.stringify(value))
 }
 async function install(home: string, cwd: string, options: { modified?: boolean; disabled?: boolean; legacy?: boolean; registry?: string } = {}) {
   const root = join(await realpath(cwd), 'skills'), dir = join(root, 'example')
-  await mkdir(join(dir, '.ai-asset'), { recursive: true })
+  await mkdir(join(dir, '.asset'), { recursive: true })
   await writeFile(join(dir, 'SKILL.md'), 'original content')
   const snapshot = await snapshotSkillDirectory(dir)
   const target = { rootDir: root, installDir: dir, agent: 'codex', version: '1.0.0', installedAt: '2026-01-01',
     ...(options.legacy ? {} : { fingerprint: snapshot.fingerprint }) }
   const metadata = { ...target, registry: options.registry ?? 'https://registry.example.com', namespace: 'semi', slug: 'example',
     ...(options.legacy ? {} : { files: snapshot.files }) }
-  await writeFile(join(dir, '.ai-asset', 'metadata.json'), JSON.stringify(metadata))
+  await writeFile(join(dir, '.asset', 'metadata.json'), JSON.stringify(metadata))
   if (options.modified) await writeFile(join(dir, 'SKILL.md'), 'user changes must survive')
   if (options.disabled) { await writeFile(join(dir, 'SKILL.md.disabled'), 'original content'); await rm(join(dir, 'SKILL.md')) }
   await save(home, 'inventory', { schemaVersion: 2, records: [{ registry: metadata.registry, namespace: 'semi', slug: 'example', targets: [target] }] })
@@ -38,7 +38,7 @@ describe('read-only health diagnosis', () => {
     const { home, cwd } = await createTempHome(); homes.push(home, cwd)
     const result = await runHealth({ offline: true }, { env: { ...env, HOME: '', USERPROFILE: home } })
     expect(result.exitCode).toBe(0)
-    expect(normalize(result.paths.config ?? '')).toBe(join(home, '.skillhub/config.json'))
+    expect(normalize(result.paths.config ?? '')).toBe(join(home, '.asset/config.json'))
     expect(await readdir(home)).toEqual([])
   })
   test('an unavailable home reports skipped remote checks without any requests', async () => {
@@ -70,11 +70,11 @@ describe('read-only health diagnosis', () => {
     expect(result.checks.some(x => x.code === 'NO_REGISTERED_INSTALLATIONS')).toBe(true)
   })
   test('malformed config never probes the default registry or changes bytes', async () => {
-    const { home } = await fixture(); await writeFile(join(home, '.skillhub/config.json'), '{secret: broken}')
+    const { home } = await fixture(); await writeFile(join(home, '.asset/config.json'), '{secret: broken}')
     let calls = 0
     const result = await runHealth({}, { home, env: {}, fetch: async () => { calls++; throw new Error('unexpected') } })
     expect(result.exitCode).toBe(4); expect(result.registry).toBeNull(); expect(calls).toBe(0)
-    expect(await readFile(join(home, '.skillhub/config.json'), 'utf8')).toBe('{secret: broken}')
+    expect(await readFile(join(home, '.asset/config.json'), 'utf8')).toBe('{secret: broken}')
     expect(JSON.stringify(result)).not.toContain('secret: broken')
   })
   test('unreadable configuration is distinct from missing, including on Windows', async () => {
@@ -95,30 +95,30 @@ describe('read-only health diagnosis', () => {
   })
   test('registered modified content is a warning, with no backups or locks', async () => {
     const { home, cwd } = await fixture(); const dir = await install(home, cwd, { modified: true })
-    const before = await readFile(join(home, '.skillhub/inventory.json'))
+    const before = await readFile(join(home, '.asset/inventory.json'))
     const result = await runHealth({ offline: true }, { home, env })
     expect(result.exitCode).toBe(0); expect(result.checks.some(x => x.code === 'CONTENT_MODIFIED')).toBe(true)
-    expect(await readFile(join(home, '.skillhub/inventory.json'))).toEqual(before)
+    expect(await readFile(join(home, '.asset/inventory.json'))).toEqual(before)
     expect(await readFile(join(dir, 'SKILL.md'), 'utf8')).toBe('user changes must survive')
-    expect(await readdir(join(home, '.skillhub'))).toEqual(['inventory.json'])
+    expect(await readdir(join(home, '.asset'))).toEqual(['inventory.json'])
     expect(await readdir(join(cwd, 'skills'))).toEqual(['example'])
   })
   test('disabled content is normalized for comparison and remains disabled', async () => {
     const { home, cwd } = await fixture(); const dir = await install(home, cwd, { disabled: true })
     const result = await runHealth({ offline: true }, { home, env })
     expect(result.checks.some(x => x.code === 'INSTALLATION_VERIFIED')).toBe(true)
-    expect((await readdir(dir)).sort()).toEqual(['.ai-asset', 'SKILL.md.disabled'])
+    expect((await readdir(dir)).sort()).toEqual(['.asset', 'SKILL.md.disabled'])
   })
   test('legacy missing baseline is not synthesized or certified', async () => {
     const { home, cwd } = await fixture(); await install(home, cwd, { legacy: true })
-    const before = await readFile(join(home, '.skillhub/inventory.json'))
+    const before = await readFile(join(home, '.asset/inventory.json'))
     const result = await runHealth({ offline: true }, { home, env })
     expect(result.ok).toBe(true); expect(result.checks.some(x => x.code === 'INTEGRITY_UNVERIFIED')).toBe(true)
-    expect(await readFile(join(home, '.skillhub/inventory.json'))).toEqual(before)
+    expect(await readFile(join(home, '.asset/inventory.json'))).toEqual(before)
   })
   test('v3 recorded activation state must agree with its files', async () => {
     const { home, cwd } = await fixture(); await install(home, cwd, { disabled: true })
-    const path = join(home, '.skillhub/inventory.json')
+    const path = join(home, '.asset/inventory.json')
     const inventory = JSON.parse(await readFile(path, 'utf8'))
     inventory.schemaVersion = 3; inventory.records[0].targets[0].installationState = 'enabled'
     await writeFile(path, JSON.stringify(inventory))

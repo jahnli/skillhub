@@ -225,7 +225,7 @@ describe('Suite local lifecycle', () => {
 
     expect(await exists(join(rootDir, 'alpha'))).toBe(false)
     expect(await exists(join(rootDir, 'beta'))).toBe(false)
-    expect(await exists(join(home, '.skillhub', 'inventory.json'))).toBe(false)
+    expect(await exists(join(home, '.asset', 'inventory.json'))).toBe(false)
   })
 
   test('sends one idempotency key with the install-plan request', async () => {
@@ -394,7 +394,7 @@ describe('Suite local lifecycle', () => {
     })).rejects.toThrow('registry does not support Skill Suites')
 
     expect(await exists(join(rootDir, 'alpha'))).toBe(false)
-    expect(await exists(join(home, '.skillhub', 'inventory.json'))).toBe(false)
+    expect(await exists(join(home, '.asset', 'inventory.json'))).toBe(false)
   })
 
   test('treats a non-JSON metadata response as an unsupported old Server', async () => {
@@ -416,7 +416,7 @@ describe('Suite local lifecycle', () => {
     })).rejects.toThrow('registry does not support Skill Suites')
 
     expect(await exists(join(rootDir, 'starter-pack'))).toBe(false)
-    expect(await exists(join(home, '.skillhub', 'inventory.json'))).toBe(false)
+    expect(await exists(join(home, '.asset', 'inventory.json'))).toBe(false)
   })
 
   test('keeps every target untouched when the Server denies a member plan', async () => {
@@ -434,7 +434,7 @@ describe('Suite local lifecycle', () => {
     })).rejects.toThrow('access denied')
 
     expect(await readdir(rootDir)).toEqual([])
-    expect(await exists(join(home, '.skillhub', 'inventory.json'))).toBe(false)
+    expect(await exists(join(home, '.asset', 'inventory.json'))).toBe(false)
   })
 
   test('blocks an upgrade when the exact remote snapshot has an unavailable member', async () => {
@@ -486,7 +486,7 @@ describe('Suite local lifecycle', () => {
 
     expect(await exists(join(rootDir, 'alpha'))).toBe(false)
     expect(await exists(join(rootDir, 'beta'))).toBe(false)
-    expect(await exists(join(home, '.skillhub', 'inventory.json'))).toBe(false)
+    expect(await exists(join(home, '.asset', 'inventory.json'))).toBe(false)
   })
 
   test('rolls back the first Agent target when the second target commit fails', async () => {
@@ -518,7 +518,7 @@ describe('Suite local lifecycle', () => {
 
     expect(await readdir(codexRoot)).toEqual([])
     expect(await readdir(claudeRoot)).toEqual([])
-    expect(await exists(join(home, '.skillhub', 'inventory.json'))).toBe(false)
+    expect(await exists(join(home, '.asset', 'inventory.json'))).toBe(false)
   })
 
   test('reports retained backup paths when rollback cannot restore a replaced member', async () => {
@@ -529,8 +529,8 @@ describe('Suite local lifecycle', () => {
     const alphaDir = join(rootDir, 'alpha')
     await mkdir(alphaDir, { recursive: true })
     await writeFile(join(alphaDir, 'SKILL.md'), '# Old Alpha')
-    await mkdir(join(home, '.skillhub'), { recursive: true })
-    await writeFile(join(home, '.skillhub', 'inventory.json'), JSON.stringify({
+    await mkdir(join(home, '.asset'), { recursive: true })
+    await writeFile(join(home, '.asset', 'inventory.json'), JSON.stringify({
       items: [{
         registry,
         namespace: 'semi',
@@ -739,8 +739,8 @@ describe('Suite local lifecycle', () => {
     const skillDir = join(rootDir, 'alpha')
     await mkdir(skillDir, { recursive: true })
     await writeFile(join(skillDir, 'SKILL.md'), '# Alpha')
-    await mkdir(join(home, '.skillhub'), { recursive: true })
-    await writeFile(join(home, '.skillhub', 'inventory.json'), JSON.stringify({
+    await mkdir(join(home, '.asset'), { recursive: true })
+    await writeFile(join(home, '.asset', 'inventory.json'), JSON.stringify({
       items: [{
         registry,
         namespace: 'semi',

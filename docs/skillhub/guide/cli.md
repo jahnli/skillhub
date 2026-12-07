@@ -29,7 +29,7 @@ AI Asset CLI 是 AI Asset 的第一方命令行工具，用于搜索、安装、
 
 `--json` 用于机器读取，不要在自动化中假设会出现交互提示。捕获退出码和输出；遇到结构化服务端错误保留公开消息与 requestId。Suite 检查的 `ok: false` 可以只是发现变化，需继续读取结果字段。`--check` 是相应升级/同步操作的预览能力，不是所有命令的通用参数。
 
-遇到同名目录冲突时先检查来源：`--force` 只对允许覆盖的受管理目标有效，不会接管未知目录或其他来源。恢复记录前保留本地文件与 metadata；不要删除整个 `~/.skillhub`，其中还存有其他实例凭证和安装记录。
+遇到同名目录冲突时先检查来源：`--force` 只对允许覆盖的受管理目标有效，不会接管未知目录或其他来源。恢复记录前保留本地文件与 metadata；不要删除整个 `~/.asset`，其中还存有其他实例凭证和安装记录。
 
 ## 安装
 
@@ -69,7 +69,7 @@ ai-asset publish ./my-skill --namespace myspace
 
 1. `--registry <url>` 命令行参数
 2. `SKILLHUB_REGISTRY` 环境变量
-3. 用户配置文件 `~/.skillhub/config.json` 中的 `registry` 字段
+3. 用户配置文件 `~/.asset/config.json` 中的 `registry` 字段
 4. 默认值 `https://skill.xfyun.cn`
 
 ```bash
@@ -98,7 +98,7 @@ Token 按以下优先级解析：
 
 1. `--token <token>` 命令行参数
 2. `SKILLHUB_TOKEN` 环境变量
-3. `~/.skillhub/credentials.json` 中存储的 token（按 registry 区分）
+3. `~/.asset/credentials.json` 中存储的 token（按 registry 区分）
 
 ### 登录
 
@@ -112,7 +112,7 @@ ai-asset login --token sk_xxx
 ai-asset login --token sk_xxx --registry https://skillhub.example.com
 ```
 
-`login` 会验证 token 有效性，然后将 token 存储到 `~/.skillhub/credentials.json`，同时将 registry 写入 `~/.skillhub/config.json`。
+`login` 会验证 token 有效性，然后将 token 存储到 `~/.asset/credentials.json`，同时将 registry 写入 `~/.asset/config.json`。
 
 API Token 请求被拒绝时，CLI 会显示服务端返回的具体原因和 `Request ID`。排查问题时可使用该 ID 对照服务端日志；非 API Token 的授权失败仍只显示通用信息。
 
@@ -251,7 +251,7 @@ DeepSeek Harness 从最近的 Git 仓库根目录解析项目技能，而 AI Ass
 ```
 .codex/skills/pdf-parser/
 ├── ...                          # 技能包解压后的文件
-└── .ai-asset/
+└── .asset/
     └── metadata.json            # 安装元数据
 ```
 
@@ -268,9 +268,11 @@ DeepSeek Harness 从最近的 Git 仓库根目录解析项目技能，而 AI Ass
 }
 ```
 
-CLI 解压技能包后生成 `.ai-asset/metadata.json`，发布目录时排除此文件和旧的 `.skillhub/metadata.json`，保留作者声明的 `.skillhub/examples.json` 等文件。
+CLI 解压技能包后生成 `.asset/metadata.json`，发布目录时排除此文件及历史 `.ai-asset/metadata.json`、`.skillhub/metadata.json`，保留作者声明的 `.skillhub/examples.json` 等文件。
 
-新版不读取或迁移旧安装记录。旧安装需要先备份本地修改，再明确移除旧目标并重新安装；`--force` 不会接管只有旧记录的安装。
+安装记录只读写 `.asset/metadata.json`，不读取或迁移 `.ai-asset/metadata.json`、`.skillhub/metadata.json`。只有旧记录的安装需要先备份本地修改，再明确移除旧目标并重新安装；`--force` 不会接管这类安装。
+
+用户配置、凭证、inventory 和工作区同步状态只读写 `.asset`，不回退或自动迁移旧 `.skillhub` 文件。需要的旧数据须先备份并自行迁入新目录，目标已存在时先核对合并。切换后不要交替运行新旧客户端。
 
 ## 只读检查技能更新
 
@@ -374,7 +376,7 @@ ai-asset doctor
 
 `doctor` 执行以下操作：
 
-1. 扫描 `<cwd>/.<agent>/skills/<slug>/.ai-asset/metadata.json`
+1. 扫描 `<cwd>/.<agent>/skills/<slug>/.asset/metadata.json`
 2. 按 `registry + namespace + slug` 分组
 3. 备份旧的 `inventory.json`（如果存在）
 4. 写入新的 `inventory.json`
@@ -459,7 +461,7 @@ ai-asset update
 ## 本地文件结构
 
 ```
-~/.skillhub/
+~/.asset/
 ├── config.json           # 用户配置（registry、defaultAgent 等）
 ├── credentials.json      # API tokens（按 registry 存储，权限 0600）
 └── inventory.json        # 已安装技能清单
@@ -565,7 +567,7 @@ ai-asset login [--no-open] [--token <token>] [--registry <url>] [--json]
 
 保存 token 和 registry 配置。
 
-CLI 以非破坏方式更新 `~/.skillhub/credentials.json` 和 `~/.skillhub/config.json`：只修改
+CLI 以非破坏方式更新 `~/.asset/credentials.json` 和 `~/.asset/config.json`：只修改
 自己使用的 `tokens` 和 `registry` 字段，保留其他兼容工具写入的未知字段。
 
 ### logout
@@ -694,7 +696,7 @@ ai-asset update [--check] [--json]
 
 ## 安全说明
 
-- Token 只存储在用户目录 `~/.skillhub/credentials.json`
+- Token 只存储在用户目录 `~/.asset/credentials.json`
 - 在 Linux/macOS 上，凭据文件权限自动设置为 `0600`
 - 不会将 token 写入任何项目本地文件
 - 远程删除操作需要显式确认或 `--hard` 参数

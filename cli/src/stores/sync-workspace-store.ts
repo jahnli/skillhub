@@ -1,6 +1,5 @@
 import { mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
-import { pathExists } from '../platform/paths'
 
 export interface NamespaceSyncStateSkill {
   version: string
@@ -18,12 +17,14 @@ export class SyncWorkspaceStore {
   readonly path: string
 
   constructor(rootDir: string) {
-    this.path = join(rootDir, '.skillhub', 'namespace-sync.json')
+    this.path = join(rootDir, '.asset', 'namespace-sync.json')
   }
 
   async read(): Promise<NamespaceSyncState | null> {
-    if (!(await pathExists(this.path))) return null
-    return JSON.parse(await readFile(this.path, 'utf8')) as NamespaceSyncState
+    try { return JSON.parse(await readFile(this.path, 'utf8')) as NamespaceSyncState } catch (error) {
+      if ((error as NodeJS.ErrnoException).code === 'ENOENT') return null
+      throw error
+    }
   }
 
   async write(state: NamespaceSyncState): Promise<void> {

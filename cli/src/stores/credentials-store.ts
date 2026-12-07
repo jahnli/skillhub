@@ -1,6 +1,6 @@
 import { readFile, writeFile } from 'node:fs/promises'
 import { dirname } from 'node:path'
-import { joinPath, userStateDir, ensureDir, applyCredentialPermissions, pathExists } from '../platform/paths'
+import { joinPath, userStateDir, ensureDir, applyCredentialPermissions } from '../platform/paths'
 
 interface CredentialsFile extends Record<string, unknown> {
   tokens?: Record<string, unknown>
@@ -14,8 +14,10 @@ export class CredentialsStore {
   }
 
   async read(): Promise<CredentialsFile> {
-    if (!(await pathExists(this.path))) return {}
-    return JSON.parse(await readFile(this.path, 'utf-8')) as CredentialsFile
+    try { return JSON.parse(await readFile(this.path, 'utf-8')) as CredentialsFile } catch (error) {
+      if ((error as NodeJS.ErrnoException).code === 'ENOENT') return {}
+      throw error
+    }
   }
 
   async getToken(registry: string): Promise<string | undefined> {
@@ -29,7 +31,7 @@ export class CredentialsStore {
     await writeFile(this.path, JSON.stringify({
       ...current,
       tokens: { ...current.tokens, [registry]: token }
-    }, null, 2))
+    }, null, 2), { mode: 0o600 })
     await applyCredentialPermissions(this.path)
   }
 
@@ -38,7 +40,7 @@ export class CredentialsStore {
     const tokens = { ...current.tokens }
     delete tokens[registry]
     await ensureDir(dirname(this.path))
-    await writeFile(this.path, JSON.stringify({ ...current, tokens }, null, 2))
+    await writeFile(this.path, JSON.stringify({ ...current, tokens }, null, 2), { mode: 0o600 })
     await applyCredentialPermissions(this.path)
   }
 }

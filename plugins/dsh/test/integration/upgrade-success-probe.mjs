@@ -35,7 +35,7 @@ const diskStages = [];
 const verifyFiles = async (version, resource) => {
   if (!complete) return;
   const dir = join(project, '.dsh/skills/document-helper');
-  const metadata = JSON.parse(await readFile(join(dir, '.ai-asset/metadata.json'), 'utf8'));
+  const metadata = JSON.parse(await readFile(join(dir, '.asset/metadata.json'), 'utf8'));
   assert.equal(metadata.namespace, namespace); assert.equal(metadata.version, version);
   assert.equal(await readFile(join(dir, 'references/note.md'), 'utf8'), resource);
   const aggregate = createHash('sha256');

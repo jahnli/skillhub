@@ -4,7 +4,7 @@ description: 根据活动目的、人数、预算和场地限制，生成包含�
 version: 1.0.1
 license: Apache-2.0
 metadata:
-  display-name: 活动策划
+  display-name: event-planner
   short-description: 根据活动目的、人数、预算和场地限制，生成倒计时时间线、物料清单、预算区间和应急预案。适用于聚会、团建、工作坊、沙龙及内部庆祝活动。
 ---
 

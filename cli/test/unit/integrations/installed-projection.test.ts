@@ -6,7 +6,8 @@ import { readInstalledProjection, readAllInstalledProjection } from '../../../sr
 import type { InventoryItem } from '../../../src/stores/inventory-store'
 
 const registry = 'https://registry.example'
-test('installed projection preserves both scopes and fixed versions without scanning other targets', async () => {
+test('installed projection preserves both scopes and fixed versions with .asset records', async () => {
+  const metadataDir = '.asset'
   const root = await realpath(await mkdtemp(join(tmpdir(), 'skillhub-projection-')))
   try {
     const user = join(root, 'user')
@@ -14,8 +15,8 @@ test('installed projection preserves both scopes and fixed versions without scan
     const item: InventoryItem = { registry: registry + '/', namespace: 'demo', slug: 'writer', targets: [user, project].map(rootDir => ({ version: '1.2.0', fingerprint: 'original', agent: 'dsh', rootDir,
         installDir: join(rootDir, 'writer'), installedAt: '2026-10-14T00:00:00Z' })) }
     for (const target of item.targets) {
-      await mkdir(join(target.installDir, '.ai-asset'), { recursive: true })
-      await writeFile(join(target.installDir, '.ai-asset/metadata.json'), JSON.stringify({ ...item, version: target.version, fingerprint: target.fingerprint,
+      await mkdir(join(target.installDir, metadataDir), { recursive: true })
+      await writeFile(join(target.installDir, metadataDir, 'metadata.json'), JSON.stringify({ ...item, version: target.version, fingerprint: target.fingerprint,
         agent: target.agent, installedAt: target.installedAt }))
       // No hash claim: local content may differ; presence alone is shown by this projection.
       await writeFile(join(target.installDir, 'SKILL.md'), 'locally edited')
@@ -38,7 +39,7 @@ test('installed projection preserves both scopes and fixed versions without scan
     const linked = await readInstalledProjection(inventory, registry, targets)
     expect(linked.complete).toBe(false)
     expect(linked.items[1]!.state).toBe('mismatch')
-    await writeFile(join(user, 'writer/.ai-asset/metadata.json'), '{')
+    await writeFile(join(user, 'writer', metadataDir, 'metadata.json'), '{')
     expect((await readInstalledProjection(inventory, registry, targets)).items[0]!.state).toBe('metadata-invalid')
   } finally { await rm(root, { recursive: true, force: true }) }
 })
@@ -66,8 +67,8 @@ test('entry projection rejects missing, ambiguous and unsafe entries without inv
     const target = { version: '1.2.0', fingerprint: 'original', agent: 'dsh', rootDir: root,
       installDir: path, installedAt: '2026-10-14T00:00:00Z' }
     const item: InventoryItem = { registry, namespace: 'demo', slug: 'writer', targets: [target] }
-    await mkdir(join(path, '.ai-asset'), { recursive: true })
-    await writeFile(join(path, '.ai-asset/metadata.json'), JSON.stringify({ ...item, ...target }))
+    await mkdir(join(path, '.asset'), { recursive: true })
+    await writeFile(join(path, '.asset/metadata.json'), JSON.stringify({ ...item, ...target }))
     const inventory = { read: async () => ({ items: [item] }) }
     const read = () => readInstalledProjection(inventory, registry, [{ scope: 'project', root }])
     for (const mode of ['missing', 'enabled', 'both', 'disabled', 'symlink'] as const) {
@@ -95,8 +96,8 @@ test('all-source projection keeps trusted source identity and default source fil
       const target = { version: '1.0.0', agent: 'dsh', rootDir, installDir: join(rootDir, 'writer'), installedAt: 'today' }
       const item = { registry: source, namespace: 'demo', slug: 'writer', targets: [target] }
       items.push(item)
-      await mkdir(join(target.installDir, '.ai-asset'), { recursive: true })
-      await writeFile(join(target.installDir, '.ai-asset/metadata.json'), JSON.stringify({ ...item, ...target }))
+      await mkdir(join(target.installDir, '.asset'), { recursive: true })
+      await writeFile(join(target.installDir, '.asset/metadata.json'), JSON.stringify({ ...item, ...target }))
       await writeFile(join(target.installDir, 'SKILL.md'), 'content')
     }
     const inventory = { read: async () => ({ items }) }

@@ -1,3 +1,4 @@
+import { isInstallMetadataPath, RESERVED_METADATA_DIRS } from '../shared/install-metadata.js'
 import { lstat, readdir, realpath } from 'node:fs/promises'
 import { basename, dirname, isAbsolute, join, relative, resolve } from 'node:path'
 import type { OperationRecord } from './operation-store'
@@ -35,11 +36,11 @@ async function inspectTree(path: string, root: string, authoredMetadataPaths: st
   const local = relative(root, path).split('\\').join('/')
   if (!info.isDirectory()) {
     // Authored files are permitted only when the installed baseline records them.
-    if (local.split('/').some(segment => segment === '.ai-asset' || segment === '.skillhub') && local !== '.ai-asset/metadata.json') authoredMetadataPaths.push(local)
+    if (local.split('/').some(segment => RESERVED_METADATA_DIRS.includes(segment)) && !isInstallMetadataPath(local)) authoredMetadataPaths.push(local)
     return
   }
   const names = await readdir(path)
-  if (!names.length && local.split('/').some(segment => segment === '.ai-asset' || segment === '.skillhub') && local !== '.skillhub' && local !== '.ai-asset') {
+  if (!names.length && local.split('/').some(segment => RESERVED_METADATA_DIRS.includes(segment)) && !RESERVED_METADATA_DIRS.includes(local)) {
     throw new Error('Untracked recovery metadata content')
   }
   for (const name of names) await inspectTree(join(path, name), root, authoredMetadataPaths)

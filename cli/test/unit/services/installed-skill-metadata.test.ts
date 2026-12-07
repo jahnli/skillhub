@@ -13,28 +13,29 @@ describe('installation record location', () => {
   ])('validates installation source $source for $registry', async ({ status, ...fields }) => {
     const env = await createTempHome()
     const skill = join(env.cwd, 'skill')
-    await mkdir(join(skill, '.ai-asset'), { recursive: true })
+    await mkdir(join(skill, '.asset'), { recursive: true })
     const metadata = { ...fields, slug: 'skill' }
-    await writeFile(join(skill, '.ai-asset/metadata.json'), JSON.stringify(metadata))
+    await writeFile(join(skill, '.asset/metadata.json'), JSON.stringify(metadata))
     const result = await readInstalledSkillMetadata(skill)
     expect(result.status).toBe(status as 'valid' | 'invalid')
     if (result.status === 'valid') expect(result.metadata).toEqual(metadata)
   })
 
-  test('does not discover or fall back to legacy records', async () => {
+  test.each(['.skillhub', '.ai-asset'])('does not discover or fall back to %s records', async legacy => {
     const env = await createTempHome()
     const skill = join(env.cwd, 'skill')
     const old = { registry: 'https://old.test', namespace: 'eed', slug: 'skill', version: '1.0.0' }
-    await mkdir(join(skill, '.skillhub'), { recursive: true })
-    await writeFile(join(skill, '.skillhub/metadata.json'), JSON.stringify(old))
+    await mkdir(join(skill, legacy), { recursive: true })
+    await writeFile(join(skill, legacy, 'metadata.json'), JSON.stringify(old))
     expect(await readInstalledSkillMetadata(skill)).toEqual({ status: 'missing' })
 
-    await mkdir(join(skill, '.ai-asset'))
+    await mkdir(join(skill, '.asset'))
     const current = { ...old, registry: 'https://current.test' }
-    await writeFile(join(skill, '.ai-asset/metadata.json'), JSON.stringify(current))
+    await writeFile(join(skill, '.asset/metadata.json'), JSON.stringify(current))
     expect(await readInstalledSkillMetadata(skill)).toEqual({ status: 'valid', metadata: current })
 
-    await writeFile(join(skill, '.ai-asset/metadata.json'), '{broken')
+    await writeFile(join(skill, '.asset/metadata.json'), '{broken')
     expect((await readInstalledSkillMetadata(skill)).status).toBe('invalid')
   })
+
 })

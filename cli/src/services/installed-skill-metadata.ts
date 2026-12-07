@@ -1,6 +1,5 @@
-import { readFile } from 'node:fs/promises'
+import { lstat, readFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import { pathExists } from '../platform/paths'
 import { INSTALL_METADATA_PATH } from '../shared/install-metadata.js'
 
 export interface InstalledSkillIdentity {
@@ -27,11 +26,18 @@ export type InstalledMetadataReadResult =
   | { status: 'invalid'; reason: string }
   | { status: 'valid'; metadata: InstalledSkillMetadata }
 
-export async function readInstalledSkillMetadata(skillDir: string): Promise<InstalledMetadataReadResult> {
-  const metadataPath = join(skillDir, INSTALL_METADATA_PATH)
-  if (!(await pathExists(metadataPath))) return { status: 'missing' }
+export function installedSkillMetadataPath(skillDir: string): string {
+  return join(skillDir, INSTALL_METADATA_PATH)
+}
 
+export async function readInstalledSkillMetadata(skillDir: string): Promise<InstalledMetadataReadResult> {
   try {
+    const metadataPath = installedSkillMetadataPath(skillDir)
+    const info = await lstat(metadataPath)
+    const parent = await lstat(join(metadataPath, '..'))
+    if (!info.isFile() || info.isSymbolicLink() || !parent.isDirectory() || parent.isSymbolicLink()) {
+      return { status: 'invalid', reason: 'metadata must be a regular file in a regular directory' }
+    }
     const value = JSON.parse(await readFile(metadataPath, 'utf-8')) as unknown
     if (!isRecord(value)) return { status: 'invalid', reason: 'metadata root must be an object' }
 
@@ -58,7 +64,8 @@ export async function readInstalledSkillMetadata(skillDir: string): Promise<Inst
     }
 
     return { status: 'valid', metadata: value as unknown as InstalledSkillMetadata }
-  } catch {
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === 'ENOENT') return { status: 'missing' }
     return { status: 'invalid', reason: 'metadata is not valid JSON' }
   }
 }

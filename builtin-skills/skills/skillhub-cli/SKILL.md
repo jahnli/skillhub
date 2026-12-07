@@ -11,11 +11,11 @@ license: Apache-2.0
 
 ## 确定注册中心
 
-编写命令前只解析一次 `<registry>`。对于已安装技能，以其旁边 `.ai-asset/metadata.json` 记录的 `registry` 为准，后续搜索和升级继续使用该来源。其他情况按顺序解析：
+编写命令前只解析一次 `<registry>`。对于已安装技能，以其旁边 `.asset/metadata.json` 记录的 `registry` 为准，后续搜索和升级继续使用该来源。其他情况按顺序解析：
 
 1. 用户明确选择的绝对 HTTP(S) 注册中心，包括从获取本指南的 URL 中去掉末尾 `/registry/skill.md` 得到的 base URL；
 2. `AI_ASSET_REGISTRY`，为空时兼容 `SKILLHUB_REGISTRY`；
-3. `~/.skillhub/config.json` 中的 `registry` 字段；
+3. `~/.asset/config.json` 中的 `registry` 字段；
 4. `https://skill.xfyun.cn`。
 
 仅使用绝对 HTTP(S) URL。下文 `<registry>` 是待替换的值，不是 shell 语法或环境变量。
@@ -39,7 +39,7 @@ ai-asset version
 
 只有用户另行确认移除这个已准确识别的启动器后，才可使用其包管理器支持的卸载命令，刷新命令查找，再安装第一方 CLI。绝不直接删除可执行文件链接，不移除身份未知或系统管理的命令，不提权，不编辑 shell 启动文件，也不为抢占命令而删除目录。若无法证明所有者或包来源，停止并提供解析路径与只读检查结果。
 
-替换可执行文件不能替换其他工具的数据。第一方 CLI 只更新共享 `~/.skillhub` JSON 中自己的 `registry` 和 `tokens` 字段，保留兼容工具拥有的未知字段。不要用原始 HTTP 下载替代 CLI；CLI 会核验解析版本、包指纹、目标所有权和本地修改。不得重写或删除共享配置、凭证文件中的未知字段。
+替换可执行文件不能替换其他工具的数据。第一方 CLI 只更新共享 `~/.asset` JSON 中自己的 `registry` 和 `tokens` 字段，保留兼容工具拥有的未知字段。不要用原始 HTTP 下载替代 CLI；CLI 会核验解析版本、包指纹、目标所有权和本地修改。不得重写或删除共享配置、凭证文件中的未知字段。
 
 使用本技能未列出的操作或选项前，检查所选 CLI 的两种实时帮助：
 
@@ -151,9 +151,9 @@ ai-asset upgrade @semi/<namespace>/<slug> \
   --json
 ```
 
-展示计划，在应用可用升级前询问。CLI 使用 `.ai-asset/metadata.json` 保留原始来源，并一起更新该安装记录的所有 Agent 目标。
+展示计划，在应用可用升级前询问。CLI 使用 `.asset/metadata.json` 保留原始来源，并一起更新该安装记录的所有 Agent 目标。
 
-新版不读取或自动迁移旧的 `.skillhub/metadata.json` 安装记录。旧安装需要先备份本地修改，再重新安装；不要通过改目录名或 `--force` 接管旧安装。
+安装记录只读写 `.asset/metadata.json`，不读取或自动迁移 `.ai-asset/metadata.json`、`.skillhub/metadata.json`。用户状态和工作区同步状态只读写 `.asset`，不回退旧 `.skillhub` 文件；更新保留当前配置和凭证中的未知字段。需要的旧用户状态须先备份并明确迁入新目录，目标存在时先核对合并。旧安装需要先备份本地修改，再重新安装；不要通过改安装记录目录名或 `--force` 接管旧安装。
 
 ## 完成检查
 
@@ -162,7 +162,7 @@ ai-asset upgrade @semi/<namespace>/<slug> \
 - 安装坐标和版本；
 - 注册中心来源；
 - Agent 配置名称和安装目录；
-- `SKILL.md` 与 `.ai-asset/metadata.json` 是否存在；
+- `SKILL.md` 与 `.asset/metadata.json` 是否存在；
 - 能观察时，当前 Agent 会话是否加载了技能；
 - 是否查询过其他注册中心；
 - 跳过的接入、认证、完整性或本地修改问题。

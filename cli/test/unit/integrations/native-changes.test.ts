@@ -55,12 +55,13 @@ test('version comparison is read-only and rejects downgrade', async () => {
     expect(await readFile(f.inventory.path)).toEqual(before)
   } finally { await f.close() }
 })
-test.each([false, true])('reset preserves inventory metadata/version and disabled state=%s', async disabled => {
+test.each([false, true])('reset preserves .asset metadata/version with disabled=%s', async disabled => {
   const f = await fixture()
   try {
+    const metadataPath = join(f.path, '.asset', 'metadata.json')
     if (disabled) await rename(join(f.path, 'SKILL.md'), join(f.path, 'SKILL.md.disabled'))
     await writeFile(join(f.path, 'resource.txt'), 'user edits'); await writeFile(join(f.path, 'extra.txt'), 'new'); await unlink(join(f.path, 'deleted.txt'))
-    const metadata = await readFile(join(f.path, '.ai-asset/metadata.json')), inventory = await readFile(f.inventory.path)
+    const metadata = await readFile(metadataPath), inventory = await readFile(f.inventory.path)
     const snapshot = await f.ready(), op = (await f.accept())!
     const result = await f.runtime.executeFileReset({ operationId: op.operationId, ownerId: 'owner', snapshot, paths: ['resource.txt'], authorize: async () => {} })
     expect(result.outcome).toBe('committed')
@@ -70,7 +71,7 @@ test.each([false, true])('reset preserves inventory metadata/version and disable
     expect((await f.runtime.executeFileReset({ operationId: op2.operationId, ownerId: 'owner', snapshot: next, paths: next.changes.map(v => v.path), authorize: async () => {} })).outcome).toBe('committed')
     expect((await f.ready()).changes).toEqual([])
     expect(await readFile(join(f.path, disabled ? 'SKILL.md.disabled' : 'SKILL.md'), 'utf8')).toBe('# Version 1.0.0')
-    expect(await readFile(join(f.path, '.ai-asset/metadata.json'))).toEqual(metadata)
+    expect(await readFile(metadataPath)).toEqual(metadata)
     expect(await readFile(f.inventory.path)).toEqual(inventory)
     expect((await f.runtime.getOperation(op.operationId, 'owner'))?.files).toBe('files-reset')
   } finally { await f.close() }

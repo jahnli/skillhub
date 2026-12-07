@@ -22,7 +22,7 @@ skillhub 的目标是客户端可互操作：skillhub CLI 安装的技能可以�
 
 - `<skills_system>` / `<available_skills>` 区块格式：skillhub CLI 可自定义，但必须保证 `<skill>` 节点格式与 OpenSkills 一致
 - progressive disclosure（按需加载技能内容）：skillhub CLI 自行实现
-- `.ai-asset/metadata.json`：skillhub 私有元数据，其他客户端可忽略
+- `.asset/metadata.json`：skillhub 私有元数据，其他客户端可忽略
 
 ## 8.2 SKILL.md 规范
 
@@ -154,7 +154,7 @@ DeepSeek Harness 的 `dsh` profile 使用项目级 `./.dsh/skills/` 和用户级
 
 以下为 AI Asset CLI 的私有实现细节，不属于互操作协议的一部分。其他客户端可忽略此文件。
 
-CLI 安装后在本地写入 `.ai-asset/metadata.json`：
+CLI 安装后在本地写入 `.asset/metadata.json`：
 
 ```json
 {
@@ -172,7 +172,7 @@ CLI 安装后在本地写入 `.ai-asset/metadata.json`：
 }
 ```
 
-只读取 `.ai-asset/metadata.json`，不兼容或自动迁移旧 `.skillhub/metadata.json`。旧安装须在备份本地修改后显式重新安装；用户级配置和凭证目录不变，见[升级兼容说明](product-name-migration.md#skill-安装记录目录)。
+安装记录只读写 `.asset/metadata.json`，不读取或自动迁移 `.ai-asset/metadata.json`、`.skillhub/metadata.json`。只有旧记录的安装须在备份本地修改后显式重新安装，`--force` 不会接管。用户级配置和凭证只读写 `~/.asset`，不回退旧目录，见[升级说明](product-name-migration.md#skill-安装记录目录)。
 
 ## 8.7 版本解析规则
 

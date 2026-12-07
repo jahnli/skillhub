@@ -36,8 +36,8 @@ async function fixture(options: Scenario = {}) {
     return new Response(null, { status: 404 })
   } }); servers.push(server)
   const registry = `http://127.0.0.1:${server.port}`
-  const config = join(home, '.skillhub/config.json'), credentials = join(home, '.skillhub/credentials.json')
-  await mkdir(join(home, '.skillhub'))
+  const config = join(home, '.asset/config.json'), credentials = join(home, '.asset/credentials.json')
+  await mkdir(join(home, '.asset'))
   await writeFile(config, JSON.stringify({ registry, preference: 'keep' }))
   await writeFile(credentials, JSON.stringify({ user: { token: 'third-party-keep' }, tokens: { [registry]: 'sk_recovery_old', 'https://other.example.com': 'sk_other_keep' } }))
   const before = await Promise.all([readFile(config), readFile(credentials)])

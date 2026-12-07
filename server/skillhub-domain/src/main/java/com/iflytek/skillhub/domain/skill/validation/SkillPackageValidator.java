@@ -81,7 +81,7 @@ public class SkillPackageValidator {
             try {
                 normalizedPath = SkillPackagePolicy.normalizeEntryPath(entry.path());
                 String portableKey = SkillPackagePolicy.portableEntryKey(normalizedPath);
-                if (SkillPackagePolicy.isInternalMetadataPath(portableKey) || portableKey.equals(".ai-asset") || portableKey.equals(".skillhub")) {
+                if (SkillPackagePolicy.isInternalMetadataPath(portableKey) || portableKey.equals(".asset") || portableKey.equals(".ai-asset") || portableKey.equals(".skillhub")) {
                     errors.add("Installer record cannot be published: " + normalizedPath);
                 }
                 if (portableKey.equals(SkillPackagePolicy.EXAMPLES_PATH)

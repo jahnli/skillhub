@@ -1,10 +1,10 @@
 import { assertEntryAbsent } from '../services/installed-skill-snapshot'
 import { createHash } from 'node:crypto'
 import { lstat, realpath } from 'node:fs/promises'
-import { isAbsolute, join, resolve } from 'node:path'
+import { dirname, isAbsolute, join, resolve } from 'node:path'
 import { z } from 'zod'
 import { readInstallationState, type InventoryStore } from '../stores/inventory-store'
-import { readInstalledSkillMetadata, sameInstalledSkillSource } from '../services/installed-skill-metadata'
+import { installedSkillMetadataPath, readInstalledSkillMetadata, sameInstalledSkillSource } from '../services/installed-skill-metadata'
 
 import type { InstalledProjection, InstalledProjectionItem, InstalledProjectionTarget, AllInstalledProjection } from './native-contract'
 export type { InstalledProjection, InstalledProjectionItem, InstalledProjectionTarget } from './native-contract'
@@ -102,7 +102,8 @@ export async function readInstalledProjectionRecords(records: readonly unknown[]
           const installationState = await readInstallationState(path)
           if (!installationState) { projected.state = 'unreadable'; issue('target-unreadable'); continue }
           projected.installationState = installationState
-          for (const [file, kind] of [[join(path, '.ai-asset'), 'directory'], [join(path, '.ai-asset/metadata.json'), 'file'], [join(path, installationState === 'disabled' ? 'SKILL.md.disabled' : 'SKILL.md'), 'file']] as const) {
+          const metadataPath = installedSkillMetadataPath(path)
+          for (const [file, kind] of [[dirname(metadataPath), 'directory'], [metadataPath, 'file'], [join(path, installationState === 'disabled' ? 'SKILL.md.disabled' : 'SKILL.md'), 'file']] as const) {
             const stat = await lstat(file)
             if (kind === 'directory' ? !stat.isDirectory() : !stat.isFile()) throw new Error('Unexpected local file type')
           }

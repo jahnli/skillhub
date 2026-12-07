@@ -30,7 +30,7 @@ Keep search, login, install and check on the same registry. Use explicit `--regi
 
 Use `--json` for machine-readable output and do not expect interactive prompts. Capture status and output; retain public error messages and requestId for registry errors. Suite check's `ok: false` may simply indicate changes, so inspect its fields. `--check` is a preview option on applicable upgrade/sync commands, not a universal option.
 
-For directory conflicts, inspect source ownership before using `--force`: it does not take over unmanaged or different-source targets. Preserve files and metadata before recovering inventory. Do not delete all of `~/.skillhub`; it also holds other registry credentials and installation records.
+For directory conflicts, inspect source ownership before using `--force`: it does not take over unmanaged or different-source targets. Preserve files and metadata before recovering inventory. Do not delete all of `~/.asset`; it also holds other registry credentials and installation records.
 
 ## Installation
 
@@ -70,7 +70,7 @@ The active registry is resolved in the following priority order:
 
 1. `--registry <url>` command-line argument
 2. `SKILLHUB_REGISTRY` environment variable
-3. `registry` in `~/.skillhub/config.json`
+3. `registry` in `~/.asset/config.json`
 4. Default value `https://skill.xfyun.cn`
 
 ```bash
@@ -99,7 +99,7 @@ Token resolution priority:
 
 1. `--token <token>` command-line argument
 2. `SKILLHUB_TOKEN` environment variable
-3. Token stored in `~/.skillhub/credentials.json` (per registry)
+3. Token stored in `~/.asset/credentials.json` (per registry)
 
 ### Login
 
@@ -113,7 +113,7 @@ ai-asset login --token sk_xxx
 ai-asset login --token sk_xxx --registry https://skillhub.example.com
 ```
 
-`login` validates the token, stores it in `~/.skillhub/credentials.json`, and writes the registry to `~/.skillhub/config.json`.
+`login` validates the token, stores it in `~/.asset/credentials.json`, and writes the registry to `~/.asset/config.json`.
 
 Both files are updated non-destructively: AI Asset CLI changes only its own `tokens` and `registry`
 fields and preserves unknown fields written by other compatible tools.
@@ -256,7 +256,7 @@ DeepSeek Harness resolves project skills from the nearest Git repository root, w
 ```
 .codex/skills/pdf-parser/
 ├── ...                          # Extracted skill package files
-└── .ai-asset/
+└── .asset/
     └── metadata.json            # Installation metadata
 ```
 
@@ -277,11 +277,18 @@ DeepSeek Harness resolves project skills from the nearest Git repository root, w
 }
 ```
 
-The CLI creates `.ai-asset/metadata.json` after extracting the registry package. It is not included
+The CLI creates `.asset/metadata.json` after extracting the registry package. It is not included
 in the downloaded ZIP. Directory publishing excludes this installer record and obsolete
-`.skillhub/metadata.json` records, while preserving authored files such as `.skillhub/examples.json`.
-Legacy installation records are not read or migrated. Back up local changes and explicitly
+`.ai-asset/metadata.json` and obsolete `.skillhub/metadata.json` records, while preserving authored
+files such as `.skillhub/examples.json`. Only `.asset/metadata.json` establishes ownership.
+Neither `.ai-asset/metadata.json` nor `.skillhub/metadata.json` is read or migrated.
+For installations with only obsolete records, back up local changes and explicitly
 remove the old target before reinstalling; `--force` does not adopt legacy installations.
+
+User configuration, credentials, inventory and workspace sync state only read and write `.asset`.
+There is no fallback or automatic migration from `.skillhub`. Back up and explicitly move needed
+state into the current directory, reconciling existing destination files first. Do not alternate
+old and new clients after switching.
 
 ## Check Installed Skills for Updates
 
@@ -411,7 +418,7 @@ ai-asset doctor
 
 `doctor` performs the following operations:
 
-1. Scans `<cwd>/.<agent>/skills/<slug>/.ai-asset/metadata.json`
+1. Scans `<cwd>/.<agent>/skills/<slug>/.asset/metadata.json`
 2. Groups by `registry + namespace + slug`
 3. Backs up old `inventory.json` (if exists)
 4. Writes new `inventory.json`
@@ -497,7 +504,7 @@ Update mechanism:
 ## Local File Structure
 
 ```
-~/.skillhub/
+~/.asset/
 ├── config.json           # User configuration (registry, defaultAgent, etc.)
 ├── credentials.json      # API tokens (stored per registry, permissions 0600)
 └── inventory.json        # Installed skills inventory
@@ -749,7 +756,7 @@ Check or execute CLI self-update.
 
 ## Security Notes
 
-- Tokens are stored only in user directory `~/.skillhub/credentials.json`
+- Tokens are stored only in user directory `~/.asset/credentials.json`
 - On Linux/macOS, credential file permissions are automatically set to `0600`
 - Tokens are never written to any project-local files
 - Remote delete operations require explicit confirmation or `--hard` parameter

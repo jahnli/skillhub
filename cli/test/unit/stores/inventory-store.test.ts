@@ -15,7 +15,7 @@ function makeTarget(slug: string) {
   return {
     agent: 'claude',
     rootDir: `/projects/${slug}`,
-    installDir: `/projects/${slug}/.skillhub/skills/${slug}`,
+    installDir: `/projects/${slug}/.asset/skills/${slug}`,
     installedAt: new Date().toISOString(),
   }
 }

@@ -184,7 +184,7 @@ async function run(ctx, root, config, signal) {
   }
   const projectTarget = owned.targets.find(target => target.rootDir === join(project, '.dsh/skills'));
   assert(projectTarget);
-  const metadataPath = join(projectTarget.installDir, '.ai-asset/metadata.json');
+  const metadataPath = join(projectTarget.installDir, '.asset/metadata.json');
   assertProbeFile(root, metadataPath);
   const metadataBytes = await readFile(metadataPath);
   try {

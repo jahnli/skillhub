@@ -65,18 +65,20 @@ describe('createZipBlob', () => {
 describe('collectFolderEntries', () => {
   it('omits only the selected root installer record and preserves author bytes', async () => {
     const entries = await collectFolderEntries([
-      fileAt('my-skill/.ai-asset/metadata.json', 'private-new'),
+      fileAt('my-skill/.asset/metadata.json', 'private-new'),
+      fileAt('my-skill/.ASSET/METADATA.JSON', 'alias-current'),
+      fileAt('my-skill/.ai-asset/metadata.json', 'private-compatible'),
       fileAt('my-skill/.AI-ASSET/METADATA.JSON', 'alias-new'),
       fileAt('my-skill/.skillhub/metadata.json', 'private'),
       fileAt('my-skill/.SKILLHUB/METADATA.JSON', 'alias'),
       fileAt('my-skill/.skillhub/examples.json', '{invalid'),
       fileAt('my-skill/.skillhub/notes.txt', 'notes'),
       fileAt('my-skill/docs/.skillhub/metadata.json', 'author'),
-      fileAt('my-skill/docs/.ai-asset/metadata.json', 'author-new'),
+      fileAt('my-skill/docs/.asset/metadata.json', 'author-new'),
     ])
     expect(entries.map(entry => entry.path)).toEqual([
       'my-skill/.skillhub/examples.json', 'my-skill/.skillhub/notes.txt',
-      'my-skill/docs/.ai-asset/metadata.json',
+      'my-skill/docs/.asset/metadata.json',
       'my-skill/docs/.skillhub/metadata.json',
     ])
     expect(new TextDecoder().decode(entries[0].data)).toBe('{invalid')

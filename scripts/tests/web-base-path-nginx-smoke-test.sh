@@ -117,7 +117,7 @@ fi
 guide=$(curl -fsS "$base/skillhub/registry/skill.md")
 printf '%s' "$guide" | grep -F 'removing the trailing `/registry/skill.md` from the URL used to fetch this guide' >/dev/null
 printf '%s' "$guide" | grep -F '4. `https://skill.xfyun.cn`.' >/dev/null
-printf '%s' "$guide" | grep -F 'sibling `.ai-asset/metadata.json`' >/dev/null
+printf '%s' "$guide" | grep -F 'sibling `.asset/metadata.json`' >/dev/null
 printf '%s' "$guide" | grep -F '  --registry <registry> \' >/dev/null
 printf '%s' "$guide" | grep -F 'ai-asset install @semi/skillhub-cli' >/dev/null
 printf '%s' "$guide" | grep -F 'npm install --global @semi-ai/asset' >/dev/null

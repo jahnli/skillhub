@@ -106,7 +106,7 @@ function validateZipCentralDirectory(archive: Uint8Array, rejectInternalMetadata
       throw new Error('Ambiguous skill examples path casing')
     }
     if (rejectInternalMetadata && isReservedInstallMetadataPath(destination)
-      && !(directory && ['.ai-asset', '.skillhub'].includes(destination))) {
+      && !(directory && ['.asset', '.ai-asset', '.skillhub'].includes(destination))) {
       throw new Error('Installer metadata cannot be supplied by a skill package')
     }
     if (destinations.has(destination) || [...destinations].some(([path, isDirectory]) =>

@@ -94,7 +94,7 @@ ai-asset install "$SKILLHUB_SKILL" \
   --registry "$SKILLHUB_REGISTRY"
 ```
 
-AI Asset CLI preserves `SKILL.md`, `references/`, `scripts/`, `templates/`, `assets/`, and other package files. It also writes `.ai-asset/metadata.json` to record the installation source. The resulting layout looks like this:
+AI Asset CLI preserves `SKILL.md`, `references/`, `scripts/`, `templates/`, `assets/`, and other package files. It also writes `.asset/metadata.json` to record the installation source. The resulting layout looks like this:
 
 ```text
 $HERMES_HOME/skills/
@@ -104,7 +104,7 @@ $HERMES_HOME/skills/
             ├── SKILL.md
             ├── references/          # optional
             ├── scripts/             # optional
-            └── .ai-asset/
+            └── .asset/
                 └── metadata.json
 ```
 

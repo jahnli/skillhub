@@ -20,8 +20,8 @@ function registry(handler: (request: Request) => Response) {
   return `http://127.0.0.1:${server.port}`
 }
 async function save(home: string, name: string, value: unknown) {
-  await mkdir(join(home, '.skillhub'), { recursive: true })
-  await writeFile(join(home, '.skillhub', name + '.json'), JSON.stringify(value))
+  await mkdir(join(home, '.asset'), { recursive: true })
+  await writeFile(join(home, '.asset', name + '.json'), JSON.stringify(value))
 }
 
 describe('doctor --health subprocess contract', () => {
@@ -48,26 +48,26 @@ describe('doctor --health subprocess contract', () => {
     await save(f.home, 'credentials', { tokens: { [other]: 'sk_other_fixture', [selected]: 'sk_saved_fixture' } })
     await save(f.home, 'inventory', { items: [] })
     const names = ['config', 'credentials', 'inventory']
-    const before = await Promise.all(names.map(name => readFile(join(f.home, '.skillhub', name + '.json'))))
+    const before = await Promise.all(names.map(name => readFile(join(f.home, '.asset', name + '.json'))))
     const result = await runCli(['doctor', '--health', '--registry', selected, '--token', token, '--json'], { ...f.env, SKILLHUB_REGISTRY: other, SKILLHUB_TOKEN: 'sk_environment_fixture' }, { cwd: f.cwd })
     expect(result.exitCode).toBe(0); expect(result.stderr).toBe(''); expect(calls).toBe(1); expect(otherCalls).toBe(0)
     const report = JSON.parse(result.stdout); expect(report.registrySource).toBe('argument'); expect(report.credentialSource).toBe('argument')
     expect(result.stdout).not.toContain(token)
-    expect(await Promise.all(names.map(name => readFile(join(f.home, '.skillhub', name + '.json'))))).toEqual(before)
-    expect((await readdir(join(f.home, '.skillhub'))).sort()).toEqual(names.map(name => name + '.json').sort())
+    expect(await Promise.all(names.map(name => readFile(join(f.home, '.asset', name + '.json'))))).toEqual(before)
+    expect((await readdir(join(f.home, '.asset'))).sort()).toEqual(names.map(name => name + '.json').sort())
   })
   test('a rejected saved credential produces stdout JSON and exit2 without logout/login side effects', async () => {
     const f = await fixture(); let calls = 0; const token = 'sk_rejected_fixture'
     const url = registry(() => { calls++; return Response.json({ msg: 'server echoes ' + token }, { status: 401 }) })
     await save(f.home, 'config', { registry: url })
     await save(f.home, 'credentials', { tokens: { [url]: token } })
-    const before = await readFile(join(f.home, '.skillhub/credentials.json'))
+    const before = await readFile(join(f.home, '.asset/credentials.json'))
     const result = await runCli(['doctor', '--health', '--json'], f.env, { cwd: f.cwd })
     expect(result.exitCode).toBe(2); expect(result.stderr).toBe(''); expect(calls).toBe(1)
     const report = JSON.parse(result.stdout); expect(report.ok).toBe(false); expect(report.exitCode).toBe(2)
     expect(report.checks.find((x: { code: string }) => x.code === 'CREDENTIAL_REJECTED').next).toContain('login --registry')
     expect(result.stdout).not.toContain('logout --registry')
-    expect(result.stdout).not.toContain(token); expect(await readFile(join(f.home, '.skillhub/credentials.json'))).toEqual(before)
+    expect(result.stdout).not.toContain(token); expect(await readFile(join(f.home, '.asset/credentials.json'))).toEqual(before)
   })
   test('missing login is a warning and human report contains actionable safe output', async () => {
     const f = await fixture(); const url = registry(() => new Response(null, { status: 401 }))
@@ -92,7 +92,7 @@ describe('doctor --health subprocess contract', () => {
     expect(JSON.parse(result.stdout).checks.some((x: { code: string }) => x.code === 'REDIRECT_REFUSED')).toBe(true)
   })
   test('an unreadable configuration path is not hidden as missing state', async () => {
-    const f = await fixture(); await mkdir(join(f.home, '.skillhub/config.json'), { recursive: true })
+    const f = await fixture(); await mkdir(join(f.home, '.asset/config.json'), { recursive: true })
     const result = await runCli(['doctor', '--health', '--offline', '--json'], f.env, { cwd: f.cwd })
     expect(result.exitCode).toBe(4); expect(result.stderr).toBe('')
     expect(JSON.parse(result.stdout).checks.find((x: { id: string }) => x.id === 'config').code).toBe('STATE_UNREADABLE')

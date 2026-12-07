@@ -124,8 +124,10 @@ describe('publish command — P0', () => {
     await login(env, registry.url)
 
     const dir = await makeTempDir(['SKILL.md', '# Demo'])
+    await mkdir(join(dir, '.asset'), { recursive: true })
+    await writeFile(join(dir, '.asset', 'metadata.json'), '{"registry":"private"}')
     await mkdir(join(dir, '.ai-asset'), { recursive: true })
-    await writeFile(join(dir, '.ai-asset', 'metadata.json'), '{"registry":"private"}')
+    await writeFile(join(dir, '.ai-asset', 'metadata.json'), '{"registry":"compatible-private"}')
     await mkdir(join(dir, '.skillhub'), { recursive: true })
     await writeFile(join(dir, '.skillhub', 'metadata.json'), '{"registry":"obsolete-private"}')
     await writeFile(join(dir, '.skillhub', 'examples.json'), '{invalid authored content}')
@@ -137,6 +139,7 @@ describe('publish command — P0', () => {
 
     expect(result.exitCode).toBe(0)
     expect(registry.received.publish!.archiveEntries).toContain('SKILL.md')
+    expect(registry.received.publish!.archiveEntries).not.toContain('.asset/metadata.json')
     expect(registry.received.publish!.archiveEntries).not.toContain('.ai-asset/metadata.json')
     expect(registry.received.publish!.archiveEntries).not.toContain('.skillhub/metadata.json')
     expect(registry.received.publish!.archiveEntries).toContain('.skillhub/examples.json')
