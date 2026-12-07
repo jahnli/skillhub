@@ -2,6 +2,13 @@
 
 All notable CLI behavior changes are documented in this file.
 
+## 0.4.2
+
+### Fixed
+
+- Align the malformed-inventory regression test with the Chinese runtime error label.
+  Runtime error guidance and behavior are unchanged from 0.4.1.
+
 ## 0.4.1
 
 ### Fixed
