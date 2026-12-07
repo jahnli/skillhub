@@ -4,15 +4,7 @@ import { truncateErrorMessage } from './error-display'
 export const CENTER_TOASTER_ID = 'top-center'
 
 export function centeredToastOptions(options?: ExternalToast): ExternalToast {
-  return {
-    toasterId: CENTER_TOASTER_ID,
-    classNames: {
-      title: 'text-center font-semibold',
-      description: 'text-center',
-      ...options?.classNames,
-    },
-    ...options,
-  }
+  return withDefaultToaster(options)
 }
 
 function withDefaultToaster(options?: ExternalToast): ExternalToast {

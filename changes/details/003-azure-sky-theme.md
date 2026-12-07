@@ -1,4 +1,4 @@
-# 统一 Azure Sky 主题、圆角与滚动条
+# 统一 Azure Sky 主题、消息提示、圆角与滚动条
 
 日期：2026-12-07
 
@@ -10,7 +10,17 @@
 
 全站成功、警告和报错状态分别统一为 `#67C23A`、`#E6A23C` 和 `#F56C6C`，亮暗模式共享相同基色。表单校验、登录反馈、管理操作、发布结果、审核、安全扫描、Skill 与版本状态、通知及文件差异展示等组件引用共享语义变量，浅色背景和边框通过相应基色的透明度生成。命名空间迁移也使用全站配色，不再单独覆盖状态色。
 
-删除 Skill、撤下当前版本等实心危险按钮使用报错红背景和白色文字；成功、警告实心背景使用深色前景。消息提示的图标和边框使用对应状态色，通知未读标记使用报错红。安全扫描的 HIGH 严重级别和 DANGEROUS 判定使用报错红，MEDIUM 和 SUSPICIOUS 使用警告橙；文件差异中的新增和删除分别使用成功绿和报错红。
+删除 Skill、撤下当前版本等实心危险按钮使用报错红背景和白色文字；成功、警告实心背景使用深色前景。消息提示的浅底、图标和边框使用对应状态色，通知未读标记使用报错红。安全扫描的 HIGH 严重级别和 DANGEROUS 判定使用报错红，MEDIUM 和 SUSPICIOUS 使用警告橙；文件差异中的新增和删除分别使用成功绿和报错红。
+
+## 全局消息提示（Toast）
+
+全局 Toast 参考 AI Gateway 的样式、位置与交互，沿用现有 Sonner 和共享 Portal。提示位于顶部居中，桌面距顶部 `32px`，移动端为 `16px`，最多显示三条；使用组件自身的响应式定位和堆叠。
+
+成功、信息、警告和错误提示使用相应状态的浅色背景、边框与 `16px` 线性图标，底层为不透明弹层表面，颜色随亮暗主题变量变化。标题与说明左对齐，正文使用主题前景色；右上角提供关闭按钮，关闭按钮和通知区域的辅助标签使用现有翻译资源。键盘焦点使用共享主题色的 outline。
+
+默认提示（包括错误）在 `5` 秒后自动收起，指针悬停时暂停计时，移开后继续；用户也可手动关闭。现有调用方仍可覆盖显示时长、样式和操作按钮，例如使用 `duration: Infinity` 保留提示。`toast.promise` 保留加载到结果的原位更新，加载中不显示关闭按钮。
+
+现有 `toast.success/error/warning/info/promise` 调用入口、错误截断和延后调度保留。`centeredToastOptions` 继续指定默认 Toast 宿主并透传调用方选项，不再覆盖为居中文案。
 
 ## 圆角与交互
 
@@ -32,6 +42,7 @@
 
 - `web/src/index.css`、`web/tailwind.config.ts`：亮暗语义色、圆角、阴影与 Tailwind 映射。
 - `web/src/shared/ui/card.tsx`、`web/src/shared/ui/dialog.tsx`、`web/src/shared/ui/dropdown-menu.tsx`、`web/src/shared/components/toaster.tsx`：卡片、弹层及提示的表面和圆角。
+- `web/src/shared/lib/toast.ts`、`web/src/shared/components/toaster.test.tsx`：Toast 调用选项及手动关闭、计时、悬停暂停、操作按钮与 Promise 结果更新的行为测试；原模块导出测试由行为测试替代。
 - `web/src/shared/components/namespace-badge.tsx`、`web/src/features/review/review-file-diff.tsx`：命名空间标签的主色，以及文件差异的新增、删除配色。
 - `web/src/app/layout.tsx`、`web/src/pages/home.tsx`、`web/src/pages/landing.tsx`、`web/src/pages/dashboard.tsx`：导航与主要入口配色。
 - `web/src/pages/login.tsx`、`web/src/features/auth/auth-shell.tsx`、`web/src/features/auth/session-bootstrap-entry.tsx`：登录操作使用共享主题色。当前登录布局与主次按钮样式见[集团账号登录入口](004-login-entry.md)。

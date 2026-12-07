@@ -220,6 +220,15 @@
   border: 1px solid hsl(var(--border) / 0.6);
 }
 
+/* Sonner supplies positioning, stacking and dismissal; use the product focus style. */
+.app-toaster [data-sonner-toast]:focus-visible,
+.app-toaster [data-sonner-toast] [data-button]:focus-visible,
+.app-toaster [data-sonner-toast] [data-close-button]:focus-visible {
+  outline: 2px solid hsl(var(--ring));
+  outline-offset: 2px;
+  box-shadow: none !important;
+}
+
 /* ─── Animations ─── */
 @keyframes fade-up {
   from {
