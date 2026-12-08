@@ -1,7 +1,8 @@
 import { CalendarDays, History, MoreHorizontal, Pencil, Shield, UserPlus } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import type { AdminUser } from '@/features/admin/use-admin-users'
-import { AdminUserAvatar } from './admin-user-avatar'
+import { UserIdentity } from '@/shared/components/user-identity'
+import { getUserIdentityProfile } from '@/shared/lib/user-identity-profile'
 import { formatLocalDateTime } from '@/shared/lib/date-time'
 import { Button } from '@/shared/ui/button'
 import {
@@ -45,8 +46,10 @@ export function AdminUserRow({ user, approving, onApprove, onEdit, onToggle, onR
   return (
     <TableRow className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-2 gap-y-1 p-3 md:table-row md:p-0 [&>td]:max-md:p-0">
       <TableCell className="col-start-1 row-start-1 md:w-[17rem] md:max-w-[17rem] md:sticky md:left-0 md:z-[1] md:bg-card">
-        <AdminUserAvatar
-          user={user}
+        <UserIdentity
+          profile={getUserIdentityProfile({ ...user, name: user.username })}
+          analyticsId="admin.user.profile.open"
+          copyAnalyticsId="admin.user.identifier.copy"
         />
       </TableCell>
       <TableCell className="col-span-2 row-start-3 md:w-[26%]">

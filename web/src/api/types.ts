@@ -218,6 +218,8 @@ export interface NamespaceMember {
   id: number
   userId: string
   displayName?: string
+  avatarUrl?: components['schemas']['MemberResponse']['avatarUrl']
+  card?: components['schemas']['MemberResponse']['card']
   email?: string
   role: NamespaceRole
   teamAutoPublicationGranted?: boolean

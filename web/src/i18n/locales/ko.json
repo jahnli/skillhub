@@ -2498,7 +2498,6 @@
     "changeRole": "역할 변경",
     "colUserId": "사용자 ID",
     "colUsername": "사용자 이름",
-    "colEmail": "이메일",
     "colRole": "역할",
     "colJoinedAt": "참여 시각",
     "colActions": "작업",

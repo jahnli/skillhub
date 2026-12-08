@@ -1,11 +1,15 @@
 import type { UserAvatarProfile } from '@semi-intl/avatar/avatar'
 import { avatarProfileRoles } from '@/shared/lib/avatar-profile'
-import type { AdminUser } from './use-admin-users'
+import type { components } from '@/api/generated/schema'
+import type { NamespaceMember } from '@/api/types'
 
-export function getAdminUserProfile(user: AdminUser): UserAvatarProfile {
+type ProfileSource = components['schemas']['MemberProfileCard'] &
+  Pick<NamespaceMember, 'userId' | 'email' | 'avatarUrl'> & { name: string }
+
+export function getUserIdentityProfile(user: ProfileSource) {
   const profile = user.profile
   return {
-    name: user.username,
+    name: user.name,
     userId: user.userId,
     avatarUrl: user.avatarUrl,
     backgroundUrl: profile?.coverUrl,
@@ -24,5 +28,5 @@ export function getAdminUserProfile(user: AdminUser): UserAvatarProfile {
     birthday: profile?.birthday,
     ethnicity: profile?.ethnicity,
     hometown: profile?.location,
-  }
+  } satisfies UserAvatarProfile
 }

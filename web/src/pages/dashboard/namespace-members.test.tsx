@@ -64,6 +64,7 @@ vi.mock('@/shared/hooks/use-namespace-queries', () => ({
       id: 2,
       userId: 'member',
       displayName: 'Member',
+      email: 'member@example.test',
       role: 'MEMBER',
       teamAutoPublicationGranted: state.granted,
       createdAt: '2026-10-13T00:00:00Z',
@@ -117,10 +118,19 @@ describe('NamespaceMembersPage permissions and role actions', () => {
     expect(screen.queryByRole('button', { name: 'members.remove' })).toBeNull()
     expect(screen.queryByRole('columnheader', { name: 'members.colActions' })).toBeNull()
   })
+  it('omits member email from the table', () => {
+    render(<NamespaceMembersPage />)
+    const table = within(screen.getByRole('table'))
+    expect(table.getByRole('columnheader', { name: 'members.colUsername' })).toBeTruthy()
+    expect(table.queryByRole('columnheader', { name: 'members.colEmail' })).toBeNull()
+    expect(table.getByText('Member')).toBeTruthy()
+    expect(table.queryByText('member@example.test')).toBeNull()
+  })
   it('never shows a removal button for the owner and places icon actions in the action column', async () => {
     render(<NamespaceMembersPage />)
     const ownerRow = screen.getByText('Owner').closest('tr')!
-    expect(within(ownerRow).queryByRole('button')).toBeNull()
+    expect(within(ownerRow).getByRole('button', { name: 'adminUsers.copyUserId' })).toBeTruthy()
+    expect(within(ownerRow).queryByRole('button', { name: 'members.remove' })).toBeNull()
     const row = screen.getByText('Member').closest('tr')!
     fireEvent.change(within(row).getByRole('combobox'), { target: { value: 'ADMIN' } })
     const save = within(row).getByRole('button', { name: 'members.saveRole' })
