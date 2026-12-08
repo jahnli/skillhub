@@ -75,6 +75,7 @@ AI Asset 在该用户后续请求时检查其保存的 ID Token 是否早于 Red
 | 部门 `department` | `employee_department` | `properties.department` |
 | 工号 `employeeNumber` | `employee_number` | `properties.job_number` |
 | 岗位 `jobTitle` | `employee_job_title` | `properties.job_type` |
+| 个人封面 `casdoorProfile.coverUrl` | `employee_cover_url`（V145） | `properties.coverUrl`，或 JWT-Custom 释放的 `coverUrl` |
 | 探亲地 `casdoorProfile.location` | `employee_location`（V143） | `location` 或标准 OIDC `address.locality` |
 | 手机号 `phone` | `employee_phone` | `phone` |
 | 姓名 `displayName` | 既有显示名列 | `displayName`，为空时取 `name` |
@@ -91,7 +92,9 @@ AI Asset 在该用户后续请求时检查其保存的 ID Token 是否早于 Red
 
 自定义员工字段采用“未提供或为空白时保留既有值、提供非空字符串时更新”的语义；当前不能通过空字符串清空已有员工字段。姓名和头像在未提供时不会被清空；邮箱未验证时不写入可信邮箱。
 
-个人资料 API 通过 `casdoorProfile.location` 返回探亲地。同步到有效值后，员工可以在自己的个人资料页查看探亲地。该字段由 Casdoor 维护。
+用户管理页面使用 `profile.coverUrl` 作为头像资料卡的背景图。Casdoor 应用需要在 UserInfo 或 ID Token 中释放个人封面地址；两者都有有效值时以 UserInfo 为准。未设置或图片加载失败时显示默认背景。
+
+个人资料 API 通过 `casdoorProfile.location` 返回探亲地。同步到有效值后，员工可以在自己的个人资料页查看探亲地。用户管理员和超级管理员也可在用户管理的头像资料卡中查看 `profile.location`，没有值时隐藏该行。该字段由 Casdoor 维护。
 
 ## 6. 配置与部署检查
 

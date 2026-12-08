@@ -13916,6 +13916,8 @@ export interface components {
             phone?: string;
             birthday?: string;
             ethnicity?: string;
+            coverUrl?: string;
+            location?: string;
         };
         AdminUserSummaryResponse: {
             id?: string;

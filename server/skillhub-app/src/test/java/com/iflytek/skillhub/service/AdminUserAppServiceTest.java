@@ -71,7 +71,7 @@ class AdminUserAppServiceTest {
         user.updateEmployeeProfile(null, department, null, null, "555-0111");
         user.setAvatarUrl("/avatars/alice.png");
         user.updateCasdoorProfile(java.util.Map.of("departmentValue", List.of(java.util.Map.of("department_name", "Research")),
-                "jobLevel", "P4", "hireDate", "2024-06-01"));
+                "jobLevel", "P4", "hireDate", "2024-06-01", "coverUrl", "/covers/alice.png", "location", "Hangzhou"));
         PageRequest pageable = PageRequest.of(0, 20, Sort.by(Sort.Direction.DESC, "createdAt"));
         when(adminUserSearchRepository.search("ali", UserStatus.ACTIVE, "AUDITOR", pageable))
                 .thenReturn(new PageImpl<>(List.of(user), pageable, 1));
@@ -81,6 +81,8 @@ class AdminUserAppServiceTest {
         var response = service.listUsers("ali", "ACTIVE", "auditor", 0, 20, Set.of("USER_ADMIN"));
 
         assertThat(response.items().get(0).profile().phone()).isNull();
+        assertThat(response.items().get(0).profile().location()).isEqualTo("Hangzhou");
+        assertThat(response.items().get(0).profile().coverUrl()).isEqualTo("/covers/alice.png");
         assertThat(service.listUsers("ali", "ACTIVE", "auditor", 0, 20, Set.of("SUPER_ADMIN")).items().get(0).profile().phone())
                 .isEqualTo("555-0111");
         assertThat(response.items().get(0)).extracting("department", "jobLevel", "hireDate", "updatedAt", "avatarUrl")

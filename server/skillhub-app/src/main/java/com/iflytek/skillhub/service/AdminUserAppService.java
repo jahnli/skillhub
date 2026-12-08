@@ -120,7 +120,8 @@ public class AdminUserAppService {
         return new AdminUserProfileResponse(account.getCompany(), account.employmentDepartmentPaths(),
                 account.getEmployeeNumber(), account.getJobTitle(), (String) profile.get("jobDescription"),
                 (String) profile.get("bio"), (String) profile.get("gender"), privileged ? account.getPhone() : null,
-                privileged ? (String) profile.get("birthday") : null, privileged ? (String) profile.get("ethnicity") : null);
+                privileged ? (String) profile.get("birthday") : null, privileged ? (String) profile.get("ethnicity") : null,
+                (String) profile.get("coverUrl"), (String) profile.get("location"));
     }
 
     @Transactional

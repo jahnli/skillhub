@@ -21,6 +21,7 @@ record CasdoorEmployeeProfile(
         @Column(name = "job_description", columnDefinition = "text") String jobDescription,
         @Column(name = "external_user_id", columnDefinition = "text") String externalUserId,
         @Column(name = "open_id", columnDefinition = "text") String openId,
+        @Column(name = "employee_cover_url", columnDefinition = "text") String coverUrl,
         @Column(name = "employee_location", columnDefinition = "text") String location,
         @Column(name = "bio", columnDefinition = "text") String bio,
         @Column(name = "gender", columnDefinition = "text") String gender,

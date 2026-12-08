@@ -1,6 +1,6 @@
 # 用户管理列表与员工资料卡
 
-日期：2026-12-06
+日期：2026-12-08
 
 ## 列表与操作
 
@@ -24,7 +24,13 @@
 
 用户管理员（`USER_ADMIN`）和超级管理员（`SUPER_ADMIN`）可查看公司、任职信息、工号、邮箱、简介和性别。手机号、生日和民族仅向超级管理员提供。用户列表和单独的 `GET /api/v1/admin/users/{userId}/profile` 查询均由服务端按查看者角色筛选字段。
 
+这两类管理员也可在资料卡查看个人封面和探亲地。资料卡用 `profile.coverUrl` 设置背景，地址缺失或图片加载失败时显示默认背景。`profile.location` 有值时显示探亲地，空值时隐藏该行。
+
+Flyway V145 在 `user_account` 新增可空的 `employee_cover_url`。Casdoor 登录同步封面时优先采用 UserInfo 中的有效地址，其次采用 ID Token。同一来源内先取顶层 `coverUrl`，再取 `properties.coverUrl`。探亲地沿用已有的 `employee_location` 字段。
+
 ## 主要相关文件
+
+- [Casdoor SSO 字段映射](../../docs/casdoor-sso-implementation.md)和 [V145 迁移](../../server/skillhub-app/src/main/resources/db/migration/V145__add_employee_cover_url.sql)记录封面来源和存储字段。
 
 - `web/src/pages/admin/users.tsx`、`web/src/features/admin/admin-user-row.tsx` 负责列表查询、分页和行内操作。
 - `web/src/features/admin/admin-user-avatar.tsx`、`web/src/features/admin/admin-user-profile.tsx` 负责共享头像组件交互与资料映射；原本地 `admin-user-profile-details.tsx` 已由共享组件替代。

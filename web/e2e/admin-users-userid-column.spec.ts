@@ -16,6 +16,8 @@ const user = {
   updatedAt: '2025-04-02T11:00:00Z',
   profile: {
     company: 'Example Co',
+    coverUrl: '/fixtures/admin-cover.gif',
+    location: 'Hangzhou',
     departmentPaths: ['Platform / Research'],
     employeeNumber: '00042',
     jobTitle: 'Engineer',
@@ -26,7 +28,7 @@ const user = {
 
 test.beforeEach(async ({ page, context }) => {
   await setEnglishLocale(page)
-  await page.route('**/fixtures/admin-avatar.gif', (route) =>
+  await page.route('**/fixtures/admin-{avatar,cover}.gif', (route) =>
     route.fulfill({
       contentType: 'image/gif',
       body: Buffer.from('R0lGODlhAQABAIAAAP///wAAACH5BAEAAAAALAAAAAABAAEAAAICRAEAOw==', 'base64'),
@@ -200,6 +202,7 @@ test('opens the avatar profile on hover and keeps it visible while reading', asy
   await trigger.hover()
   const card = page.getByRole('dialog', { name: 'View profile for Alex Lee' })
   await card.hover()
+  await expect(card.locator('.si-profile-banner-image')).toHaveCSS('background-image', /admin-cover\.gif/)
   await expect(card.locator('img')).toHaveAttribute('src', user.avatarUrl)
   for (const field of [
     user.username,
@@ -216,7 +219,9 @@ test('opens the avatar profile on hover and keeps it visible while reading', asy
   ]) {
     await expect(card.getByText(field, { exact: true })).toBeVisible()
   }
-  await expect(card.getByRole('img', { name: 'Auditor' })).toBeVisible()
+  await expect(card.getByText('Hometown', { exact: true })).toBeVisible()
+  await expect(card.getByText(user.profile.location, { exact: true })).toBeVisible()
+  await expect(card.getByLabel('Auditor', { exact: true })).toBeVisible()
   await page.getByRole('heading', { name: 'User Management' }).hover()
   await expect(card).toHaveCount(0)
   await trigger.focus()
@@ -229,13 +234,15 @@ test('opens the avatar profile on hover and keeps it visible while reading', asy
 
 test('shows a fallback for a broken avatar and fits the profile on a narrow screen', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 720 })
-  await page.route('**/fixtures/admin-avatar.gif', (route) => route.fulfill({ status: 404 }))
+  await page.route('**/fixtures/admin-{avatar,cover}.gif', (route) => route.fulfill({ status: 404 }))
   await page.reload()
   const trigger = page.getByRole('button', { name: 'View profile for Alex Lee' })
   await expect(trigger).toHaveText('A')
   await trigger.click()
   const card = page.getByRole('dialog', { name: 'View profile for Alex Lee' })
   await expect(card).toBeInViewport({ ratio: 1 })
+  await expect(card.locator('.si-profile-banner')).toBeVisible()
+  await expect(card.locator('.si-profile-banner-image')).toHaveCount(0)
   await expect(card.locator('img')).toHaveCount(0)
   await page.getByRole('heading', { name: 'User Management' }).click()
   await expect(card).toHaveCount(0)

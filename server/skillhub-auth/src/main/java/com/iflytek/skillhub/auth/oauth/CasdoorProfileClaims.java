@@ -33,11 +33,19 @@ public final class CasdoorProfileClaims {
         fields.put("openId", externalId(properties, claims, "open_id", "openId"));
         fields.put("birthday", text(claims, "birthday", "birthdate"));
         fields.put("location", location(claims));
+        fields.put("coverUrl", coverUrl(claims));
         fields.put("bio", text(claims, "bio"));
         fields.put("gender", text(claims, "gender"));
         fields.put("id", text(claims, "id"));
         fields.values().removeIf(java.util.Objects::isNull);
         user.updateCasdoorProfile(fields);
+    }
+
+    static String coverUrl(Map<String, Object> claims) {
+        // Casdoor JWT-Custom can release Properties.coverUrl as a top-level claim.
+        String cover = text(claims, "coverUrl");
+        return cover == null && claims.get("properties") instanceof Map<?, ?> properties
+                ? text(properties, "coverUrl") : cover;
     }
 
     static String location(Map<String, Object> claims) {

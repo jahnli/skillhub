@@ -8,6 +8,7 @@ export function getAdminUserProfile(user: AdminUser): UserAvatarProfile {
     name: user.username,
     userId: user.userId,
     avatarUrl: user.avatarUrl,
+    backgroundUrl: profile?.coverUrl,
     company: profile?.company,
     description: profile?.bio,
     gender: profile?.gender,
@@ -22,5 +23,6 @@ export function getAdminUserProfile(user: AdminUser): UserAvatarProfile {
     phone: profile?.phone,
     birthday: profile?.birthday,
     ethnicity: profile?.ethnicity,
+    hometown: profile?.location,
   }
 }

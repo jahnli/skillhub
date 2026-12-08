@@ -84,7 +84,7 @@ class UserManagementControllerTest {
                                 Instant.parse("2026-03-13T09:00:00Z"),
                                 Instant.parse("2026-04-01T10:00:00Z"), "Engineering", "P4", "2025-02-01",
                                 new com.iflytek.skillhub.dto.AdminUserProfileResponse("Example Co", List.of("Engineering"),
-                                        "001", null, null, null, null, null, null, null))),
+                                        "001", null, null, null, null, null, null, null, "/covers/alice.png", "Hangzhou"))),
                         1,
                         0,
                         20));
@@ -97,7 +97,9 @@ class UserManagementControllerTest {
             .andExpect(jsonPath("$.data.items[0].id").value("user-1"))
             .andExpect(jsonPath("$.data.items[0].email").value("alice@example.com"))
             .andExpect(jsonPath("$.data.items[0].avatarUrl").value("/avatars/alice.png"))
+            .andExpect(jsonPath("$.data.items[0].profile.location").value("Hangzhou"))
             .andExpect(jsonPath("$.data.items[0].profile.company").value("Example Co"))
+            .andExpect(jsonPath("$.data.items[0].profile.coverUrl").value("/covers/alice.png"))
             .andExpect(jsonPath("$.data.items[0].profile.phone").doesNotExist())
             .andExpect(jsonPath("$.data.items[0].department").value("Engineering"))
             .andExpect(jsonPath("$.data.items[0].jobLevel").value("P4"))

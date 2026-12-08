@@ -84,14 +84,15 @@ class CustomOidcUserServiceTest {
 
     @Test
     void userInfoRefreshesProfileWithoutDiscardingTokenOnlyPropertiesOrChangingIdentityClaims() {
-        var token = oidcUser(Map.of("sub", "subject", "name", "example.login", "displayName", "Old Name", "location", "Beijing",
+        var token = oidcUser(Map.of("sub", "subject", "name", "example.login", "displayName", "Old Name", "location", "Beijing", "coverUrl", "old.png",
                 "properties", Map.of("job_number", "007", "job_level", "L1"))).getIdToken();
         var info = new OidcUserInfo(Map.of("sub", "subject", "name", "New Name", "address", Map.of("locality", "Shanghai"),
-                "properties", Map.of("job_level", "L2", "job_number", " ")));
+                "properties", Map.of("job_level", "L2", "job_number", " ", "coverUrl", "new.png")));
         var user = new DefaultOidcUser(List.of(new SimpleGrantedAuthority("OIDC_USER")), token, info);
         var claims = CustomOidcUserService.toOAuthClaims(oidcRequest(), user);
         assertThat(claims.oidcUsername()).isEqualTo("example.login");
-        assertThat(claims.profileAttributes()).containsEntry("properties", Map.of("job_number", "007", "job_level", "L2"))
+        assertThat(claims.profileAttributes()).containsEntry("properties", Map.of("job_number", "007", "job_level", "L2", "coverUrl", "new.png"))
+                .containsEntry("coverUrl", "new.png")
                 .containsEntry("displayName", "New Name").containsEntry("preferred_username", "example.login")
                 .containsEntry("location", "Shanghai");
         assertThat(claims.subject()).isEqualTo("subject");
