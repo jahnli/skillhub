@@ -257,7 +257,6 @@ export function AdminUsersPage() {
                 <TableRow>
                   {[
                     'colUsername',
-                    'colEmail',
                     'employment',
                     'time',
                     'colRole',

@@ -18,7 +18,7 @@ export function AdminUserAvatar({ user }: { user: AdminUser }) {
     <UserAvatar
       user={{ name: user.username, userId: user.userId, ...(card.avatarUrl && { avatarUrl: card.avatarUrl }) }}
       size={32}
-      className="admin-user-identity md:max-w-60"
+      className="admin-user-identity"
       nameClassName="font-medium"
       userIdClassName="flex items-center gap-1"
       profile={card}
