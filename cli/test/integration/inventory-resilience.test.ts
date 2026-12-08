@@ -47,7 +47,7 @@ describe('inventory resilience', () => {
     // Documented gap: today's message is the generic "unexpected failure"
     // and does not mention `inventory` or `JSON`. When the CLI surfaces a
     // more specific message in the future, tighten this assertion.
-    expect(result.stderr).toContain('错误：unexpected failure')
+    expect(result.stderr).toContain('Error: unexpected failure')
   })
 
   test('list --json on a corrupt inventory emits a parseable error envelope (not a stack trace)', async () => {

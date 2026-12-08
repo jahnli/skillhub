@@ -1,3 +1,4 @@
+import { translate } from '../shared/i18n'
 import { formatSkillCoordinate } from '../shared/skill-name-parser'
 import { stat } from 'node:fs/promises'
 import { ConfigStore } from '../stores/config-store'
@@ -50,9 +51,9 @@ export async function listCommand(options: ListCommandOptions): Promise<string> 
     return JSON.stringify({ ok: true, items: flat })
   }
 
-  if (flat.length === 0) return 'No skills installed.'
+  if (flat.length === 0) return translate('No skills installed.')
 
   return flat.map(t =>
-    `${formatSkillCoordinate(t.namespace, t.slug)}@${t.version}  ${t.agent}  ${t.installDir}  ${t.installedAt}  ${t.status}`
+    `${formatSkillCoordinate(t.namespace, t.slug)}@${t.version}  ${t.agent}  ${t.installDir}  ${t.installedAt}  ${translate(t.status)}`
   ).join('\n')
 }

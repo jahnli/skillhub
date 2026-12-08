@@ -1,3 +1,4 @@
+import { translate, translateDiagnostic } from '../shared/i18n'
 import { CLI_VERSION, EXIT } from '../shared/constants'
 import { CliError } from '../shared/errors'
 import { printResult } from '../shared/output'
@@ -47,7 +48,7 @@ export async function updateCommand(
     return printResult(
       json
         ? { ok: true, upToDate: true, version: result.currentVersion }
-        : `Already up to date (${result.currentVersion})`,
+        : translate('Already up to date ({0})', result.currentVersion),
       json
     )
   }
@@ -56,7 +57,7 @@ export async function updateCommand(
     return printResult(
       json
         ? { ok: true, updated: true, from: result.currentVersion, to: result.latestVersion }
-        : `Updated skillhub ${result.currentVersion} -> ${result.latestVersion}`,
+        : translate('Updated skillhub {0} -> {1}', result.currentVersion, result.latestVersion),
       json
     )
   }
@@ -66,9 +67,9 @@ export async function updateCommand(
   }
 
   // Not updated but available (npx / unknown / checkOnly)
-  const lines = [`Update available: ${result.currentVersion} -> ${result.latestVersion}`]
+  const lines = [translate('Update available: {0} -> {1}', result.currentVersion, result.latestVersion)]
   if (result.next) {
-    lines.push(result.next)
+    lines.push(translateDiagnostic(result.next))
   }
 
   return printResult(

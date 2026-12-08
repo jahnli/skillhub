@@ -12,6 +12,14 @@
   新行为先查对应模块和测试，不在命令中复制下载、凭证或安装逻辑。
 - 输出走现有 [output.ts](../../../cli/src/shared/output.ts) 与 [CliError](../../../cli/src/shared/errors.ts)。
   人类格式与 `--json` 是不同消费契约；JSON 模式不能混入提示/进度导致无法解析。
+- 人类输出使用 [i18n.ts](../../../cli/src/shared/i18n.ts) 的模板与诊断翻译；文案集中在
+  `shared/messages.ts` 和 `shared/diagnostic-messages.ts`。系统语言检测位于 `platform/locale.ts`，
+  优先级为 `--lang` → `AI_ASSET_LANG` → 非空 `LC_ALL` / `LC_MESSAGES` / `LANG` → 系统语言 → 英文；
+  `auto` 跳过应用环境变量覆盖。所有中文区域使用简体中文，其余暂回退英文。
+  只在展示边界翻译诊断、状态和提示；不得对整段 stdout、用户描述、路径或授权码做替换，
+  也不得改变 services 返回的规范诊断或 JSON 字段和值。新增带参数诊断时同步登记完整模板，
+  未登记的服务端文字保留原文。语言切换须覆盖帮助、提示、退出码及 JSON 不变性，
+  参考 `test/integration/language-output.test.ts`。
 - 保持各命令 stdout/stderr 和退出码语义。参数解析失败的既有契约为 stderr、退出码 5；
   其他失败从现有错误映射核对，不擅自把所有失败归为 1。
 - 错误区分参数、认证、服务响应、网络和本地文件失败；只输出安全的上下文和可执行下一步，

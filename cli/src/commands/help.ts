@@ -1,3 +1,4 @@
+import { translate } from '../shared/i18n'
 import { printResult } from '../shared/output'
 import { EXIT } from '../shared/constants'
 import { CliError } from '../shared/errors'
@@ -127,7 +128,7 @@ export const commands = {
 } as const
 
 export function formatCommandList(): string {
-  return Object.entries(commands).map(([name, detail]) => `${name.padEnd(10)} ${detail.summary}`).join('\n')
+  return Object.entries(commands).map(([name, detail]) => `${name.padEnd(10)} ${translate(detail.summary)}`).join('\n')
 }
 
 export async function helpCommand(args: string[]): Promise<string> {
@@ -151,9 +152,9 @@ export async function helpCommand(args: string[]): Promise<string> {
   }
   if (topic && detail) {
     return [
-      `${topic} - ${detail.summary}`,
-      `Usage: ${detail.usage}`,
-      'Examples:',
+      `${topic} - ${translate(detail.summary)}`,
+      translate('Usage: {0}', detail.usage),
+      translate('Examples:'),
       ...detail.examples.map(example => `  ${example}`)
     ].join('\n')
   }

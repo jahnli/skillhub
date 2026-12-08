@@ -1,3 +1,4 @@
+import { translate } from '../shared/i18n'
 import { runDoctor } from '../services/doctor-service'
 
 export interface DoctorCommandOptions {
@@ -20,14 +21,14 @@ export async function doctorCommand(options: DoctorCommandOptions): Promise<stri
     })
   }
   const lines = [
-    `Inventory: ${result.inventoryPath}`,
-    result.backupPath ? `Backup: ${result.backupPath}` : null,
-    `Scanned: ${result.itemsScanned} items, ${result.targetsScanned} targets`,
+    translate('Inventory: {0}', result.inventoryPath),
+    result.backupPath ? translate('Backup: {0}', result.backupPath) : null,
+    translate('Scanned: {0} items, {1} targets', result.itemsScanned, result.targetsScanned),
     result.itemsPreserved > 0
-      ? `Preserved (outside scan): ${result.itemsPreserved} items, ${result.targetsPreserved} targets`
+      ? translate('Preserved (outside scan): {0} items, {1} targets', result.itemsPreserved, result.targetsPreserved)
       : null,
-    result.skipped.length > 0 ? `Skipped: ${result.skipped.length} directories` : null,
-    result.conflicts.length > 0 ? `Conflicts: ${result.conflicts.length} groups` : null
+    result.skipped.length > 0 ? translate('Skipped: {0} directories', result.skipped.length) : null,
+    result.conflicts.length > 0 ? translate('Conflicts: {0} groups', result.conflicts.length) : null
   ].filter(Boolean)
   return lines.join('\n')
 }

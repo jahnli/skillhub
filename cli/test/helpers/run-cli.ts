@@ -43,7 +43,7 @@ export async function runCli(
     cwd: options.cwd ?? cliRoot,
     // Integration tests must never launch real desktop applications. Tests
     // that exercise browser-launch behavior inject a fake launcher directly.
-    env: { ...sanitizeProcessEnv(), CI: 'true', ...env },
+    env: { ...sanitizeProcessEnv(), CI: 'true', AI_ASSET_LANG: 'en', ...env },
     stdout: 'pipe',
     stderr: 'pipe'
   })

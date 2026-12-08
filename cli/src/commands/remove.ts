@@ -1,3 +1,5 @@
+import { translate } from '../shared/i18n'
+import { promptLabels } from '../shared/prompt-labels'
 import { ConfigStore } from '../stores/config-store'
 import { CredentialsStore } from '../stores/credentials-store'
 import { SkillHubClient } from '../clients/skillhub-client'
@@ -39,8 +41,9 @@ export async function removeCommand(skillNameArg: string, options: RemoveCommand
       const prompts = await import('prompts')
       const { confirm } = await prompts.default({
         type: 'confirm',
+        ...promptLabels('confirm'),
         name: 'confirm',
-        message: `Delete remote skill ${formatSkillCoordinate(namespace, slug)}?`,
+        message: translate('Delete remote skill {0}?', formatSkillCoordinate(namespace, slug)),
         initial: false
       })
       if (!confirm) {
@@ -70,7 +73,7 @@ export async function removeCommand(skillNameArg: string, options: RemoveCommand
     if (options.json) {
       return JSON.stringify({ ok: true, scope: 'remote', action: 'hard-delete', namespace, slug })
     }
-    return `Removed remote skill: ${formatSkillCoordinate(namespace, slug)}\nAction: remote-hard-delete`
+    return translate('Removed remote skill: {0}\nAction: remote-hard-delete', formatSkillCoordinate(namespace, slug))
   }
 
   // Local remove
@@ -90,7 +93,7 @@ export async function removeCommand(skillNameArg: string, options: RemoveCommand
   }
   return result.removed.map(r =>
     r.existed
-      ? `Removed ${formatSkillCoordinate(r.namespace, slug)} from ${r.dir} (${r.agent})`
-      : `Cleaned stale record for ${formatSkillCoordinate(r.namespace, slug)} at ${r.dir} (${r.agent}, directory already missing)`
+      ? translate('Removed {0} from {1} ({2})', formatSkillCoordinate(r.namespace, slug), r.dir, r.agent)
+      : translate('Cleaned stale record for {0} at {1} ({2}, directory already missing)', formatSkillCoordinate(r.namespace, slug), r.dir, r.agent)
   ).join('\n')
 }

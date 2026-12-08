@@ -2,6 +2,23 @@
 
 All notable CLI behavior changes are documented in this file.
 
+## 0.5.0
+
+### Added
+
+- Support English and Simplified Chinese across CLI help, interactive prompts,
+  progress, results, warnings and errors. Choose the language from terminal and
+  operating-system settings, with English as the fallback.
+- Add global `--lang auto|zh|en` and `AI_ASSET_LANG` overrides. `auto` follows
+  terminal and system settings without the application environment override.
+
+### Compatibility
+
+- Preserve commands, flags, coordinates, paths, authorization codes and user content.
+  Unknown server and package-manager messages remain verbatim.
+- Keep JSON fields, diagnostic values, stdout/stderr behavior and exit codes
+  unchanged. Human-readable error labels and login guidance follow the selected language.
+
 ## 0.4.3
 
 ### Fixed

@@ -1,3 +1,5 @@
+import { translate, translateDiagnostic } from '../shared/i18n'
+import { promptLabels } from '../shared/prompt-labels'
 import { formatSkillCoordinate } from '../shared/skill-name-parser'
 import { examplesPreflightLine } from '../services/skill-examples-preflight'
 import { join, resolve } from 'node:path'
@@ -63,7 +65,7 @@ export async function syncPullCommand(options: SyncPullOptions): Promise<string>
       prompt: promptForPullSelection
     })
     if (selectedSlugs.length === 0) {
-      return 'No skills selected. No files changed.'
+      return translate('No skills selected. No files changed.')
     }
   }
   const result = await pullNamespace({
@@ -104,11 +106,11 @@ export async function syncDiffCommand(options: SyncCommonOptions): Promise<strin
   if (options.json) {
     return JSON.stringify({ ok: true, namespace: context.namespace, rootDir: context.rootDir, items: changed })
   }
-  if (changed.length === 0) return `No differences for namespace ${context.namespace}.`
+  if (changed.length === 0) return translate('No differences for namespace {0}.', context.namespace)
   return changed.flatMap(entry => {
-    const lines = [`${entry.status.padEnd(16)} ${entry.slug}`]
+    const lines = [`${translate(entry.status).padEnd(16)} ${entry.slug}`]
     for (const path of entry.changedFiles) lines.push(`  ${path}`)
-    if (entry.reason) lines.push(`  ${entry.reason}`)
+    if (entry.reason) lines.push(`  ${translateDiagnostic(entry.reason)}`)
     return lines
   }).join('\n')
 }
@@ -223,10 +225,11 @@ async function promptForPullSelection(candidates: SyncStatusEntry[]): Promise<st
   const prompts = await import('prompts')
   const { selected } = await prompts.default({
     type: 'multiselect',
+    ...promptLabels('multiselect'),
     name: 'selected',
-    message: 'Select skills to pull',
+    message: translate('Select skills to pull'),
     choices: candidates.map(candidate => ({
-      title: `${candidate.slug} (${candidate.status}, remote ${candidate.remoteVersion})`,
+      title: translate('{0} ({1}, remote {2})', candidate.slug, translate(candidate.status), candidate.remoteVersion),
       value: candidate.slug
     }))
   })
@@ -238,25 +241,25 @@ export function renderPullResult(result: PullResult, json: boolean, check: boole
     return JSON.stringify({ ok: result.failures.length === 0, check, ...result })
   }
   const lines = [
-    `${check ? 'Checked' : 'Synchronized'} ${result.namespace} in ${result.rootDir}`,
-    ...result.actions.map(item => `${item.action.padEnd(10)} ${item.slug}`),
+    translate('{0} {1} in {2}', translate(check ? 'Checked' : 'Synchronized'), result.namespace, result.rootDir),
+    ...result.actions.map(item => `${translate(item.action).padEnd(10)} ${item.slug}`),
     ...result.entries
       .filter(entry => !result.actions.some(action => action.slug === entry.slug))
-      .map(entry => `${entry.status.padEnd(16)} ${entry.slug}`),
-    ...result.warnings.map(item => `warning    ${item.slug}: ${item.message}`),
-    ...result.failures.map(item => `failed     ${item.slug}: ${item.message}`)
+      .map(entry => `${translate(entry.status).padEnd(16)} ${entry.slug}`),
+    ...result.warnings.map(item => translate('warning    {0}: {1}', item.slug, translateDiagnostic(item.message))),
+    ...result.failures.map(item => translate('failed     {0}: {1}', item.slug, translateDiagnostic(item.message)))
   ]
   return lines.join('\n')
 }
 
 function renderStatusEntries(namespace: string, rootDir: string, entries: SyncStatusEntry[], json: boolean): string {
   if (json) return JSON.stringify({ ok: true, namespace, rootDir, items: entries })
-  if (entries.length === 0) return `No installable skills found in namespace ${namespace}.`
+  if (entries.length === 0) return translate('No installable skills found in namespace {0}.', namespace)
   return entries.map(entry => {
     const versions = entry.remoteVersion
-      ? ` local=${entry.localVersion ?? '-'} remote=${entry.remoteVersion}`
-      : ` local=${entry.localVersion ?? '-'}`
-    return `${entry.status.padEnd(16)} ${entry.slug}${versions}`
+      ? translate(' local={0} remote={1}', entry.localVersion ?? '-', entry.remoteVersion)
+      : translate(' local={0}', entry.localVersion ?? '-')
+    return `${translate(entry.status).padEnd(16)} ${entry.slug}${versions}`
   }).join('\n')
 }
 
@@ -264,17 +267,17 @@ function renderPushResults(namespace: string, results: PushResultItem[], json: b
   if (json) return JSON.stringify({ ok: results.every(item => item.action !== 'failed'), namespace, dryRun, items: results })
   const lines = results.map(item => {
     const coordinate = item.slug ? `${formatSkillCoordinate(namespace, item.slug)}${item.version ? `@${item.version}` : ''}` : item.path
-    const detail = item.errors?.length ? `: ${item.errors.join('; ')}` : ''
+    const detail = item.errors?.length ? `: ${item.errors.map(error => translateDiagnostic(error)).join('; ')}` : ''
     const action = item.action === 'uploaded' || item.action === 'submitted-review' ? 'submitted' : item.action
-    const status = item.status ? ` status=${item.status}` : ''
-    const reviewStatus = item.reviewStatus ? ` reviewStatus=${item.reviewStatus}` : ''
+    const status = item.status ? translate(' status={0}', translate(item.status)) : ''
+    const reviewStatus = item.reviewStatus ? translate(' reviewStatus={0}', translate(item.reviewStatus)) : ''
     const summary = examplesPreflightLine({ ...item, warnings: item.warnings ?? [] })
-    return [`${action.padEnd(16)} ${coordinate}${status}${reviewStatus}${detail}`,
-      ...(summary ? [`  ${summary}`] : []),
-      ...(item.warnings ?? []).map(warning => `  Warning: ${warning}`)].join('\n')
+    return [`${translate(action).padEnd(16)} ${coordinate}${status}${reviewStatus}${detail}`,
+      ...(summary ? [`  ${translateDiagnostic(summary)}`] : []),
+      ...(item.warnings ?? []).map(warning => translate('  Warning: {0}', translateDiagnostic(warning)))].join('\n')
   })
   if (!dryRun && results.some(item => item.action === 'uploaded' || item.action === 'submitted-review')) {
-    lines.push('Check the Web page for final publish or review status.')
+    lines.push(translate('Check the Web page for final publish or review status.'))
   }
   return lines.join('\n')
 }
