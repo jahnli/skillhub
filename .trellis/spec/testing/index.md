@@ -15,15 +15,18 @@ quality-guidelines 说明必须验证的行为，业务预期来自正式设计�
 | 工程规范与索引 | `python3 scripts/check-engineering-specs.py`；检查命令来源、规则冲突 | 链接目标、迁移去向、检查范围；不是规则加载成功的证明 |
 | 仅修改既有翻译资源的显示文案 | 检查资源语法、键/插值一致性与相关界面；影响布局时检查长文本和小屏 | 显示语义与资源消费正确；规范校验器不能替代文案验证 |
 | 仅 CLI 帮助显示字符串或说明文档 | 源码帮助字符串执行相关帮助输出测试，确认用法与退出语义；仅文档检查链接和命令来源 | 实际帮助输出或文档引用；不追加无关前后端构建 |
-| 前端状态、组件、请求 | `make typecheck-web`、`make lint-web`、`make test-frontend`；交付补 `make build-frontend` | 受影响行为与错误分支通过；可见改动另做浏览器验收 |
+| 前端状态、组件、请求 | 按影响范围运行相关前端测试，入口为 `make test-frontend` | 受影响行为与错误分支通过；可见改动另做浏览器验收 |
 | 后端应用与领域规则 | `make test-backend-app` | 当前源码及依赖模块测试结果，包含适用拒绝/失败分支 |
 | 共享后端模块、构建依赖、广泛契约 | `make test-backend` | 受影响消费方和全模块结果 |
 | SQL、事务、并发、迁移 | 后端检查加[数据库与并发测试](./backend-testing.md) | 在真实依赖上观察提交、回滚、竞争与迁移；mock 不替代 |
-| API 契约或生成类型 | `make generate-api`，按需 `./scripts/check-openapi-generated.sh`；前端类型与消费方检查 | schema 差异已审查；响应与错误语义有断言 |
+| API 契约或生成类型 | `make generate-api`，按需 `./scripts/check-openapi-generated.sh`；审查生成类型与消费方，运行相关测试 | schema 差异已审查；响应与错误语义有断言 |
 | 身份、权限、操作流程 | 后端边界测试 + [真实 E2E / Smoke](./e2e.md) | 允许与拒绝、跨账号/命名空间隔离、最终持久状态 |
 | CLI | `make lint-cli`、`make typecheck-cli`、`make test-cli`、`make build-cli` | 退出码、输出、状态文件和子进程行为；见[CLI](../cli/index.md) |
 | 配置、容器与发布路径 | `make validate-release-config` + 受影响构建/Smoke | 配置生效与业务路径分开证明；见[部署](../deployment/index.md) |
 | CI 与检查脚本 | [CI 规范](./ci.md) + 代表性通过/失败/跳过输入 | 能检出错误，失败正确传递，没有误报通过 |
+
+前端改动后不要求例行运行类型检查、lint 或生产构建；`make typecheck-web`、`make lint-web`
+和 `make build-frontend` 保留为按需使用的排查工具。
 
 上述文案例外仅适用于不改变键、插值参数、分支、事件、样式、参数解析或生成逻辑的显示文本。
 一旦涉及这些行为或工具链，升级到对应领域检查；跨域取并集，不仅凭文件扩展名决定范围。

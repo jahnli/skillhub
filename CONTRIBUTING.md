@@ -99,7 +99,8 @@ Before opening a pull request, make sure:
 - Relevant backend tests pass.
 - Frontend checks follow the [change-impact matrix](.trellis/spec/testing/index.md).
   Changes limited to existing translation display text use its narrow exception;
-  frontend behavior or tooling changes require the applicable typecheck/build checks.
+  frontend behavior or tooling changes require relevant tests. Local typecheck, lint,
+  and production build commands are optional, not routine completion requirements.
   This does not waive required CI checks or failures in relevant existing tests.
 - `make generate-api` or `./scripts/check-openapi-generated.sh` has been run when
   backend API contracts changed.

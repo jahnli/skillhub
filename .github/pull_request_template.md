@@ -7,7 +7,7 @@
 
 - [ ] Applicable checks selected from `.trellis/spec/testing/index.md`; exclusions explained
 - [ ] Backend tests passed when backend behavior changed
-- [ ] Frontend typecheck/build passed when frontend files changed
+- [ ] Relevant frontend tests passed when frontend behavior or tooling changed
 - [ ] OpenAPI SDK regenerated or checked when API contracts changed
 - [ ] Smoke test run when relevant
 

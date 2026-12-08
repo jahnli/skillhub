@@ -35,7 +35,7 @@ type UserLabelProps = Pick<User, 'userId' | 'displayName'>
 `Partial<T>` 可表达真正的局部编辑状态，但不能用来掩盖最终提交协议所需字段。
 
 字段变更后的检查顺序：核对后端响应/schema → 更新已有类型或适配 → 检查消费方和 fixture →
-运行 `pnpm -C web typecheck` 与相关测试。仅类型变化不需要引入新的运行时校验库；
+运行相关测试。仅类型变化不需要引入新的运行时校验库；
 若此次需求涉及不可信输入，则在对应边界明确验证及失败行为。
 
 ## 现有边界

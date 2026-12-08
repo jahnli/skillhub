@@ -5,7 +5,7 @@
 
 ## 工程与组件
 
-1. 按改动运行 typecheck、lint、相关单测和构建；共享行为扩大检查范围。
+1. 按改动运行相关测试；共享行为扩大检查范围。类型检查、lint 和生产构建按需使用，非例行交付要求。
 2. 修改 shadcn 配置时实际执行 CLI info 与代表组件 dry-run，检查目标路径、导入和依赖。
    不能产生 shared/ui/ui 等重复目录，也不能以 CLI 识别成功证明组件来源或交互正确。
 3. 验证 focus、hover、disabled、busy、invalid、selected、open，及空/加载/错/无权限状态。
