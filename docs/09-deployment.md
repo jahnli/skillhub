@@ -952,6 +952,8 @@ Flyway 仍是唯一 schema 变更入口：
 
 V139–V142 依次增加技能归属字段、交接请求、发布申请的归属修订号和离队责任转换。已有技能保持用户归属。上线前在数据库副本核对 V132–V138 的文件名与校验和，并验证升级后技能归属、命名空间权限及审核结果。
 
+V143、V144、V145 分别添加 `employee_location`、`preferred_language`、`employee_cover_url` 可空文本列。V144 的文件名为 `V144__add_preferred_language.sql`，Flyway 校验和为 `-1363390826`，必须随应用保留；已执行 V144 的数据库遇到缺失该文件的镜像会报 `Detected applied migration not resolved locally: 144` 并阻止启动。恢复匹配的迁移文件后，已有 V145 数据库只需正常校验，不会重复执行这些迁移或改写历史；尚在 V143 的数据库会顺序执行 V144、V145。不要用 `repair`、关闭校验或删除历史记录绕过该错误。迁移连续性由 `FlywayMigrationGuardrailTest` 检查，存量升级和缺失 V144 的回归由 `EmployeeProfileMigrationUpgradeTest` 在隔离 PostgreSQL 上验证。
+
 V130 将唯一内置 `GLOBAL` 空间从 `global` 原地改为 `semi`，保留空间 ID、成员、权限、技能及版本。搜索投影、套件成员命名空间快照和 Bundle 结构化坐标同步迁移为 `semi`；对象存储键、包内容、成员内容指纹与审计记录不改写。若其他空间占用 `semi` 或 `global`，或内置空间状态不符合预期，迁移失败并回滚。
 
 V131 仅更新历史通知 `body_json` 顶层的命名空间字段，使旧通知打开 `semi`。其他字段、通知 ID、已读状态与时间保留；无效 JSON、非对象和其他空间不变。V130 已执行时不要改写旧迁移或使用 Flyway repair；正常执行新增 V131。
