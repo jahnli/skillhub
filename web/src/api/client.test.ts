@@ -44,6 +44,7 @@ import {
   getSessionBootstrapRuntimeConfig,
   namespaceApi,
   organizationOidcLinkApi,
+  skillPublicationApi,
 } from './client'
 
 beforeEach(() => {
@@ -78,6 +79,23 @@ afterEach(() => {
 describe('WEB_API_PREFIX', () => {
   it('uses the /api/web prefix for web-facing endpoints', () => {
     expect(WEB_API_PREFIX).toBe('/api/web')
+  })
+})
+
+describe('publication version preview request', () => {
+  it('encodes the namespace and package name and sends the selected compatibility change', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(new Response(JSON.stringify({
+      code: 0, data: { version: '1.1.0+20261209' },
+    }), { status: 200, headers: { 'Content-Type': 'application/json' } }))
+    vi.stubGlobal('fetch', fetchMock)
+    const result = await skillPublicationApi.previewVersion('team ai', 'Demo & Skill', 'MINOR')
+    expect(result.version).toBe('1.1.0+20261209')
+    const [url] = fetchMock.mock.calls[0]
+    expect(url).toContain('/api/web/skills/publication-version-preview?')
+    const query = new URLSearchParams(String(url).split('?')[1])
+    expect(query.get('namespace')).toBe('team ai')
+    expect(query.get('name')).toBe('Demo & Skill')
+    expect(query.get('versionBump')).toBe('MINOR')
   })
 })
 

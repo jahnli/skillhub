@@ -43,6 +43,8 @@ class SkillPublicationOpenApiTest {
         assertThat(schemas.path("SkillVersionRereleaseRequest").path("properties")
                 .path("versionBump").path("enum").toString()).isEqualTo("[\"PATCH\",\"MINOR\",\"MAJOR\"]");
         assertThat(schemas.path("SkillLifecycleMutationResponse").path("properties").has("version")).isTrue();
+        assertThat(document.path("paths").path("/api/web/skills/publication-version-preview").has("get")).isTrue();
+        assertThat(schemas.path("SkillPublicationVersionPreviewResponse").path("properties").has("version")).isTrue();
         String output = System.getProperty("skillhub.test.openapi-output");
         if (output != null && !output.isBlank()) Files.write(Path.of(output), bytes);
     }

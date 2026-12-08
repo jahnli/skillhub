@@ -4955,6 +4955,12 @@
     "detailHint": "Move responsibility for this skill to another member of its namespace."
   },
   "versionBump": {
+    "previewSelectPackage": "Select a Skill package and namespace to preview the version.",
+    "previewLoading": "Calculating estimated version…",
+    "previewFailed": "Estimated version is currently unavailable.",
+    "previewRetry": "Retry",
+    "previewVersion": "Estimated version: {{version}}",
+    "previewNotice": "The final version is assigned on submission and may change if another release is submitted or the date changes.",
     "label": "Version change",
     "systemHelp": "First release: 1.0.0. Later releases increment the registry version; the system appends the publication date (+YYYYMMDD).",
     "sourceVersion": "Package version: {{version}}",

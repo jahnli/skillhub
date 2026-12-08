@@ -6,14 +6,16 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 const preview = vi.hoisted(() => vi.fn())
 const readOverview = vi.hoisted(() => vi.fn())
 const publish = vi.hoisted(() => vi.fn())
+const previewVersion = vi.hoisted(() => vi.fn())
 const searchParams = vi.hoisted(() => ({ value: { namespace: 'team-ai', updateSkill: 'stable-slug' as string | undefined } }))
 
 vi.mock('@/features/publish/folder-zip', () => ({ packageFolderAsZip: vi.fn() }))
+vi.mock('@/features/auth/use-auth', () => ({ useAuth: () => ({ user: { userId: 'publisher' }, hasRole: () => false }) }))
 vi.mock('@/features/publish/package-overview', () => ({ readPackageOverview: readOverview }))
 vi.mock('@tanstack/react-router', () => ({ useNavigate: () => vi.fn(), useSearch: () => searchParams.value }))
 vi.mock('react-i18next', async () => ({
   ...await vi.importActual<typeof import('react-i18next')>('react-i18next'),
-  useTranslation: () => ({ t: (key: string) => key }),
+  useTranslation: () => ({ t: (key: string, options?: { version: string }) => options?.version ? `${key}: ${options.version}` : key }),
 }))
 vi.mock('@/shared/hooks/use-skill-queries', () => ({
   useSkillDetail: () => ({ data: { publishedVersion: { version: '1.0.0' }, ownerReadOnly: false } }),
@@ -31,6 +33,7 @@ vi.mock('@/features/skill/skill-avatar-manager', () => ({ SkillAvatarManager: ()
 vi.mock('@/api/client', async (importOriginal) => ({
   ...await importOriginal<typeof import('@/api/client')>(),
   skillAvatarApi: { status: vi.fn().mockResolvedValue({ action: 'KEEP' }) },
+  skillPublicationApi: { previewVersion },
 }))
 vi.mock('@/shared/lib/navigate-after-overlays', () => ({ navigateAfterOverlays: (action: () => void) => action() }))
 vi.mock('@/shared/lib/toast', () => ({ toast: { success: vi.fn(), error: vi.fn() } }))
@@ -50,12 +53,25 @@ beforeEach(() => {
   preview.mockReset()
   preview.mockResolvedValue({ ...metadata, shortDescription: 'Package short', overview: '# Package overview' })
   publish.mockReset()
+  previewVersion.mockReset().mockResolvedValue({ version: '1.2.1+20261209' })
   publish.mockResolvedValue({ namespace: 'team-ai', slug: 'stable-slug', version: '1.2.0', status: 'PENDING_REVIEW' })
   searchParams.value = { namespace: 'team-ai', updateSkill: 'stable-slug' }
 })
 afterEach(cleanup)
 
 describe('publish release notes', () => {
+  it('shows the server estimate in publication settings and confirmation', async () => {
+    mount()
+    fireEvent.change(screen.getByLabelText('package'), { target: { files: [new File(['zip'], 'stable.zip')] } })
+    await screen.findByText('versionBump.previewVersion: 1.2.1+20261209')
+    expect(previewVersion).toHaveBeenCalledWith('team-ai', 'stable-slug', 'PATCH')
+    fireEvent.click(screen.getByRole('button', { name: 'publish.nextConfirm' }))
+    const confirmation = await screen.findByRole('dialog', { name: 'publish.confirmDetails' })
+    expect(confirmation.textContent).toContain('versionBump.previewVersion: 1.2.1+20261209')
+    expect(confirmation.textContent).toContain('versionBump.previewNotice')
+    expect(publish).not.toHaveBeenCalled()
+  })
+
   it('shows the field when updating and sends what the publisher typed', async () => {
     mount()
     fireEvent.change(screen.getByLabelText('package'), { target: { files: [new File(['zip'], 'stable.zip')] } })

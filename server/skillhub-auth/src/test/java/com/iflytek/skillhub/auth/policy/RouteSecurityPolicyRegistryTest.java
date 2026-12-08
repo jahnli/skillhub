@@ -84,6 +84,16 @@ class RouteSecurityPolicyRegistryTest {
     }
 
     @Test
+    void publicationVersionPreviewRequiresAuthenticationBeforePublicSkillRoutes() {
+        for (String prefix : List.of("/api/v1", "/api/web")) {
+            assertEquals(RouteSecurityPolicyRegistry.AccessLevel.AUTHENTICATED,
+                    registry.accessLevel("GET", prefix + "/skills/publication-version-preview"));
+            assertEquals(RouteSecurityPolicyRegistry.AccessLevel.PERMIT_ALL,
+                    registry.accessLevel("GET", prefix + "/skills/team-ai/publication-version-preview"));
+        }
+    }
+
+    @Test
     void accessLevel_respectsMethodSpecificPublicRoutesAndProtectedFallback() {
         assertEquals(RouteSecurityPolicyRegistry.AccessLevel.PERMIT_ALL,
                 registry.accessLevel("GET", "/api/v1/skills"));

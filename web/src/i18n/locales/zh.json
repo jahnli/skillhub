@@ -4942,6 +4942,12 @@
     "detailHint": "将该技能的责任人转交给其命名空间内的其他成员。"
   },
   "versionBump": {
+    "previewSelectPackage": "选择 Skill 包和命名空间后显示预计版本。",
+    "previewLoading": "正在计算预计版本…",
+    "previewFailed": "暂时无法获取预计版本。",
+    "previewRetry": "重试",
+    "previewVersion": "预计版本：{{version}}",
+    "previewNotice": "最终版本以提交结果为准，并发发布或跨日提交可能导致变化。",
     "label": "版本变更类型",
     "systemHelp": "首次发布为 1.0.0；后续基于平台版本记录递增，系统自动追加发布日期（+YYYYMMDD）。",
     "sourceVersion": "包内版本：{{version}}",

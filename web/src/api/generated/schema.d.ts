@@ -5565,6 +5565,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/skills/publication-version-preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["previewPublicationVersion"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/web/skills/publication-version-preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["previewPublicationVersion_1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/web/skills/avatar-uploads/{uploadId}/image": {
         parameters: {
             query?: never;
@@ -9082,6 +9114,20 @@ export interface components {
         TeamAutoPublicationRequest: {
             granted: boolean;
         };
+        AdminUserProfileResponse: {
+            company?: string;
+            departmentPaths?: string[];
+            employeeNumber?: string;
+            jobTitle?: string;
+            jobDescription?: string;
+            bio?: string;
+            gender?: string;
+            phone?: string;
+            birthday?: string;
+            ethnicity?: string;
+            coverUrl?: string;
+            location?: string;
+        };
         ApiResponseMemberResponse: {
             /** Format: int32 */
             code?: number;
@@ -9092,6 +9138,13 @@ export interface components {
             requestId?: string;
             errorCode?: string;
             errorArgs?: string[];
+        };
+        MemberProfileCard: {
+            department?: string;
+            jobLevel?: string;
+            hireDate?: string;
+            platformRoles?: string[];
+            profile?: components["schemas"]["AdminUserProfileResponse"];
         };
         MemberResponse: {
             /** Format: int64 */
@@ -11991,6 +12044,21 @@ export interface components {
              */
             publishedVersionCount?: number;
         };
+        ApiResponseSkillPublicationVersionPreviewResponse: {
+            /** Format: int32 */
+            code?: number;
+            msg?: string;
+            data?: components["schemas"]["SkillPublicationVersionPreviewResponse"];
+            /** Format: date-time */
+            timestamp?: string;
+            requestId?: string;
+            errorCode?: string;
+            errorArgs?: string[];
+        };
+        SkillPublicationVersionPreviewResponse: {
+            /** @description Estimated platform version; not reserved and recalculated on submission */
+            version?: string;
+        };
         ApiResponseListMoveNamespaceTarget: {
             /** Format: int32 */
             code?: number;
@@ -13907,20 +13975,6 @@ export interface components {
             accountName?: string | null;
             linking: boolean;
         };
-        AdminUserProfileResponse: {
-            company?: string;
-            departmentPaths?: string[];
-            employeeNumber?: string;
-            jobTitle?: string;
-            jobDescription?: string;
-            bio?: string;
-            gender?: string;
-            phone?: string;
-            birthday?: string;
-            ethnicity?: string;
-            coverUrl?: string;
-            location?: string;
-        };
         AdminUserSummaryResponse: {
             id?: string;
             username?: string;
@@ -14853,13 +14907,6 @@ export interface components {
             action?: string;
             namespace?: string;
             slug?: string;
-        };
-        MemberProfileCard: {
-            department?: string;
-            jobLevel?: string;
-            hireDate?: string;
-            platformRoles?: string[];
-            profile?: components["schemas"]["AdminUserProfileResponse"];
         };
     };
     responses: never;
@@ -25392,6 +25439,54 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ApiResponseSkillDeleteResponse"];
+                };
+            };
+        };
+    };
+    previewPublicationVersion: {
+        parameters: {
+            query: {
+                namespace: string;
+                name: string;
+                versionBump?: "PATCH" | "MINOR" | "MAJOR";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseSkillPublicationVersionPreviewResponse"];
+                };
+            };
+        };
+    };
+    previewPublicationVersion_1: {
+        parameters: {
+            query: {
+                namespace: string;
+                name: string;
+                versionBump?: "PATCH" | "MINOR" | "MAJOR";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseSkillPublicationVersionPreviewResponse"];
                 };
             };
         };

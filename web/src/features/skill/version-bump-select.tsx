@@ -1,4 +1,4 @@
-import { useId } from 'react'
+import { useId, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { VersionBump } from '@/api/types'
 import { cn } from '@/shared/lib/utils'
@@ -9,10 +9,11 @@ export type { VersionBump } from '@/api/types'
 
 const choices: VersionBump[] = ['PATCH', 'MINOR', 'MAJOR']
 
-export function VersionBumpSelect({ value, onChange, disabled }: {
+export function VersionBumpSelect({ value, onChange, disabled, preview }: {
   value: VersionBump
   onChange: (value: VersionBump) => void
   disabled?: boolean
+  preview?: ReactNode
 }) {
   const { t } = useTranslation()
   const id = useId()
@@ -45,7 +46,7 @@ export function VersionBumpSelect({ value, onChange, disabled }: {
       </Select>
       <div id={`${id}-help`} className="space-y-1 px-3 text-xs leading-5 text-muted-foreground">
         <p>{t(`versionBump.${value}.description`)}</p>
-        <p className={cn('font-mono', value === 'MAJOR' && 'text-warning')}>{t(`versionBump.${value}.example`)}</p>
+        {preview ?? <p className={cn('font-mono', value === 'MAJOR' && 'text-warning')}>{t(`versionBump.${value}.example`)}</p>}
       </div>
     </div>
   )

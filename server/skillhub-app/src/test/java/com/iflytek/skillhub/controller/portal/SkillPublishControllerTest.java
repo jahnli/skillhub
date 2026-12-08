@@ -12,6 +12,7 @@ import org.mockito.ArgumentMatchers;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.authentication;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -66,6 +67,39 @@ class SkillPublishControllerTest {
 
     @MockBean
     private SkillHubMetrics skillHubMetrics;
+
+    @ParameterizedTest
+    @EnumSource(com.iflytek.skillhub.domain.skill.metadata.SkillVersionBump.class)
+    void previewVersionUsesAuthenticatedPublisherAndSelectedBump(
+            com.iflytek.skillhub.domain.skill.metadata.SkillVersionBump bump) throws Exception {
+        var principal = new PlatformPrincipal("publisher", "publisher", "publisher@example.com",
+                "", "local", Set.of("USER"));
+        var auth = new UsernamePasswordAuthenticationToken(principal, null,
+                List.of(new SimpleGrantedAuthority("ROLE_USER")));
+        given(skillPublishService.previewPublicationVersion("team-ai", "Demo Skill", "publisher", Set.of("USER"), bump))
+                .willReturn("1.2.4+20261209");
+        for (String base : List.of("/api/v1", "/api/web")) {
+            mockMvc.perform(get(base + "/skills/publication-version-preview").param("namespace", "team-ai")
+                    .param("name", "Demo Skill").param("versionBump", bump.name()).with(authentication(auth)))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.data.version").value("1.2.4+20261209"));
+        }
+        verifyNoInteractions(skillHubMetrics);
+    }
+
+    @Test
+    void previewVersionRejectsAnonymousAndInvalidChoices() throws Exception {
+        mockMvc.perform(get("/api/web/skills/publication-version-preview").param("namespace", "team-ai").param("name", "demo-skill"))
+                .andExpect(status().isUnauthorized());
+        var principal = new PlatformPrincipal("publisher", "publisher", "publisher@example.com",
+                "", "local", Set.of("USER"));
+        var auth = new UsernamePasswordAuthenticationToken(principal, null,
+                List.of(new SimpleGrantedAuthority("ROLE_USER")));
+        mockMvc.perform(get("/api/web/skills/publication-version-preview").param("namespace", "team-ai")
+                .param("name", "demo-skill").param("versionBump", "AUTO").with(authentication(auth)))
+                .andExpect(status().isBadRequest());
+        verifyNoInteractions(skillPublishService);
+    }
 
     @ParameterizedTest
     @EnumSource(value = SkillVisibility.class, names = {"PUBLIC", "PRIVATE"})

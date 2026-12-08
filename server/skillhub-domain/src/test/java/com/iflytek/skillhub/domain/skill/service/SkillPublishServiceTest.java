@@ -124,6 +124,71 @@ class SkillPublishServiceTest {
     }
 
     @Test
+    void publicationPreviewIncludesUnpublishedHistoryAndDoesNotReserveVersions() throws Exception {
+        Namespace namespace = new Namespace("team-ai", "Team", "publisher");
+        setId(namespace, 1L);
+        Skill skill = new Skill(1L, "demo-skill", "publisher", SkillVisibility.PUBLIC);
+        setId(skill, 7L);
+        when(namespaceRepository.findBySlug("team-ai")).thenReturn(Optional.of(namespace));
+        when(namespaceMemberRepository.findByNamespaceIdAndUserId(1L, "publisher"))
+                .thenReturn(Optional.of(new NamespaceMember(1L, "publisher", NamespaceRole.MEMBER)));
+        when(skillRepository.findByNamespaceIdAndSlugAndOwnerId(1L, "demo-skill", "publisher"))
+                .thenReturn(Optional.of(skill));
+        SkillVersion published = new SkillVersion(7L, "1.2.0+20260317", "publisher");
+        published.setStatus(SkillVersionStatus.PUBLISHED);
+        SkillVersion pending = new SkillVersion(7L, "1.3.4+20260318", "publisher");
+        pending.setStatus(SkillVersionStatus.PENDING_REVIEW);
+        when(skillVersionRepository.findBySkillId(7L)).thenReturn(List.of(published, pending));
+
+        for (var bump : com.iflytek.skillhub.domain.skill.metadata.SkillVersionBump.values()) {
+            String expected = switch (bump) {
+                case PATCH -> "1.3.5+20260318";
+                case MINOR -> "1.4.0+20260318";
+                case MAJOR -> "2.0.0+20260318";
+            };
+            assertEquals(expected, service.previewPublicationVersion("team-ai", "Demo Skill", "publisher", Set.of(), bump));
+            assertEquals(expected, service.previewPublicationVersion("team-ai", "Demo Skill", "publisher", Set.of(), bump));
+        }
+        verify(skillVersionRepository, never()).save(any());
+        verifyNoInteractions(objectStorageService, securityScanService, eventPublisher);
+    }
+
+    @Test
+    void publicationPreviewStartsAtOneForCallerWithoutPersonalHistory() throws Exception {
+        Namespace namespace = new Namespace("team-ai", "Team", "publisher");
+        setId(namespace, 1L);
+        when(namespaceRepository.findBySlug("team-ai")).thenReturn(Optional.of(namespace));
+        when(skillRepository.findByNamespaceIdAndSlugAndOwnerId(1L, "demo-skill", "admin"))
+                .thenReturn(Optional.empty());
+        assertEquals("1.0.0+20260318", service.previewPublicationVersion("team-ai", "demo-skill", "admin",
+                Set.of("SUPER_ADMIN"), com.iflytek.skillhub.domain.skill.metadata.SkillVersionBump.MAJOR));
+        verifyNoInteractions(namespaceMemberRepository, skillVersionRepository);
+    }
+
+    @Test
+    void publicationPreviewRejectsNonMembersBeforeReadingHistory() throws Exception {
+        Namespace namespace = new Namespace("team-ai", "Team", "publisher");
+        setId(namespace, 1L);
+        when(namespaceRepository.findBySlug("team-ai")).thenReturn(Optional.of(namespace));
+        assertThrows(DomainBadRequestException.class, () -> service.previewPublicationVersion(
+                "team-ai", "demo-skill", "outsider", Set.of(), null));
+        verifyNoInteractions(skillRepository, skillVersionRepository);
+    }
+
+    @Test
+    void publicationPreviewRejectsInactiveNamespacesBeforeReadingHistory() throws Exception {
+        Namespace namespace = new Namespace("team-ai", "Team", "publisher");
+        setId(namespace, 1L);
+        when(namespaceRepository.findBySlug("team-ai")).thenReturn(Optional.of(namespace));
+        for (var status : List.of(NamespaceStatus.FROZEN, NamespaceStatus.ARCHIVED)) {
+            namespace.setStatus(status);
+            assertThrows(DomainBadRequestException.class, () -> service.previewPublicationVersion(
+                    "team-ai", "demo-skill", "publisher", Set.of("SUPER_ADMIN"), null));
+        }
+        verifyNoInteractions(skillRepository, skillVersionRepository, namespaceMemberRepository);
+    }
+
+    @Test
     void grantedMemberFirstTeamOnlyPublicationCapturesGrantAndDefersReviewerNotification() throws Exception {
         NamespaceMember member = new NamespaceMember(1L, "publisher", NamespaceRole.MEMBER);
         UUID grantId = member.grantTeamAutoPublication();

@@ -3,6 +3,7 @@ package com.iflytek.skillhub.controller.portal;
 import com.iflytek.skillhub.domain.skill.metadata.SkillVersionBump;
 import com.iflytek.skillhub.service.SkillPackagePreviewService;
 import com.iflytek.skillhub.dto.SkillPackagePreviewResponse;
+import com.iflytek.skillhub.dto.SkillPublicationVersionPreviewResponse;
 import com.iflytek.skillhub.domain.shared.exception.DomainForbiddenException;
 import com.iflytek.skillhub.auth.rbac.PlatformPrincipal;
 import com.iflytek.skillhub.controller.BaseApiController;
@@ -42,6 +43,20 @@ public class SkillPublishController extends BaseApiController {
     private final SkillPackageArchiveExtractor skillPackageArchiveExtractor;
     private final SkillHubMetrics skillHubMetrics;
     private final SkillPackagePreviewService packagePreview;
+
+    @GetMapping("/publication-version-preview")
+    public ApiResponse<SkillPublicationVersionPreviewResponse> previewPublicationVersion(
+            @RequestParam("namespace") String namespace,
+            @RequestParam("name") String name,
+            @RequestParam(value = "versionBump", defaultValue = "PATCH") SkillVersionBump versionBump,
+            @AuthenticationPrincipal PlatformPrincipal principal) {
+        if (principal == null) {
+            throw new DomainForbiddenException("error.auth.required");
+        }
+        return ok("response.success.read", new SkillPublicationVersionPreviewResponse(
+                skillPublishService.previewPublicationVersion(namespace, name, principal.userId(),
+                        principal.platformRoles(), versionBump)));
+    }
 
     @PostMapping(value = "/package-preview", consumes = "multipart/form-data")
     @RateLimit(category = "publish", authenticated = 10, anonymous = 0)

@@ -45,6 +45,8 @@ public class RouteSecurityPolicyRegistry {
             RouteAuthorizationPolicy.roles(null, "/actuator/metrics", "SUPER_ADMIN"),
             RouteAuthorizationPolicy.roles(null, "/actuator/metrics/**", "SUPER_ADMIN"),
             RouteAuthorizationPolicy.authenticated(HttpMethod.GET, "/api/v1/skills/*/star"),
+            RouteAuthorizationPolicy.authenticated(HttpMethod.GET, "/api/v1/skills/publication-version-preview"),
+            RouteAuthorizationPolicy.authenticated(HttpMethod.GET, "/api/web/skills/publication-version-preview"),
             RouteAuthorizationPolicy.authenticated(HttpMethod.PUT, "/api/v1/skills/*/star"),
             RouteAuthorizationPolicy.authenticated(HttpMethod.DELETE, "/api/v1/skills/*/star"),
             RouteAuthorizationPolicy.authenticated(HttpMethod.GET, "/api/v1/skills/*/rating"),

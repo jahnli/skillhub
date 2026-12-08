@@ -75,6 +75,16 @@ export { ApiError }
 
 export const WEB_API_PREFIX = '/api/web'
 
+export const skillPublicationApi = {
+  previewVersion(namespace: string, name: string, versionBump: NonNullable<components['schemas']['SkillVersionRereleaseRequest']['versionBump']>) {
+    const params = new URLSearchParams({ namespace, name, versionBump })
+    return fetchJson<components['schemas']['SkillPublicationVersionPreviewResponse']>(
+      `${WEB_API_PREFIX}/skills/publication-version-preview?${params}`,
+      { cache: 'no-store' },
+    )
+  },
+}
+
 export const skillPublisherApi = {
   getProfile(namespace: string, slug: string, skillId: number, signal?: AbortSignal) {
     return fetchJson<components['schemas']['SkillPublisherProfileResponse']>(

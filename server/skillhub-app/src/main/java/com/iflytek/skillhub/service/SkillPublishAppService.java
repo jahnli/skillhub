@@ -23,6 +23,7 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 public class SkillPublishAppService {
     public enum AvatarAction { KEEP, REPLACE, REMOVE }
+
     private final SkillPublishService publications;
     private final SkillAvatarUploadService uploads;
     private final SkillAvatarAppService avatars;
@@ -41,6 +42,12 @@ public class SkillPublishAppService {
         this.uploads = uploads;
         this.avatars = avatars;
         this.metadata = metadata;
+    }
+
+    @Transactional(readOnly = true)
+    public String previewPublicationVersion(String namespace, String name, String actor,
+            Set<String> roles, SkillVersionBump versionBump) {
+        return publications.previewPublicationVersion(namespace, name, actor, roles, versionBump);
     }
 
     @Transactional

@@ -6,6 +6,8 @@ import { useNavigate, useSearch } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
 import { useAuth } from '@/features/auth/use-auth'
 import { UploadZone } from '@/features/publish/upload-zone'
+import { usePublicationVersionPreview } from '@/features/publish/use-publication-version-preview'
+import { PublicationVersionPreview } from '@/features/publish/publication-version-preview'
 import { packageFolderAsZip } from '@/features/publish/folder-zip'
 import {
   extractPrecheckWarnings,
@@ -52,7 +54,7 @@ const EMPTY_NAMESPACE_VALUE = '__select_namespace__'
 
 export function PublishPage() {
   const { t } = useTranslation()
-  const { hasRole } = useAuth()
+  const { hasRole, user } = useAuth()
   const canChoosePrivate = hasRole('SUPER_ADMIN')
   const navigate = useNavigate()
   const search = useSearch({ from: '/dashboard/publish' })
@@ -186,6 +188,20 @@ export function PublishPage() {
   const avatarUnavailable = !!updateSlug && (avatarTarget.isLoading || avatarTarget.isError)
   const isBusy = publishMutation.isPending || isSavingAvatar
   const avatarOnly = isUpdate && !selectedFile
+  const versionPreviewReady = resourceReady && !!selectedFile && packagePreview.isSuccess && !!namespaceSlug && !ownerReadOnly
+  const versionPreview = usePublicationVersionPreview({
+    namespace: namespaceSlug,
+    name: packagePreview.data?.name ?? '',
+    versionBump,
+    userId: user?.userId,
+    selectionKey: `${previewId}/${resourceIdentity}/${fileRevision}`,
+    enabled: versionPreviewReady,
+  })
+  const estimatedVersion = versionPreviewReady && !versionPreview.isFetching && !versionPreview.isError
+    ? versionPreview.data?.version : undefined
+  const versionPreviewText = estimatedVersion
+    ? t('versionBump.previewVersion', { version: estimatedVersion })
+    : t(versionPreview.isFetching ? 'versionBump.previewLoading' : 'versionBump.previewFailed')
   const privateVisibilityRestricted = visibility === 'PRIVATE' && !canChoosePrivate
   const canSubmit = resourceReady && (avatarOnly || !privateVisibilityRestricted) && !ownerReadOnly && !isPackaging && (!selectedFile || packagePreview.isSuccess) && displayName.trim().length <= 200 && (avatarOnly || (!shortInvalid && !overviewInvalid && !readingOverview && !readingPublished && !publishedFailed)) && !!namespaceSlug && avatarEdit.ready && !avatarUnavailable && !isBusy && (selectedFile !== null || (isUpdate && avatarEdit.action !== 'KEEP'))
   const selectedNamespace = namespaces?.find((ns) => ns.slug === namespaceSlug)
@@ -476,7 +492,9 @@ export function PublishPage() {
                   </SelectContent>
                 </Select>}
               </div>
-              {!avatarOnly && <VersionBumpSelect value={versionBump} onChange={setVersionBump} disabled={ownerReadOnly || isBusy} />}
+              {!avatarOnly && <VersionBumpSelect value={versionBump} onChange={setVersionBump} disabled={ownerReadOnly || isBusy} preview={
+                <PublicationVersionPreview ready={versionPreviewReady} loading={versionPreview.isFetching} failed={versionPreview.isError} version={estimatedVersion} onRetry={() => { void versionPreview.refetch() }} />
+              } />}
               <div className="space-y-3">
                 <Label htmlFor="visibility">{t('publish.visibility')} <span className="text-destructive">*</span></Label>
                 <Select value={visibility} onValueChange={setVisibility} disabled={ownerReadOnly || isBusy || avatarOnly}>
@@ -622,7 +640,7 @@ export function PublishPage() {
             })
           }}
         />
-        <ConfirmDialog open={confirmOpen} onOpenChange={setConfirmOpen} title={t('publish.confirmDetails')} description={<span className="whitespace-pre-line">{[displayName, packagePreview.data?.name ? `${formatSkillCoordinate(namespaceSlug, packagePreview.data.name)}` : '', `${t(`versionBump.${versionBump}.label`)} · ${versionBump}`, t(`versionBump.${versionBump}.description`), t('versionBump.systemHelp'), `${t('publish.visibility')}: ${visibility === 'PUBLIC' ? t('publish.visibilityOptions.public') : visibility === 'PRIVATE' ? t('publish.visibilityOptions.private') : namespaceOnlyLabel}`, previewShortDescription, t('publish.reviewNotice.description')].join('\n\n')}</span>} confirmText={t('publish.confirm')} cancelText={t('publish.backToEdit')} onConfirm={() => { if (!canSubmit) return; setConfirmOpen(false); void handlePublish() }} />
+        <ConfirmDialog open={confirmOpen} onOpenChange={setConfirmOpen} title={t('publish.confirmDetails')} description={<span className="whitespace-pre-line break-normal [overflow-wrap:anywhere]">{[displayName, packagePreview.data?.name ? `${formatSkillCoordinate(namespaceSlug, packagePreview.data.name)}` : '', `${t(`versionBump.${versionBump}.label`)} · ${versionBump}`, t(`versionBump.${versionBump}.description`), t('versionBump.systemHelp'), versionPreviewText, t('versionBump.previewNotice'), `${t('publish.visibility')}: ${visibility === 'PUBLIC' ? t('publish.visibilityOptions.public') : visibility === 'PRIVATE' ? t('publish.visibilityOptions.private') : namespaceOnlyLabel}`, previewShortDescription, t('publish.reviewNotice.description')].join('\n\n')}</span>} confirmText={t('publish.confirm')} cancelText={t('publish.backToEdit')} onConfirm={() => { if (!canSubmit) return; setConfirmOpen(false); void handlePublish() }} />
         <ConfirmDialog confirmAnalyticsId={avatarOnly ? undefined : 'skill.publish.confirm'} cancelAnalyticsId={avatarOnly ? undefined : 'skill.publish.cancel'}
           open={warningDialogOpen}
           onOpenChange={setWarningDialogOpen}
