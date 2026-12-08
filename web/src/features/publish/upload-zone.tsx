@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useId, useRef, useState, type ChangeEvent, type DragEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useDropzone, type FileRejection } from 'react-dropzone'
-import { AlertCircle, CheckCircle2, FileArchive, Loader2, Upload } from 'lucide-react'
+import { AlertCircle, CheckCircle2, FileArchive, FolderOpen, Loader2, Upload } from 'lucide-react'
 import { Button } from '@/shared/ui/button'
 import { cn } from '@/shared/lib/utils'
+import { FolderDropError, readDroppedFolder } from './folder-drop'
 
 interface UploadZoneProps {
   analyticsId?: string
@@ -45,11 +46,19 @@ export function UploadZone({
 }: UploadZoneProps) {
   const { t } = useTranslation()
   const hintId = useId()
+  const pickerId = useId()
   const errorId = useId()
   const folderInputRef = useRef<HTMLInputElement>(null)
   const [folderSelectionSupported, setFolderSelectionSupported] = useState(false)
+  const [uploadMethod, setUploadMethod] = useState<'zip' | 'folder'>('folder')
   const [selectionError, setSelectionError] = useState<string | null>(null)
-  const unavailable = disabled || isPackaging
+  const [isReadingFolder, setIsReadingFolder] = useState(false)
+  const [isFolderDragActive, setIsFolderDragActive] = useState(false)
+  const folderDragDepth = useRef(0)
+  const folderReadRef = useRef<AbortController | null>(null)
+  const unavailable = disabled || isPackaging || isReadingFolder
+  const canSelectFolder = !!onFolderSelect && folderSelectionSupported
+  const folderMode = !selectedFile && canSelectFolder && uploadMethod === 'folder'
   const unavailableRef = useRef(unavailable)
   const mountedRef = useRef(true)
   unavailableRef.current = unavailable
@@ -66,10 +75,18 @@ export function UploadZone({
 
   useEffect(() => {
     mountedRef.current = true
-    return () => { mountedRef.current = false }
+    return () => { mountedRef.current = false; folderReadRef.current?.abort() }
   }, [])
 
   useEffect(() => { setSelectionError(null) }, [selectedFile])
+
+  useEffect(() => {
+    folderReadRef.current?.abort()
+    folderReadRef.current = null
+    setIsReadingFolder(false)
+    setIsFolderDragActive(false)
+    folderDragDepth.current = 0
+  }, [disabled, isPackaging, selectedFile])
 
   const onDrop = useCallback((acceptedFiles: File[], rejectedFiles: FileRejection[]) => {
     if (!mountedRef.current || unavailableRef.current) return
@@ -97,6 +114,7 @@ export function UploadZone({
     // nesting the explicit ZIP/folder action buttons inside an ARIA button.
     noClick: true,
     noKeyboard: true,
+    noDrag: folderMode,
   })
 
   const rejectDirectoryDrop = (event: DragEvent<HTMLElement>) => {
@@ -121,29 +139,81 @@ export function UploadZone({
     onFolderSelect?.(files)
   }
 
+  const handleFolderDrop = async (event: DragEvent<HTMLElement>) => {
+    event.preventDefault()
+    event.stopPropagation()
+    folderDragDepth.current = 0
+    setIsFolderDragActive(false)
+    if (unavailableRef.current) return
+    const controller = new AbortController()
+    folderReadRef.current = controller
+    unavailableRef.current = true
+    setIsReadingFolder(true)
+    setSelectionError(null)
+    try {
+      const files = await readDroppedFolder(event.dataTransfer, controller.signal)
+      if (!mountedRef.current || controller.signal.aborted) return
+      onFolderSelect?.(files)
+    } catch (error) {
+      if (mountedRef.current && !controller.signal.aborted) {
+        setSelectionError(`upload.errors.${error instanceof FolderDropError ? error.code : 'folderReadFailed'}`)
+      }
+    } finally {
+      if (mountedRef.current && folderReadRef.current === controller) {
+        folderReadRef.current = null
+        setIsReadingFolder(false)
+      }
+    }
+  }
+
+  const folderDragProps = folderMode ? {
+    onDragEnter: (event: DragEvent<HTMLElement>) => {
+      event.preventDefault()
+      event.stopPropagation()
+      if (unavailableRef.current || !Array.from(event.dataTransfer.types).includes('Files')) return
+      folderDragDepth.current += 1
+      setIsFolderDragActive(true)
+    },
+    onDragOver: (event: DragEvent<HTMLElement>) => {
+      event.preventDefault()
+      event.stopPropagation()
+      event.dataTransfer.dropEffect = unavailableRef.current ? 'none' : 'copy'
+    },
+    onDragLeave: (event: DragEvent<HTMLElement>) => {
+      event.preventDefault()
+      event.stopPropagation()
+      folderDragDepth.current = Math.max(0, folderDragDepth.current - 1)
+      if (!folderDragDepth.current) setIsFolderDragActive(false)
+    },
+    onDrop: handleFolderDrop,
+  } : {}
+
   const showError = selectionError ? t(selectionError) : !isPackaging && previewStatus === 'error' ? (previewError || t('publish.packagePreviewFailed')) : undefined
   const inlinePreviewError = !!selectedFile && !!showError && previewStatus === 'error' && !selectionError
-  const dragging = isDragActive && selectionError !== 'upload.errors.folderDropUnsupported'
-  const reading = isPackaging || previewStatus === 'reading'
-  const status = isPackaging ? t('upload.packaging') : t(previewStatus === 'reading' ? 'publish.readingPackage' : previewStatus === 'ready' ? 'publish.packageParsed' : 'publish.packagePreviewFailed')
+  const dragging = !unavailable && (folderMode ? isFolderDragActive : isDragActive && selectionError !== 'upload.errors.folderDropUnsupported')
+  const reading = isReadingFolder || isPackaging || previewStatus === 'reading'
+  const status = isReadingFolder ? t('upload.readingFolder') : isPackaging ? t('upload.packaging') : t(previewStatus === 'reading' ? 'publish.readingPackage' : previewStatus === 'ready' ? 'publish.packageParsed' : 'publish.packagePreviewFailed')
   const visibleStatus = reading || previewStatus === 'ready' ? status : inlinePreviewError ? showError : undefined
-  const folderAction = onFolderSelect && folderSelectionSupported ? (
+  const openFolder = () => folderInputRef.current?.click()
+  const folderAction = canSelectFolder ? (
     <Button
       data-analytics-id={unavailable ? undefined : pickerAnalyticsId}
       type="button"
-      variant="link"
-      className="relative z-10 h-10 whitespace-normal px-2"
+      variant="ghost"
+      size="sm"
+      className="relative z-10 text-[hsl(var(--text-secondary))]"
       disabled={unavailable}
-      onClick={() => folderInputRef.current?.click()}
-    >{t('upload.folderHint')}</Button>
+      onClick={openFolder}
+    ><FolderOpen className="h-4 w-4 shrink-0" aria-hidden="true" />{t('upload.folderHint')}</Button>
   ) : null
 
   return (
     <div className="space-y-3">
       <div
         {...getRootProps({ onDrop: rejectDirectoryDrop })}
-        data-analytics-id={unavailable ? undefined : analyticsId}
-        data-analytics-event={!unavailable && analyticsId ? 'click+keydown+drop' : undefined}
+        {...folderDragProps}
+        data-analytics-id={unavailable ? undefined : folderMode ? folderAnalyticsId : analyticsId}
+        data-analytics-event={unavailable ? undefined : folderMode ? folderAnalyticsId ? 'drop' : undefined : analyticsId ? 'click+keydown+drop' : undefined}
         aria-busy={reading}
         className={cn(
           'relative rounded-xl border bg-background transition-colors',
@@ -153,13 +223,31 @@ export function UploadZone({
         )}
       >
         <input {...getInputProps()} data-analytics-id={unavailable ? undefined : analyticsId} disabled={unavailable} />
+        {!selectedFile && canSelectFolder && <div className="relative z-10 flex justify-center px-5 pt-5">
+          <div role="group" aria-label={t('upload.methodLabel')} className="inline-flex max-w-full gap-1 rounded-lg bg-muted p-1">
+            {(['folder', 'zip'] as const).map(method => <Button
+              key={method}
+              type="button"
+              variant="ghost"
+              aria-pressed={uploadMethod === method}
+              aria-controls={pickerId}
+              disabled={unavailable}
+              className={cn('min-w-24', uploadMethod === method ? 'bg-background text-foreground shadow-sm hover:bg-background' : 'text-[hsl(var(--text-secondary))]')}
+              onClick={() => { setUploadMethod(method); setSelectionError(null); setIsFolderDragActive(false); folderDragDepth.current = 0 }}
+            >
+              {method === 'zip' ? <FileArchive className="h-4 w-4 shrink-0" aria-hidden="true" /> : <FolderOpen className="h-4 w-4 shrink-0" aria-hidden="true" />}
+              {t(method === 'zip' ? 'upload.zipMethod' : 'upload.folderMethod')}
+            </Button>)}
+          </div>
+        </div>}
         {!selectedFile && <button
           type="button"
-          aria-label={t('upload.dragHint')}
+          aria-label={t(folderMode ? 'upload.folderTitle' : 'upload.dragHint')}
           aria-describedby={showError ? errorId : selectedFile ? undefined : hintId}
+          data-analytics-id={folderMode && !unavailable ? pickerAnalyticsId : undefined}
           disabled={unavailable}
-          onClick={open}
-          className="absolute inset-0 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed"
+          onClick={folderMode ? openFolder : open}
+          className="absolute inset-0 rounded-xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed"
         />}
         {selectedFile ? (
           <div className="pointer-events-none flex items-start gap-4 p-5 sm:p-6">
@@ -175,21 +263,24 @@ export function UploadZone({
                 <div className="pointer-events-auto relative z-10 flex flex-wrap items-center gap-2">
                   <Button id={replaceActionId} aria-describedby={showError ? errorId : undefined} type="button" variant="ghost" size="sm" disabled={unavailable} onClick={open}>{t('publish.replacePackage')}</Button>
                   {folderAction}
-                  {onRemove && <Button data-analytics-id="skill.package.remove" type="button" variant="ghost" size="sm" disabled={unavailable} onClick={() => { setSelectionError(null); onRemove() }}>{t('publish.removeSelectedFile')}</Button>}
+                  {onRemove && <Button data-analytics-id="skill.package.remove" type="button" variant="ghost" size="sm" className="text-destructive hover:bg-destructive/10 hover:text-destructive" disabled={unavailable} onClick={() => { setSelectionError(null); onRemove() }}>{t('publish.removeSelectedFile')}</Button>}
                 </div>
               </div>
             </div>
           </div>
         ) : (
-          <div className="pointer-events-none flex min-h-[260px] flex-col items-center justify-center gap-3 px-5 py-6 text-center sm:px-8">
-            <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-muted/70 text-muted-foreground"><Upload className="h-6 w-6" aria-hidden="true" /></div>
-            <p className="text-lg font-semibold">{t(isPackaging ? 'upload.packaging' : dragging ? 'upload.dropHint' : 'upload.dragHint')}</p>
-            <p id={hintId} className="text-sm text-muted-foreground">{formatHint ?? t('upload.formatHint')}</p>
-            <div className="pointer-events-auto relative z-10 mt-1 flex flex-wrap items-center justify-center gap-x-3 gap-y-1">
-              <Button type="button" className="h-10" disabled={unavailable} onClick={open}>{t('upload.selectZip')}</Button>
-              {folderAction}
+          <div id={pickerId} className="pointer-events-none text-center">
+            <div className="flex min-h-[220px] flex-col items-center justify-center gap-5 px-5 py-6 sm:px-8">
+              <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-muted/70 text-[hsl(var(--text-secondary))]">{folderMode ? <FolderOpen className="h-5 w-5" aria-hidden="true" /> : <Upload className="h-5 w-5" aria-hidden="true" />}</div>
+              <div className="space-y-1.5">
+                <p role={isReadingFolder ? 'status' : undefined} className="text-lg font-semibold">{t(isReadingFolder ? 'upload.readingFolder' : isPackaging ? 'upload.packaging' : folderMode ? dragging ? 'upload.folderDropHint' : 'upload.folderTitle' : dragging ? 'upload.dropHint' : 'upload.dragHint')}</p>
+                <p id={hintId} className="text-sm text-[hsl(var(--text-secondary))]">{folderMode ? t('upload.folderPackagingHint') : formatHint ?? t('upload.formatHint')}</p>
+              </div>
+              <Button type="button" size="lg" className="pointer-events-auto relative z-10 min-w-40" data-analytics-id={folderMode && !unavailable ? pickerAnalyticsId : undefined} aria-describedby={hintId} disabled={unavailable} onClick={folderMode ? openFolder : open}>
+                {folderMode ? <FolderOpen className="h-4 w-4 shrink-0" aria-hidden="true" /> : <FileArchive className="h-4 w-4 shrink-0" aria-hidden="true" />}
+                {t(folderMode ? 'upload.folderHint' : 'upload.selectZip')}
+              </Button>
             </div>
-            {onFolderSelect && folderSelectionSupported && <p className="text-xs leading-5 text-muted-foreground">{t('upload.folderPackagingHint')}</p>}
           </div>
         )}
         {reading && <div role="progressbar" aria-label={status} className="mx-5 mb-3 h-0.5 overflow-hidden rounded-full bg-muted sm:mx-6"><div className="h-full w-1/3 bg-muted-foreground/60" /></div>}

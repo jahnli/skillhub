@@ -2607,6 +2607,12 @@
     "saveErrorTitle": "更新命名空间失败"
   },
   "upload": {
+    "methodLabel": "上传方式",
+    "zipMethod": "ZIP 文件",
+    "folderMethod": "文件夹",
+    "folderTitle": "将文件夹拖到这里",
+    "folderDropHint": "松开以读取文件夹",
+    "readingFolder": "正在读取文件夹…",
     "dropHint": "松开以读取 ZIP 文件",
     "dragHint": "将 ZIP 文件拖到这里",
     "formatHint": "仅支持 .zip 格式",
@@ -2616,6 +2622,9 @@
     "packaging": "正在打包所选文件夹…",
     "errors": {
       "singleZip": "每次只能选择一个 ZIP 文件。",
+      "singleFolder": "每次只能拖入一个文件夹，请勿混合文件和文件夹。",
+      "folderRequired": "请拖入一个文件夹，或切换到 ZIP 文件上传。",
+      "folderReadFailed": "无法读取文件夹，请重试或点击“选择文件夹”。",
       "zipRequired": "请选择 .zip 格式的 Skill 包。",
       "folderDropUnsupported": "请使用“选择文件夹”入口，或先将文件夹压缩为 ZIP。",
       "emptySelection": "未读取到文件，请重新选择。"

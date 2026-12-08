@@ -2614,6 +2614,12 @@
     "saveErrorTitle": "Failed to update namespace"
   },
   "upload": {
+    "methodLabel": "Upload method",
+    "zipMethod": "ZIP file",
+    "folderMethod": "Folder",
+    "folderTitle": "Drop a folder here",
+    "folderDropHint": "Release to read the folder",
+    "readingFolder": "Reading the folder…",
     "dropHint": "Release to read the ZIP file",
     "dragHint": "Drop a ZIP file here",
     "formatHint": "Only .zip files are supported",
@@ -2623,6 +2629,9 @@
     "packaging": "Packaging the selected folder…",
     "errors": {
       "singleZip": "Choose one ZIP file at a time.",
+      "singleFolder": "Drop one folder at a time, without mixing files and folders.",
+      "folderRequired": "Drop a folder, or switch to ZIP file upload.",
+      "folderReadFailed": "Could not read the folder. Try again or choose a folder with the button.",
       "zipRequired": "Choose a skill package in .zip format.",
       "folderDropUnsupported": "Use Choose a folder, or compress the folder as a ZIP first.",
       "emptySelection": "No files were found. Choose again."

@@ -364,7 +364,7 @@ export function PublishPage() {
   ].filter(field => field.invalid)
 
   return (
-    <div className="mx-auto w-full max-w-[1200px] animate-fade-up">
+    <div className="mx-auto w-full max-w-[1200px]">
       {submissionState && <PublishResultPanel
         state={submissionState}
         onReturnToForm={() => {
@@ -381,7 +381,7 @@ export function PublishPage() {
         onViewMySkills={() => navigate({ to: '/dashboard/skills' })}
         onViewVersion={result => navigate({ to: '/space/$namespace/$slug', params: { namespace: result.namespace, slug: result.slug }, search: { version: result.version } })}
       />}
-      <div hidden={!!submissionState} inert={!!submissionState} className="space-y-8">
+      <div hidden={!!submissionState} inert={!!submissionState} className="space-y-8 pb-[calc(10rem+env(safe-area-inset-bottom))] sm:pb-[calc(7rem+env(safe-area-inset-bottom))]">
         <div id="publish-form-heading" tabIndex={-1}>
           <DashboardPageHeader title={t(isUpdate ? 'publish.updateTitle' : 'publish.title')} subtitle={t(isUpdate ? 'publish.updateSubtitle' : 'publish.subtitle')} />
         </div>
@@ -576,10 +576,11 @@ export function PublishPage() {
           </section>
         </div>
 
-        <footer className="flex flex-wrap items-center justify-between gap-4 border-t pt-6">
-          <p className="text-xs leading-5 text-muted-foreground">{t('publish.form.confirmHelp')}</p>
+        <footer className="fixed bottom-[max(1rem,env(safe-area-inset-bottom))] left-1/2 z-30 flex w-[calc(100%-2rem)] max-w-[1200px] -translate-x-1/2 flex-col gap-3 rounded-xl border border-border bg-background p-4 shadow-lg sm:flex-row sm:items-center sm:justify-between sm:gap-6 sm:px-6">
+          <p id="publish-confirm-help" className="min-w-0 text-xs leading-5 text-muted-foreground">{t('publish.form.confirmHelp')}</p>
           <Button id="publish-confirm-action" data-analytics-id={avatarOnly ? 'skill.avatar.save' : 'skill.publish.request'}
-            className="w-full text-primary-foreground disabled:text-primary-foreground sm:w-auto sm:min-w-40"
+            aria-describedby="publish-confirm-help"
+            className="w-full shrink-0 text-primary-foreground disabled:text-primary-foreground sm:w-auto sm:min-w-40"
             size="lg"
             onClick={() => {
               setAttempted(true)

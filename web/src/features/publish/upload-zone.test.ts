@@ -30,6 +30,17 @@ function directorySupport() {
   }
 }
 
+function folderTransfer(readEntries: (resolve: FileSystemEntriesCallback) => void) {
+  return {
+    types: ['Files'], files: [],
+    items: [{ kind: 'file', webkitGetAsEntry: () => ({ name: 'meeting', isDirectory: true, createReader: () => ({ readEntries }) }) }],
+  }
+}
+
+function skillEntry(): FileSystemEntry {
+  return { name: 'SKILL.md', isFile: true, isDirectory: false, file: (resolve: FileCallback) => resolve(new File(['skill'], 'SKILL.md')) } as FileSystemFileEntry
+}
+
 describe('UploadZone', () => {
   afterEach(() => { cleanup(); vi.restoreAllMocks(); vi.unstubAllGlobals() })
 
@@ -155,6 +166,45 @@ describe('UploadZone', () => {
   it('hides directory selection when it is unsupported', () => {
     render(createElement(UploadZone, { onFileSelect: vi.fn(), onFolderSelect: vi.fn() }))
     expect(screen.queryByRole('button', { name: 'upload.folderHint' })).toBeNull()
+    expect(screen.queryByRole('group', { name: 'upload.methodLabel' })).toBeNull()
+  })
+
+  it('keeps folder first and selected by default, and switches methods without opening a picker', async () => {
+    const restore = directorySupport()
+    try {
+      const onFileSelect = vi.fn(), onFolderSelect = vi.fn()
+      const click = vi.spyOn(HTMLInputElement.prototype, 'click').mockImplementation(() => {})
+      const view = render(createElement(UploadZone, { onFileSelect, onFolderSelect }))
+      const zipMethod = await screen.findByRole('button', { name: 'upload.zipMethod' })
+      const folderMethod = screen.getByRole('button', { name: 'upload.folderMethod' })
+      const methods = screen.getByRole('group', { name: 'upload.methodLabel' }).querySelectorAll('button')
+      expect(Array.from(methods)).toEqual([folderMethod, zipMethod])
+      expect(folderMethod.getAttribute('aria-pressed')).toBe('true')
+      expect(zipMethod.getAttribute('aria-pressed')).toBe('false')
+      expect(screen.getByRole('button', { name: 'upload.folderHint' })).toBeTruthy()
+      expect(screen.queryByRole('button', { name: 'upload.selectZip' })).toBeNull()
+      fireEvent.click(zipMethod)
+      expect(zipMethod.getAttribute('aria-pressed')).toBe('true')
+      expect(screen.queryByRole('button', { name: 'upload.folderHint' })).toBeNull()
+      fireEvent.click(folderMethod)
+      expect(folderMethod.getAttribute('aria-pressed')).toBe('true')
+      expect(zipMethod.getAttribute('aria-pressed')).toBe('false')
+      expect(click).not.toHaveBeenCalled()
+      expect(screen.queryByRole('button', { name: 'upload.selectZip' })).toBeNull()
+      expect(screen.getByText('upload.folderPackagingHint')).toBeTruthy()
+      const folderAction = screen.getByRole('button', { name: 'upload.folderHint' })
+      const hint = document.getElementById(folderAction.getAttribute('aria-describedby')!)
+      expect(hint?.textContent).toBe('upload.folderPackagingHint')
+      await drop(screen.getByRole('button', { name: 'upload.folderTitle' }), [zip()])
+      expect(onFileSelect).not.toHaveBeenCalled()
+      expect(onFolderSelect).not.toHaveBeenCalled()
+      fireEvent.click(zipMethod)
+      expect(screen.getByRole('button', { name: 'upload.selectZip' })).toBeTruthy()
+      expect(screen.queryByRole('button', { name: 'upload.folderHint' })).toBeNull()
+      expect(click).not.toHaveBeenCalled()
+      view.rerender(createElement(UploadZone, { onFileSelect, onFolderSelect, isPackaging: true }))
+      for (const button of screen.getAllByRole('button')) expect(button.hasAttribute('disabled')).toBe(true)
+    } finally { restore() }
   })
 
   it('selects folders through a separate native input, resets it, and reports an empty selection', async () => {
@@ -162,6 +212,7 @@ describe('UploadZone', () => {
     try {
       const onFileSelect = vi.fn(), onFolderSelect = vi.fn()
       const view = render(createElement(UploadZone, { onFileSelect, onFolderSelect, folderAnalyticsId: 'folder-select', pickerAnalyticsId: 'folder-open' }))
+      fireEvent.click(await screen.findByRole('button', { name: 'upload.folderMethod' }))
       const folderButton = await screen.findByRole('button', { name: 'upload.folderHint' })
       const click = vi.spyOn(HTMLInputElement.prototype, 'click').mockImplementation(() => {})
       fireEvent.click(folderButton)
@@ -177,6 +228,76 @@ describe('UploadZone', () => {
       fireEvent.change(input, { target: { files: [] } })
       expect(screen.getByRole('alert').textContent).toBe('upload.errors.emptySelection')
       expect(onFolderSelect).toHaveBeenCalledTimes(1)
+    } finally { restore() }
+  })
+
+  it('shows folder drag feedback and delivers relative-path files through the existing folder callback', async () => {
+    const restore = directorySupport()
+    try {
+      const onFileSelect = vi.fn(), onFolderSelect = vi.fn()
+      render(createElement(UploadZone, { onFileSelect, onFolderSelect }))
+      fireEvent.click(await screen.findByRole('button', { name: 'upload.folderMethod' }))
+      const surface = screen.getByRole('button', { name: 'upload.folderTitle' })
+      let finish!: FileSystemEntriesCallback
+      let batch = 0
+      const dataTransfer = folderTransfer(resolve => { if (batch++ === 0) finish = resolve; else resolve([]) })
+      fireEvent.dragEnter(surface, { dataTransfer })
+      expect(screen.getByText('upload.folderDropHint')).toBeTruthy()
+      fireEvent.dragEnter(screen.getByRole('button', { name: 'upload.folderHint' }), { dataTransfer })
+      fireEvent.dragLeave(surface, { dataTransfer })
+      expect(screen.getByText('upload.folderDropHint')).toBeTruthy()
+      fireEvent.dragLeave(surface, { dataTransfer })
+      expect(screen.queryByText('upload.folderDropHint')).toBeNull()
+      fireEvent.dragEnter(surface, { dataTransfer })
+      fireEvent.drop(surface, { dataTransfer })
+      expect(screen.queryByText('upload.folderDropHint')).toBeNull()
+      expect(screen.getByRole('status').textContent).toBe('upload.readingFolder')
+      expect(screen.getByRole('progressbar').getAttribute('aria-valuenow')).toBeNull()
+      for (const button of screen.getAllByRole('button')) expect(button.hasAttribute('disabled')).toBe(true)
+      // Repeated drops while reading must not start another traversal.
+      fireEvent.drop(surface, { dataTransfer })
+      await act(async () => { finish([skillEntry()]) })
+      expect(onFolderSelect).toHaveBeenCalledTimes(1)
+      expect(onFolderSelect.mock.calls[0][0][0].webkitRelativePath).toBe('meeting/SKILL.md')
+      expect(onFileSelect).not.toHaveBeenCalled()
+      expect(screen.queryByRole('progressbar')).toBeNull()
+      expect(screen.getByRole('button', { name: 'upload.folderHint' }).hasAttribute('disabled')).toBe(false)
+    } finally { restore() }
+  })
+
+  it('reports unsupported folder dropping and recovers for a later valid folder', async () => {
+    const restore = directorySupport()
+    try {
+      const onFolderSelect = vi.fn()
+      render(createElement(UploadZone, { onFileSelect: vi.fn(), onFolderSelect }))
+      fireEvent.click(await screen.findByRole('button', { name: 'upload.folderMethod' }))
+      const surface = screen.getByRole('button', { name: 'upload.folderTitle' })
+      await drop(surface, [zip()])
+      expect(screen.getByRole('alert').textContent).toBe('upload.errors.folderDropUnsupported')
+      let batch = 0
+      await act(async () => { fireEvent.drop(surface, { dataTransfer: folderTransfer(resolve => resolve(batch++ === 0 ? [skillEntry()] : [])) }) })
+      expect(screen.queryByRole('alert')).toBeNull()
+      expect(onFolderSelect).toHaveBeenCalledTimes(1)
+    } finally { restore() }
+  })
+
+  it.each(['unmount', 'disable', 'replacement'])('ignores a late folder enumeration after %s', async change => {
+    const restore = directorySupport()
+    try {
+      const onFileSelect = vi.fn(), onFolderSelect = vi.fn()
+      const view = render(createElement(UploadZone, { onFileSelect, onFolderSelect }))
+      fireEvent.click(await screen.findByRole('button', { name: 'upload.folderMethod' }))
+      let finish!: FileSystemEntriesCallback
+      fireEvent.drop(screen.getByRole('button', { name: 'upload.folderTitle' }), { dataTransfer: folderTransfer(resolve => { finish = resolve }) })
+      if (change === 'unmount') view.unmount()
+      else if (change === 'disable') {
+        view.rerender(createElement(UploadZone, { onFileSelect, onFolderSelect, disabled: true }))
+        view.rerender(createElement(UploadZone, { onFileSelect, onFolderSelect, disabled: false }))
+      } else view.rerender(createElement(UploadZone, { onFileSelect, onFolderSelect, selectedFile: zip('replacement.zip') }))
+      await act(async () => { finish([skillEntry()]) })
+      expect(onFolderSelect).not.toHaveBeenCalled()
+      expect(onFileSelect).not.toHaveBeenCalled()
+      if (change === 'replacement') expect(screen.getByText('replacement.zip')).toBeTruthy()
     } finally { restore() }
   })
 
