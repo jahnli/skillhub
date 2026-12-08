@@ -40,4 +40,5 @@
 | 034 | 2026-12-07 | Skill 详情顶部标签等高，56px 图标、标题与坐标对齐，窄屏可换行。侧栏以两列集中展示收藏、订阅、分享和安装到 Agent，评分位于下方；标签管理移至安装卡片之后、所属套件之前。分享和 Agent 安装使用共享小号按钮，中文复制成功提示为「指令已复制」。 | [详情](details/034-skill-detail-layout.md) |
 | 035 | 2026-12-07 | Skill 详情初次打开或切换版本时默认展开 Markdown 概述。根据实际渲染的正文高度显示折叠入口，长概述可手动收起和重新展开。 | `web/src/pages/skill-detail.tsx`、`web/src/pages/skill-detail.test.tsx` |
 | 036 | 2026-12-07 | Skill 详情及 Suite 编辑、管理页面的标签管理面板仅显示当前标签名称，不再额外显示 slug；添加、移除仍使用原标识并遵循原有权限。 | `web/src/features/skill/skill-label-panel.tsx` |
-| 037 | 2026-12-08 | CLI 在未配置当前注册中心凭证且请求被 HTTP 403 拒绝时，保留服务端原因与请求 ID，并以中文提示登录后重试。HTTP 401 和匿名 HTTP 403 的登录命令使用带实际注册中心地址的 `npx @semi-ai/asset@latest login`，无需全局安装；错误标签使用中文，后续指引直接展示。已有凭证的权限拒绝保持原语义，公开 Skill 继续支持匿名安装，不自动启动浏览器登录。 | [详情](details/037-cli-access-login-guidance.md) |
+| 037 | 2026-12-08 | CLI 在未配置当前注册中心凭证且请求被 HTTP 403 拒绝时，保留服务端原因与请求 ID，并提示登录后重试。HTTP 401 和匿名 HTTP 403 的登录命令使用带实际注册中心地址的 `npx @semi-ai/asset@latest login`，无需全局安装；错误标签和后续指引跟随 CLI 所选语言，指引直接展示。已有凭证的权限拒绝保持原语义，公开 Skill 继续支持匿名安装，不自动启动浏览器登录。 | [详情](details/037-cli-access-login-guidance.md) |
+| 038 | 2026-12-08 | CLI 的帮助、交互提示、进度、结果、警告和错误支持简体中文与英文，默认按终端及系统语言选择；可用 `--lang auto\|zh\|en` 或 `AI_ASSET_LANG` 覆盖，不支持的语言回退英文。命令、用户内容和 JSON 契约保持兼容，未知外部提示保留原文。 | [详情](details/038-cli-output-language.md) |

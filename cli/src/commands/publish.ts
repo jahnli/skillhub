@@ -1,3 +1,4 @@
+import { translate, translateDiagnostic } from '../shared/i18n'
 import { formatSkillCoordinate } from '../shared/skill-name-parser'
 import { isPackagedInstallMetadataPath } from '../shared/install-metadata.js'
 import { stat, readFile } from 'node:fs/promises'
@@ -90,27 +91,27 @@ export async function publishCommand(path: string, options: PublishCommandOption
 
     const lines: string[] = []
     if (result.valid) {
-      lines.push('Validation passed')
+      lines.push(translate('Validation passed'))
     } else {
-      lines.push('Validation failed')
+      lines.push(translate('Validation failed'))
     }
     if (result.resolvedSlug) {
-      lines.push(`  Slug: ${result.resolvedSlug}`)
+      lines.push(translate('  Slug: {0}', result.resolvedSlug))
     }
     if (result.resolvedVersion) {
-      lines.push(`  Version: ${result.resolvedVersion}`)
+      lines.push(translate('  Version: {0}', result.resolvedVersion))
     }
-    if (summary) lines.push(summary)
+    if (summary) lines.push(translateDiagnostic(summary))
     if (result.errors.length > 0) {
-      lines.push('Errors:')
+      lines.push(translate('Errors:'))
       for (const error of result.errors) {
-        lines.push(`  - ${error}`)
+        lines.push(`  - ${translateDiagnostic(error)}`)
       }
     }
     if (result.warnings.length > 0) {
-      lines.push('Warnings:')
+      lines.push(translate('Warnings:'))
       for (const warning of result.warnings) {
-        lines.push(`  - ${warning}`)
+        lines.push(`  - ${translateDiagnostic(warning)}`)
       }
     }
     if (!result.valid) {
@@ -138,13 +139,13 @@ export async function publishCommand(path: string, options: PublishCommandOption
     })
   }
   return [
-    `Submitted successfully: ${formatSkillCoordinate(result.namespace, result.slug)}@${result.version}`,
+    translate('Submitted successfully: {0}@{1}', formatSkillCoordinate(result.namespace, result.slug), result.version),
     // A registry older than this CLI does not send a status; do not print "Status: undefined".
-    ...(result.status ? [`Status: ${result.status}`] : []),
-    `Detail: ${detailUrl}`,
-    'Check the Web page for final publish or review status.',
-    ...(summary ? [summary] : []),
-    ...examples.warnings.map(warning => `Warning: ${warning}`)
+    ...(result.status ? [translate('Status: {0}', translate(result.status))] : []),
+    translate('Detail: {0}', detailUrl),
+    translate('Check the Web page for final publish or review status.'),
+    ...(summary ? [translateDiagnostic(summary)] : []),
+    ...examples.warnings.map(warning => translate('Warning: {0}', translateDiagnostic(warning)))
   ].join('\n')
 }
 

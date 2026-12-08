@@ -1,3 +1,5 @@
+import { translate, translateDiagnostic } from '../shared/i18n'
+import { promptLabels } from '../shared/prompt-labels'
 import { ConfigStore } from '../stores/config-store'
 import { CredentialsStore } from '../stores/credentials-store'
 import { resolveRegistry, resolveToken } from '../services/registry-service'
@@ -59,11 +61,12 @@ export async function defaultPromptScope(): Promise<'user' | 'project'> {
   const prompts = await import('prompts')
   const { scope } = await prompts.default({
     type: 'select',
+    ...promptLabels('select'),
     name: 'scope',
-    message: 'Install for user or project?',
+    message: translate('Install for user or project?'),
     choices: [
-      { title: 'User (install to user-level agent directory)', value: 'user' },
-      { title: 'Project (install to project-level agent directory)', value: 'project' }
+      { title: translate('User (install to user-level agent directory)'), value: 'user' },
+      { title: translate('Project (install to project-level agent directory)'), value: 'project' }
     ]
   })
   if (!scope) {
@@ -125,7 +128,7 @@ export async function installCommand(
   }
   const upstream = formatUpstreamTag(result.githubSource)
   return [
-    ...result.installed.map(i => `Installed ${formatSkillCoordinate(namespace, slug)} -> ${i.dir} (${i.agent})${upstream ? ` [${upstream}]` : ''}`),
-    ...(result.warnings ?? []).map(warning => `Warning: ${warning}`)
+    ...result.installed.map(i => translate('Installed {0} -> {1} ({2}){3}', formatSkillCoordinate(namespace, slug), i.dir, i.agent, upstream ? ` [${upstream}]` : '')),
+    ...(result.warnings ?? []).map(warning => translate('Warning: {0}', translateDiagnostic(warning)))
   ].join('\n')
 }

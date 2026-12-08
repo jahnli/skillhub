@@ -55,6 +55,27 @@ metadata:
 ---
 ```
 
+## Output language
+
+Human-readable help, prompts, progress, results and CLI diagnostics support English and Simplified Chinese. The CLI chooses the language in this order:
+
+1. Global `--lang zh|en|auto` option
+2. `AI_ASSET_LANG` environment variable
+3. First nonempty `LC_ALL`, `LC_MESSAGES`, or `LANG` terminal locale
+4. Operating-system language (Windows UI culture, macOS preferred UI language, or the runtime locale)
+5. English if detection fails or the language is unsupported
+
+`auto` skips the `AI_ASSET_LANG` override and follows the terminal/system locale. All `zh` locales use Simplified Chinese; other languages currently use English. `C` and `POSIX` locales select English. The desktop locale is read once per process, with a bounded timeout and no visible helper window on Windows.
+
+```bash
+ai-asset login                         # Follow the terminal/system language
+ai-asset login --lang zh               # Chinese for this invocation
+ai-asset help install --lang en        # English for this invocation
+AI_ASSET_LANG=en ai-asset doctor --health --offline
+```
+
+In PowerShell, use `$env:AI_ASSET_LANG = 'en'` to set the environment override. Language selection does not change commands, flags, coordinates, paths, authorization codes or user-authored content. Unknown server and package-manager messages remain verbatim. `--json` retains its existing field names, codes, diagnostic values and stdout/stderr behavior in both languages.
+
 ## 🌐 Registry Configuration
 
 The active registry is resolved in the following priority order:

@@ -1,3 +1,4 @@
+import { translate } from '../shared/i18n'
 import { ConfigStore } from '../stores/config-store'
 import { CredentialsStore } from '../stores/credentials-store'
 import { AuthService } from '../services/auth-service'
@@ -24,10 +25,10 @@ export async function loginCommand(options: LoginCommandOptions): Promise<string
     const message = options.json
       ? JSON.stringify({ event: 'device_authorization', ...details, browserOpened: opened })
       : [
-          `Authorize this device at: ${details.verificationUri}`,
-          `Code: ${details.userCode}`,
-          opened ? 'Browser launch requested. If no browser opened, use the URL above.' : 'Open the URL in a browser to continue.',
-          `Waiting for authorization (expires in ${details.expiresIn}s)...`
+          translate('Authorize this device at: {0}', details.verificationUri),
+          translate('Code: {0}', details.userCode),
+          opened ? translate('Browser launch requested. If no browser opened, use the URL above.') : translate('Open the URL in a browser to continue.'),
+          translate('Waiting for authorization (expires in {0}s)...', details.expiresIn)
         ].join('\n')
     process.stderr.write(`${message}\n`)
   }
@@ -38,7 +39,7 @@ export async function loginCommand(options: LoginCommandOptions): Promise<string
   } else if (resolvedToken.source === 'stored') {
     result = await authService.loginWithStoredCredential(registry, resolvedToken.token, onVerification, () => {
       if (!options.json) {
-        process.stderr.write(`The saved credential for ${registry} was rejected; starting browser sign-in.\n`)
+        process.stderr.write(translate('The saved credential for {0} was rejected; starting browser sign-in.\n', registry))
       }
     })
   } else {
@@ -51,7 +52,7 @@ export async function loginCommand(options: LoginCommandOptions): Promise<string
 
   return options.json
     ? JSON.stringify({ ok: true, registry, handle: result.handle })
-    : `Logged in to ${registry} as ${result.handle}`
+    : translate('Logged in to {0} as {1}', registry, result.handle)
 }
 
 /** Name the input that supplied a token the registry rejected, instead of the

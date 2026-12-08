@@ -1,3 +1,4 @@
+import { translate } from '../shared/i18n'
 import { formatSkillCoordinate } from '../shared/skill-name-parser'
 import { SkillHubClient } from '../clients/skillhub-client'
 import { ConfigStore } from '../stores/config-store'
@@ -21,7 +22,7 @@ export async function searchCommand(query: string, options: SearchCommandOptions
   if (options.json) {
     return JSON.stringify({ ok: true, items: result.items, total: result.total })
   }
-  if (result.items.length === 0) return 'No skills found.'
+  if (result.items.length === 0) return translate('No skills found.')
   return result.items
     .map(item => `${formatSkillCoordinate(item.namespace, item.slug)}  ${item.latestVersion ?? '-'}  ${item.summary ?? ''}`)
     .join('\n')

@@ -54,11 +54,11 @@ describe('install access guidance', () => {
               if (authenticated) expect(error.details.next).toBeUndefined()
               else expect(error.details.next).toBe(`尚未配置此注册中心的登录凭证。请运行 \`npx @semi-ai/asset@latest login --registry ${registry}\` 登录后重试。若仍提示无权访问，请检查当前账号对此技能或命名空间的访问权限。`)
             } else {
-              expect(result.stderr).toContain('错误：Access denied to skill: git-commit-push')
-              expect(result.stderr).toContain(`注册中心：${registry}`)
-              expect(result.stderr).toContain('请求 ID：req-install-access')
+              expect(result.stderr).toContain('Error: Access denied to skill: git-commit-push')
+              expect(result.stderr).toContain(`Registry: ${registry}`)
+              expect(result.stderr).toContain('Request ID: req-install-access')
               if (authenticated) expect(result.stderr).not.toContain('login --registry')
-              else expect(result.stderr).toContain(`\n尚未配置此注册中心的登录凭证。请运行 \`npx @semi-ai/asset@latest login --registry ${registry}\` 登录后重试。若仍提示无权访问，请检查当前账号对此技能或命名空间的访问权限。`)
+              else expect(result.stderr).toContain(`\nNo login credential is configured for this registry. Run \`npx @semi-ai/asset@latest login --registry ${registry}\` to sign in and retry. If access is still denied, check your account permissions for this skill or namespace.`)
               expect(result.stderr).not.toContain('处理建议：')
             }
             expect(requests).toHaveLength(stage === 'resolve' ? 1 : 2)

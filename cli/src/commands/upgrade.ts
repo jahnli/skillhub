@@ -1,3 +1,4 @@
+import { translate, translateDiagnostic } from '../shared/i18n'
 import { CredentialsStore } from '../stores/credentials-store'
 import { resolveToken } from '../services/registry-service'
 import { CliError } from '../shared/errors'
@@ -86,16 +87,16 @@ export function renderUpgradePlan(
     })
   }
 
-  const heading = state.executed ? 'Upgrade result' : 'Upgrade plan'
+  const heading = state.executed ? translate('Upgrade result') : translate('Upgrade plan')
   return [
-    `${heading}: ${plan.upgrades} upgrade, ${plan.unchanged} unchanged, ${plan.blocked} blocked`,
+    translate('{0}: {1} upgrade, {2} unchanged, {3} blocked', heading, plan.upgrades, plan.unchanged, plan.blocked),
     ...plan.items.map(item => {
       const action = item.action === 'upgrade' && state.executed ? 'upgraded' : item.action
       const change = planItemChange(item)
-      const changeLabel = change === 'none' ? '' : ` [${change}]`
+      const changeLabel = change === 'none' ? '' : ` [${translate(change)}]`
       const versions = item.remoteVersion ? ` ${item.currentVersion} -> ${item.remoteVersion}${changeLabel}` : ''
-      const reason = item.reason ? ` (${item.reason})` : ''
-      return `${action.padEnd(10)} ${item.coordinate}${versions}  ${item.targets.map(target => target.dir).join(', ')}${reason}`
+      const reason = item.reason ? ` (${translateDiagnostic(item.reason)})` : ''
+      return `${translate(action).padEnd(10)} ${item.coordinate}${versions}  ${item.targets.map(target => target.dir).join(', ')}${reason}`
     })
   ].join('\n')
 }
@@ -134,12 +135,12 @@ export function renderUpgradeResult(plan: UpgradePlan, result: UpgradeExecutionR
   }
 
   return [
-    `Upgrade result: ${result.upgraded} upgraded, ${result.unchanged} unchanged, ${result.failed} failed, ${result.notAttempted} not attempted`,
+    translate('Upgrade result: {0} upgraded, {1} unchanged, {2} failed, {3} not attempted', result.upgraded, result.unchanged, result.failed, result.notAttempted),
     ...items.map(item => {
       const versions = item.remoteVersion ? ` ${item.currentVersion} -> ${item.remoteVersion}` : ''
-      const reason = item.reason ? ` (${item.reason})` : ''
-      const warnings = item.warnings?.length ? ` [warning: ${item.warnings.join('; ')}]` : ''
-      return `${item.action.padEnd(13)} ${item.coordinate}${versions}  ${item.targets.map(target => target.dir).join(', ')}${reason}${warnings}`
+      const reason = item.reason ? ` (${translateDiagnostic(item.reason)})` : ''
+      const warnings = item.warnings?.length ? translate(' [warning: {0}]', item.warnings.map(warning => translateDiagnostic(warning)).join('; ')) : ''
+      return `${translate(item.action).padEnd(13)} ${item.coordinate}${versions}  ${item.targets.map(target => target.dir).join(', ')}${reason}${warnings}`
     })
   ].join('\n')
 }

@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { setLanguageOverride, translate, translateDiagnostic } from './shared/i18n'
 import { cac } from 'cac'
 import { doctorCommand } from './commands/doctor'
 import { healthCommand, type HealthCommandOptions } from './commands/health'
@@ -121,7 +122,7 @@ function findCommandSuggestions(input: string): string[] {
 }
 
 function renderCommandDirectory(): string {
-  return ['Available commands:', formatCommandList()].join('\n')
+  return [translate('Available commands:'), formatCommandList()].join('\n')
 }
 
 function exitWithOutput(output: string, exitCode: number): never {
@@ -135,35 +136,35 @@ function exitWithCliError(error: CliError, json: boolean, humanOutput?: string):
 
 function exitUnknownCommand(command: string, json: boolean): never {
   const suggestions = findCommandSuggestions(command)
-  const lines = [`unknown command "${command}" for "ai-asset"`, '']
+  const lines = [translate('unknown command "{0}" for "ai-asset"', command), '']
 
   if (suggestions.length > 0) {
-    lines.push(`Did you mean ${suggestions.length === 1 ? 'this' : 'one of these'}?`)
+    lines.push(translate(suggestions.length === 1 ? 'Did you mean this?' : 'Did you mean one of these?'))
     lines.push(...suggestions.map(suggestion => `    ${suggestion}`))
     lines.push('')
   }
 
-  lines.push('Usage:  ai-asset <command> [flags]', '')
+  lines.push(translate('Usage:  ai-asset <command> [flags]'), '')
   lines.push(renderCommandDirectory(), '')
-  lines.push('Run "ai-asset help" for more information.')
+  lines.push(translate('Run "ai-asset help" for more information.'))
   return exitWithCliError(new CliError(`unknown command "${command}" for "ai-asset"`, 5), json, lines.join('\n'))
 }
 
 function exitUnknownFlag(flag: string, json: boolean): never {
   return exitWithCliError(new CliError(`unknown flag: ${flag}`, 5), json, [
-    `unknown flag: ${flag}`,
+    translate('unknown flag: {0}', flag),
     '',
-    'Usage:  ai-asset <command> [flags]',
+    translate('Usage:  ai-asset <command> [flags]'),
     '',
     renderCommandDirectory(),
     '',
-    'Run "ai-asset help" for more information.'
+    translate('Run "ai-asset help" for more information.')
   ].join('\n'))
 }
 
 function handleCliParseError(error: unknown, json: boolean): never {
   if (!(error instanceof Error)) {
-    return exitWithCliError(new CliError('unexpected failure', 1), json, 'Unexpected error')
+    return exitWithCliError(new CliError('unexpected failure', 1), json, translate('Unexpected error'))
   }
 
   if (error.name === 'CACError') {
@@ -180,11 +181,11 @@ function handleCliParseError(error: unknown, json: boolean): never {
       const firstWord = cmdName.split(' ')[0] ?? 'command'
 
       return exitWithCliError(new CliError('missing required argument', 5), json, [
-        'Error: missing required argument',
+        translate('Error: missing required argument'),
         '',
-        `Usage:  ai-asset ${cmdName}`,
+        translate('Usage:  ai-asset {0}', cmdName),
         '',
-        `Run "ai-asset help ${firstWord}" for more information.`
+        translate('Run "ai-asset help {0}" for more information.', firstWord)
       ].join('\n'))
     }
 
@@ -192,7 +193,7 @@ function handleCliParseError(error: unknown, json: boolean): never {
     return exitWithCliError(new CliError(cleanMessage, 5), json)
   }
 
-  return exitWithCliError(new CliError('unexpected failure', 1), json, `Unexpected error: ${error.message}`)
+  return exitWithCliError(new CliError('unexpected failure', 1), json, translate('Unexpected error: {0}', translateDiagnostic(error.message)))
 }
 
 function isJsonRequested(argv: string[]): boolean {
@@ -200,46 +201,65 @@ function isJsonRequested(argv: string[]): boolean {
 }
 
 function readUnknownCommand(argv: string[]): string | undefined {
-  const firstArg = argv[0]
+  let index = 0
+  while (argv[index] === '--lang' || argv[index]?.startsWith('--lang=')) {
+    index += argv[index] === '--lang' ? 2 : 1
+  }
+  const firstArg = argv[index]
   if (!firstArg || firstArg.startsWith('-') || KNOWN_COMMANDS.includes(firstArg)) {
     return undefined
   }
   return firstArg
 }
 
+// Help descriptions are constructed eagerly, so select the language before registration.
+if (import.meta.main) {
+  try {
+    const language = rawStringOption(process.argv.slice(2), '--lang')
+    if (language !== undefined && !['auto', 'zh', 'en'].includes(language)) {
+      throw new CliError('--lang must be auto, zh, or en', EXIT.usage)
+    }
+    setLanguageOverride(language)
+  } catch (error) {
+    exitWithCliError(error as CliError, isJsonRequested(process.argv.slice(2)))
+  }
+}
+
+cli.option('--lang <language>', translate('Output language: auto, zh, or en (default: system language)'))
+
 cli
-  .command('', 'Show help')
+  .command('', translate('Show help'))
   .action(() => runCommand(() => helpCommand([])))
 
 cli
-  .command('help [command]', 'Show help')
-  .option('--json', 'Output JSON')
+  .command('help [command]', translate('Show help'))
+  .option('--json', translate('Output JSON'))
   .action((command: string | undefined, options: { json?: boolean }) => {
     const args = [...(command ? [command] : []), ...(options.json ? ['--json'] : [])]
     return runCommand(() => helpCommand(args), Boolean(options.json))
   })
 
 cli
-  .command('version', 'Show CLI version')
-  .option('--json', 'Output JSON')
+  .command('version', translate('Show CLI version'))
+  .option('--json', translate('Output JSON'))
   .action((options: { json?: boolean }) => {
     return runCommand(() => versionCommand(options.json ? ['--json'] : []), Boolean(options.json))
   })
 
 cli
-  .command('update', 'Check or update CLI itself')
-  .option('--check', 'Check for updates without installing')
-  .option('--json', 'Output JSON')
+  .command('update', translate('Check or update CLI itself'))
+  .option('--check', translate('Check for updates without installing'))
+  .option('--json', translate('Output JSON'))
   .action((options: { check?: boolean; json?: boolean }) => {
     return runCommand(() => updateCommand(options), Boolean(options.json))
   })
 
 cli
-  .command('login', 'Log in with OAuth Device Flow or an API token')
-  .option('--registry <url>', 'Registry URL')
-  .option('--token <token>', 'API token')
-  .option('--no-open', 'Do not open the verification URL in a browser')
-  .option('--json', 'Output JSON')
+  .command('login', translate('Log in with OAuth Device Flow or an API token'))
+  .option('--registry <url>', translate('Registry URL'))
+  .option('--token <token>', translate('API token'))
+  .option('--no-open', translate('Do not open the verification URL in a browser'))
+  .option('--json', translate('Output JSON'))
   .action((options: { registry?: string; token?: string; open?: boolean; json?: boolean }) => {
     return runCommand(
       () => loginCommand({ ...options, noOpen: options.open === false }),
@@ -248,44 +268,44 @@ cli
   })
 
 cli
-  .command('logout', 'Remove local token')
-  .option('--registry <url>', 'Registry URL')
-  .option('--json', 'Output JSON')
+  .command('logout', translate('Remove local token'))
+  .option('--registry <url>', translate('Registry URL'))
+  .option('--json', translate('Output JSON'))
   .action((options: { registry?: string; json?: boolean }) => {
     return runCommand(() => logoutCommand(options), Boolean(options.json))
   })
 
 cli
-  .command('whoami', 'Verify current token')
-  .option('--registry <url>', 'Registry URL')
-  .option('--token <token>', 'API token')
-  .option('--json', 'Output JSON')
+  .command('whoami', translate('Verify current token'))
+  .option('--registry <url>', translate('Registry URL'))
+  .option('--token <token>', translate('API token'))
+  .option('--json', translate('Output JSON'))
   .action((options: { registry?: string; token?: string; json?: boolean }) => {
     return runCommand(() => whoamiCommand(options), Boolean(options.json))
   })
 
 cli
-  .command('search [query]', 'Search published skills')
-  .option('--registry <url>', 'Registry URL')
-  .option('--token <token>', 'API token')
-  .option('--limit <n>', 'Max results', { default: 20 })
-  .option('--json', 'Output JSON')
+  .command('search [query]', translate('Search published skills'))
+  .option('--registry <url>', translate('Registry URL'))
+  .option('--token <token>', translate('API token'))
+  .option('--limit <n>', translate('Max results'), { default: 20 })
+  .option('--json', translate('Output JSON'))
   .action((query: string | undefined, options: { registry?: string; token?: string; limit?: number; json?: boolean }) => {
     return runCommand(() => searchCommand(query ?? '', options), Boolean(options.json))
   })
 
 cli
-  .command('install <coordinate>', 'Install a skill locally')
-  .option('--namespace <slug>', 'Namespace for a bare skill slug')
-  .option('--version <v>', 'Version')
-  .option('--skill-id <id>', 'Select an exact Skill record when the slug is ambiguous')
-  .option('--scope <scope>', 'Install scope: user or project')
-  .option('--agent <profile>', 'Agent profile (repeatable)')
-  .option('--dir <path>', 'Install directory')
-  .option('--force', 'Overwrite existing')
-  .option('--registry <url>', 'Registry URL')
-  .option('--token <token>', 'API token')
-  .option('--json', 'Output JSON')
+  .command('install <coordinate>', translate('Install a skill locally'))
+  .option('--namespace <slug>', translate('Namespace for a bare skill slug'))
+  .option('--version <v>', translate('Version'))
+  .option('--skill-id <id>', translate('Select an exact Skill record when the slug is ambiguous'))
+  .option('--scope <scope>', translate('Install scope: user or project'))
+  .option('--agent <profile>', translate('Agent profile (repeatable)'))
+  .option('--dir <path>', translate('Install directory'))
+  .option('--force', translate('Overwrite existing'))
+  .option('--registry <url>', translate('Registry URL'))
+  .option('--token <token>', translate('API token'))
+  .option('--json', translate('Output JSON'))
   .action((slug: string, options: InstallCommandOptions & { agent?: string | string[] }) => {
     return runCommand(() => installCommand(slug, {
       ...options,
@@ -295,28 +315,28 @@ cli
   })
 
 cli
-  .command('repository <action> <repository-id>', 'Install, check or upgrade GitHub repository skills on compatible registries')
-  .option('--scope <scope>', 'Install scope: user or project')
-  .option('--agent <profile>', 'Agent profile (repeatable)')
-  .option('--dir <path>', 'Install directory')
-  .option('--registry <url>', 'Registry URL')
-  .option('--token <token>', 'API token')
-  .option('--check', 'Show the repository upgrade plan without writing')
-  .option('--json', 'Output JSON')
+  .command('repository <action> <repository-id>', translate('Install, check or upgrade GitHub repository skills on compatible registries'))
+  .option('--scope <scope>', translate('Install scope: user or project'))
+  .option('--agent <profile>', translate('Agent profile (repeatable)'))
+  .option('--dir <path>', translate('Install directory'))
+  .option('--registry <url>', translate('Registry URL'))
+  .option('--token <token>', translate('API token'))
+  .option('--check', translate('Show the repository upgrade plan without writing'))
+  .option('--json', translate('Output JSON'))
   .action((action: string, repositoryId: string, options: RepositoryCommandOptions & { agent?: string | string[] }) =>
     runCommand(() => repositoryCommand(action, repositoryId, { ...options, agent: toArray(options.agent) }), Boolean(options.json)))
 
 cli
-  .command('suite <action> <coordinate>', 'Manage Skill Suites on compatible registries')
-  .option('--version <v>', 'Exact Suite version for install')
-  .option('--scope <scope>', 'Install scope: user or project')
-  .option('--agent <profile>', 'Agent profile (repeatable)')
-  .option('--dir <path>', 'Install directory')
-  .option('--force', 'Replace local changes during install or upgrade')
-  .option('--check', 'Show an upgrade plan without writing')
-  .option('--registry <url>', 'Registry URL')
-  .option('--token <token>', 'API token')
-  .option('--json', 'Output JSON')
+  .command('suite <action> <coordinate>', translate('Manage Skill Suites on compatible registries'))
+  .option('--version <v>', translate('Exact Suite version for install'))
+  .option('--scope <scope>', translate('Install scope: user or project'))
+  .option('--agent <profile>', translate('Agent profile (repeatable)'))
+  .option('--dir <path>', translate('Install directory'))
+  .option('--force', translate('Replace local changes during install or upgrade'))
+  .option('--check', translate('Show an upgrade plan without writing'))
+  .option('--registry <url>', translate('Registry URL'))
+  .option('--token <token>', translate('API token'))
+  .option('--json', translate('Output JSON'))
   .action((action: string, coordinate: string, options: SuiteCommandOptions & { agent?: string | string[] }) => {
     return runCommand(
       () => suiteCommand(action, coordinate, {
@@ -329,15 +349,15 @@ cli
   })
 
 cli
-  .command('upgrade [...coordinates]', 'Upgrade explicitly selected installed skills')
-  .option('--namespace <slug>', 'Filter a bare slug by namespace')
-  .option('--agent <profile>', 'Filter installed targets by Agent (repeatable)')
-  .option('--dir <path>', 'Filter installed targets by directory')
-  .option('--registry <url>', 'Filter by installation source registry')
-  .option('--token <token>', 'API token override')
-  .option('--check', 'Show the exact plan without writing')
-  .option('--force', 'Replace local changes from the same source')
-  .option('--json', 'Output JSON')
+  .command('upgrade [...coordinates]', translate('Upgrade explicitly selected installed skills'))
+  .option('--namespace <slug>', translate('Filter a bare slug by namespace'))
+  .option('--agent <profile>', translate('Filter installed targets by Agent (repeatable)'))
+  .option('--dir <path>', translate('Filter installed targets by directory'))
+  .option('--registry <url>', translate('Filter by installation source registry'))
+  .option('--token <token>', translate('API token override'))
+  .option('--check', translate('Show the exact plan without writing'))
+  .option('--force', translate('Replace local changes from the same source'))
+  .option('--json', translate('Output JSON'))
   .action((coordinates: string[], options: UpgradeCommandOptions & { agent?: string | string[] }) => {
     return runCommand(
       () => upgradeCommand(coordinates, { ...options, agent: toArray(options.agent) }),
@@ -346,13 +366,13 @@ cli
   })
 
 cli
-  .command('outdated', 'List installed skills with newer registry versions (read-only)')
-  .option('--namespace <slug>', 'Filter by namespace')
-  .option('--agent <profile>', 'Filter installed targets by Agent (repeatable)')
-  .option('--dir <path>', 'Filter installed targets by directory')
-  .option('--registry <url>', 'Registry URL')
-  .option('--token <token>', 'API token override')
-  .option('--json', 'Output JSON')
+  .command('outdated', translate('List installed skills with newer registry versions (read-only)'))
+  .option('--namespace <slug>', translate('Filter by namespace'))
+  .option('--agent <profile>', translate('Filter installed targets by Agent (repeatable)'))
+  .option('--dir <path>', translate('Filter installed targets by directory'))
+  .option('--registry <url>', translate('Registry URL'))
+  .option('--token <token>', translate('API token override'))
+  .option('--json', translate('Output JSON'))
   .action((options: OutdatedCommandOptions & { agent?: string | string[] }) => {
     return runCommand(
       () => outdatedCommand({ ...options, agent: toArray(options.agent) }),
@@ -361,20 +381,20 @@ cli
   })
 
 cli
-  .command('sync <action> [path]', 'Synchronize and maintain a namespace workspace')
-  .option('--namespace <slug>', 'Namespace (required; semi is not supported)')
-  .option('--skill <slug>', 'Skill to pull (repeatable)')
-  .option('--dir <path>', 'Skill workspace directory')
-  .option('--check', 'Show changes without downloading')
-  .option('--prune', 'Remove managed local skills missing remotely')
-  .option('--force', 'Overwrite local changes')
-  .option('--all', 'Push every skill directory in the workspace')
-  .option('--visibility <v>', 'Visibility (public|namespace-only|private)', { default: 'namespace-only' })
-  .option('--dry-run', 'Validate without uploading')
-  .option('--submit-review', 'Submit an uploaded version for review when required')
-  .option('--registry <url>', 'Registry URL')
-  .option('--token <token>', 'API token')
-  .option('--json', 'Output JSON')
+  .command('sync <action> [path]', translate('Synchronize and maintain a namespace workspace'))
+  .option('--namespace <slug>', translate('Namespace (required; semi is not supported)'))
+  .option('--skill <slug>', translate('Skill to pull (repeatable)'))
+  .option('--dir <path>', translate('Skill workspace directory'))
+  .option('--check', translate('Show changes without downloading'))
+  .option('--prune', translate('Remove managed local skills missing remotely'))
+  .option('--force', translate('Overwrite local changes'))
+  .option('--all', translate('Push every skill directory in the workspace'))
+  .option('--visibility <v>', translate('Visibility (public|namespace-only|private)'), { default: 'namespace-only' })
+  .option('--dry-run', translate('Validate without uploading'))
+  .option('--submit-review', translate('Submit an uploaded version for review when required'))
+  .option('--registry <url>', translate('Registry URL'))
+  .option('--token <token>', translate('API token'))
+  .option('--json', translate('Output JSON'))
   .action((action: string, path: string | undefined, options: SyncPullOptions & SyncPushOptions & { skill?: string | string[] }) => {
     if (action !== 'pull' && options.skill !== undefined) {
       return runCommand(
@@ -402,36 +422,36 @@ cli
   })
 
 cli
-  .command('list', 'List local installs')
-  .option('--agent <profile>', 'Filter by agent (repeatable)')
-  .option('--dir <path>', 'Filter by directory')
-  .option('--registry <url>', 'Registry URL')
-  .option('--json', 'Output JSON')
+  .command('list', translate('List local installs'))
+  .option('--agent <profile>', translate('Filter by agent (repeatable)'))
+  .option('--dir <path>', translate('Filter by directory'))
+  .option('--registry <url>', translate('Registry URL'))
+  .option('--json', translate('Output JSON'))
   .action((options: ListCommandOptions & { agent?: string | string[] }) => {
     return runCommand(() => listCommand({ ...options, agent: toArray(options.agent) }), Boolean(options.json))
   })
 
 cli
-  .command('remove <coordinate>', 'Remove local or remote skill')
-  .option('--agent <profile>', 'Filter by agent (repeatable)')
-  .option('--all', 'Remove all targets')
-  .option('--remote', 'Delete remote skill')
-  .option('--hard', 'Skip confirmation for remote delete')
-  .option('--namespace <slug>', 'Namespace for local or remote delete')
-  .option('--registry <url>', 'Registry URL')
-  .option('--token <token>', 'API token')
-  .option('--json', 'Output JSON')
+  .command('remove <coordinate>', translate('Remove local or remote skill'))
+  .option('--agent <profile>', translate('Filter by agent (repeatable)'))
+  .option('--all', translate('Remove all targets'))
+  .option('--remote', translate('Delete remote skill'))
+  .option('--hard', translate('Skip confirmation for remote delete'))
+  .option('--namespace <slug>', translate('Namespace for local or remote delete'))
+  .option('--registry <url>', translate('Registry URL'))
+  .option('--token <token>', translate('API token'))
+  .option('--json', translate('Output JSON'))
   .action((coordinate: string, options: RemoveCommandOptions & { agent?: string | string[] }) => {
     return runCommand(() => removeCommand(coordinate, { ...options, agent: toArray(options.agent) }), Boolean(options.json))
   })
 
 cli
-  .command('doctor', 'Scan project into inventory, or diagnose read-only with --health')
-  .option('--health', 'Run read-only health diagnosis instead of inventory maintenance')
-  .option('--offline', 'Skip all network checks (requires --health)')
-  .option('--registry <url>', 'Registry URL (requires --health)')
-  .option('--token <token>', 'API token override (requires --health)')
-  .option('--json', 'Output JSON')
+  .command('doctor', translate('Scan project into inventory, or diagnose read-only with --health'))
+  .option('--health', translate('Run read-only health diagnosis instead of inventory maintenance'))
+  .option('--offline', translate('Skip all network checks (requires --health)'))
+  .option('--registry <url>', translate('Registry URL (requires --health)'))
+  .option('--token <token>', translate('API token override (requires --health)'))
+  .option('--json', translate('Output JSON'))
   .action((options: HealthCommandOptions & { health?: boolean }) => {
     return runCommand(async () => {
       if (options.health !== undefined && options.health !== true) {
@@ -455,23 +475,30 @@ cli
   })
 
 cli
-  .command('publish <path>', 'Publish a local skill package')
-  .option('--namespace <slug>', 'Namespace')
-  .option('--visibility <v>', 'Visibility (public|namespace-only|private)')
-  .option('--changelog <text>', 'Release notes for this version (max 4000 characters)')
-  .option('--skill-id <id>', 'Update this exact Skill record instead of resolving the slug')
-  .option('--version-bump <type>', 'PATCH: compatible fixes (default); MINOR: compatible features; MAJOR: breaking changes')
-  .option('--dry-run', 'Validate without publishing')
-  .option('--registry <url>', 'Registry URL')
-  .option('--token <token>', 'API token')
-  .option('--json', 'Output JSON')
+  .command('publish <path>', translate('Publish a local skill package'))
+  .option('--namespace <slug>', translate('Namespace'))
+  .option('--visibility <v>', translate('Visibility (public|namespace-only|private)'))
+  .option('--changelog <text>', translate('Release notes for this version (max 4000 characters)'))
+  .option('--skill-id <id>', translate('Update this exact Skill record instead of resolving the slug'))
+  .option('--version-bump <type>', translate('PATCH: compatible fixes (default); MINOR: compatible features; MAJOR: breaking changes'))
+  .option('--dry-run', translate('Validate without publishing'))
+  .option('--registry <url>', translate('Registry URL'))
+  .option('--token <token>', translate('API token'))
+  .option('--json', translate('Output JSON'))
   .action((path: string, options: PublishCommandOptions) => {
     // cac coerces numeric-looking option values (e.g. --changelog 2 -> 2, --changelog 1.10 -> 1.1).
     const changelog = rawStringOption(process.argv.slice(2), '--changelog')
     return runCommand(() => publishCommand(path, { ...options, changelog }), Boolean(options.json))
   })
 
-cli.help()
+cli.help(sections => sections.map(section => ({
+  ...section,
+  ...(section.title ? { title: translate(section.title) } : {}),
+  // These fragments are supplied by cac, rather than command or user content.
+  body: section.title === 'Options' ? section.body
+    .replace('Display this message', translate('Display this message'))
+    .replace(/\(default: ([^)]+)\)/g, (_match, value: string) => translate('(default: {0})', value)) : section.body
+})))
 
 if (import.meta.main) {
   const args = process.argv.slice(2)

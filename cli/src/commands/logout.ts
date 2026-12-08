@@ -1,3 +1,4 @@
+import { translate } from '../shared/i18n'
 import { ConfigStore } from '../stores/config-store'
 import { CredentialsStore } from '../stores/credentials-store'
 import { AuthService } from '../services/auth-service'
@@ -15,5 +16,5 @@ export async function logoutCommand(options: LogoutCommandOptions): Promise<stri
   await new AuthService(configStore, credentialsStore).logout(registry)
   return options.json
     ? JSON.stringify({ ok: true, registry })
-    : `Logged out from ${registry}`
+    : translate('Logged out from {0}', registry)
 }

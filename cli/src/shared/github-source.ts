@@ -1,3 +1,4 @@
+import { translate } from './i18n'
 /** Read-only GitHub provenance returned by the registry for synced versions. */
 export interface GithubUpstreamTag {
   status: 'EXACT' | 'AFTER_TAG' | 'NO_TAG' | 'UNKNOWN' | 'UNRECORDED'
@@ -27,13 +28,13 @@ export function formatUpstreamTag(source: GithubSource | null | undefined): stri
   if (!upstream) return undefined
   switch (upstream.status) {
     case 'EXACT':
-      return upstream.tag ? `upstream ${upstream.tag}` : undefined
+      return upstream.tag ? translate('upstream {0}', upstream.tag) : undefined
     case 'AFTER_TAG':
-      return upstream.tag ? `upstream ${upstream.tag}+${upstream.commitsAfterTag ?? '?'}` : undefined
+      return upstream.tag ? translate('upstream {0}+{1}', upstream.tag, upstream.commitsAfterTag ?? '?') : undefined
     case 'NO_TAG':
-      return 'upstream: no repository tag'
+      return translate('upstream: no repository tag')
     case 'UNKNOWN':
-      return 'upstream: unknown'
+      return translate('upstream: unknown')
     default:
       return undefined
   }

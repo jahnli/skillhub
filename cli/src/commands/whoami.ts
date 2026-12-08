@@ -1,3 +1,4 @@
+import { translate } from '../shared/i18n'
 import { SkillHubClient } from '../clients/skillhub-client'
 import { ConfigStore } from '../stores/config-store'
 import { CredentialsStore } from '../stores/credentials-store'
@@ -28,11 +29,11 @@ export async function whoamiCommand(options: WhoamiCommandOptions): Promise<stri
     })
   }
   return [
-    `Registry: ${registry}`,
-    `Handle: ${user.handle}`,
-    `Name: ${user.displayName}`,
-    `Capabilities: ${user.capabilities?.join(', ') ?? 'unavailable (older server or session)'}`,
-    `Legacy compatibility: ${user.legacyCompat ? 'yes' : 'no'}`,
-    `Expires: ${user.expiresAt ?? 'not reported'}`
+    translate('Registry: {0}', registry),
+    translate('Handle: {0}', user.handle),
+    translate('Name: {0}', user.displayName),
+    translate('Capabilities: {0}', user.capabilities?.join(', ') ?? translate('unavailable (older server or session)')),
+    translate('Legacy compatibility: {0}', translate(user.legacyCompat ? 'yes' : 'no')),
+    translate('Expires: {0}', user.expiresAt ?? translate('not reported'))
   ].join('\n')
 }

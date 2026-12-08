@@ -1,3 +1,4 @@
+import { outputLanguage, translate, translateDiagnostic } from '../shared/i18n'
 import { ConfigStore } from '../stores/config-store'
 import { CredentialsStore } from '../stores/credentials-store'
 import { resolveRegistry, resolveToken } from '../services/registry-service'
@@ -45,25 +46,25 @@ export function renderOutdatedReport(report: OutdatedReport, json: boolean): str
     })
   }
 
-  if (report.checked === 0) return 'No skills installed.'
-  if (report.items.length === 0) return `All ${report.checked} checked installations are up to date.`
+  if (report.checked === 0) return translate('No skills installed.')
+  if (report.items.length === 0) return translate('All {0} checked installations are up to date.', report.checked)
 
   return [
-    `Outdated: ${report.outdated} with newer versions, ${report.unknown} unknown, ${report.failed} failed, ${report.checked} checked`,
+    translate('Outdated: {0} with newer versions, {1} unknown, {2} failed, {3} checked', report.outdated, report.unknown, report.failed, report.checked),
     ...report.items.map(renderItem),
-    'Run "ai-asset upgrade <coordinate> --check" to review an upgrade; nothing was changed.'
+    translate('Run "ai-asset upgrade <coordinate> --check" to review an upgrade; nothing was changed.')
   ].join('\n')
 }
 
 function renderItem(item: OutdatedItem): string {
   const versions = `${item.currentVersion} -> ${item.remoteVersion ?? '?'}`
-  const reason = item.reason ? ` (${item.reason})` : ''
+  const reason = item.reason ? ` (${translateDiagnostic(item.reason)})` : ''
   const local = item.localState === 'modified'
-    ? ` [local changes: ${item.changedFiles.length} file${item.changedFiles.length === 1 ? '' : 's'}]`
+    ? translate(' [local changes: {0} file{1}]', item.changedFiles.length, outputLanguage() === 'en' && item.changedFiles.length !== 1 ? 's' : '')
     : item.localState === 'unverified'
-      ? ` [local state unverified: ${item.localReason ?? 'unknown'}]`
+      ? translate(' [local state unverified: {0}]', item.localReason ? translateDiagnostic(item.localReason) : translate('unknown'))
       : ''
   const upstream = formatUpstreamTag(item.remoteSource)
   const source = upstream ? `  (${upstream})` : ''
-  return `${item.change.padEnd(10)} ${item.coordinate} ${versions}${source}  ${item.agent}  ${item.installDir}${reason}${local}`
+  return `${translate(item.change).padEnd(10)} ${item.coordinate} ${versions}${source}  ${item.agent}  ${item.installDir}${reason}${local}`
 }

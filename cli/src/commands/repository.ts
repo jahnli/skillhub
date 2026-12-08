@@ -1,3 +1,4 @@
+import { translate, translateDiagnostic } from '../shared/i18n'
 import { resolveInstallTargets } from '../agents/resolver'
 import { SkillHubClient } from '../clients/skillhub-client'
 import { installRepositoryPlan } from '../services/repository-install-service'
@@ -47,12 +48,12 @@ export async function repositoryCommand(action: string, repositoryId: string, op
   const note = 'Only accessible published skills are included. Pending or unavailable members are excluded; versions may come from different commits.'
   const output = options.json
     ? JSON.stringify({ ok: result.summary.failed === 0, ...result, note })
-    : [`Repository ${plan.owner}/${plan.name}: ${result.summary.installed} installed, ${result.summary.skipped} skipped, ${result.summary.failed} failed`,
+    : [translate('Repository {0}/{1}: {2} installed, {3} skipped, {4} failed', plan.owner, plan.name, result.summary.installed, result.summary.skipped, result.summary.failed),
       ...result.items.flatMap(item => [
-        `${item.action.padEnd(10)} ${item.coordinate}@${item.version}${item.reason ? ` (${item.reason})` : ''}${item.warnings?.length ? ` [${item.warnings.join('; ')}]` : ''}`,
-        ...(item.recovery ? [`  Recovery: ${item.recovery.status}`, ...item.recovery.targets.map(path => `  Target: ${path}`),
-          ...item.recovery.stagingPaths.map(path => `  Staging: ${path}`), ...item.recovery.retainedBackups.map(path => `  Retained backup: ${path}`), `  Next: ${item.recovery.next}`] : [])
-      ]), note].join('\n')
+        `${translate(item.action).padEnd(10)} ${item.coordinate}@${item.version}${item.reason ? ` (${translateDiagnostic(item.reason)})` : ''}${item.warnings?.length ? ` [${item.warnings.map(warning => translateDiagnostic(warning)).join('; ')}]` : ''}`,
+        ...(item.recovery ? [translate('  Recovery: {0}', translate(item.recovery.status)), ...item.recovery.targets.map(path => translate('  Target: {0}', path)),
+          ...item.recovery.stagingPaths.map(path => translate('  Staging: {0}', path)), ...item.recovery.retainedBackups.map(path => translate('  Retained backup: {0}', path)), translate('  Next: {0}', translateDiagnostic(item.recovery.next))] : [])
+      ]), translate(note)].join('\n')
   if (result.summary.failed > 0 || result.summary.installed === 0) {
     process.stdout.write(`${output}\n`)
     throw new CliError('repository installation did not complete successfully',

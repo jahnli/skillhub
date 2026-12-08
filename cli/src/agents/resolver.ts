@@ -1,4 +1,6 @@
 import { homedir } from 'node:os'
+import { translate } from '../shared/i18n'
+import { promptLabels } from '../shared/prompt-labels'
 import { CliError } from '../shared/errors'
 import { EXIT } from '../shared/constants'
 import { canonicalizeExistingPath, directoryExists } from '../platform/paths'
@@ -185,8 +187,9 @@ async function selectTargetsInteractively(candidates: AgentCandidate[]): Promise
   let highlightedIndex = 0
   const { selected } = await prompts.default({
     type: 'multiselect',
+    ...promptLabels('multiselect'),
     name: 'selected',
-    message: 'Select install targets',
+    message: translate('Select install targets'),
     choices: candidates.map(c => ({
       title: `${profileMap.get(c.agent)?.displayName ?? c.agent} (${c.rootDir})`,
       value: c

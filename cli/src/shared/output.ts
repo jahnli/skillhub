@@ -1,4 +1,5 @@
 import { CliError } from './errors'
+import { translate, translateDiagnostic } from './i18n'
 
 export type JsonObject = Record<string, unknown>
 
@@ -23,18 +24,18 @@ export function renderError(error: unknown, json: boolean): string {
     })
   }
 
-  const lines = [`错误：${cliError.message}`]
+  const lines = [translate('Error: {0}', translateDiagnostic(cliError.message))]
   if (typeof cliError.details.registry === 'string') {
-    lines.push(`注册中心：${cliError.details.registry}`)
+    lines.push(translate('Registry: {0}', cliError.details.registry))
   }
   if (typeof cliError.details.path === 'string') {
-    lines.push(`路径：${cliError.details.path}`)
+    lines.push(translate('Path: {0}', cliError.details.path))
   }
   if (typeof cliError.details.requestId === 'string') {
-    lines.push(`请求 ID：${cliError.details.requestId}`)
+    lines.push(translate('Request ID: {0}', cliError.details.requestId))
   }
   if (typeof cliError.details.next === 'string') {
-    lines.push(cliError.details.next)
+    lines.push(translateDiagnostic(cliError.details.next))
   }
   return lines.join('\n')
 }
