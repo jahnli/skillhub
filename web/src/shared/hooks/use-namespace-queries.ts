@@ -1,6 +1,7 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import type { Namespace, NamespaceMember, ManagedNamespace, CreateNamespaceRequest, NamespaceCandidateUser, NamespaceRole, BatchMemberResponse, PagedResponse } from '@/api/types'
 import { namespaceApi } from '@/api/client'
+import { useAuth } from '@/features/auth/use-auth'
 import { ApiError } from '@/shared/lib/api-error'
 import { replaceNamespaceMemberRole } from '@/shared/lib/namespace-member-cache'
 import { shouldEnableNamespaceMemberCandidates } from './skill-query-helpers'
@@ -129,10 +130,11 @@ export function useNamespaceDetail(slug: string) {
 }
 
 export function useNamespaceMembers(slug: string, page = 0, size = 20) {
+  const { user } = useAuth()
   return useQuery({
-    queryKey: ['namespaces', slug, 'members', { page, size }],
+    queryKey: ['namespaces', slug, 'members', { page, size }, user?.userId, user?.platformRoles],
     queryFn: () => getNamespaceMembers(slug, page, size),
-    enabled: !!slug,
+    enabled: !!slug && !!user,
   })
 }
 

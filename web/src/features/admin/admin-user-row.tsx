@@ -1,7 +1,8 @@
 import { CalendarDays, History, MoreHorizontal, Pencil, Shield, UserPlus } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import type { AdminUser } from '@/features/admin/use-admin-users'
-import { AdminUserAvatar } from './admin-user-avatar'
+import { UserIdentity } from '@/shared/components/user-identity'
+import { getUserIdentityProfile } from '@/shared/lib/user-identity-profile'
 import { formatLocalDateTime } from '@/shared/lib/date-time'
 import { Button } from '@/shared/ui/button'
 import {
@@ -44,20 +45,15 @@ export function AdminUserRow({ user, approving, onApprove, onEdit, onToggle, onR
     'inline-flex max-w-full items-center gap-1 rounded-md border border-border/60 px-1.5 py-0.5 text-xs'
   return (
     <TableRow className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-2 gap-y-1 p-3 md:table-row md:p-0 [&>td]:max-md:p-0">
-      <TableCell className="col-start-1 row-start-1 md:sticky md:left-0 md:z-[1] md:bg-card">
-        <AdminUserAvatar
-          user={user}
+      <TableCell className="col-start-1 row-start-1 md:w-[17rem] md:max-w-[17rem] md:sticky md:left-0 md:z-[1] md:bg-card">
+        <UserIdentity
+          profile={getUserIdentityProfile({ ...user, name: user.username })}
+          analyticsId="admin.user.profile.open"
+          copyAnalyticsId="admin.user.identifier.copy"
         />
       </TableCell>
-      <TableCell className="col-span-2 row-start-2">
-        <Tooltip text={user.email || '—'} onlyWhenTruncated>
-          <span className="block truncate text-muted-foreground md:max-w-48" tabIndex={0}>
-            {user.email || '—'}
-          </span>
-        </Tooltip>
-      </TableCell>
-      <TableCell className="col-span-2 row-start-4">
-        <div className="whitespace-pre-wrap [overflow-wrap:anywhere] md:max-w-60">
+      <TableCell className="col-span-2 row-start-3 md:w-[26%]">
+        <div className="whitespace-pre-wrap [overflow-wrap:anywhere]">
           {user.department}
         </div>
         {(user.jobLevel || user.hireDate) && (
@@ -75,7 +71,7 @@ export function AdminUserRow({ user, approving, onApprove, onEdit, onToggle, onR
           </div>
         )}
       </TableCell>
-      <TableCell className="col-span-2 row-start-5 whitespace-nowrap text-xs tabular-nums text-muted-foreground">
+      <TableCell className="col-span-2 row-start-4 whitespace-nowrap text-xs tabular-nums text-muted-foreground">
         <div className="grid gap-1">
           {[
             { label: t('adminUsers.registeredAt'), value: user.createdAt, Icon: UserPlus },
@@ -91,7 +87,7 @@ export function AdminUserRow({ user, approving, onApprove, onEdit, onToggle, onR
           ))}
         </div>
       </TableCell>
-      <TableCell className="col-start-1 row-start-3">
+      <TableCell className="col-start-1 row-start-2">
         <div className="flex flex-wrap gap-1">
           {user.platformRoles.map((role) => {
             const option = platformRoleOptions[role]
@@ -105,7 +101,7 @@ export function AdminUserRow({ user, approving, onApprove, onEdit, onToggle, onR
           })}
         </div>
       </TableCell>
-      <TableCell className="col-start-2 row-start-3 text-right md:text-left">
+      <TableCell className="col-start-2 row-start-2 text-right md:text-left">
         <span
           className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2 py-0.5 text-xs ${statusColor}`}
         >

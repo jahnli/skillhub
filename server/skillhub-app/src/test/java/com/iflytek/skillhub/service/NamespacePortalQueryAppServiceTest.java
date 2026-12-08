@@ -45,13 +45,15 @@ class NamespacePortalQueryAppServiceTest {
     private final UserAccountRepository userAccountRepository = mock(UserAccountRepository.class);
     private final com.iflytek.skillhub.repository.SkillOwnershipQueryRepository ownershipQueryRepository =
             mock(com.iflytek.skillhub.repository.SkillOwnershipQueryRepository.class);
+    private final com.iflytek.skillhub.auth.repository.UserRoleBindingRepository roleBindings =
+            mock(com.iflytek.skillhub.auth.repository.UserRoleBindingRepository.class);
     private final NamespacePortalQueryAppService service = new NamespacePortalQueryAppService(
             namespaceRepository,
             namespaceService,
             namespaceMemberService,
             namespaceAccessPolicy,
             userAccountRepository,
-            ownershipQueryRepository
+            ownershipQueryRepository, roleBindings
     );
 
     @Test
@@ -194,11 +196,14 @@ class NamespacePortalQueryAppServiceTest {
         Namespace ns = namespace(1L, "team-a");
         NamespaceMember member = new NamespaceMember(1L, "user-2", NamespaceRole.ADMIN);
         ReflectionTestUtils.setField(member, "id", 10L);
-        UserAccount user = new UserAccount("user-2", "Alice", "alice@example.com", null);
+        UserAccount user = new UserAccount("user-2", "Alice", "alice@example.com", "/avatars/alice.png");
 
         when(namespaceService.getNamespaceBySlug("team-a")).thenReturn(ns);
         when(namespaceMemberService.listMembers(eq(1L), any(PageRequest.class)))
                 .thenReturn(new PageImpl<>(List.of(member), PageRequest.of(0, 20), 1));
+        user.updateEmployeeProfile("Example", "Engineering", "007", "Engineer", "555-0100");
+        user.updateCasdoorProfile(Map.of("coverUrl", "/cover.png", "location", "Shenzhen", "jobLevel", "P4",
+                "birthday", "2001-01-01", "ethnicity", "Example group"));
         when(userAccountRepository.findByIdIn(List.of("user-2")))
                 .thenReturn(List.of(user));
 
@@ -209,7 +214,17 @@ class NamespacePortalQueryAppServiceTest {
         assertThat(mr.userId()).isEqualTo("user-2");
         assertThat(mr.displayName()).isEqualTo("Alice");
         assertThat(mr.email()).isEqualTo("alice@example.com");
+        assertThat(mr.avatarUrl()).isEqualTo("/avatars/alice.png");
         assertThat(mr.role()).isEqualTo(NamespaceRole.ADMIN);
+        assertThat(mr.card().platformRoles()).containsExactly("USER");
+        assertThat(mr.card().jobLevel()).isEqualTo("P4");
+        assertThat(mr.card().profile()).extracting("company", "employeeNumber", "coverUrl", "phone", "birthday", "ethnicity", "location")
+                .containsExactly("Example", "007", "/cover.png", null, null, null, null);
+        var admin = service.listMembers("team-a", PageRequest.of(0, 20), "owner-1", Set.of("USER_ADMIN"));
+        assertThat(admin.items().get(0).card().profile()).extracting("location", "phone").containsExactly("Shenzhen", null);
+        var privileged = service.listMembers("team-a", PageRequest.of(0, 20), "owner-1", Set.of("SUPER_ADMIN"));
+        assertThat(privileged.items().get(0).card().profile()).extracting("location", "phone", "birthday", "ethnicity")
+                .containsExactly("Shenzhen", "555-0100", "2001-01-01", "Example group");
     }
 
     @Test
@@ -231,6 +246,7 @@ class NamespacePortalQueryAppServiceTest {
         assertThat(mr.userId()).isEqualTo("ghost-user");
         assertThat(mr.displayName()).isNull();
         assertThat(mr.email()).isNull();
+        assertThat(mr.card()).isNull();
     }
 
     @Test

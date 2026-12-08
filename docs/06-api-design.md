@@ -481,6 +481,8 @@ Admin API 按最小权限拆分，不再统一要求 SUPER_ADMIN：
 | POST | `/api/v1/promotions` | 首次提升或再次提交已发布团队版本；后者自动关联原全局技能，均需平台审核 |
 | POST | `/api/v1/promotion-revocations` | 来源 owner 或 namespace 管理员申请撤销提升 |
 
+成员列表在通过空间访问检查后，随每个已关联账号返回头像资料卡 `card`。其中 `platformRoles` 是平台角色，成员的空间角色仍在 `role` 字段。两页共用封面、公司、部门路径及任职资料的字段映射。探亲地仅向用户管理员和超级管理员返回，电话、生日和民族仅向超级管理员返回。账号缺失时省略 `card`。
+
 ## 7.8 `latest` 语义说明
 
 `latest` 自动跟随最新已发布版本，不可手动移动。

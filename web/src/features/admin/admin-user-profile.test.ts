@@ -4,7 +4,7 @@ import { act, cleanup, render, screen } from '@testing-library/react'
 import { UserAvatarInline } from '@semi-intl/avatar/avatar'
 import { afterEach, expect, it } from 'vitest'
 import type { AdminUser } from './use-admin-users'
-import { getAdminUserProfile } from './admin-user-profile'
+import { getUserIdentityProfile } from '@/shared/lib/user-identity-profile'
 
 afterEach(cleanup)
 
@@ -17,7 +17,7 @@ it('lets semi-intl hide empty optional fields while keeping the identity visible
   }
   render(createElement(UserAvatarInline, {
     user: { name: 'Alice' },
-    profile: getAdminUserProfile(user),
+    profile: getUserIdentityProfile({ ...user, name: user.username }),
     preview: { label: 'Profile' },
   }))
   const trigger = screen.getByText('Alice').closest<HTMLElement>('.si-identity-inline')!

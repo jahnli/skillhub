@@ -50,7 +50,7 @@ test.beforeEach(async ({ page, context }) => {
   await page.route('**/api/v1/admin/users?*', (route) => {
     const params = new URL(route.request().url()).searchParams
     const pageNumber = Number(params.get('page'))
-    const active = { ...user, id: 'second', username: 'Sam', status: 'ACTIVE', department: null, platformRoles: ['USER_ADMIN'] }
+    const active = { ...user, id: 'second', username: 'Samantha Richardson', status: 'ACTIVE', department: null, platformRoles: ['USER_ADMIN'] }
     const role = params.get('role')
     const items = role ? [user, active].filter((item) => item.platformRoles.includes(role) &&
       (!params.get('status') || item.status === params.get('status'))) : params.get('status') === 'ACTIVE' || pageNumber ? [active] : [user]
@@ -65,15 +65,23 @@ test.beforeEach(async ({ page, context }) => {
 })
 
 test('shows employment, account times and the full copyable ID beneath the name', async ({ page }) => {
-  await expect(page.getByRole('columnheader')).toHaveCount(7)
+  await expect(page.getByRole('columnheader')).toHaveText([
+    'Username', 'Employment overview', 'Time', 'Role', 'Status', 'Actions',
+  ])
   const row = page.getByRole('row').filter({ hasText: 'Alex Lee' })
+  await expect(row.getByRole('cell')).toHaveCount(6)
+  await expect(row).not.toContainText(user.email)
   const identity = row.getByRole('cell').first()
   const avatar = identity.locator('[data-comp^="semi-intl/avatar/"][data-comp$="/UserAvatar"]')
   await expect(avatar.getByText(user.username, { exact: true })).toBeVisible()
   await expect(avatar.getByText(id, { exact: true })).toBeVisible()
   await identity.getByRole('button', { name: 'Copy user ID for Alex Lee' }).click()
   await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe(id)
-  const department = row.getByRole('cell').nth(2).getByText(user.department, { exact: true })
+  const employment = row.getByRole('cell').nth(1)
+  const tableWidth = await page.getByRole('table').evaluate(table => table.clientWidth)
+  const employmentWidth = await employment.evaluate(cell => cell.clientWidth)
+  expect(employmentWidth / tableWidth).toBeCloseTo(0.26, 2)
+  const department = employment.getByText(user.department, { exact: true })
   await expect(department).toBeVisible()
   expect(
     await department.evaluate(
@@ -81,8 +89,8 @@ test('shows employment, account times and the full copyable ID beneath the name'
         el.clientHeight > parseFloat(getComputedStyle(el).lineHeight) && el.scrollWidth <= el.clientWidth,
     ),
   ).toBe(true)
-  await expect(row.getByRole('cell').nth(2)).toContainText('2024-02-01')
-  const times = row.getByRole('cell').nth(3)
+  await expect(employment).toContainText('2024-02-01')
+  const times = row.getByRole('cell').nth(2)
   const tooltip = page.getByRole('tooltip')
   for (const [label, timestamp] of [['Registered', user.createdAt], ['Updated', user.updatedAt]]) {
     const entry = times.locator('[tabindex="0"]').filter({ hasText: label })
@@ -97,9 +105,11 @@ test('shows employment, account times and the full copyable ID beneath the name'
 })
 
 test('reveals the truncated ID on hover and keyboard focus', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
   const identity = page.getByRole('cell').filter({ hasText: id }).first()
   const identifier = identity.getByText(id, { exact: true })
   const tooltip = page.getByRole('tooltip')
+  await expect.poll(() => identifier.evaluate(el => el.scrollWidth > el.clientWidth)).toBe(true)
   await expect(identifier).not.toHaveAttribute('title')
   await identifier.hover()
   await expect(tooltip).toHaveText(id)
@@ -113,8 +123,10 @@ test('reveals the truncated ID on hover and keyboard focus', async ({ page }) =>
 
 test('uses server-side paging, debounced search and status filters', async ({ page }) => {
   await page.getByRole('button', { name: 'Next', exact: true }).click()
-  await expect(page.getByRole('cell', { name: /Sam/ }).first()).toBeVisible()
-  const employment = page.getByRole('row').filter({ hasText: 'Sam' }).getByRole('cell').nth(2)
+  const name = page.getByRole('cell').getByText('Samantha Richardson', { exact: true })
+  await expect(name).toBeVisible()
+  expect(await name.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true)
+  const employment = page.getByRole('row').filter({ hasText: 'Sam' }).getByRole('cell').nth(1)
   await expect(employment.locator('div').first()).toBeEmpty()
   await expect(employment).toContainText(user.jobLevel)
   const response = page.waitForResponse(

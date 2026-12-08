@@ -9101,6 +9101,7 @@ export interface components {
             userId?: string;
             displayName?: string;
             email?: string;
+            avatarUrl?: string | null;
             /** @enum {string} */
             role?: "OWNER" | "ADMIN" | "MEMBER";
             teamAutoPublicationGranted?: boolean;
@@ -9108,6 +9109,7 @@ export interface components {
             createdAt?: string;
             /** Format: date-time */
             updatedAt?: string;
+            card?: components["schemas"]["MemberProfileCard"];
         };
         UpdateMemberRoleRequest: {
             /** @enum {string} */
@@ -14851,6 +14853,13 @@ export interface components {
             action?: string;
             namespace?: string;
             slug?: string;
+        };
+        MemberProfileCard: {
+            department?: string;
+            jobLevel?: string;
+            hireDate?: string;
+            platformRoles?: string[];
+            profile?: components["schemas"]["AdminUserProfileResponse"];
         };
     };
     responses: never;

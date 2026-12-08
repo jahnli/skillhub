@@ -32,9 +32,7 @@ import org.springframework.util.StringUtils;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.TreeSet;
 import java.util.Set;
-import java.util.stream.Collectors;
 
 /**
  * Administrative user-management application service built around the main
@@ -87,7 +85,7 @@ public class AdminUserAppService {
                 StringUtils.hasText(role) ? normalizeRoleCode(role) : null,
                 pageable
         );
-        Map<String, List<String>> rolesByUserId = loadRolesByUserId(
+        Map<String, List<String>> rolesByUserId = UserProfileRoles.load(userRoleBindingRepository,
                 result.getContent().stream().map(UserAccount::getId).toList());
 
         List<AdminUserSummaryResponse> items = result.getContent().stream()
@@ -103,7 +101,7 @@ public class AdminUserAppService {
                         user.getDepartment(),
                         user.getJobLevel(),
                         user.getHireDate(),
-                        profileFor(user, viewerRoles)))
+                        AdminUserProfileResponse.from(user, viewerRoles)))
                 .toList();
 
         return new PageResponse<>(items, result.getTotalElements(), result.getNumber(), result.getSize());
@@ -111,17 +109,7 @@ public class AdminUserAppService {
 
     @Transactional(readOnly = true)
     public AdminUserProfileResponse profile(String userId, Set<String> viewerRoles) {
-        return profileFor(loadUser(userId), viewerRoles);
-    }
-
-    private AdminUserProfileResponse profileFor(UserAccount account, Set<String> viewerRoles) {
-        var profile = account.getCasdoorProfile();
-        boolean privileged = viewerRoles.contains("SUPER_ADMIN");
-        return new AdminUserProfileResponse(account.getCompany(), account.employmentDepartmentPaths(),
-                account.getEmployeeNumber(), account.getJobTitle(), (String) profile.get("jobDescription"),
-                (String) profile.get("bio"), (String) profile.get("gender"), privileged ? account.getPhone() : null,
-                privileged ? (String) profile.get("birthday") : null, privileged ? (String) profile.get("ethnicity") : null,
-                (String) profile.get("coverUrl"), (String) profile.get("location"));
+        return AdminUserProfileResponse.from(loadUser(userId), viewerRoles);
     }
 
     @Transactional
@@ -194,35 +182,6 @@ public class AdminUserAppService {
             throw new DomainBadRequestException("error.admin.user.role.invalid", roleCode);
         }
         return roleCode.trim().toUpperCase(Locale.ROOT);
-    }
-
-    private Map<String, List<String>> loadRolesByUserId(List<String> userIds) {
-        if (userIds.isEmpty()) {
-            return Map.of();
-        }
-        Map<String, List<String>> explicitRolesByUserId = userRoleBindingRepository.findByUserIdIn(userIds).stream()
-                .collect(Collectors.groupingBy(
-                        UserRoleBinding::getUserId,
-                        Collectors.mapping(binding -> binding.getRole().getCode(),
-                                Collectors.collectingAndThen(Collectors.toList(),
-                                        roles -> roles.stream().sorted().toList()))));
-        return userIds.stream().collect(Collectors.toMap(
-                userId -> userId,
-                userId -> withDefaultUserRole(explicitRolesByUserId.getOrDefault(userId, List.of())).stream()
-                        .sorted()
-                        .toList()
-        ));
-    }
-
-    private Set<String> withDefaultUserRole(List<String> roles) {
-        Set<String> resolvedRoles = new TreeSet<>();
-        if (roles != null) {
-            resolvedRoles.addAll(roles);
-        }
-        if (resolvedRoles.isEmpty()) {
-            resolvedRoles.add("USER");
-        }
-        return Set.copyOf(resolvedRoles);
     }
 
     private UserAccount loadUser(String userId) {

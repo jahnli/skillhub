@@ -1,4 +1,4 @@
-# 用户管理列表与员工资料卡
+# 用户管理、空间成员列表与员工资料卡
 
 日期：2026-12-08
 
@@ -6,9 +6,19 @@
 
 在 `/admin/users`，管理员可以复制用户 ID，查看部门、职级、入职日期、注册时间和更新时间。桌面端横向滚动时固定用户列，小屏按用户分块显示。待审核账号直接显示批准按钮，其他账号直接显示角色编辑按钮。管理员可从行内菜单发起密码重置、启用或停用账号。
 
-用户名、用户 ID 和邮箱被截断时，可通过鼠标悬停或键盘聚焦查看全文。角色标签配有图标，未知角色显示原始代码和盾牌图标。注册时间、更新时间和入职日期均可通过提示查看字段含义。
+桌面表格保留六列，用户列宽 17rem，任职概览占表宽的 26%，较长的部门名称可换行。小屏用户块在身份信息下方并排展示角色和状态，随后展示任职概览和时间。桌面与小屏均移除独立邮箱栏，管理员可在资料卡查看邮箱，也可按邮箱搜索用户。
 
-## 搜索与分页
+用户名或用户 ID 被截断时，可通过鼠标悬停或键盘聚焦查看全文。角色标签配有图标，未知角色显示原始代码和盾牌图标。注册时间、更新时间和入职日期均可通过提示查看字段含义。
+
+## 空间成员列表
+
+空间成员页与用户管理页共用头像、资料卡和用户 ID 复制按钮。桌面横向滚动时固定用户列，邮箱在资料卡中查看。列表角色列显示成员在该空间的角色，卡片徽标显示成员的平台角色。
+
+团队空间要求查看者是本空间成员，其他类型空间要求用户管理员或超级管理员权限。成员接口随当前页返回已关联账号的 `card`，包含封面、公司、部门路径及任职资料。服务端按查看者的平台角色筛选字段：探亲地仅向用户管理员和超级管理员提供，手机号、生日和民族仅向超级管理员提供。前端按查看者 ID 和平台角色区分成员分页缓存。
+
+关联账号缺失时，接口保留成员记录并省略 `card`，页面使用成员 ID 作为名称，仍可复制该 ID。
+
+## 用户管理搜索与分页
 
 关键词匹配用户 ID、用户名或邮箱。输入后停顿 500 毫秒即执行搜索，按回车可立即查询。关键词、账号状态与平台角色可组合筛选，修改任一条件会回到第一页。「重置筛选」清空全部条件。每页显示 20 人，按注册时间从新到旧排序，同一注册时间按用户 ID 升序排列。结果减少导致当前页越界时自动返回最后一个有效页。
 
@@ -33,7 +43,8 @@ Flyway V145 在 `user_account` 新增可空的 `employee_cover_url`。Casdoor �
 - [Casdoor SSO 字段映射](../../docs/casdoor-sso-implementation.md)和 [V145 迁移](../../server/skillhub-app/src/main/resources/db/migration/V145__add_employee_cover_url.sql)记录封面来源和存储字段。
 
 - `web/src/pages/admin/users.tsx`、`web/src/features/admin/admin-user-row.tsx` 负责列表查询、分页和行内操作。
-- `web/src/features/admin/admin-user-avatar.tsx`、`web/src/features/admin/admin-user-profile.tsx` 负责共享头像组件交互与资料映射；原本地 `admin-user-profile-details.tsx` 已由共享组件替代。
+- `web/src/shared/components/user-identity.tsx` 和 `web/src/shared/lib/user-identity-profile.ts` 负责两页共用的头像交互与资料映射。
+- `web/src/pages/dashboard/namespace-members.tsx` 和 `web/src/shared/hooks/use-namespace-queries.ts` 负责空间成员列表展示与分页缓存。成员资料接口见 [API 设计](../../docs/06-api-design.md)。
 - `web/src/shared/lib/avatar-profile.ts` 负责管理端与上传者资料卡共用的角色映射；`web/package.json`、`web/pnpm-lock.yaml` 固定头像组件依赖。
 - `web/src/features/admin/admin-user-profile.test.ts`、`web/e2e/admin-users-userid-column.spec.ts` 包含空字段、工号前导零、预览与固定、复制、键盘及窄屏断言。
 - `server/skillhub-app/src/main/java/com/iflytek/skillhub/controller/admin/UserManagementController.java`、`server/skillhub-app/src/main/java/com/iflytek/skillhub/service/AdminUserAppService.java` 负责管理查询授权与字段筛选。

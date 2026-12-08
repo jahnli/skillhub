@@ -16,6 +16,8 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle, DialogTrigger } 
 import { NamespaceHeader } from '@/features/namespace/namespace-header'
 import { TransferOwnershipDialog } from '@/features/namespace/transfer-ownership-dialog'
 import { ConfirmDialog } from '@/shared/components/confirm-dialog'
+import { getUserIdentityProfile } from '@/shared/lib/user-identity-profile'
+import { UserIdentity } from '@/shared/components/user-identity'
 import { Pagination } from '@/shared/components/pagination'
 import { Button } from '@/shared/ui/button'
 import { Card } from '@/shared/ui/card'
@@ -317,8 +319,7 @@ export function NamespaceMembersPage() {
               <table className="w-full">
                 <thead>
                   <tr className="border-b border-border/40">
-                    <th className="text-left p-4 font-medium font-heading text-sm text-muted-foreground">{t('members.colUsername')}</th>
-                    <th className="text-left p-4 font-medium font-heading text-sm text-muted-foreground">{t('members.colEmail')}</th>
+                    <th className="text-left p-4 font-medium font-heading text-sm text-muted-foreground md:sticky md:left-0 md:z-[1] md:bg-card md:px-2">{t('members.colUsername')}</th>
                     <th className="text-left p-4 font-medium font-heading text-sm text-muted-foreground">{t('members.colRole')}</th>
                     {showAutoPublication ? (
                       <th className="text-left p-4 font-medium font-heading text-sm text-muted-foreground">
@@ -338,13 +339,13 @@ export function NamespaceMembersPage() {
 
                     return (
                       <tr key={member.id} className="border-b border-border/40 last:border-b-0 hover:bg-secondary/30 transition-colors">
-                        <td className="p-4">
-                          <div className="flex flex-col">
-                            <span className="font-medium">{member.displayName || member.userId}</span>
-                            <span className="text-xs text-muted-foreground">{member.userId}</span>
-                          </div>
+                        <td className="p-4 text-sm md:sticky md:left-0 md:z-[1] md:w-[17rem] md:max-w-[17rem] md:bg-card md:px-2">
+                          <UserIdentity
+                            profile={getUserIdentityProfile({ ...member, ...member.card, name: member.displayName || member.userId })}
+                            analyticsId="namespace.member.profile.open"
+                            copyAnalyticsId="namespace.member.identifier.copy"
+                          />
                         </td>
-                        <td className="p-4 text-sm text-muted-foreground">{member.email || '-'}</td>
                         <td className="p-4">
                           {canManageMembers && !isOwner ? (
                             <div className="flex items-center gap-2">

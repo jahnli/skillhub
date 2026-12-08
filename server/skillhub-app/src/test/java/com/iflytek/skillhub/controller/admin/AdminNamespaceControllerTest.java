@@ -96,10 +96,11 @@ class AdminNamespaceControllerTest {
                         "user-2",
                         "Alice",
                         "alice@example.com",
+                        null,
                         NamespaceRole.MEMBER,
                         false,
                         Instant.parse("2026-08-12T00:00:00Z"),
-                        Instant.parse("2026-08-12T00:00:00Z")));
+                        Instant.parse("2026-08-12T00:00:00Z"), null));
 
         mockMvc.perform(post("/api/v1/admin/namespaces/team-a/members")
                         .with(authentication(superAdminAuth()))

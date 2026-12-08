@@ -13,6 +13,8 @@ import com.iflytek.skillhub.domain.shared.exception.DomainForbiddenException;
 import com.iflytek.skillhub.domain.user.UserAccount;
 import com.iflytek.skillhub.domain.skill.conversion.SkillConversionItemStatus;
 import com.iflytek.skillhub.domain.user.UserAccountRepository;
+import com.iflytek.skillhub.auth.repository.UserRoleBindingRepository;
+import com.iflytek.skillhub.dto.AdminUserProfileResponse;
 import com.iflytek.skillhub.dto.MemberResponse;
 import com.iflytek.skillhub.dto.MyNamespaceResponse;
 import com.iflytek.skillhub.dto.NamespaceResponse;
@@ -47,19 +49,22 @@ public class NamespacePortalQueryAppService {
     private final NamespaceAccessPolicy namespaceAccessPolicy;
     private final UserAccountRepository userAccountRepository;
     private final SkillOwnershipQueryRepository ownershipQueryRepository;
+    private final UserRoleBindingRepository roleBindings;
 
     public NamespacePortalQueryAppService(NamespaceRepository namespaceRepository,
                                           NamespaceService namespaceService,
                                           NamespaceMemberService namespaceMemberService,
                                           NamespaceAccessPolicy namespaceAccessPolicy,
                                           UserAccountRepository userAccountRepository,
-                                          SkillOwnershipQueryRepository ownershipQueryRepository) {
+                                          SkillOwnershipQueryRepository ownershipQueryRepository,
+                                          UserRoleBindingRepository roleBindings) {
         this.namespaceRepository = namespaceRepository;
         this.namespaceService = namespaceService;
         this.namespaceMemberService = namespaceMemberService;
         this.namespaceAccessPolicy = namespaceAccessPolicy;
         this.userAccountRepository = userAccountRepository;
         this.ownershipQueryRepository = ownershipQueryRepository;
+        this.roleBindings = roleBindings;
     }
 
     @Transactional(readOnly = true)
@@ -175,9 +180,15 @@ public class NamespacePortalQueryAppService {
                 : userAccountRepository.findByIdIn(memberUserIds).stream()
                         .collect(Collectors.toMap(UserAccount::getId, Function.identity()));
 
-        return PageResponse.from(members.map(member ->
-                MemberResponse.from(member, userMap.get(member.getUserId()))
-        ));
+        Map<String, List<String>> rolesByUser = UserProfileRoles.load(roleBindings, List.copyOf(userMap.keySet()));
+        Set<String> viewerRoles = platformRoles == null ? Set.of() : platformRoles;
+        return PageResponse.from(members.map(member -> {
+            UserAccount account = userMap.get(member.getUserId());
+            if (account == null) return MemberResponse.from(member);
+            var card = new MemberResponse.MemberProfileCard(account.getDepartment(), account.getJobLevel(),
+                    account.getHireDate(), rolesByUser.get(account.getId()), AdminUserProfileResponse.from(account, viewerRoles));
+            return MemberResponse.from(member, account, card);
+        }));
     }
 
     /**
