@@ -1,8 +1,12 @@
 import { BUILTIN_NAMESPACE, isBuiltinNamespace } from './builtin-namespace'
 
+export function formatNamespaceCoordinate(namespace: string): string {
+  return isBuiltinNamespace(namespace) ? '@semi' : `@semi/${namespace}`
+}
+
 /** Format a public identity without changing namespace keys or HTTP routes. */
 export function formatSkillCoordinate(namespace: string, slug: string): string {
-  return isBuiltinNamespace(namespace) ? `@semi/${slug}` : `@semi/${namespace}/${slug}`
+  return `${formatNamespaceCoordinate(namespace)}/${slug}`
 }
 
 export function parseSkillCoordinate(coordinate?: string): { namespace: string; slug: string } | null {

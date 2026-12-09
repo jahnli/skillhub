@@ -22,14 +22,13 @@ public final class SkillPublicationVersion {
 
     public static String next(SkillVersionBump bump, Collection<String> history, Instant now) {
         String date = DateTimeFormatter.BASIC_ISO_DATE.format(submissionDate(now));
+        String current = current(history);
         BigInteger[] highest = null;
-        for (String previous : history) {
-            if (previous == null) continue;
-            var match = VERSION.matcher(previous);
-            if (!match.matches()) continue;
-            BigInteger[] parts = {new BigInteger(match.group(1)), new BigInteger(match.group(2)),
+        if (current != null) {
+            var match = VERSION.matcher(current);
+            match.matches();
+            highest = new BigInteger[] {new BigInteger(match.group(1)), new BigInteger(match.group(2)),
                     new BigInteger(match.group(3))};
-            if (highest == null || compare(parts, highest) > 0) highest = parts;
         }
         String core = highest == null ? "1.0.0" : switch (bump == null ? SkillVersionBump.PATCH : bump) {
             case PATCH -> highest[0] + "." + highest[1] + "." + highest[2].add(BigInteger.ONE);
@@ -37,6 +36,25 @@ public final class SkillPublicationVersion {
             case MAJOR -> highest[0].add(BigInteger.ONE) + ".0.0";
         };
         return checked(core + "+" + date);
+    }
+
+    /** Highest retained platform version used as the base for the next publication, or null. */
+    public static String current(Collection<String> history) {
+        String current = null;
+        BigInteger[] highest = null;
+        for (String previous : history) {
+            if (previous == null) continue;
+            var match = VERSION.matcher(previous);
+            if (!match.matches()) continue;
+            BigInteger[] parts = {new BigInteger(match.group(1)), new BigInteger(match.group(2)),
+                    new BigInteger(match.group(3))};
+            int comparison = highest == null ? 1 : compare(parts, highest);
+            if (comparison > 0 || (comparison == 0 && previous.compareTo(current) > 0)) {
+                highest = parts;
+                current = previous;
+            }
+        }
+        return current;
     }
 
     private static int compare(BigInteger[] left, BigInteger[] right) {

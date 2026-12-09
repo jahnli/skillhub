@@ -1,6 +1,7 @@
 package com.iflytek.skillhub.service;
 
 import com.iflytek.skillhub.domain.skill.metadata.SkillVersionBump;
+import com.iflytek.skillhub.dto.SkillPublicationVersionPreviewResponse;
 import com.iflytek.skillhub.domain.review.ReviewTaskRepository;
 import com.iflytek.skillhub.domain.review.ReviewTaskStatus;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -45,9 +46,10 @@ public class SkillPublishAppService {
     }
 
     @Transactional(readOnly = true)
-    public String previewPublicationVersion(String namespace, String name, String actor,
+    public SkillPublicationVersionPreviewResponse previewPublicationVersion(String namespace, String name, String actor,
             Set<String> roles, SkillVersionBump versionBump) {
-        return publications.previewPublicationVersion(namespace, name, actor, roles, versionBump);
+        var preview = publications.previewPublicationVersion(namespace, name, actor, roles, versionBump);
+        return new SkillPublicationVersionPreviewResponse(preview.currentVersion(), preview.version());
     }
 
     @Transactional

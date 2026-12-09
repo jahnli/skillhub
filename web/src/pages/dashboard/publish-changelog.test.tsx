@@ -1,5 +1,5 @@
 /** @vitest-environment jsdom */
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -15,7 +15,7 @@ vi.mock('@/features/publish/package-overview', () => ({ readPackageOverview: rea
 vi.mock('@tanstack/react-router', () => ({ useNavigate: () => vi.fn(), useSearch: () => searchParams.value }))
 vi.mock('react-i18next', async () => ({
   ...await vi.importActual<typeof import('react-i18next')>('react-i18next'),
-  useTranslation: () => ({ t: (key: string, options?: { version: string }) => options?.version ? `${key}: ${options.version}` : key }),
+  useTranslation: () => ({ t: (key: string, options?: { currentVersion: string, version: string }) => options?.version ? `${options.currentVersion} → ${options.version}` : key }),
 }))
 vi.mock('@/shared/hooks/use-skill-queries', () => ({
   useSkillDetail: () => ({ data: { publishedVersion: { version: '1.0.0' }, ownerReadOnly: false } }),
@@ -53,22 +53,43 @@ beforeEach(() => {
   preview.mockReset()
   preview.mockResolvedValue({ ...metadata, shortDescription: 'Package short', overview: '# Package overview' })
   publish.mockReset()
-  previewVersion.mockReset().mockResolvedValue({ version: '1.2.1+20261209' })
+  previewVersion.mockReset().mockResolvedValue({ currentVersion: '1.2.0+20261208', version: '1.2.1+20261209' })
   publish.mockResolvedValue({ namespace: 'team-ai', slug: 'stable-slug', version: '1.2.0', status: 'PENDING_REVIEW' })
   searchParams.value = { namespace: 'team-ai', updateSkill: 'stable-slug' }
 })
 afterEach(cleanup)
 
 describe('publish release notes', () => {
+  it('keeps settings and confirmation silent until the version estimate arrives', async () => {
+    let finishPreview!: (value: { currentVersion: string, version: string }) => void
+    previewVersion.mockImplementationOnce(() => new Promise(resolve => { finishPreview = resolve }))
+    mount()
+    fireEvent.change(screen.getByLabelText('package'), { target: { files: [new File(['zip'], 'stable.zip')] } })
+    await waitFor(() => expect(previewVersion).toHaveBeenCalled())
+    expect(screen.getByRole('status').textContent).toBe('')
+    fireEvent.click(screen.getByRole('button', { name: 'publish.nextConfirm' }))
+    const confirmation = await screen.findByRole('dialog', { name: 'publish.confirmDetails' })
+    expect(confirmation.textContent).not.toContain('versionBump.previewLoading')
+    expect(confirmation.textContent).not.toContain('versionBump.previewFailed')
+    await act(async () => { finishPreview({ currentVersion: '1.2.0+20261208', version: '1.2.1+20261209' }) })
+    await waitFor(() => expect(confirmation.textContent).toContain('1.2.0+20261208 → 1.2.1+20261209'))
+  })
+
   it('shows the server estimate in publication settings and confirmation', async () => {
     mount()
     fireEvent.change(screen.getByLabelText('package'), { target: { files: [new File(['zip'], 'stable.zip')] } })
-    await screen.findByText('versionBump.previewVersion: 1.2.1+20261209')
+    await screen.findByText('1.2.1+20261209')
+    expect(screen.getByRole('status').textContent).toBe('1.2.0+20261208 → 1.2.1+20261209')
     expect(previewVersion).toHaveBeenCalledWith('team-ai', 'stable-slug', 'PATCH')
     fireEvent.click(screen.getByRole('button', { name: 'publish.nextConfirm' }))
     const confirmation = await screen.findByRole('dialog', { name: 'publish.confirmDetails' })
-    expect(confirmation.textContent).toContain('versionBump.previewVersion: 1.2.1+20261209')
-    expect(confirmation.textContent).toContain('versionBump.previewNotice')
+    expect(confirmation.textContent).toContain('1.2.0+20261208 → 1.2.1+20261209')
+    expect(confirmation.textContent).not.toContain('versionBump.previewNotice')
+    expect(confirmation.textContent).not.toContain('versionBump.systemHelp')
+    expect(confirmation.querySelector('h3')?.textContent).toBe('Stable')
+    expect(confirmation.querySelector('dt')?.textContent).toBe('publish.visibility')
+    expect(confirmation.querySelector('dd')?.textContent).toBe('publish.visibilityOptions.public')
+    expect(confirmation.textContent).toContain('Package short')
     expect(publish).not.toHaveBeenCalled()
   })
 

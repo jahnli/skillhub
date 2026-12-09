@@ -9,6 +9,7 @@ import {
   DialogTitle,
 } from '@/shared/ui/dialog'
 import { Button } from '@/shared/ui/button'
+import { cn } from '@/shared/lib/utils'
 
 interface ConfirmDialogProps {
   confirmAnalyticsId?: string
@@ -17,6 +18,10 @@ interface ConfirmDialogProps {
   onOpenChange: (open: boolean) => void
   title: string
   description?: string | ReactNode
+  children?: ReactNode
+  contentClassName?: string
+  headerClassName?: string
+  footerClassName?: string
   confirmText?: string
   cancelText?: string
   variant?: 'default' | 'destructive'
@@ -32,6 +37,10 @@ export function ConfirmDialog({
   onOpenChange,
   title,
   description,
+  children,
+  contentClassName,
+  headerClassName,
+  footerClassName,
   confirmText,
   cancelText,
   variant = 'default',
@@ -67,12 +76,13 @@ export function ConfirmDialog({
 
   return (
     <Dialog open={open} onOpenChange={(next) => { if (!pendingRef.current) onOpenChange(next) }}>
-      <DialogContent onCloseAutoFocus={onCloseAutoFocus} closeAnalyticsId={cancelAnalyticsId} data-testid={contentTestId} aria-label={title} hideClose={pending}>
-        <DialogHeader className="min-w-0 text-center sm:text-center">
-          <DialogTitle className="text-center">{title}</DialogTitle>
-          {description && <DialogDescription className="text-center break-all">{description}</DialogDescription>}
+      <DialogContent className={contentClassName} onCloseAutoFocus={onCloseAutoFocus} closeAnalyticsId={cancelAnalyticsId} data-testid={contentTestId} aria-label={title} hideClose={pending}>
+        <DialogHeader className={cn('min-w-0 text-center sm:text-center', headerClassName)}>
+          <DialogTitle>{title}</DialogTitle>
+          {description && <DialogDescription className="break-all">{description}</DialogDescription>}
         </DialogHeader>
-        <DialogFooter className="sm:justify-center sm:space-x-3">
+        {children}
+        <DialogFooter className={cn('sm:justify-center sm:space-x-3', footerClassName)}>
           <Button data-analytics-id={cancelAnalyticsId} variant="outline" disabled={pending} onClick={() => onOpenChange(false)}>
             {resolvedCancelText}
           </Button>

@@ -85,11 +85,12 @@ describe('WEB_API_PREFIX', () => {
 describe('publication version preview request', () => {
   it('encodes the namespace and package name and sends the selected compatibility change', async () => {
     const fetchMock = vi.fn().mockResolvedValue(new Response(JSON.stringify({
-      code: 0, data: { version: '1.1.0+20261209' },
+      code: 0, data: { currentVersion: '1.0.9+20261208', version: '1.1.0+20261209' },
     }), { status: 200, headers: { 'Content-Type': 'application/json' } }))
     vi.stubGlobal('fetch', fetchMock)
     const result = await skillPublicationApi.previewVersion('team ai', 'Demo & Skill', 'MINOR')
     expect(result.version).toBe('1.1.0+20261209')
+    expect(result.currentVersion).toBe('1.0.9+20261208')
     const [url] = fetchMock.mock.calls[0]
     expect(url).toContain('/api/web/skills/publication-version-preview?')
     const query = new URLSearchParams(String(url).split('?')[1])

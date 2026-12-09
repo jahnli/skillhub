@@ -1,12 +1,12 @@
 # 命名空间显示、本地化与公共空间排序
 
-日期：2026-12-06
+日期：2026-12-09
 
 ## 全局空间显示
 
 「我的命名空间」列表及空间详情共享标题组件根据 `GLOBAL` 命名空间类型识别内置空间，并通过翻译资源显示名称和说明。中文的内置空间名称及类型标签显示为「赛美特」，英文、韩文和俄文显示为「Semi」，管理页的全局类型标签遵循同一规则；中文说明为「平台级公共命名空间」，其他语言使用各自的翻译。详情头像的替代文字与显示名称一致。
 
-发布页的命名空间下拉框复用内置空间名称，中文显示为 `赛美特 (@semi)`，其他语言显示为 `Semi (@semi)`。提交仍使用小写标识 `semi`，团队命名空间继续展示用户自定义的名称和说明。迁移与旧坐标兼容限制见[内置命名空间迁移](016-builtin-namespace-semi.md)。
+发布页的命名空间下拉框及选中值并列展示名称和坐标标签：内置空间中文名称为 `赛美特`，其他语言为 `Semi`，标签为 `@semi`；团队空间保留自定义名称，标签为 `@semi/空间标识`。名称与标签之间不再使用括号，长名称和坐标按可用宽度截断。提交仍使用原命名空间标识，内置空间为小写 `semi`。迁移与旧坐标兼容限制见[内置命名空间迁移](016-builtin-namespace-semi.md)。
 
 ## Skill 卡片与详情的集团 / 部门标签
 
@@ -34,7 +34,8 @@
 
 - `web/src/pages/dashboard/my-namespaces.tsx`：列表中全局空间名称和说明的本地化显示。
 - `web/src/features/namespace/namespace-header.tsx`：空间详情标题、说明和头像替代文字。
-- `web/src/pages/dashboard/publish.tsx`、`web/src/pages/dashboard/publish-display-name.test.tsx`：发布页显示本地化名称及 `@semi` 标识，提交值使用命名空间标识。
+- `web/src/pages/dashboard/publish.tsx`、`web/src/pages/dashboard/publish-display-name.test.tsx`：发布页并列显示本地化名称和空间坐标标签，提交值使用命名空间标识。
+- `web/src/shared/lib/skill-coordinate.ts`、`web/src/shared/components/namespace-badge.tsx`：格式化 `@semi` / `@semi/空间标识` 并复用空间标签组件。
 - `server/skillhub-app/src/main/java/com/iflytek/skillhub/service/NamespacePortalQueryAppService.java`：当前成员范围内的公共空间优先排序及数据库分页。
 - `web/src/shared/hooks/use-namespace-queries.ts`：公共空间稳定置顶及旧接口分页回退。
 - `web/src/i18n/locales/zh.json`：全局空间文案、中文角色标签及相关提示。

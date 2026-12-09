@@ -53,9 +53,9 @@ public class SkillPublishController extends BaseApiController {
         if (principal == null) {
             throw new DomainForbiddenException("error.auth.required");
         }
-        return ok("response.success.read", new SkillPublicationVersionPreviewResponse(
+        return ok("response.success.read",
                 skillPublishService.previewPublicationVersion(namespace, name, principal.userId(),
-                        principal.platformRoles(), versionBump)));
+                        principal.platformRoles(), versionBump));
     }
 
     @PostMapping(value = "/package-preview", consumes = "multipart/form-data")

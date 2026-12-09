@@ -188,9 +188,11 @@ public class SkillPublishService {
             String resolvedVersion
     ) {}
 
+    public record PublicationVersionPreview(String currentVersion, String version) {}
+
     /** Estimates the caller's next publication without reserving a version or running package scans. */
     @Transactional(readOnly = true)
-    public String previewPublicationVersion(String namespaceSlug, String skillName, String publisherId,
+    public PublicationVersionPreview previewPublicationVersion(String namespaceSlug, String skillName, String publisherId,
             Set<String> platformRoles, SkillVersionBump versionBump) {
         Namespace namespace = namespaceRepository.findBySlug(namespaceSlug)
                 .orElseThrow(() -> new DomainBadRequestException("error.namespace.slug.notFound", namespaceSlug));
@@ -203,7 +205,8 @@ public class SkillPublishService {
         var owned = skillRepository.findByNamespaceIdAndSlugAndOwnerId(namespace.getId(), slug, publisherId);
         List<String> history = owned.isEmpty() ? List.of() : skillVersionRepository
                 .findBySkillId(owned.get().getId()).stream().map(SkillVersion::getVersion).toList();
-        return SkillPublicationVersion.next(versionBump, history, currentTime());
+        return new PublicationVersionPreview(SkillPublicationVersion.current(history),
+                SkillPublicationVersion.next(versionBump, history, currentTime()));
     }
 
     /**

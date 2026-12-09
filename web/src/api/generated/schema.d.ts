@@ -12056,6 +12056,8 @@ export interface components {
             errorArgs?: string[];
         };
         SkillPublicationVersionPreviewResponse: {
+            /** @description Current platform version used as the publication base; absent for the first publication */
+            currentVersion?: string;
             /** @description Estimated platform version; not reserved and recalculated on submission */
             version?: string;
         };

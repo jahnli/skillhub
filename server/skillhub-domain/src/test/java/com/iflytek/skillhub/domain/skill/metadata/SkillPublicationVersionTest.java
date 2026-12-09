@@ -32,6 +32,14 @@ class SkillPublicationVersionTest {
     }
 
     @Test
+    void currentVersionUsesNumericCoreAndLatestDateWhileIgnoringLegacyFormats() {
+        assertEquals("1.10.0+20261205", SkillPublicationVersion.current(List.of(
+                "1.9.99+20261206", "1.10.0", "1.10.0+20261204", "1.10.0+20261205", "v20")));
+        assertNull(SkillPublicationVersion.current(List.of()));
+        assertNull(SkillPublicationVersion.current(List.of("20261205.152540", "v20")));
+    }
+
+    @Test
     void sameDayReleasesAdvanceTheCoreAndLegacyUndatedVersionsCount() {
         assertEquals("1.0.2+20261206", SkillPublicationVersion.next(null,
                 List.of("1.0.0+20261206", "1.0.1"), NOW));

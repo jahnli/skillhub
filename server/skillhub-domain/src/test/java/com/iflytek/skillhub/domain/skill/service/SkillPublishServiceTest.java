@@ -146,8 +146,10 @@ class SkillPublishServiceTest {
                 case MINOR -> "1.4.0+20260318";
                 case MAJOR -> "2.0.0+20260318";
             };
-            assertEquals(expected, service.previewPublicationVersion("team-ai", "Demo Skill", "publisher", Set.of(), bump));
-            assertEquals(expected, service.previewPublicationVersion("team-ai", "Demo Skill", "publisher", Set.of(), bump));
+            var preview = service.previewPublicationVersion("team-ai", "Demo Skill", "publisher", Set.of(), bump);
+            assertEquals("1.3.4+20260318", preview.currentVersion());
+            assertEquals(expected, preview.version());
+            assertEquals(preview, service.previewPublicationVersion("team-ai", "Demo Skill", "publisher", Set.of(), bump));
         }
         verify(skillVersionRepository, never()).save(any());
         verifyNoInteractions(objectStorageService, securityScanService, eventPublisher);
@@ -160,8 +162,10 @@ class SkillPublishServiceTest {
         when(namespaceRepository.findBySlug("team-ai")).thenReturn(Optional.of(namespace));
         when(skillRepository.findByNamespaceIdAndSlugAndOwnerId(1L, "demo-skill", "admin"))
                 .thenReturn(Optional.empty());
-        assertEquals("1.0.0+20260318", service.previewPublicationVersion("team-ai", "demo-skill", "admin",
-                Set.of("SUPER_ADMIN"), com.iflytek.skillhub.domain.skill.metadata.SkillVersionBump.MAJOR));
+        var preview = service.previewPublicationVersion("team-ai", "demo-skill", "admin",
+                Set.of("SUPER_ADMIN"), com.iflytek.skillhub.domain.skill.metadata.SkillVersionBump.MAJOR);
+        assertNull(preview.currentVersion());
+        assertEquals("1.0.0+20260318", preview.version());
         verifyNoInteractions(namespaceMemberRepository, skillVersionRepository);
     }
 

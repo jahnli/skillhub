@@ -1,5 +1,5 @@
 import { VersionBumpSelect, type VersionBump } from '@/features/skill/version-bump-select'
-import { formatSkillCoordinate } from '@/shared/lib/skill-coordinate'
+import { formatNamespaceCoordinate, formatSkillCoordinate } from '@/shared/lib/skill-coordinate'
 import { useEffect, useId, useRef, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useNavigate, useSearch } from '@tanstack/react-router'
@@ -8,6 +8,7 @@ import { useAuth } from '@/features/auth/use-auth'
 import { UploadZone } from '@/features/publish/upload-zone'
 import { usePublicationVersionPreview } from '@/features/publish/use-publication-version-preview'
 import { PublicationVersionPreview } from '@/features/publish/publication-version-preview'
+import { PublishConfirmationDialog } from '@/features/publish/publish-confirmation-dialog'
 import { packageFolderAsZip } from '@/features/publish/folder-zip'
 import {
   extractPrecheckWarnings,
@@ -44,6 +45,7 @@ import { getSkillDetailQueryKey } from '@/shared/hooks/query-keys'
 import { useMyNamespaces } from '@/shared/hooks/use-namespace-queries'
 import { ConfirmDialog } from '@/shared/components/confirm-dialog'
 import { DashboardPageHeader } from '@/shared/components/dashboard-page-header'
+import { NamespaceBadge } from '@/shared/components/namespace-badge'
 import { navigateAfterOverlays } from '@/shared/lib/navigate-after-overlays'
 import { toast } from '@/shared/lib/toast'
 import { refreshSkillPermissionsAfterForbidden } from '@/features/skill/refresh-skill-permissions'
@@ -199,9 +201,7 @@ export function PublishPage() {
   })
   const estimatedVersion = versionPreviewReady && !versionPreview.isFetching && !versionPreview.isError
     ? versionPreview.data?.version : undefined
-  const versionPreviewText = estimatedVersion
-    ? t('versionBump.previewVersion', { version: estimatedVersion })
-    : t(versionPreview.isFetching ? 'versionBump.previewLoading' : 'versionBump.previewFailed')
+  const publicationVersionPreview = <PublicationVersionPreview ready={versionPreviewReady} loading={versionPreview.isFetching} failed={versionPreview.isError} currentVersion={versionPreview.data?.currentVersion} version={estimatedVersion} onRetry={() => { void versionPreview.refetch() }} />
   const privateVisibilityRestricted = visibility === 'PRIVATE' && !canChoosePrivate
   const canSubmit = resourceReady && (avatarOnly || !privateVisibilityRestricted) && !ownerReadOnly && !isPackaging && (!selectedFile || packagePreview.isSuccess) && displayName.trim().length <= 200 && (avatarOnly || (!shortInvalid && !overviewInvalid && !readingOverview && !readingPublished && !publishedFailed)) && !!namespaceSlug && avatarEdit.ready && !avatarUnavailable && !isBusy && (selectedFile !== null || (isUpdate && avatarEdit.action !== 'KEEP'))
   const selectedNamespace = namespaces?.find((ns) => ns.slug === namespaceSlug)
@@ -481,20 +481,21 @@ export function PublishPage() {
                   value={normalizeSelectValue(namespaceSlug) ?? EMPTY_NAMESPACE_VALUE}
                   onValueChange={value => { setNamespaceSlug(value === EMPTY_NAMESPACE_VALUE ? '' : value); setAvatarEdit(KEEP_AVATAR) }}
                 >
-                  <SelectTrigger data-analytics-id="skill.publish.namespace.interact" id="namespace" aria-invalid={attempted && !namespaceSlug}><SelectValue /></SelectTrigger>
+                  <SelectTrigger className="[&>span]:min-w-0 [&>span]:flex-1 [&>span]:text-left [&>span]:line-clamp-none" data-analytics-id="skill.publish.namespace.interact" id="namespace" aria-invalid={attempted && !namespaceSlug}><SelectValue /></SelectTrigger>
                   <SelectContent>
                     <SelectItem data-analytics-id="skill.publish.namespace.clear" value={EMPTY_NAMESPACE_VALUE}>{t('publish.selectNamespace')}</SelectItem>
                     {namespaces?.map(ns => (
-                      <SelectItem data-analytics-id="skill.publish.namespace.select" key={ns.slug} value={ns.slug}>
-                        {ns.type === 'GLOBAL' ? t('myNamespaces.globalDisplayName') : ns.displayName} (@{ns.slug})
+                      <SelectItem className="pr-3 [&>span:last-child]:min-w-0 [&>span:last-child]:w-full" data-analytics-id="skill.publish.namespace.select" key={ns.slug} value={ns.slug} textValue={`${ns.type === 'GLOBAL' ? t('myNamespaces.globalDisplayName') : ns.displayName} ${formatNamespaceCoordinate(ns.slug)}`}>
+                        <span className="flex min-w-0 w-full items-center justify-between gap-2">
+                          <span className="truncate">{ns.type === 'GLOBAL' ? t('myNamespaces.globalDisplayName') : ns.displayName}</span>{' '}
+                          <NamespaceBadge type={ns.type === 'GLOBAL' ? 'GLOBAL' : 'TEAM'} name={formatNamespaceCoordinate(ns.slug)} className="block max-w-[60%] shrink-0 truncate" />
+                        </span>
                       </SelectItem>
                     ))}
                   </SelectContent>
                 </Select>}
               </div>
-              {!avatarOnly && <VersionBumpSelect value={versionBump} onChange={setVersionBump} disabled={ownerReadOnly || isBusy} preview={
-                <PublicationVersionPreview ready={versionPreviewReady} loading={versionPreview.isFetching} failed={versionPreview.isError} version={estimatedVersion} onRetry={() => { void versionPreview.refetch() }} />
-              } />}
+              {!avatarOnly && <VersionBumpSelect value={versionBump} onChange={setVersionBump} disabled={ownerReadOnly || isBusy} preview={publicationVersionPreview} />}
               <div className="space-y-3">
                 <Label htmlFor="visibility">{t('publish.visibility')} <span className="text-destructive">*</span></Label>
                 <Select value={visibility} onValueChange={setVisibility} disabled={ownerReadOnly || isBusy || avatarOnly}>
@@ -640,7 +641,17 @@ export function PublishPage() {
             })
           }}
         />
-        <ConfirmDialog open={confirmOpen} onOpenChange={setConfirmOpen} title={t('publish.confirmDetails')} description={<span className="whitespace-pre-line break-normal [overflow-wrap:anywhere]">{[displayName, packagePreview.data?.name ? `${formatSkillCoordinate(namespaceSlug, packagePreview.data.name)}` : '', `${t(`versionBump.${versionBump}.label`)} · ${versionBump}`, t(`versionBump.${versionBump}.description`), t('versionBump.systemHelp'), versionPreviewText, t('versionBump.previewNotice'), `${t('publish.visibility')}: ${visibility === 'PUBLIC' ? t('publish.visibilityOptions.public') : visibility === 'PRIVATE' ? t('publish.visibilityOptions.private') : namespaceOnlyLabel}`, previewShortDescription, t('publish.reviewNotice.description')].join('\n\n')}</span>} confirmText={t('publish.confirm')} cancelText={t('publish.backToEdit')} onConfirm={() => { if (!canSubmit) return; setConfirmOpen(false); void handlePublish() }} />
+        <PublishConfirmationDialog
+          open={confirmOpen}
+          onOpenChange={setConfirmOpen}
+          displayName={displayName.trim() || packagePreview.data?.name || ''}
+          coordinate={packagePreview.data?.name ? formatSkillCoordinate(namespaceSlug, packagePreview.data.name) : ''}
+          versionBump={versionBump}
+          versionPreview={publicationVersionPreview}
+          visibilityLabel={visibility === 'PUBLIC' ? t('publish.visibilityOptions.public') : visibility === 'PRIVATE' ? t('publish.visibilityOptions.private') : namespaceOnlyLabel}
+          shortDescription={previewShortDescription}
+          onConfirm={() => { if (!canSubmit) return; setConfirmOpen(false); void handlePublish() }}
+        />
         <ConfirmDialog confirmAnalyticsId={avatarOnly ? undefined : 'skill.publish.confirm'} cancelAnalyticsId={avatarOnly ? undefined : 'skill.publish.cancel'}
           open={warningDialogOpen}
           onOpenChange={setWarningDialogOpen}

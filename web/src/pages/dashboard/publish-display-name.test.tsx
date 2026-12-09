@@ -61,7 +61,7 @@ describe('web presentation publishing', () => {
   it('shows the localized built-in namespace name with its lowercase slug', () => {
     searchParams.value.namespace = 'semi'
     mount()
-    expect(screen.getByLabelText(/publish.namespace/).textContent).toBe('赛美特 (@semi)')
+    expect(screen.getByLabelText(/publish.namespace/).textContent).toBe('赛美特 @semi')
   })
 
   it.each(['USER', 'SKILL_ADMIN', 'SUPER_ADMIN'])('offers private visibility only to a super admin (%s)', async role => {

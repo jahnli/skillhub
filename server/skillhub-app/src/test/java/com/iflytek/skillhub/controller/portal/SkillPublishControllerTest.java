@@ -77,12 +77,13 @@ class SkillPublishControllerTest {
         var auth = new UsernamePasswordAuthenticationToken(principal, null,
                 List.of(new SimpleGrantedAuthority("ROLE_USER")));
         given(skillPublishService.previewPublicationVersion("team-ai", "Demo Skill", "publisher", Set.of("USER"), bump))
-                .willReturn("1.2.4+20261209");
+                .willReturn(new SkillPublishService.PublicationVersionPreview("1.2.3+20261208", "1.2.4+20261209"));
         for (String base : List.of("/api/v1", "/api/web")) {
             mockMvc.perform(get(base + "/skills/publication-version-preview").param("namespace", "team-ai")
                     .param("name", "Demo Skill").param("versionBump", bump.name()).with(authentication(auth)))
                     .andExpect(status().isOk())
-                    .andExpect(jsonPath("$.data.version").value("1.2.4+20261209"));
+                    .andExpect(jsonPath("$.data.version").value("1.2.4+20261209"))
+                    .andExpect(jsonPath("$.data.currentVersion").value("1.2.3+20261208"));
         }
         verifyNoInteractions(skillHubMetrics);
     }
