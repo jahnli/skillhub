@@ -102,6 +102,7 @@ class EnterpriseLoginCallbackServiceTest {
         when(connection.getPublicHandle()).thenReturn("handle-1");
         when(connection.getId()).thenReturn("connection-1");
         when(connection.getOrganizationId()).thenReturn("org-1");
+        when(connection.getAdapterKey()).thenReturn(LoginConnection.OIDC_ADAPTER_KEY);
         when(connection.getStatus()).thenReturn(LoginConnectionStatus.ACTIVE);
         when(connection.getActiveRevisionId()).thenReturn("revision-1");
         when(revisions.findById("revision-1")).thenReturn(Optional.of(revision));
@@ -180,7 +181,24 @@ class EnterpriseLoginCallbackServiceTest {
         lockOrder.verify(connections).findByOrganizationIdAndIdForRead("org-1", "connection-1");
         verify(sessions).establishSession(any(PlatformPrincipal.class), any(HttpServletRequest.class), ArgumentMatchers.eq(true));
         verify(origins).record(anyString(), ArgumentMatchers.eq("user-1"), ArgumentMatchers.eq(organization),
-                ArgumentMatchers.eq(membership), ArgumentMatchers.eq("connection-1"), any(EnterpriseIdentityAssociation.class));
+                ArgumentMatchers.eq(membership), ArgumentMatchers.eq("connection-1"),
+                ArgumentMatchers.eq("revision-1"), any(EnterpriseIdentityAssociation.class));
+    }
+
+    @Test
+    void failedSessionEstablishmentDoesNotRecordALogin() {
+        stubConsumedPendingLogin();
+        var request = new MockHttpServletRequest();
+        request.getSession();
+        doThrow(new IllegalStateException("session establishment failed"))
+                .when(sessions).establishSession(any(PlatformPrincipal.class), ArgumentMatchers.eq(request),
+                        ArgumentMatchers.eq(true));
+
+        assertThatThrownBy(() -> service.confirm(TICKET.attempt(), TICKET.binding(), request))
+                .isInstanceOf(IllegalStateException.class);
+
+        assertThat(request.getSession(false)).isNull();
+        verifyNoInteractions(origins);
     }
 
     @Test

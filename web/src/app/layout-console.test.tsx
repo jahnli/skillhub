@@ -62,7 +62,7 @@ describe('shared console layout composition', () => {
     expect(screen.getByRole('main').contains(screen.getByTestId('outlet'))).toBe(true)
   })
 
-  it.each(['/dashboard', '/dashboard/skills', '/dashboard/tokens', '/settings/profile', '/admin/users', '/admin/labels', '/admin/system-config', '/admin/namespaces', '/admin/audit-log'])('renders exactly one sidebar beside the content on %s', (path) => {
+  it.each(['/dashboard', '/dashboard/skills', '/dashboard/tokens', '/settings/profile', '/admin/users', '/admin/labels', '/admin/system-config', '/admin/namespace-enrollment', '/admin/namespaces', '/admin/audit-log'])('renders exactly one sidebar beside the content on %s', (path) => {
     pathname = path
     resolvedPathname = path
     render(<Layout />)
@@ -165,7 +165,7 @@ describe('shared console layout composition', () => {
     { platformRoles: ['USER_ADMIN'], visible: ['/admin/users'] },
     { platformRoles: ['AUDITOR'], visible: ['/admin/audit-log'] },
     { platformRoles: ['USER_ADMIN', 'AUDITOR'], visible: ['/admin/users', '/admin/audit-log'] },
-    { platformRoles: ['SUPER_ADMIN'], visible: ['/admin/users', '/admin/labels', '/admin/system-config', '/admin/namespaces', '/admin/audit-log'] },
+    { platformRoles: ['SUPER_ADMIN'], visible: ['/admin/users', '/admin/labels', '/admin/system-config', '/admin/namespace-enrollment', '/admin/namespaces', '/admin/audit-log'] },
   ])('preserves the moved admin links for $platformRoles on desktop and mobile', ({ platformRoles, visible }) => {
     roles = platformRoles
     namespaceRole = 'OWNER'
@@ -175,6 +175,7 @@ describe('shared console layout composition', () => {
       { label: 'user.menu.users', path: '/admin/users', analyticsId: 'admin.users.open' },
       { label: 'user.menu.labels', path: '/admin/labels', analyticsId: 'admin.labels.open' },
       { label: 'user.menu.systemConfig', path: '/admin/system-config', analyticsId: 'admin.settings.open' },
+      { label: 'namespaceEnrollment.title', path: '/admin/namespace-enrollment', analyticsId: null },
       { label: 'user.menu.namespacesAdmin', path: '/admin/namespaces', analyticsId: 'admin.namespaces.open' },
       { label: 'user.menu.auditLog', path: '/admin/audit-log', analyticsId: 'admin.audit.open' },
     ]

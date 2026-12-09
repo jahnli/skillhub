@@ -68,6 +68,7 @@ export const SIDEBAR_GROUPS: SidebarGroup[] = [
       { key: 'adminUsers', icon: Users, label: 'user.menu.users', to: '/admin/users', analyticsId: 'admin.users.open', userAdmin: true },
       { key: 'adminLabels', icon: Tags, label: 'user.menu.labels', to: '/admin/labels', analyticsId: 'admin.labels.open', superAdmin: true },
       { key: 'systemConfig', icon: Settings, label: 'user.menu.systemConfig', to: '/admin/system-config', analyticsId: 'admin.settings.open', superAdmin: true },
+      { key: 'namespaceEnrollment', icon: Users, label: 'namespaceEnrollment.title', to: '/admin/namespace-enrollment', superAdmin: true },
       { key: 'adminNamespaces', icon: Globe, label: 'user.menu.namespacesAdmin', to: '/admin/namespaces', analyticsId: 'admin.namespaces.open', superAdmin: true },
       { key: 'auditLog', icon: ScrollText, label: 'user.menu.auditLog', to: '/admin/audit-log', analyticsId: 'admin.audit.open', auditor: true },
     ],

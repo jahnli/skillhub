@@ -166,9 +166,12 @@ public class CliSkillAppService {
         String userId = (String) request.getAttribute("userId");
         @SuppressWarnings("unchecked")
         Map<Long, NamespaceRole> userNsRoles = (Map<Long, NamespaceRole>) request.getAttribute("userNsRoles");
+        @SuppressWarnings("unchecked")
+        Set<String> platformRoles = (Set<String>) request.getAttribute("platformRoles");
 
         SkillDownloadService.DownloadResult result = skillDownloadService.downloadLatest(
-                namespace, slug, skillId, userId, userNsRoles != null ? userNsRoles : Map.of()
+                namespace, slug, skillId, userId, userNsRoles != null ? userNsRoles : Map.of(),
+                platformRoles != null ? platformRoles : Set.of()
         );
 
         return buildDownloadResponse(result);
@@ -182,9 +185,12 @@ public class CliSkillAppService {
         String userId = (String) request.getAttribute("userId");
         @SuppressWarnings("unchecked")
         Map<Long, NamespaceRole> userNsRoles = (Map<Long, NamespaceRole>) request.getAttribute("userNsRoles");
+        @SuppressWarnings("unchecked")
+        Set<String> platformRoles = (Set<String>) request.getAttribute("platformRoles");
 
         SkillDownloadService.DownloadResult result = skillDownloadService.downloadVersion(
-                namespace, slug, version, skillId, userId, userNsRoles != null ? userNsRoles : Map.of()
+                namespace, slug, version, skillId, userId, userNsRoles != null ? userNsRoles : Map.of(),
+                platformRoles != null ? platformRoles : Set.of()
         );
 
         return buildDownloadResponse(result);

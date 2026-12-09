@@ -13,7 +13,7 @@ describe('AuthShell', () => {
     const html = renderToStaticMarkup(<AuthShell><div>Login form</div></AuthShell>)
 
     expect(html).toContain('AI Asset')
-    expect(html).toContain('max-w-[400px]')
+    expect(html).toContain('max-w-[500px]')
     expect(html).not.toContain('authShell.shortTagline')
     expect(html).not.toContain('authShell.backHome')
     expect(html).toContain('Login form')

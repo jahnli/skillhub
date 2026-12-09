@@ -162,6 +162,7 @@ class CasdoorUserIdMigrationTest {
 
         assertThat(jdbc.queryForObject("SELECT user_id FROM identity_binding WHERE subject = 'stable-subject'", String.class))
                 .isEqualTo("alice");
+        fixture.migrate("145", fixture.source());
         var config = new Configuration().addAnnotatedClass(UserAccount.class);
         config.getProperties().put("hibernate.connection.datasource", fixture.source());
         try (var factory = config.buildSessionFactory(); var session = factory.openSession()) {

@@ -23,7 +23,7 @@
 
 ### 1.1 技能坐标体系（已冻结）
 
-对外完整坐标为 `@semi/{skill_slug}`（公共空间）或 `@semi/{namespace_slug}/{skill_slug}`（部门/来源空间）。内部资源身份仍为原始 namespace 与 slug，集团前缀不参与权限或数据库命名空间匹配。
+对外完整坐标为 `@semi/{skill_slug}`（公共空间）或 `@semi/{namespace_slug}/{skill_slug}`（部门/来源空间）。内部资源身份仍为原始 namespace 与 slug，集团前缀不参与权限或数据库命名空间匹配。 Web 页面路由保持 `/space/{namespace_slug}/{skill_slug}`。
 
 ClawHub CLI 使用单一 slug 模型，slug 校验规则为 `[a-z0-9]([a-z0-9-]*[a-z0-9])?`，不允许 `/` 出现。
 

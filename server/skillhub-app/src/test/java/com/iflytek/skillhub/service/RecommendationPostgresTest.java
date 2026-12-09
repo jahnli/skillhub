@@ -179,9 +179,9 @@ class RecommendationPostgresTest {
             statement.executeUpdate("UPDATE system_setting SET value_json='{\"siteName\":\"Existing brand\"}'::jsonb WHERE setting_key='site.presentation'");
             statement.executeUpdate("INSERT INTO user_account(id,display_name) VALUES ('builtin-skill-publisher','Builtin'),('other-owner','Other')");
             statement.executeUpdate("INSERT INTO label_definition(slug,type) VALUES ('manual-label','RECOMMENDED')");
-            statement.executeUpdate("INSERT INTO skill(namespace_id,slug,display_name,owner_id) SELECT id,'meeting-note-summarizer','Meeting','builtin-skill-publisher' FROM namespace WHERE slug='semi'");
-            statement.executeUpdate("INSERT INTO skill(namespace_id,slug,display_name,owner_id) SELECT id,'frontend-design','Design','builtin-skill-publisher' FROM namespace WHERE slug='semi'");
-            statement.executeUpdate("INSERT INTO skill(namespace_id,slug,display_name,owner_id) SELECT id,'meeting-note-summarizer','Other','other-owner' FROM namespace WHERE slug='semi'");
+            statement.executeUpdate("INSERT INTO skill(namespace_id,slug,display_name,owner_id) SELECT id,'meeting-note-summarizer','Meeting','builtin-skill-publisher' FROM namespace WHERE slug='global'");
+            statement.executeUpdate("INSERT INTO skill(namespace_id,slug,display_name,owner_id) SELECT id,'frontend-design','Design','builtin-skill-publisher' FROM namespace WHERE slug='global'");
+            statement.executeUpdate("INSERT INTO skill(namespace_id,slug,display_name,owner_id) SELECT id,'meeting-note-summarizer','Other','other-owner' FROM namespace WHERE slug='global'");
             statement.executeUpdate("INSERT INTO skill_label(skill_id,label_id) SELECT s.id,l.id FROM skill s,label_definition l WHERE s.slug='frontend-design' AND l.slug='manual-label'");
             var upgrade = Flyway.configure().dataSource(POSTGRES.getJdbcUrl(), POSTGRES.getUsername(), POSTGRES.getPassword())
                     .schemas(schema).defaultSchema(schema).locations("classpath:db/migration").target("123").load();

@@ -251,7 +251,7 @@ class TeamAutoPublicationGrantSecurityTest {
                         .param("visibility", "NAMESPACE_ONLY").param("confirmWarnings", "true")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + credential.rawToken()))
                 .andExpect(status().isUnauthorized());
-        assertThat(versions.findBySkillIdAndVersion(submitted.skillId(), "2.0.0")).isEmpty();
+        assertThat(versions.findBySkillId(submitted.skillId())).hasSize(1);
         complete(submitted);
         complete(submitted);
         var approved = reviews.findById(submitted.reviewId()).orElseThrow();
@@ -334,7 +334,9 @@ class TeamAutoPublicationGrantSecurityTest {
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + rawToken))
                 .andExpect(status().isOk());
         var skill = skills.findByNamespaceIdAndSlugAndOwnerId(namespaceId, "auto-lifecycle", publisher).orElseThrow();
-        var version = versions.findBySkillIdAndVersion(skill.getId(), "1.0.0").orElseThrow();
+        var publishedVersions = versions.findBySkillId(skill.getId());
+        assertThat(publishedVersions).hasSize(1);
+        var version = publishedVersions.getFirst();
         var review = reviews.findBySkillVersionIdAndStatus(version.getId(), ReviewTaskStatus.PENDING).orElseThrow();
         var audit = audits.findLatestActiveByVersionIdAndScannerType(version.getId(), ScannerType.SKILL_SCANNER)
                 .orElseThrow();

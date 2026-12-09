@@ -125,7 +125,7 @@ class TokenCapabilityFlowIntegrationTest {
     @Autowired UserAccountRepository users;
     @Autowired NamespaceRepository namespaces;
     @Autowired NamespaceMemberRepository memberships;
-    @Autowired SkillRepository skills;
+    @SpyBean SkillRepository skills;
     @Autowired SkillVersionRepository versions;
     @Autowired SkillSuiteBundleExecutionOperationRepository operations;
     @Autowired SkillSuiteBundlePreviewSessionRepository previews;
@@ -138,11 +138,11 @@ class TokenCapabilityFlowIntegrationTest {
     @MockBean ObjectStorageService storage;
     @MockBean SecurityScanService scanner;
     @MockBean UserRoleBindingRepository roleBindings;
-    @SpyBean com.iflytek.skillhub.domain.skill.service.SkillVisibilityService probeVisibility;
     @Autowired org.springframework.transaction.PlatformTransactionManager probeTransactions;
 
     private String actor;
     private Namespace namespace;
+    private String candidateVersion;
 
     @BeforeEach
     void fixture() {
@@ -164,20 +164,20 @@ class TokenCapabilityFlowIntegrationTest {
         assertThat(uploaded.getStatus()).isEqualTo(SkillVersionStatus.UPLOADED);
         clearInvocations(storage);
         http.perform(post(route(prefix, "/confirm-publish")).header("Authorization", bearer(token))
-                        .contentType(MediaType.APPLICATION_JSON).content("{\"version\":\"1.0.0\"}"))
+                        .contentType(MediaType.APPLICATION_JSON).content(confirmationBody()))
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.errorCode").value("error.apiToken.scope.missing"))
                 .andExpect(jsonPath("$.errorArgs[0]").value("skill:publish-private"));
         http.perform(post(route(prefix, "/archive")).header("Authorization", bearer(token)))
                 .andExpect(status().isForbidden());
-        http.perform(delete(route(prefix, "/versions/1.0.0")).header("Authorization", bearer(token)))
+        http.perform(delete(route(prefix, "/versions/" + uploaded.getVersion())).header("Authorization", bearer(token)))
                 .andExpect(status().isForbidden());
         assertThat(versions.findById(uploaded.getId()).orElseThrow().getStatus()).isEqualTo(SkillVersionStatus.UPLOADED);
         assertThat(skills.findById(uploaded.getSkillId()).orElseThrow().getStatus().name()).isEqualTo("ACTIVE");
         verifyNoInteractions(storage);
         http.perform(post(route(prefix, "/submit-review")).header("Authorization", bearer(token))
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"version\":\"1.0.0\",\"targetVisibility\":\"NAMESPACE_ONLY\"}"))
+                        .content(json.writeValueAsString(Map.of("version", uploaded.getVersion(), "targetVisibility", "NAMESPACE_ONLY"))))
                 .andExpect(status().isOk());
         http.perform(get(route(prefix, "/versions")).header("Authorization", bearer(token)))
                 .andExpect(status().isOk());
@@ -214,7 +214,7 @@ class TokenCapabilityFlowIntegrationTest {
         assertThat(uploaded.getStatus()).isEqualTo(SkillVersionStatus.UPLOADED);
         var request = http.perform(post(route("/api/v1", "/confirm-publish"))
                 .header("Authorization", bearer(token)).contentType(MediaType.APPLICATION_JSON)
-                .content("{\"version\":\"1.0.0\"}"));
+                .content(confirmationBody()));
         request.andExpect(writeScope.equals("skill:publish") ? status().isOk() : status().isForbidden());
         assertThat(versions.findById(uploaded.getId()).orElseThrow().getStatus()).isEqualTo(
                 writeScope.equals("skill:publish") ? SkillVersionStatus.PUBLISHED : SkillVersionStatus.UPLOADED);
@@ -226,16 +226,16 @@ class TokenCapabilityFlowIntegrationTest {
         String legacy = token("skill:read", "skill:publish");
         SkillVersion uploaded = uploadPrivateCandidate(legacy, "1.0.0");
         http.perform(post(route(prefix, "/confirm-publish")).header("Authorization", bearer(legacy))
-                        .contentType(MediaType.APPLICATION_JSON).content("{\"version\":\"1.0.0\"}"))
+                        .contentType(MediaType.APPLICATION_JSON).content(confirmationBody()))
                 .andExpect(status().isOk());
         assertThat(versions.findById(uploaded.getId()).orElseThrow().getStatus()).isEqualTo(SkillVersionStatus.PUBLISHED);
         when(storage.getObject(anyString())).thenReturn(new ByteArrayInputStream(markdown("1.0.0")));
         String candidate = token("skill:read", "skill:submit");
-        http.perform(post(route(prefix, "/versions/1.0.0/rerelease"))
+        http.perform(post(route(prefix, "/versions/" + candidateVersion + "/rerelease"))
                         .header("Authorization", bearer(candidate)).contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"targetVersion\":\"2.0.0\",\"confirmWarnings\":true}"))
+                        .content("{\"versionBump\":\"PATCH\",\"confirmWarnings\":true}"))
                 .andExpect(status().isOk());
-        assertThat(versions.findBySkillIdAndVersion(uploaded.getSkillId(), "2.0.0").orElseThrow().getStatus())
+        assertThat(subsequentVersion(uploaded.getSkillId(), uploaded.getId()).getStatus())
                 .isEqualTo(SkillVersionStatus.UPLOADED);
     }
 
@@ -249,7 +249,7 @@ class TokenCapabilityFlowIntegrationTest {
         http.perform(post(route(prefix, "/confirm-publish"))
                         .header("Authorization", bearer(token("skill:publish-private")))
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"version\":\"1.0.0\"}"))
+                        .content(confirmationBody()))
                 .andExpect(status().isOk());
         when(storage.getObject(anyString())).thenAnswer(invocation ->
                 new ByteArrayInputStream(markdown("1.0.0")));
@@ -263,13 +263,13 @@ class TokenCapabilityFlowIntegrationTest {
                         "UPDATE skill SET visibility = 'NAMESPACE_ONLY' WHERE id = ?", source.getSkillId()));
             }
             return invocation.callRealMethod();
-        }).when(probeVisibility).lockedSkill(source.getSkillId());
+        }).when(skills).findLockedById(source.getSkillId());
         when(scanner.isEnabled()).thenReturn(true);
         clearInvocations(storage, scanner);
         Long latest = skills.findById(source.getSkillId()).orElseThrow().getLatestVersionId();
-        var request = post(route(prefix, "/versions/1.0.0/rerelease"))
+        var request = post(route(prefix, "/versions/" + candidateVersion + "/rerelease"))
                 .contentType(MediaType.APPLICATION_JSON)
-                .content("{\"targetVersion\":\"2.0.0\",\"confirmWarnings\":true}");
+                .content("{\"versionBump\":\"PATCH\",\"confirmWarnings\":true}");
         if (authority.equals("SESSION")) {
             var principal = new PlatformPrincipal(actor, "Owner", actor + "@example.test", "", "local", Set.of());
             request.with(authentication(new UsernamePasswordAuthenticationToken(principal, null, List.of()))).with(csrf());
@@ -281,7 +281,7 @@ class TokenCapabilityFlowIntegrationTest {
                 + "; concurrent expansion committed=" + fired.get()
                 + "; final visibility=" + skills.findById(source.getSkillId()).orElseThrow().getVisibility()
                 + "; target version exists="
-                + versions.findBySkillIdAndVersion(source.getSkillId(), "2.0.0").isPresent());
+                + (versions.findBySkillId(source.getSkillId()).size() > 1));
         assertThat(fired).isTrue();
         assertThat(skills.findById(source.getSkillId()).orElseThrow().getVisibility())
                 .isEqualTo(SkillVisibility.NAMESPACE_ONLY);
@@ -292,14 +292,14 @@ class TokenCapabilityFlowIntegrationTest {
                     .isEqualTo("error.apiToken.scope.missing");
             assertThat(json.readTree(response.getContentAsString()).path("errorArgs").get(0).asText())
                     .isEqualTo("skill:manage");
-            assertThat(versions.findBySkillIdAndVersion(source.getSkillId(), "2.0.0")).isEmpty();
+            assertThat(versions.findBySkillId(source.getSkillId())).hasSize(1);
             assertThat(org.mockito.Mockito.mockingDetails(storage).getInvocations())
                     .noneMatch(invocation -> invocation.getMethod().getName().startsWith("put")
                             || invocation.getMethod().getName().startsWith("delete"));
             verifyNoInteractions(scanner);
         } else {
             assertThat(response.getStatus()).isEqualTo(200);
-            assertThat(versions.findBySkillIdAndVersion(source.getSkillId(), "2.0.0").orElseThrow())
+            assertThat(subsequentVersion(source.getSkillId(), source.getId()))
                     .satisfies(version -> {
                         assertThat(version.getRequestedVisibility()).isEqualTo(SkillVisibility.NAMESPACE_ONLY);
                         assertThat(version.getStatus()).isEqualTo(SkillVersionStatus.PENDING_REVIEW);
@@ -318,7 +318,7 @@ class TokenCapabilityFlowIntegrationTest {
                         .with(authentication(auth)).with(csrf()))
                 .andExpect(status().isOk());
         Skill skill = skills.findByNamespaceIdAndSlugAndOwnerId(namespace.getId(), "candidate", actor).orElseThrow();
-        assertThat(versions.findBySkillIdAndVersion(skill.getId(), "1.0.0").orElseThrow().getStatus())
+        assertThat(versions.findBySkillId(skill.getId())).singleElement().extracting(SkillVersion::getStatus)
                 .isEqualTo(SkillVersionStatus.PUBLISHED);
     }
 
@@ -359,7 +359,7 @@ class TokenCapabilityFlowIntegrationTest {
         operations.save(operation);
         var member = new SkillSuiteBundleMemberResult(operationId, 0,
                 new SkillSuiteBundleCoordinate(namespace.getSlug(), "candidate"),
-                SkillSuiteBundleMemberSourceType.PACKAGE, "skills/candidate", SkillVisibility.PRIVATE, "1.0.0",
+                SkillSuiteBundleMemberSourceType.PACKAGE, "skills/candidate", SkillVisibility.PRIVATE, uploaded.getVersion(),
                 SkillSuiteBundleRelationshipChange.ADDED, SkillSuiteBundlePublishAction.CREATE_SKILL,
                 "fingerprint", null, null, List.of(), List.of(), now);
         member.start(now);
@@ -443,7 +443,7 @@ class TokenCapabilityFlowIntegrationTest {
                 .andExpect(status().isOk());
         SkillVisibility current = skills.findById(skill.getId()).orElseThrow().getVisibility();
         assertThat(current).isEqualTo(SkillVisibility.PRIVATE);
-        assertThat(versions.findBySkillIdAndVersion(skill.getId(), "2.0.0").orElseThrow().getStatus())
+        assertThat(subsequentVersion(skill.getId(), uploaded.getId()).getStatus())
                 .isEqualTo(target.equals("PRIVATE") ? SkillVersionStatus.UPLOADED : SkillVersionStatus.PENDING_REVIEW);
     }
 
@@ -504,7 +504,22 @@ class TokenCapabilityFlowIntegrationTest {
                 .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
         String slug = json.readTree(response).path("data").path("slug").asText();
         var skill = skills.findByNamespaceIdAndSlugAndOwnerId(namespace.getId(), slug, actor).orElseThrow();
-        return versions.findBySkillIdAndVersion(skill.getId(), version).orElseThrow();
+        var uploaded = versions.findBySkillId(skill.getId());
+        assertThat(uploaded).hasSize(1);
+        candidateVersion = uploaded.getFirst().getVersion();
+        return uploaded.getFirst();
+    }
+
+    private SkillVersion subsequentVersion(Long skillId, Long originalId) {
+        var subsequent = versions.findBySkillId(skillId).stream()
+                .filter(version -> !version.getId().equals(originalId)).toList();
+        assertThat(subsequent).hasSize(1);
+        assertThat(subsequent.getFirst().getVersion()).matches("1\\.0\\.1\\+[0-9]{8}");
+        return subsequent.getFirst();
+    }
+
+    private String confirmationBody() throws Exception {
+        return json.writeValueAsString(Map.of("version", candidateVersion));
     }
 
     private ResultActions cliPublish(String token, String version, String visibility) throws Exception {

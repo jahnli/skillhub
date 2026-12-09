@@ -4,6 +4,7 @@ import com.iflytek.skillhub.auth.entity.ApiToken;
 import com.iflytek.skillhub.auth.repository.UserRoleBindingRepository;
 import com.iflytek.skillhub.auth.token.ApiTokenService;
 import com.iflytek.skillhub.domain.skill.SkillVisibility;
+import com.iflytek.skillhub.domain.skill.metadata.SkillVersionBump;
 import com.iflytek.skillhub.domain.user.UserAccount;
 import com.iflytek.skillhub.domain.user.UserAccountRepository;
 import com.iflytek.skillhub.dto.cli.CliDryRunResponse;
@@ -51,7 +52,7 @@ class CliDryRunValidateTest {
     void validatePublish_returnsValidResult() throws Exception {
         givenValidPublishToken();
         given(cliSkillAppService.validatePublish(
-                eq("semi"), any(), eq("user-1"), eq(SkillVisibility.PUBLIC), eq(Set.of("USER"))))
+                eq("semi"), any(), eq("user-1"), eq(SkillVisibility.PUBLIC), eq(Set.of("USER")), eq(SkillVersionBump.PATCH)))
                 .willReturn(new CliDryRunResponse(
                         true, List.of(), List.of(),
                         "my-skill", "1.0.0"));
@@ -72,7 +73,7 @@ class CliDryRunValidateTest {
     void validatePublish_returnsInvalidResult() throws Exception {
         givenValidPublishToken();
         given(cliSkillAppService.validatePublish(
-                eq("semi"), any(), eq("user-1"), eq(SkillVisibility.PUBLIC), eq(Set.of("USER"))))
+                eq("semi"), any(), eq("user-1"), eq(SkillVisibility.PUBLIC), eq(Set.of("USER")), eq(SkillVersionBump.PATCH)))
                 .willReturn(new CliDryRunResponse(
                         false, List.of("Missing required file: SKILL.md at root"), List.of(),
                         null, null));
@@ -93,7 +94,7 @@ class CliDryRunValidateTest {
     void validatePublish_acceptsCustomVisibility() throws Exception {
         givenValidPublishToken();
         given(cliSkillAppService.validatePublish(
-                eq("semi"), any(), eq("user-1"), eq(SkillVisibility.PRIVATE), eq(Set.of("USER"))))
+                eq("semi"), any(), eq("user-1"), eq(SkillVisibility.PRIVATE), eq(Set.of("USER")), eq(SkillVersionBump.PATCH)))
                 .willReturn(new CliDryRunResponse(
                         true, List.of(), List.of(), "my-skill", "1.0.0"));
 

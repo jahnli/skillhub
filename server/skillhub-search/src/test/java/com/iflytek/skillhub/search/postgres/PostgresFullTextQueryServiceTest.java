@@ -366,7 +366,7 @@ class PostgresFullTextQueryServiceTest {
         verify(entityManager, org.mockito.Mockito.times(2)).createNativeQuery(sqlCaptor.capture());
         assertThat(sqlCaptor.getAllValues().getFirst())
                 .contains("JOIN skill s ON s.id = d.skill_id")
-                .contains("JOIN namespace n ON n.id = d.namespace_id")
+                .contains("JOIN namespace n ON n.id = s.namespace_id")
                 .contains("AND s.hidden = FALSE")
                 .contains("AND (n.status <> 'ARCHIVED' ")
                 .contains("ORDER BY s.download_count DESC, s.updated_at DESC, d.skill_id DESC");
@@ -510,7 +510,7 @@ class PostgresFullTextQueryServiceTest {
 
         var sqlCaptor = org.mockito.ArgumentCaptor.forClass(String.class);
         verify(entityManager, org.mockito.Mockito.times(2)).createNativeQuery(sqlCaptor.capture());
-        assertThat(sqlCaptor.getAllValues().getFirst()).contains("OR d.namespace_id IN :memberNamespaceIds");
+        assertThat(sqlCaptor.getAllValues().getFirst()).contains("OR s.namespace_id IN :memberNamespaceIds");
     }
 
     @Test

@@ -40,7 +40,7 @@ export function AuthShell({ children, className }: AuthShellProps) {
 
         <div className={styles.main}>
           <div className={styles.accent} aria-hidden="true" />
-          <div className="w-full max-w-[400px]">
+          <div className="w-full max-w-[500px]">
             {children}
           </div>
         </div>

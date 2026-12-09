@@ -210,7 +210,6 @@ class BootstrapAdminInitializerTest {
         when(localCredentialRepository.findByUsernameIgnoreCase("admin")).thenReturn(Optional.empty());
         when(localCredentialRepository.findByUserId("docker-admin")).thenReturn(Optional.of(existingCredential));
         when(userAccountRepository.findLockedFreshById("docker-admin")).thenReturn(Optional.empty());
-        when(userAccountRepository.save(any(UserAccount.class))).thenAnswer(invocation -> invocation.getArgument(0));
         when(roleRepository.findByCode("SUPER_ADMIN")).thenReturn(Optional.of(superAdminRole));
         when(userRoleBindingRepository.findByUserId("docker-admin")).thenReturn(List.of());
         when(namespaceRepository.findBySlug("semi")).thenReturn(Optional.of(global));
@@ -218,6 +217,8 @@ class BootstrapAdminInitializerTest {
 
         initializer.run(new DefaultApplicationArguments(new String[0]));
 
+        verify(userAccountRepository).insert(any(UserAccount.class));
+        verify(userAccountRepository, never()).save(any(UserAccount.class));
         verify(localCredentialRepository, never()).save(any(LocalCredential.class));
         verify(userRoleBindingRepository).save(any(UserRoleBinding.class));
         verify(namespaceMemberRepository).save(any(NamespaceMember.class));

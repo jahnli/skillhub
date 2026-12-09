@@ -58,7 +58,10 @@ import static org.mockito.Mockito.*;
 @AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
 @ActiveProfiles("test")
 @Testcontainers
-@Import({com.iflytek.skillhub.auth.rbac.RbacService.class, com.iflytek.skillhub.domain.skill.SkillOwnerAccessPolicy.class, com.iflytek.skillhub.domain.review.ReviewService.class, com.iflytek.skillhub.domain.review.ReviewPermissionChecker.class, SkillAvatarAppService.class, SkillAvatarUploadService.class, SkillPublishAppService.class,
+@Import({com.iflytek.skillhub.auth.rbac.RbacService.class,
+        com.iflytek.skillhub.domain.namespace.NamespaceAccessService.class,
+        com.iflytek.skillhub.infra.jpa.JdbcNamespaceEntitlementRepository.class,
+        com.iflytek.skillhub.domain.skill.SkillOwnerAccessPolicy.class, com.iflytek.skillhub.domain.review.ReviewService.class, com.iflytek.skillhub.domain.review.ReviewPermissionChecker.class, SkillAvatarAppService.class, SkillAvatarUploadService.class, SkillPublishAppService.class,
         SkillPublishService.class, SkillStorageDeletionCompensationService.class, JpaSkillStorageDeletionCompensationRepositoryAdapter.class, SkillAvatarCleanupTask.class,
         SkillAvatarUploadPostgresTest.Configuration.class})
 @Transactional(propagation = Propagation.NOT_SUPPORTED)
@@ -207,7 +210,7 @@ class SkillAvatarUploadPostgresTest {
         clearInvocations(storage);
         assertThatThrownBy(() -> publish("1.0.0", SkillPublishAppService.AvatarAction.REPLACE, fresh, null))
                 .isInstanceOf(IllegalStateException.class);
-        assertThat(versions.findBySkillIdAndVersion(old.skillId(), "1.0.0").orElseThrow().getId()).isEqualTo(old.version().getId());
+        assertThat(versions.findBySkillIdAndVersion(old.skillId(), old.version().getVersion()).orElseThrow().getId()).isEqualTo(old.version().getId());
         assertThat(read(old.skillId()).getPendingAvatarId()).isEqualTo(oldCandidate);
         assertThat(candidates.findById(oldCandidate).orElseThrow().getStatus()).isEqualTo(SkillAvatarCandidate.Status.PENDING);
         assertThat(uploadRows.findById(fresh).orElseThrow().getCandidateId()).isNull();
@@ -366,7 +369,8 @@ class SkillAvatarUploadPostgresTest {
         assertThatThrownBy(() -> publications.publish(namespace, entries("1.0.1"), "owner", SkillVisibility.PUBLIC, Set.of(),
                 true, SkillPublishAppService.AvatarAction.REPLACE, uploadId, "skill", context))
                 .isInstanceOf(com.iflytek.skillhub.domain.shared.exception.DomainConflictException.class);
-        assertThat(versions.findBySkillIdAndVersion(first.skillId(), "1.0.1")).isEmpty();
+        assertThat(versions.findBySkillId(first.skillId()))
+                .singleElement().extracting(SkillVersion::getId).isEqualTo(first.version().getId());
         assertThat(reviewRows.findBySkillVersionIdAndStatus(first.version().getId(),
                 com.iflytek.skillhub.domain.review.ReviewTaskStatus.PENDING)).isPresent();
         assertThat(candidates.findBySkillIdOrderByCreatedAtDesc(first.skillId())).hasSize(1);

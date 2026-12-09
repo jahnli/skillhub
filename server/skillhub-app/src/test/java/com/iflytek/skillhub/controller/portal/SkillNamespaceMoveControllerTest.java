@@ -38,6 +38,8 @@ class SkillNamespaceMoveControllerTest {
         properties.add("spring.datasource.driver-class-name", () -> jdbc.startsWith("jdbc:tc:")
                 ? "org.testcontainers.jdbc.ContainerDatabaseDriver" : "org.postgresql.Driver");
         properties.add("spring.jpa.database-platform", () -> "org.hibernate.dialect.PostgreSQLDialect");
+        properties.add("spring.flyway.enabled", () -> true);
+        properties.add("spring.jpa.hibernate.ddl-auto", () -> "validate");
     }
 
     @Autowired MockMvc mvc;
@@ -57,6 +59,10 @@ class SkillNamespaceMoveControllerTest {
 
     @BeforeEach
     void createSkill() {
+        for (String actor : List.of("owner", "reader", "outsider", "other", "platform-admin")) {
+            jdbc.update("INSERT INTO user_account(id, display_name) VALUES (?, ?) ON CONFLICT (id) DO NOTHING",
+                    actor, actor);
+        }
         source = namespaces.save(new Namespace("move-source", "Source", "owner"));
         target = namespaces.save(new Namespace("move-target", "Destination", "owner"));
         members.save(new NamespaceMember(source.getId(), "owner", NamespaceRole.MEMBER));

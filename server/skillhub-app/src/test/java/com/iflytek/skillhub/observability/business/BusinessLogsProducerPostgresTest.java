@@ -60,7 +60,9 @@ import static org.mockito.Mockito.when;
 @ActiveProfiles("test")
 @Testcontainers
 @org.springframework.test.annotation.DirtiesContext(classMode = org.springframework.test.annotation.DirtiesContext.ClassMode.AFTER_CLASS)
-@Import({SkillOwnerAccessPolicy.class, JpaSkillRepositoryAdapter.class, SkillPublishService.class,
+@Import({com.iflytek.skillhub.domain.namespace.NamespaceAccessService.class,
+        com.iflytek.skillhub.infra.jpa.JdbcNamespaceEntitlementRepository.class,
+        SkillOwnerAccessPolicy.class, JpaSkillRepositoryAdapter.class, SkillPublishService.class,
         SkillReviewSubmitService.class, SkillGovernanceService.class, SkillVisibilityService.class,
         SkillDownloadService.class, SkillSlugResolutionService.class, ReviewService.class, PromotionService.class,
         ReviewPermissionChecker.class, BusinessLogsProducerPostgresTest.Configuration.class})
@@ -214,7 +216,11 @@ class BusinessLogsProducerPostgresTest {
         Long skillId = fixture.skillId();
         Long namespaceId = ((SkillRepository) skills).findById(skillId).orElseThrow().getNamespaceId();
         Long versionId = switch (path) {
-            case "auto" -> versions.findBySkillIdAndVersion(skillId, "3.0.0").orElseThrow().getId();
+            case "auto" -> {
+                Long currentVersionId = ((SkillRepository) skills).findById(skillId).orElseThrow().getLatestVersionId();
+                assertThat(currentVersionId).isNotNull().isNotIn(fixture.publishedId(), fixture.uploadedId());
+                yield currentVersionId;
+            }
             case "private", "review-approved", "review-rejected" -> fixture.uploadedId();
             case "download", "yank" -> fixture.publishedId();
             default -> null;

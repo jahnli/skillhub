@@ -63,6 +63,8 @@ class SmtpNotificationEmailSenderTest {
         var mail = new org.springframework.mail.javamail.JavaMailSenderImpl();
         mail.setHost("127.0.0.1");
         mail.setPort(port);
+        // Keep Message-ID generation independent of the host's DNS configuration.
+        mail.getJavaMailProperties().setProperty("mail.from", "notify@example.test");
         mail.getJavaMailProperties().setProperty("mail.smtp.localhost", "localhost");
         mail.getJavaMailProperties().setProperty("mail.smtp.connectiontimeout", "300");
         mail.getJavaMailProperties().setProperty("mail.smtp.timeout", "300");

@@ -28,7 +28,7 @@ class SkillOwnershipUpgradeTest {
     void populatedDatabaseKeepsExistingSkillsUserOwnedAndGainsTheOwnershipColumns() {
         DriverManagerDataSource source =
                 new DriverManagerDataSource(POSTGRES.getJdbcUrl(), POSTGRES.getUsername(), POSTGRES.getPassword());
-        migrate(source, "130");
+        migrate(source, "138");
         JdbcTemplate jdbc = new JdbcTemplate(source);
 
         jdbc.update("INSERT INTO user_account(id, display_name) VALUES ('legacy-owner', 'Legacy Owner')");
@@ -52,7 +52,7 @@ class SkillOwnershipUpgradeTest {
                         + "VALUES (?, ?, ?, 'legacy-owner') RETURNING id",
                 Long.class, skill, version, namespace);
 
-        migrate(source, "134");
+        migrate(source, "142");
 
         // The existing Skill is untouched: same owner, user ownership, revision zero, same version link.
         assertThat(jdbc.queryForObject(

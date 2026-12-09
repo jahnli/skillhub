@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from '@tanstack/react-router'
 import { useQueryClient } from '@tanstack/react-query'
@@ -25,6 +25,8 @@ interface UserMenuProps {
 
 export function UserMenu({ user, triggerClassName }: UserMenuProps) {
   const { t } = useTranslation()
+  const logoutHintId = useId()
+  const isCasSession = user.oauthProvider?.startsWith('enterprise-cas:') === true
   const queryClient = useQueryClient()
   const rootRef = useRef<HTMLDivElement | null>(null)
   const closeTimerRef = useRef<number | null>(null)
@@ -179,11 +181,15 @@ export function UserMenu({ user, triggerClassName }: UserMenuProps) {
               type="button"
               disabled={isLoggingOut}
               onClick={handleLogout}
+              aria-describedby={isCasSession ? logoutHintId : undefined}
               className={cn(menuItemClassName, 'text-destructive')}
             >
               <LogOut className="h-4 w-4 shrink-0" aria-hidden="true" />
               {t('user.menu.logout')}
             </button>
+            {isCasSession ? (
+              <p id={logoutHintId} className="break-words px-2 pb-2 text-xs text-muted-foreground">{t('organizationCas.logoutHint')}</p>
+            ) : null}
           </div>
         </div>
       ) : null}

@@ -145,8 +145,15 @@ skillhub:
     interval-ms: ${SKILLHUB_OWNERSHIP_CONVERSION_INTERVAL_MS:60000}
     initial-delay-ms: ${SKILLHUB_OWNERSHIP_CONVERSION_INITIAL_DELAY_MS:30000}
   identity:
+    feishu-directory:
+      enabled: ${SKILLHUB_IDENTITY_FEISHU_DIRECTORY_ENABLED:false}
+      organization-id: ${SKILLHUB_IDENTITY_FEISHU_DIRECTORY_ORGANIZATION_ID:}
+      app-id: ${SKILLHUB_IDENTITY_FEISHU_DIRECTORY_APP_ID:}
+      app-secret: ${SKILLHUB_IDENTITY_FEISHU_DIRECTORY_APP_SECRET:}
     directory:
       enabled: ${SKILLHUB_IDENTITY_DIRECTORY_ENABLED:false}
+      groups-enabled: ${SKILLHUB_IDENTITY_DIRECTORY_GROUPS_ENABLED:false}
+      max-group-members: ${SKILLHUB_IDENTITY_DIRECTORY_MAX_GROUP_MEMBERS:1000}
       organization-allowlist: ${SKILLHUB_IDENTITY_DIRECTORY_ORGANIZATION_ALLOWLIST:}
       max-request-bytes: ${SKILLHUB_IDENTITY_DIRECTORY_MAX_REQUEST_BYTES:65536}
       max-field-length: ${SKILLHUB_IDENTITY_DIRECTORY_MAX_FIELD_LENGTH:256}
@@ -242,6 +249,18 @@ skillhub:
       active-key-id: ${SKILLHUB_ENTERPRISE_SECRET_ENVELOPE_ACTIVE_KEY_ID:}
       keys: ${SKILLHUB_ENTERPRISE_SECRET_ENVELOPE_KEYS:}
   auth:
+    enterprise:
+      ldap:
+        enabled: ${SKILLHUB_AUTH_ENTERPRISE_LDAP_ENABLED:false}
+        self-link-enabled: ${SKILLHUB_AUTH_ENTERPRISE_LDAP_SELF_LINK_ENABLED:false}
+        allowed-organizations: ${SKILLHUB_AUTH_ENTERPRISE_LDAP_ALLOWED_ORGANIZATIONS:}
+      cas:
+        enabled: ${SKILLHUB_AUTH_ENTERPRISE_CAS_ENABLED:false}
+        self-link-enabled: ${SKILLHUB_AUTH_ENTERPRISE_CAS_SELF_LINK_ENABLED:false}
+        allowed-organizations: ${SKILLHUB_AUTH_ENTERPRISE_CAS_ALLOWED_ORGANIZATIONS:}
+        approved-endpoint-entries: ${SKILLHUB_AUTH_ENTERPRISE_CAS_APPROVED_ENDPOINT_ENTRIES:}
+        public-base-url: ${SKILLHUB_PUBLIC_BASE_URL:}
+        allow-insecure-loopback: ${SKILLHUB_AUTH_ENTERPRISE_CAS_ALLOW_INSECURE_LOOPBACK:false}
     initial-settings:
       password-login-enabled: ${SKILLHUB_AUTH_INITIAL_PASSWORD_LOGIN_ENABLED:true}
       role-grants-json: '${SKILLHUB_AUTH_INITIAL_ROLE_GRANTS_JSON:[]}'
@@ -260,6 +279,8 @@ skillhub:
     # Slug and display-name templates use safe code defaults in PersonalNamespaceProvisioningProperties.
     personal-provisioning:
       enabled: ${SKILLHUB_NAMESPACE_PERSONAL_PROVISIONING_ENABLED:false}
+    enrollment:
+      enabled: ${SKILLHUB_NAMESPACE_ENROLLMENT_ENABLED:false}
   public:
     base-url: ${SKILLHUB_PUBLIC_BASE_URL:}
   access-policy:

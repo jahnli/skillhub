@@ -90,7 +90,9 @@ class SkillQueryServiceTest {
     /** A service whose owner-based reads consult real TEAM membership, as in production. */
     private SkillQueryService serviceCheckingMembership() {
         members = mock(com.iflytek.skillhub.domain.namespace.NamespaceMemberRepository.class);
-        var ownerAccess = new SkillOwnerAccessPolicy(namespaceRepository, members);
+        var ownerAccess = new SkillOwnerAccessPolicy(
+                namespaceRepository,
+                com.iflytek.skillhub.domain.namespace.NamespaceAccessTestSupport.manual(members));
         return new SkillQueryService(ownerAccess, namespaceRepository, skillRepository, skillVersionRepository,
                 skillFileRepository, skillTagRepository, objectStorageService, new VisibilityChecker(ownerAccess),
                 promotionRequestRepository, reviewTaskRepository, skillSlugResolutionService,
@@ -920,11 +922,11 @@ class SkillQueryServiceTest {
                 userNsRoles
         );
 
-        assertEquals("/api/v1/skills/semi/smoke-skill-two/versions/1.0.0%20beta/download", result.downloadUrl());
+        assertEquals("/api/v1/skills/semi/smoke-skill-two/versions/1.0.0%20beta/download?skillId=3", result.downloadUrl());
 
         SkillQueryService.ResolvedVersionDTO selected = service.resolveVersion(
                 namespaceSlug, skillSlug, null, null, null, 3L, null, userNsRoles);
-        assertEquals(result.downloadUrl() + "?skillId=3", selected.downloadUrl());
+        assertEquals(result.downloadUrl(), selected.downloadUrl());
     }
 
     @Test

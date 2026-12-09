@@ -30,7 +30,8 @@ class EmployeeProfileMigrationUpgradeTest {
             jdbc.update("INSERT INTO user_account(id, display_name, employee_location) VALUES (?, ?, ?)",
                     "migration-user", "Existing user", "Existing location");
 
-            var flyway = Flyway.configure().dataSource(source).locations("classpath:db/migration").load();
+            // This regression reconstructs the historical V143 -> V145 release.
+            var flyway = Flyway.configure().dataSource(source).locations("classpath:db/migration").target("145").load();
             assertThat(flyway.migrate().migrationsExecuted).isEqualTo(2);
             assertThat(jdbc.queryForMap(
                     "SELECT script, checksum, success FROM flyway_schema_history WHERE version = '144'"))

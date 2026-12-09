@@ -13,6 +13,7 @@ import com.iflytek.skillhub.auth.rbac.PlatformRoleDefaults;
 import com.iflytek.skillhub.auth.repository.IdentityBindingRepository;
 import com.iflytek.skillhub.auth.repository.UserRoleBindingRepository;
 import com.iflytek.skillhub.auth.settings.InitialExternalRoleGrantService;
+import com.iflytek.skillhub.domain.event.NamespaceEnrollmentIdentityEvent;
 import com.iflytek.skillhub.domain.event.UserActivatedEvent;
 import com.iflytek.skillhub.domain.namespace.GlobalNamespaceMembershipService;
 import com.iflytek.skillhub.domain.user.UserAccount;
@@ -120,8 +121,13 @@ public class IdentityBindingService {
             if (initialStatus == UserStatus.ACTIVE) {
                 initialRoleGrants.grantForNewUser(claims, user.getId());
                 globalNamespaceMembershipService.ensureMember(user.getId());
+                eventPublisher.publishEvent(new NamespaceEnrollmentIdentityEvent.PublicRegistration(
+                        user.getId(), claims.provider(), binding.getId(), true));
                 eventPublisher.publishEvent(
                         new UserActivatedEvent(user.getId(), claims.providerLogin(), claims.email()));
+            } else if (initialStatus == UserStatus.PENDING) {
+                eventPublisher.publishEvent(new NamespaceEnrollmentIdentityEvent.PublicRegistration(
+                        user.getId(), claims.provider(), binding.getId(), false));
             }
         }
 
@@ -162,6 +168,8 @@ public class IdentityBindingService {
 
         IdentityBinding binding = newBinding(user, claims);
         bindingRepo.saveAndFlush(binding);
+        eventPublisher.publishEvent(new NamespaceEnrollmentIdentityEvent.PublicRegistration(
+                user.getId(), claims.provider(), binding.getId(), false));
     }
 
     private IdentityBinding newBinding(UserAccount user, OAuthClaims claims) {

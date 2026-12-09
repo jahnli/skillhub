@@ -41,6 +41,8 @@ function ensureRuntimeConfigFallback() {
       authSessionBootstrapProvider: '',
       authSessionBootstrapAuto: 'false',
       authEnterpriseOidcEnabled: 'false',
+      authEnterpriseLdapEnabled: '',
+      authEnterpriseCasEnabled: '',
     }
   }
   window.__AI_ASSET_RUNTIME_CONFIG__ = window.__SKILLHUB_RUNTIME_CONFIG__

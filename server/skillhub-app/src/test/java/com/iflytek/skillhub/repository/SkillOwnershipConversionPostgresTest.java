@@ -1,6 +1,7 @@
 package com.iflytek.skillhub.repository;
 
 import com.iflytek.skillhub.domain.audit.AuditLogService;
+import com.iflytek.skillhub.domain.review.ReviewAutoPublicationHandoff;
 import com.iflytek.skillhub.domain.namespace.Namespace;
 import com.iflytek.skillhub.domain.namespace.NamespaceMember;
 import com.iflytek.skillhub.domain.namespace.NamespaceRole;
@@ -10,6 +11,7 @@ import com.iflytek.skillhub.domain.skill.SkillRepository;
 import com.iflytek.skillhub.domain.skill.SkillVisibility;
 import com.iflytek.skillhub.domain.skill.conversion.SkillConversionItemStatus;
 import com.iflytek.skillhub.domain.skill.conversion.SkillOwnershipConversion;
+import com.iflytek.skillhub.domain.skill.conversion.SkillConversionEventStatus;
 import com.iflytek.skillhub.domain.skill.conversion.SkillOwnershipConversionService;
 import com.iflytek.skillhub.domain.user.UserAccount;
 import com.iflytek.skillhub.infra.jpa.AuditLogJpaRepository;
@@ -22,9 +24,9 @@ import com.iflytek.skillhub.infra.jpa.SkillOwnershipConversionItemJpaRepository;
 import com.iflytek.skillhub.infra.jpa.SkillOwnershipConversionJpaRepository;
 import com.iflytek.skillhub.infra.jpa.UserAccountJpaRepository;
 import com.iflytek.skillhub.support.PostgresTestImage;
-import com.iflytek.skillhub.domain.review.ReviewAutoPublicationHandoff;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.boot.test.autoconfigure.jdbc.AutoConfigureTestDatabase;
 import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
 import org.springframework.boot.test.context.TestConfiguration;
@@ -128,6 +130,31 @@ class SkillOwnershipConversionPostgresTest {
 
         assertThat(items.findByConversionIdOrderByIdAsc(eventId))
                 .allSatisfy(item -> assertThat(item.getStatus()).isEqualTo(SkillConversionItemStatus.DONE));
+
+        // A finished removal must stop showing up as an unfinished conversion (REQ-DEP-09).
+        assertThat(events.findById(eventId).orElseThrow().getStatus())
+                .isEqualTo(SkillConversionEventStatus.COMPLETED);
+        assertThat(events.findUnfinishedByNamespace(fixture.namespaceId(), PageRequest.of(0, 10)))
+                .isEmpty();
+    }
+
+    @Test
+    void eventStaysPendingUntilEveryItemIsProcessed() {
+        Fixture fixture = fixture("event-stays-pending");
+
+        Long eventId = inTransaction(() -> conversions.registerRemoval(
+                fixture.namespaceId(), fixture.leaverId(), fixture.adminId(), "MEMBER_REMOVED"));
+
+        // One item is converted while the other is still pending: the event is not finished yet.
+        assertThat(conversions.convertBatch(1)).isEqualTo(1);
+        assertThat(events.findById(eventId).orElseThrow().getStatus())
+                .isEqualTo(SkillConversionEventStatus.PENDING);
+        assertThat(items.countByConversionIdAndStatus(eventId, SkillConversionItemStatus.PENDING))
+                .isEqualTo(1);
+
+        assertThat(conversions.convertBatch(10)).isEqualTo(1);
+        assertThat(events.findById(eventId).orElseThrow().getStatus())
+                .isEqualTo(SkillConversionEventStatus.COMPLETED);
     }
 
     @Test

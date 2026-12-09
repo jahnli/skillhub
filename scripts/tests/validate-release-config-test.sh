@@ -87,6 +87,94 @@ write_env "$partial_s3_secret_env" "release-download-secret-32-bytes-minimum"
 printf '%s\n' 'SKILLHUB_STORAGE_S3_ACCESS_KEY=' >>"$partial_s3_secret_env"
 expect_fail "$partial_s3_secret_env" "SKILLHUB_STORAGE_S3_ACCESS_KEY is required"
 
+# Use only a synthetic env file and verify the actual rendered Server environment.
+directory_env="$tmp/directory.env"
+write_env "$directory_env" "release-download-secret-32-bytes-minimum"
+for mode in default users-only groups-enabled; do
+  case "$mode" in
+    default) ;;
+    users-only)
+      printf '%s\n' \
+        'SKILLHUB_IDENTITY_DIRECTORY_ENABLED=true' \
+        'SKILLHUB_IDENTITY_DIRECTORY_ORGANIZATION_ALLOWLIST=p2-test-a,p2-test-b' >>"$directory_env"
+      ;;
+    groups-enabled)
+      printf '%s\n' \
+        'SKILLHUB_IDENTITY_DIRECTORY_GROUPS_ENABLED=true' \
+        'SKILLHUB_IDENTITY_DIRECTORY_MAX_GROUP_MEMBERS=27' >>"$directory_env"
+      ;;
+  esac
+  docker compose --env-file "$directory_env" -f "$REPO_ROOT/compose.release.yml" config --format json \
+    >"$tmp/compose-directory.json"
+  python3 - "$tmp/compose-directory.json" "$mode" <<'CHECK'
+import json
+import sys
+
+with open(sys.argv[1], encoding="utf-8") as config:
+    server = json.load(config)["services"]["server"]["environment"]
+mode = sys.argv[2]
+prefix = "SKILLHUB_IDENTITY_DIRECTORY_"
+assert server[prefix + "ENABLED"] == ("false" if mode == "default" else "true")
+assert server[prefix + "GROUPS_ENABLED"] == ("true" if mode == "groups-enabled" else "false")
+assert server[prefix + "ORGANIZATION_ALLOWLIST"] == ("" if mode == "default" else "p2-test-a,p2-test-b")
+assert server[prefix + "MAX_GROUP_MEMBERS"] == ("27" if mode == "groups-enabled" else "1000")
+CHECK
+done
+
+invalid_groups_env="$tmp/invalid-groups.env"
+write_env "$invalid_groups_env" "release-download-secret-32-bytes-minimum"
+printf '%s\n' "SKILLHUB_IDENTITY_DIRECTORY_GROUPS_ENABLED=maybe" >>"$invalid_groups_env"
+expect_fail "$invalid_groups_env" "SKILLHUB_IDENTITY_DIRECTORY_GROUPS_ENABLED must be true or false"
+
+feishu_directory_env="$tmp/feishu-directory.env"
+write_env "$feishu_directory_env" "release-download-secret-32-bytes-minimum"
+feishu_directory_prefix=SKILLHUB_IDENTITY_FEISHU_DIRECTORY_
+for mode in default enabled; do
+  if [[ "$mode" == enabled ]]; then
+    printf '%s\n' "${feishu_directory_prefix}ENABLED=true" >>"$feishu_directory_env"
+    for pair in ORGANIZATION_ID=p2b-organization APP_ID=cli_fixture APP_SECRET=fixture-secret; do
+      expect_fail "$feishu_directory_env" "${feishu_directory_prefix}${pair%%=*}"
+      printf '%s\n' "${feishu_directory_prefix}$pair" >>"$feishu_directory_env"
+    done
+  fi
+  "$SCRIPT" "$feishu_directory_env" >/dev/null
+  docker compose --env-file "$feishu_directory_env" -f "$REPO_ROOT/compose.release.yml" config --format json \
+    >"$tmp/compose-feishu-directory.json"
+  python3 - "$tmp/compose-feishu-directory.json" "$mode" <<'CHECK'
+import json
+import sys
+
+with open(sys.argv[1], encoding="utf-8") as config:
+    server = json.load(config)["services"]["server"]["environment"]
+enabled = sys.argv[2] == "enabled"
+prefix = "SKILLHUB_IDENTITY_FEISHU_DIRECTORY_"
+assert server[prefix + "ENABLED"] == ("true" if enabled else "false")
+assert server[prefix + "ORGANIZATION_ID"] == ("p2b-organization" if enabled else "")
+assert server[prefix + "APP_ID"] == ("cli_fixture" if enabled else "")
+assert server[prefix + "APP_SECRET"] == ("fixture-secret" if enabled else "")
+CHECK
+done
+
+# Keep existing installs on the default and forward overrides from .env.release.
+overview_env="$tmp/overview.env"
+write_env "$overview_env" "release-download-secret-32-bytes-minimum"
+for overview_limit in 20000 1280; do
+  if [[ "$overview_limit" != 20000 ]]; then
+    printf 'SKILLHUB_PUBLISH_OVERVIEW_MAX_LENGTH=%s\n' "$overview_limit" >>"$overview_env"
+  fi
+  env -u SKILLHUB_PUBLISH_OVERVIEW_MAX_LENGTH \
+    docker compose --env-file "$overview_env" -f "$REPO_ROOT/compose.release.yml" config --format json \
+    >"$tmp/compose-overview.json"
+  python3 - "$tmp/compose-overview.json" "$overview_limit" <<'CHECK'
+import json
+import sys
+
+with open(sys.argv[1], encoding="utf-8") as config:
+    server = json.load(config)["services"]["server"]["environment"]
+assert server.get("SKILLHUB_PUBLISH_OVERVIEW_MAX_LENGTH") == sys.argv[2], server.get("SKILLHUB_PUBLISH_OVERVIEW_MAX_LENGTH")
+CHECK
+done
+
 compose_default_redirect="$tmp/compose-default-redirect.txt"
 SKILLHUB_DOWNLOAD_ANON_COOKIE_SECRET=release-download-secret-32-bytes-minimum \
 SKILLHUB_PUBLIC_BASE_URL=https://skillhub.example.com \
@@ -399,6 +487,81 @@ OAUTH2_FEISHU_CLIENT_ID=cli_release_example
 OAUTH2_FEISHU_CLIENT_SECRET=release-feishu-secret
 EOF
 "$SCRIPT" "$valid_oauth_env" >/dev/null
+
+missing_cas_approval_env="$tmp/missing-cas-approval.env"
+write_env "$missing_cas_approval_env" "release-download-secret-32-bytes-minimum"
+cat >>"$missing_cas_approval_env" <<'EOF'
+SKILLHUB_AUTH_ENTERPRISE_CAS_ENABLED=true
+SKILLHUB_AUTH_ENTERPRISE_CAS_ALLOWED_ORGANIZATIONS=acme
+EOF
+expect_fail "$missing_cas_approval_env" "SKILLHUB_AUTH_ENTERPRISE_CAS_APPROVED_ENDPOINT_ENTRIES is required"
+
+ready_cas_env="$tmp/ready-cas.env"
+cp "$missing_cas_approval_env" "$ready_cas_env"
+cat >>"$ready_cas_env" <<'EOF'
+SKILLHUB_IDENTITY_CORE_MODE=ACTIVE
+SKILLHUB_ENTERPRISE_ORGANIZATION_ALLOWLIST=acme-id, north-id
+SKILLHUB_AUTH_ENTERPRISE_CAS_ALLOWED_ORGANIZATIONS=acme, north
+SKILLHUB_AUTH_ENTERPRISE_CAS_APPROVED_ENDPOINT_ENTRIES=company-cas=https://sso.example.com/cas, secondary=https://[2001:db8::1]:8443/cas/app=skillhub, ipv4=https://192.0.2.1/cas, dual=https://[::ffff:192.0.2.1]/cas
+EOF
+"$SCRIPT" "$ready_cas_env" >/dev/null
+
+for mode in '' LEGACY SHADOW; do
+  inactive_cas_env="$tmp/inactive-cas.env"
+  cp "$ready_cas_env" "$inactive_cas_env"
+  printf 'SKILLHUB_IDENTITY_CORE_MODE=%s\n' "$mode" >>"$inactive_cas_env"
+  expect_fail "$inactive_cas_env" 'SKILLHUB_IDENTITY_CORE_MODE must be ACTIVE'
+done
+
+unlisted_cas_env="$tmp/unlisted-cas.env"
+for allowlist in SKILLHUB_ENTERPRISE_ORGANIZATION_ALLOWLIST SKILLHUB_AUTH_ENTERPRISE_CAS_ALLOWED_ORGANIZATIONS; do
+  for value in '' '   ' ', ,' ',acme' 'acme, ,north' 'acme,'; do
+    cp "$ready_cas_env" "$unlisted_cas_env"
+    printf '%s=%s\n' "$allowlist" "$value" >>"$unlisted_cas_env"
+    expect_fail "$unlisted_cas_env" "$allowlist is required"
+  done
+done
+
+for entry in \
+  'https://sso.example.com/cas' \
+  'bad authority=https://sso.example.com' \
+  'company-cas=http://sso.example.com' \
+  'company-cas=https:///cas' \
+  'company-cas=https://cas..example.org/cas' \
+  'company-cas=https://cas.-example.org/cas' \
+  'company-cas=https://cas.example-.org/cas' \
+  'company-cas=https://cas.example.123/cas' \
+  'company-cas=https://999.1.1.1/cas' \
+  'company-cas=https://[:]/cas' \
+  'company-cas=https://[2001:db8::1::2]/cas' \
+  'company-cas=https://[:2001:db8::1]/cas' \
+  'company-cas=https://[1:2:3:4:5:6:7:xyz]/cas' \
+  'company-cas=https://[::ffff:999.0.2.1]/cas' \
+  'company-cas=https://sso.example.com:65536/cas' \
+  'company-cas=https://sso.example.com/cas/../other' \
+  'company-cas=https://sso.example.com/cas?query' \
+  'company-cas=https://sso.example.com/cas#fragment' \
+  'company-cas=https://sso.example.com/cas,'; do
+  malformed_cas_env="$tmp/malformed-cas.env"
+  cp "$ready_cas_env" "$malformed_cas_env"
+  printf 'SKILLHUB_AUTH_ENTERPRISE_CAS_APPROVED_ENDPOINT_ENTRIES=%s\n' "$entry" >>"$malformed_cas_env"
+  expect_fail "$malformed_cas_env" 'must contain comma-separated identity-domain=https://CAS-base entries'
+done
+
+printf '%s\n' 'SKILLHUB_AUTH_ENTERPRISE_CAS_APPROVED_ENDPOINT_ENTRIES=company-cas=https://user:fixture-secret@sso.example.com' >>"$malformed_cas_env"
+if diagnostic=$("$SCRIPT" "$malformed_cas_env" 2>&1); then
+  fail 'CAS endpoint validation must reject credentials in an approved URL'
+fi
+[[ $diagnostic == *'must contain comma-separated identity-domain=https://CAS-base entries'* ]] \
+  || fail 'expected an approved CAS endpoint validation error'
+if [[ $diagnostic == *fixture-secret* ]]; then
+  fail 'CAS endpoint validation must not print credentials from an invalid URL'
+fi
+
+insecure_cas_env="$tmp/insecure-cas.env"
+cp "$ready_cas_env" "$insecure_cas_env"
+printf '%s\n' 'SKILLHUB_PUBLIC_BASE_URL=http://skillhub.example.com' >>"$insecure_cas_env"
+expect_fail "$insecure_cas_env" "SKILLHUB_PUBLIC_BASE_URL must use HTTPS when organization CAS is enabled"
 
 draft_env="$tmp/draft.env"
 while IFS= read -r line || [[ -n "$line" ]]; do

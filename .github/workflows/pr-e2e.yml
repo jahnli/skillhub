@@ -76,6 +76,18 @@ jobs:
           SKILLHUB_E2E_PSQL_COMMAND: '["docker","compose","exec","-T","postgres","psql","-U","skillhub","-d","skillhub","-v","ON_ERROR_STOP=1"]'
         run: make test-e2e-frontend
 
+      - name: Upload dev stack logs
+        # The readiness failure that stops `make dev-all` is only visible in these files.
+        if: ${{ failure() || cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: dev-stack-logs
+          path: |
+            .dev/server.log
+            .dev/web.log
+          if-no-files-found: warn
+          retention-days: 7
+
       - name: Upload Playwright HTML report
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v4

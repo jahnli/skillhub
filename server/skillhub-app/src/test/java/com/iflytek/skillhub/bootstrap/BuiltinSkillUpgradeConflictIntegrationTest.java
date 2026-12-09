@@ -137,6 +137,9 @@ class BuiltinSkillUpgradeConflictIntegrationTest {
     @Autowired
     private SkillPublishService skillPublishService;
 
+    @Autowired
+    private org.springframework.jdbc.core.JdbcTemplate jdbc;
+
     @MockBean
     private BuiltinSkillManifestLoader manifestLoader;
 
@@ -225,9 +228,12 @@ class BuiltinSkillUpgradeConflictIntegrationTest {
             List<Skill> skills = skillRepository.findByNamespaceIdAndSlug(global.getId(), item.slug());
             assertThat(skills).singleElement().satisfies(skill -> {
                 assertThat(skill.getOwnerId()).isEqualTo(SYSTEM_PUBLISHER);
-                SkillVersion version = skillVersionRepository
-                        .findBySkillIdAndVersion(skill.getId(), item.version())
-                        .orElseThrow();
+                List<SkillVersion> imported = skillVersionRepository.findBySkillId(skill.getId());
+                assertThat(imported).hasSize(1);
+                SkillVersion version = imported.getFirst();
+                assertThat(version.getVersion()).matches("1\\.0\\.0\\+[0-9]{8}");
+                assertThat(new com.fasterxml.jackson.databind.ObjectMapper().readTree(version.getParsedMetadataJson())
+                        .path("frontmatter").path("version").asText()).isEqualTo(item.version());
                 assertThat(version.getStatus()).isEqualTo(SkillVersionStatus.PUBLISHED);
                 assertThat(skill.getLatestVersionId()).isEqualTo(version.getId());
                 assertThat(skillFileRepository.findByVersionId(version.getId())).hasSize(2);
@@ -259,7 +265,7 @@ class BuiltinSkillUpgradeConflictIntegrationTest {
             String version,
             String publisherId,
             String content) {
-        return skillPublishService.publishFromEntries(
+        var result = skillPublishService.publishFromEntries(
                 GLOBAL,
                 packageEntries(slug, version, content),
                 publisherId,
@@ -267,6 +273,9 @@ class BuiltinSkillUpgradeConflictIntegrationTest {
                 SUPER_ADMIN,
                 true
         );
+        // Model a pre-upgrade import, whose package version predates server version allocation.
+        jdbc.update("UPDATE skill_version SET version = ? WHERE id = ?", version, result.version().getId());
+        return result;
     }
 
     private SkillSnapshot snapshot(Long skillId, String versionName) {
