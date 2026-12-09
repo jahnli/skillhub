@@ -1787,7 +1787,6 @@
     "empty": "사용자 데이터 없음",
     "colUsername": "사용자 이름",
     "colUserId": "사용자 ID",
-    "copyUserId": "{{username}}의 사용자 ID 복사",
     "colStatus": "상태",
     "colRole": "역할",
     "registeredAt": "가입 시각",

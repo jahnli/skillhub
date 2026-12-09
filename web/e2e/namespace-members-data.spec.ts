@@ -34,9 +34,8 @@ test.describe('Namespace Members Data (Real API)', () => {
 })
 
 
-test('shows a member avatar and profile and copies the full user ID', async ({ page, context }) => {
+test('shows the member identity and the same profile preview as user management', async ({ page }) => {
   await setEnglishLocale(page)
-  await context.grantPermissions(['clipboard-read', 'clipboard-write'])
   const team = { id: 1, slug: 'identity-team', displayName: 'Identity Team', type: 'TEAM', status: 'ACTIVE', currentUserRole: 'MEMBER' }
   const member = {
     id: 2, userId: 'team-member-with-a-long-identifier-0123456789', displayName: 'Alex Lee',
@@ -47,6 +46,7 @@ test('shows a member avatar and profile and copies the full user ID', async ({ p
     },
     avatarUrl: '/member-avatar.gif', email: 'alex@example.test', role: 'MEMBER', createdAt: '2026-10-13T00:00:00Z',
   }
+  await page.route('**/api/web/notifications/unread-count', route => route.fulfill({ json: { code: 0, data: { count: 0 } } }))
   await page.route('**/api/v1/auth/me', route => route.fulfill({ json: { code: 0, data: { userId: 'viewer', displayName: 'Team administrator', platformRoles: ['USER_ADMIN'] } } }))
   await page.route('**/api/web/me/namespaces', route => route.fulfill({ json: { code: 0, data: [team] } }))
   await page.route('**/api/web/namespaces/identity-team', route => route.fulfill({ json: { code: 0, data: team } }))
@@ -59,9 +59,10 @@ test('shows a member avatar and profile and copies the full user ID', async ({ p
   await expect(identity.getByText(member.displayName, { exact: true })).toBeVisible()
   await expect(identity.locator('img')).toHaveAttribute('src', member.avatarUrl)
   expect(await identity.evaluate(cell => cell.clientWidth)).toBe(272)
-  await identity.getByRole('button', { name: 'Copy user ID for Alex Lee' }).click()
-  await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe(member.userId)
-  await identity.getByRole('button', { name: 'View profile for Alex Lee' }).click()
+  await expect(identity.getByText(member.userId, { exact: true })).toBeVisible()
+  await expect(identity.getByRole('button')).toHaveCount(0)
+  const avatar = identity.locator('.si-identity-avatar')
+  await avatar.focus()
   const card = page.getByRole('dialog', { name: 'View profile for Alex Lee' })
   await expect(card.locator('.si-profile-banner-image')).toHaveCSS('background-image', /member-cover\.gif/)
   await expect(card.getByLabel('Auditor', { exact: true })).toBeVisible()
@@ -70,6 +71,8 @@ test('shows a member avatar and profile and copies the full user ID', async ({ p
   }
   await expect(page.getByRole('columnheader', { name: 'Email', exact: true })).toHaveCount(0)
   const memberCardText = await card.innerText()
+  await page.keyboard.press('Escape')
+  await expect(card).toHaveCount(0)
 
   const adminUser = { ...member.card, id: member.userId, username: member.displayName, email: member.email,
     avatarUrl: member.avatarUrl, status: 'ACTIVE', createdAt: member.createdAt, updatedAt: member.createdAt }
@@ -77,7 +80,7 @@ test('shows a member avatar and profile and copies the full user ID', async ({ p
     json: { code: 0, data: { items: [adminUser], total: 1, page: 0, size: 20 } },
   }))
   await page.goto('/admin/users')
-  await page.getByRole('button', { name: 'View profile for Alex Lee' }).click()
+  await page.getByRole('cell').locator('.si-identity-avatar').hover()
   await expect(card).toHaveText(memberCardText, { useInnerText: true })
   await expect(card.getByLabel('Auditor', { exact: true })).toBeVisible()
   await expect(card.locator('.si-profile-banner-image')).toHaveCSS('background-image', /member-cover\.gif/)

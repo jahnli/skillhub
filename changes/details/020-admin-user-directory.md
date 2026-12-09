@@ -1,22 +1,22 @@
 # 用户管理、空间成员列表与员工资料卡
 
-日期：2026-12-08
+日期：2026-12-09
 
 ## 列表与操作
 
-在 `/admin/users`，管理员可以复制用户 ID，查看部门、职级、入职日期、注册时间和更新时间。桌面端横向滚动时固定用户列，小屏按用户分块显示。待审核账号直接显示批准按钮，其他账号直接显示角色编辑按钮。管理员可从行内菜单发起密码重置、启用或停用账号。
+在 `/admin/users`，管理员可以查看用户 ID、部门、职级、入职日期、注册时间和更新时间。桌面端横向滚动时固定用户列，小屏按用户分块显示。待审核账号直接显示批准按钮，其他账号直接显示角色编辑按钮。管理员可从行内菜单发起密码重置、启用或停用账号。
 
 桌面表格保留六列，用户列宽 17rem，任职概览占表宽的 26%，较长的部门名称可换行。小屏用户块在身份信息下方并排展示角色和状态，随后展示任职概览和时间。桌面与小屏均移除独立邮箱栏，管理员可在资料卡查看邮箱，也可按邮箱搜索用户。
 
-用户名或用户 ID 被截断时，可通过鼠标悬停或键盘聚焦查看全文。角色标签配有图标，未知角色显示原始代码和盾牌图标。注册时间、更新时间和入职日期均可通过提示查看字段含义。
+角色标签配有图标，未知角色显示原始代码和盾牌图标。注册时间、更新时间和入职日期均可通过提示查看字段含义。
 
 ## 空间成员列表
 
-空间成员页与用户管理页共用头像、资料卡和用户 ID 复制按钮。桌面横向滚动时固定用户列，邮箱在资料卡中查看。列表角色列显示成员在该空间的角色，卡片徽标显示成员的平台角色。
+空间成员页与用户管理页共用头像和资料卡。桌面横向滚动时固定用户列，邮箱在资料卡中查看。列表角色列显示成员在该空间的角色，卡片徽标显示成员的平台角色。
 
 团队空间要求查看者是本空间成员，其他类型空间要求用户管理员或超级管理员权限。成员接口随当前页返回已关联账号的 `card`，包含封面、公司、部门路径及任职资料。服务端按查看者的平台角色筛选字段：探亲地仅向用户管理员和超级管理员提供，手机号、生日和民族仅向超级管理员提供。前端按查看者 ID 和平台角色区分成员分页缓存。
 
-关联账号缺失时，接口保留成员记录并省略 `card`，页面使用成员 ID 作为名称，仍可复制该 ID。
+关联账号缺失时，接口保留成员记录并省略 `card`，页面使用成员 ID 作为名称。
 
 ## 用户管理搜索与分页
 
@@ -26,9 +26,9 @@
 
 ## 资料与权限
 
-用户列的头像、姓名、用户 ID 与资料卡统一使用 `@semi-intl/avatar`，保留用户 ID 复制按钮及长文本提示。鼠标悬停或聚焦头像可预览资料，点击可固定资料卡，再次点击即可关闭；Escape 可关闭并返回头像焦点。桌面优先在头像右侧展示，小屏改为下方展示。头像缺失或加载失败时显示用户名首字。
+用户列的头像、姓名、用户 ID 与资料卡统一使用 `@semi-intl/avatar`。鼠标悬停或键盘聚焦头像可预览资料，按 Escape 可关闭。桌面采用组件默认位置，小屏在头像下方展示。头像缺失或加载失败时显示用户名首字。
 
-资料卡使用列表随附的数据，预览和固定期间不另发资料请求。展示字段、顺序、角色图标和多语言标签由共享组件负责，应用仅映射服务端数据；当前依赖为 `@semi-intl/avatar` 0.4.0，不再保留本地头像库补丁或自定义详情布局。空字段隐藏，部门优先分行显示去重后的完整路径，缺少路径时显示部门文本；工号保持字符串，保留前导零。
+资料卡直接使用列表随附的数据。展示字段、顺序、角色图标和多语言标签由共享组件负责，应用仅映射服务端数据；当前依赖为 `@semi-intl/avatar` 0.4.0，不再保留本地头像库补丁或自定义详情布局。空字段隐藏，部门优先分行显示去重后的完整路径，缺少路径时显示部门文本；工号保持字符串，保留前导零。
 
 资料卡将 `USER`、`SKILL_ADMIN`、`USER_ADMIN`、`AUDITOR`、`SUPER_ADMIN` 映射为共享组件的普通用户、审核员、用户管理员、审计员及超级管理员标识，未知角色不生成资料卡徽标。列表的独立角色标签仍保留未知代码回退。
 
@@ -46,6 +46,6 @@ Flyway V145 在 `user_account` 新增可空的 `employee_cover_url`。Casdoor �
 - `web/src/shared/components/user-identity.tsx` 和 `web/src/shared/lib/user-identity-profile.ts` 负责两页共用的头像交互与资料映射。
 - `web/src/pages/dashboard/namespace-members.tsx` 和 `web/src/shared/hooks/use-namespace-queries.ts` 负责空间成员列表展示与分页缓存。成员资料接口见 [API 设计](../../docs/06-api-design.md)。
 - `web/src/shared/lib/avatar-profile.ts` 负责管理端与上传者资料卡共用的角色映射；`web/package.json`、`web/pnpm-lock.yaml` 固定头像组件依赖。
-- `web/src/features/admin/admin-user-profile.test.ts`、`web/e2e/admin-users-userid-column.spec.ts` 包含空字段、工号前导零、预览与固定、复制、键盘及窄屏断言。
+- `web/src/features/admin/admin-user-profile.test.ts`、`web/e2e/admin-users-userid-column.spec.ts` 包含空字段、工号前导零、头像预览、键盘及窄屏断言。
 - `server/skillhub-app/src/main/java/com/iflytek/skillhub/controller/admin/UserManagementController.java`、`server/skillhub-app/src/main/java/com/iflytek/skillhub/service/AdminUserAppService.java` 负责管理查询授权与字段筛选。
 - `server/skillhub-app/src/main/java/com/iflytek/skillhub/repository/AdminUserSearchRepository.java` 负责组合筛选、计数和排序。

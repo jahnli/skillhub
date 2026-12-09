@@ -19,6 +19,10 @@ need release notes and a reviewed [manifest](https://github.com/iflytek/skillhub
 The manifest is an AST source inventory, not a runtime closed enum or a count of
 users, pageviews, successful operations or exhaustive business coverage.
 
+UI change (2026-12-09): the admin user and namespace member columns now use the shared avatar preview.
+Removing the click-to-pin and copy-ID controls retires `admin.user.profile.open`,
+`admin.user.identifier.copy`, `namespace.member.profile.open` and `namespace.member.identifier.copy`.
+
 UI change (2026-11-30): the skill detail page's back button was removed, along
 with its `skill.detail.back` marker. Browser history navigation remains available;
 the retired marker is not reassigned to another action.

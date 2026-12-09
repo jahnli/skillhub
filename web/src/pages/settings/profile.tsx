@@ -6,8 +6,7 @@ import { Link } from '@tanstack/react-router'
 import { ArrowUpRight, Heart, Package, Star } from 'lucide-react'
 import { useMySkills, useMyStarsPage, useMySubscriptionsPage } from '@/shared/hooks/use-user-queries'
 import { useTranslation } from 'react-i18next'
-import { useQuery } from '@tanstack/react-query'
-import { profileApi } from '@/api/client'
+import { getSelfIdentityProfile, useSelfProfile } from '@/features/auth/self-profile'
 import { useAuth } from '@/features/auth/use-auth'
 import { Card, CardContent } from '@/shared/ui/card'
 import { DashboardPageHeader } from '@/shared/components/dashboard-page-header'
@@ -16,28 +15,6 @@ const Lanyard = lazy(() => import('./profile-lanyard/Lanyard'))
 
 function ProfileCardRenderer(props: AvatarCard3DRendererProps) {
   return <Lanyard {...props} size={0.72} strapLength={0.12} />
-}
-
-function departmentName(entry: unknown): string {
-  if (!entry || typeof entry !== 'object') return ''
-  if ('department_name' in entry && typeof entry.department_name === 'string' && entry.department_name.trim()) {
-    return entry.department_name.trim()
-  }
-  return 'name' in entry && typeof entry.name === 'string' ? entry.name.trim() : ''
-}
-
-function departmentPaths(value: unknown): string[] {
-  const paths = new Set<string>()
-  for (const department of Array.isArray(value) ? value : [value]) {
-    if (!department || typeof department !== 'object') continue
-    const ancestors: string[] = Array.isArray(department.department_path_infos)
-      ? department.department_path_infos.map(departmentName).filter(Boolean)
-      : []
-    const name = departmentName(department)
-    if (name && ancestors[ancestors.length - 1] !== name) ancestors.push(name)
-    if (ancestors.length) paths.add(ancestors.join(' / '))
-  }
-  return [...paths]
 }
 
 function ProfileActivity() {
@@ -73,30 +50,19 @@ export function ProfileSettingsPage() {
   const { t } = useTranslation()
   const { user } = useAuth()
 
-  const { data: profileData, isLoading, isError } = useQuery({
-    queryKey: ['profile', user?.userId],
-    queryFn: () => profileApi.getProfile(),
-    enabled: Boolean(user?.userId),
-    staleTime: 0,
-  })
-
+  const { data: profileData, isLoading, isError } = useSelfProfile(user?.userId)
   const pendingChanges = profileData?.pendingChanges
-  const effectiveDisplayName = profileData?.displayName?.trim() || user?.displayName?.trim() || user?.userId || ''
-  const effectiveAvatarUrl = profileData?.avatarUrl ?? user?.avatarUrl ?? undefined
-  const department = departmentPaths(profileData?.casdoorProfile?.departmentValue).join('\n') || profileData?.department
-  const bio = profileData?.casdoorProfile?.bio
-  const effectiveEmail = profileData?.email ?? user?.email ?? ''
-
+  const profile = getSelfIdentityProfile(user, profileData)
   const fields = [
-    ['profile.company', profileData?.company],
-    ['profile.department', department],
-    ['profile.casdoor.location', profileData?.casdoorProfile?.location],
-    ['profile.jobTitle', profileData?.jobTitle],
-    ['profile.employeeNumber', profileData?.employeeNumber],
-    ['profile.casdoor.jobLevel', profileData?.casdoorProfile?.jobLevel],
-    ['profile.casdoor.hireDate', profileData?.casdoorProfile?.hireDate],
-    ['profile.email', effectiveEmail],
-    ['profile.phone', profileData?.phone],
+    ['profile.company', profile.company],
+    ['profile.department', profile.department],
+    ['profile.casdoor.location', profile.hometown],
+    ['profile.jobTitle', profile.jobTitle],
+    ['profile.employeeNumber', profile.employeeNumber],
+    ['profile.casdoor.jobLevel', profile.jobLevel],
+    ['profile.casdoor.hireDate', profile.hireDate],
+    ['profile.email', profile.email],
+    ['profile.phone', profile.phone],
   ].filter((entry): entry is [string, string] => typeof entry[1] === 'string' && Boolean(entry[1].trim()))
 
   return (
@@ -106,7 +72,7 @@ export function ProfileSettingsPage() {
         <div className="mx-auto w-full max-w-80">
           {user && (
             <AvatarCard3D
-              user={{ name: effectiveDisplayName, userId: user.userId, avatarUrl: effectiveAvatarUrl, role: profileData?.jobTitle ?? undefined }}
+              user={{ name: profile.name, userId: user.userId, avatarUrl: profile.avatarUrl, role: profileData?.jobTitle ?? undefined }}
               height={340}
               renderer={ProfileCardRenderer}
               className="profile-lanyard"
@@ -118,10 +84,10 @@ export function ProfileSettingsPage() {
         </div>
         <div className="flex min-w-0 flex-col justify-center gap-6 p-5 sm:p-8">
           <header className="space-y-1 [overflow-wrap:anywhere]">
-            <h2 className="text-3xl font-semibold tracking-tight">{effectiveDisplayName}</h2>
+            <h2 className="text-3xl font-semibold tracking-tight">{profile.name}</h2>
             {user?.userId && <p className="text-sm text-muted-foreground">@{user.userId}</p>}
-            {typeof bio === 'string' && bio.trim() && (
-              <p className="whitespace-pre-line pt-2 text-sm">{bio}</p>
+            {profile.description?.trim() && (
+              <p className="whitespace-pre-line pt-2 text-sm">{profile.description}</p>
             )}
           </header>
           {user && <ProfileActivity />}

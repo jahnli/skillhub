@@ -26,7 +26,7 @@ const user = {
   },
 }
 
-test.beforeEach(async ({ page, context }) => {
+test.beforeEach(async ({ page }) => {
   await setEnglishLocale(page)
   await page.route('**/fixtures/admin-{avatar,cover}.gif', (route) =>
     route.fulfill({
@@ -34,7 +34,6 @@ test.beforeEach(async ({ page, context }) => {
       body: Buffer.from('R0lGODlhAQABAIAAAP///wAAACH5BAEAAAAALAAAAAABAAEAAAICRAEAOw==', 'base64'),
     }),
   )
-  await context.grantPermissions(['clipboard-read', 'clipboard-write'])
   await page.route('**/api/web/notifications/unread-count', (route) =>
     route.fulfill({ json: { code: 0, data: { count: 0 } } }),
   )
@@ -64,7 +63,7 @@ test.beforeEach(async ({ page, context }) => {
   })
 })
 
-test('shows employment, account times and the full copyable ID beneath the name', async ({ page }) => {
+test('shows employment, account times and the user ID beneath the name', async ({ page }) => {
   await expect(page.getByRole('columnheader')).toHaveText([
     'Username', 'Employment overview', 'Time', 'Role', 'Status', 'Actions',
   ])
@@ -75,8 +74,7 @@ test('shows employment, account times and the full copyable ID beneath the name'
   const avatar = identity.locator('[data-comp^="semi-intl/avatar/"][data-comp$="/UserAvatar"]')
   await expect(avatar.getByText(user.username, { exact: true })).toBeVisible()
   await expect(avatar.getByText(id, { exact: true })).toBeVisible()
-  await identity.getByRole('button', { name: 'Copy user ID for Alex Lee' }).click()
-  await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe(id)
+  await expect(identity.getByRole('button', { name: /copy/i })).toHaveCount(0)
   const employment = row.getByRole('cell').nth(1)
   const tableWidth = await page.getByRole('table').evaluate(table => table.clientWidth)
   const employmentWidth = await employment.evaluate(cell => cell.clientWidth)
@@ -102,23 +100,6 @@ test('shows employment, account times and the full copyable ID beneath the name'
     await page.keyboard.press('Escape')
     await expect(tooltip).toHaveCount(0)
   }
-})
-
-test('reveals the truncated ID on hover and keyboard focus', async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 844 })
-  const identity = page.getByRole('cell').filter({ hasText: id }).first()
-  const identifier = identity.getByText(id, { exact: true })
-  const tooltip = page.getByRole('tooltip')
-  await expect.poll(() => identifier.evaluate(el => el.scrollWidth > el.clientWidth)).toBe(true)
-  await expect(identifier).not.toHaveAttribute('title')
-  await identifier.hover()
-  await expect(tooltip).toHaveText(id)
-  await page.keyboard.press('Escape')
-  await expect(tooltip).toHaveCount(0)
-  await identifier.focus()
-  await expect(tooltip).toHaveText(id)
-  await identity.getByText(user.username, { exact: true }).focus()
-  await expect(tooltip).toHaveCount(0)
 })
 
 test('uses server-side paging, debounced search and status filters', async ({ page }) => {
@@ -196,7 +177,7 @@ for (const decision of ['Cancel', 'Confirm'] as const) {
 
 test('mobile cards keep the identity, approval and confirmation menu accessible', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
-  await expect(page.getByRole('button', { name: 'Copy user ID for Alex Lee' })).toBeInViewport()
+  await expect(page.getByRole('cell').getByText(id, { exact: true })).toBeInViewport()
   await expect(page.getByRole('button', { name: 'Approve', exact: true })).toBeInViewport()
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
   await page.getByRole('button', { name: 'More actions for Alex Lee' }).click()
@@ -207,7 +188,7 @@ test('mobile cards keep the identity, approval and confirmation menu accessible'
 })
 
 test('opens the avatar profile on hover and keeps it visible while reading', async ({ page }) => {
-  const trigger = page.getByRole('button', { name: 'View profile for Alex Lee' })
+  const trigger = page.getByRole('cell').locator('.si-identity-avatar')
   await expect
     .poll(() => trigger.locator('img').evaluate((img: HTMLImageElement) => img.naturalWidth))
     .toBe(1)
@@ -237,7 +218,6 @@ test('opens the avatar profile on hover and keeps it visible while reading', asy
   await page.getByRole('heading', { name: 'User Management' }).hover()
   await expect(card).toHaveCount(0)
   await trigger.focus()
-  await page.keyboard.press('Enter')
   await expect(card).toBeVisible()
   await page.keyboard.press('Escape')
   await expect(card).toHaveCount(0)
@@ -248,9 +228,9 @@ test('shows a fallback for a broken avatar and fits the profile on a narrow scre
   await page.setViewportSize({ width: 320, height: 720 })
   await page.route('**/fixtures/admin-{avatar,cover}.gif', (route) => route.fulfill({ status: 404 }))
   await page.reload()
-  const trigger = page.getByRole('button', { name: 'View profile for Alex Lee' })
+  const trigger = page.getByRole('cell').locator('.si-identity-avatar')
   await expect(trigger).toHaveText('A')
-  await trigger.click()
+  await trigger.hover()
   const card = page.getByRole('dialog', { name: 'View profile for Alex Lee' })
   await expect(card).toBeInViewport({ ratio: 1 })
   await expect(card.locator('.si-profile-banner')).toBeVisible()
@@ -260,21 +240,16 @@ test('shows a fallback for a broken avatar and fits the profile on a narrow scre
   await expect(card).toHaveCount(0)
 })
 
-test('opens and pins the same fully populated card without a second data request', async ({ page }) => {
+test('opens the populated card without a second data request', async ({ page }) => {
   const requests: string[] = []
   page.on('request', (request) => {
     if (request.url().includes('/api/v1/admin/users')) requests.push(request.url())
   })
-  const trigger = page.getByRole('button', { name: 'View profile for Alex Lee' })
+  const trigger = page.getByRole('cell').locator('.si-identity-avatar')
   await trigger.hover()
   const card = page.getByRole('dialog')
   await expect(card.getByText('Example Co')).toBeVisible()
   await expect(card.getByText('00042')).toBeVisible()
-  const initialCard = await card.elementHandle()
-  const initialHeight = await card.evaluate((el) => el.clientHeight)
-  await trigger.click()
-  expect(await card.evaluate((el, original) => el === original, initialCard)).toBe(true)
-  expect(await card.evaluate((el) => el.clientHeight)).toBe(initialHeight)
   expect(requests).toEqual([])
 })
 
@@ -303,7 +278,7 @@ test('lets a super admin read personal fields without an account section', async
     }),
   )
   await page.reload()
-  await page.getByRole('button', { name: 'View profile for Alex Lee' }).click()
+  await page.getByRole('cell').locator('.si-identity-avatar').hover()
   const card = page.getByRole('dialog')
   await expect(card.getByText('555-0100')).toBeVisible()
   await expect(card.getByText('1990-05-06')).toBeVisible()
@@ -321,7 +296,7 @@ test('omits missing employment and personal fields from the avatar card', async 
     },
   } }))
   await page.reload()
-  await page.getByRole('button', { name: 'View profile for Alex Lee' }).hover()
+  await page.getByRole('cell').locator('.si-identity-avatar').hover()
   const card = page.getByRole('dialog')
   await expect(card.locator('dt')).toHaveText(['Department'])
   await expect(card.locator('dd')).toHaveText(['Platform'])
