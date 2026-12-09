@@ -1,6 +1,7 @@
 /** @vitest-environment jsdom */
 import type { ReactNode } from 'react'
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
+import { cleanup, fireEvent, render as testingRender, screen, within } from '@testing-library/react'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import type { SitePresentationSettings } from '@/api/site-presentation'
 import { defaultSitePresentation } from '@/shared/hooks/use-site-presentation'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -36,6 +37,13 @@ import { APP_FRAME_CLASS_NAME } from '@/shared/lib/layout-frame'
 import { APP_HEADER_CONTENT_CLASS_NAME } from './layout-header-style'
 import { CONSOLE_CONTENT_CLASS_NAME } from './layout-main-content'
 import { Layout } from './layout'
+
+function render(ui: ReactNode) {
+  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+  return testingRender(ui, {
+    wrapper: ({ children }) => <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>,
+  })
+}
 
 beforeEach(() => { presentationSettings = undefined; pathname = '/dashboard'; resolvedPathname = pathname; roles = []; canChangePassword = false; namespaceRole = undefined })
 afterEach(cleanup)

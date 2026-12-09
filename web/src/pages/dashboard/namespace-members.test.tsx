@@ -141,7 +141,6 @@ describe('NamespaceMembersPage permissions and role actions', () => {
   it('never shows a removal button for the owner and places icon actions in the action column', async () => {
     render(<NamespaceMembersPage />)
     const ownerRow = screen.getByText('Owner').closest('tr')!
-    expect(within(ownerRow).getByRole('button', { name: 'adminUsers.copyUserId' })).toBeTruthy()
     expect(within(ownerRow).queryByRole('button', { name: 'members.remove' })).toBeNull()
     const row = screen.getByText('Member').closest('tr')!
     fireEvent.change(within(row).getByRole('combobox'), { target: { value: 'ADMIN' } })

@@ -1,6 +1,12 @@
 # 只读个人资料、3D 工牌与活动统计
 
-日期：2026-12-04
+日期：2026-12-09
+
+## 桌面侧栏的本人资料卡
+
+控制台和账号设置的桌面侧栏常驻显示本人头像、姓名和用户 ID。悬停或用键盘聚焦头像可查看邮箱、平台角色及已提供的任职和个人资料，包括岗位说明、生日、民族、探亲地和个人封面。按 Escape 可关闭预览。
+
+侧栏先使用当前会话信息，打开预览时如缺少详情才请求本人资料。个人设置页与侧栏按用户 ID 共用查询缓存；清理会话时一并清除本人资料缓存。
 
 ## 个人设置
 
@@ -23,6 +29,8 @@
 历史资料审核记录和审计日志保留。安全设置中的密码修改及管理员发起的密码重置仍按各自独立流程执行，见[密码重置说明](006-admin-assisted-password-reset.md)。
 
 ## 主要相关文件
+
+- `web/src/pages/dashboard.tsx`、`web/src/features/auth/self-profile.ts`、`web/src/features/notification/notification-session.ts` 负责侧栏预览、本人资料映射与会话缓存清理。`web/e2e/dashboard-shell.spec.ts` 覆盖侧栏按需加载与键盘预览。
 
 - `server/skillhub-auth/src/main/java/com/iflytek/skillhub/auth/oauth/CasdoorProfileClaims.java`、`server/skillhub-domain/src/main/java/com/iflytek/skillhub/domain/user/CasdoorEmployeeProfile.java`：Casdoor 登录同步、员工扩展资料的持久化映射与返回字段。
 - `web/src/pages/settings/profile.tsx`、`web/src/pages/settings/profile.test.ts`、`web/e2e/settings-pages.spec.ts`：只读页面及相关断言。

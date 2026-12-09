@@ -5,6 +5,7 @@ export function getNotificationQueryKeyScope(userId?: string | null) {
 }
 
 export function clearSessionScopedQueries(queryClient: QueryClient) {
+  queryClient.removeQueries({ queryKey: ['profile'] })
   queryClient.removeQueries({ queryKey: ['notifications'] })
   queryClient.removeQueries({ queryKey: ['labels'] })
   queryClient.removeQueries({ queryKey: ['skills', 'my'] })

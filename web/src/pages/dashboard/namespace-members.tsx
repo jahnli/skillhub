@@ -372,8 +372,6 @@ export function NamespaceMembersPage() {
                         <td className="p-4 text-sm md:sticky md:left-0 md:z-[1] md:w-[17rem] md:max-w-[17rem] md:bg-card md:px-2">
                           <UserIdentity
                             profile={getUserIdentityProfile({ ...member, ...member.card, name: member.displayName || member.userId })}
-                            analyticsId="namespace.member.profile.open"
-                            copyAnalyticsId="namespace.member.identifier.copy"
                           />
                         </td>
                         <td className="p-4">

@@ -4,6 +4,8 @@ import { useTranslation } from 'react-i18next'
 import { useAuth } from '@/features/auth/use-auth'
 import { APP_SHELL_PAGE_CLASS_NAME } from '@/app/page-shell-style'
 import { DashboardPageHeader } from '@/shared/components/dashboard-page-header'
+import { UserIdentity } from '@/shared/components/user-identity'
+import { getSelfIdentityProfile, useSelfProfile } from '@/features/auth/self-profile'
 import {
   Star, Heart, Package, Boxes, Key, Shield, Flag, Globe,
   UserCog, Lock, Bell, Clock, ChevronDown, ChevronRight, Github, Building2,
@@ -157,6 +159,7 @@ export function DashboardSidebar({
   t: ReturnType<typeof useTranslation>['t']
   pathname: string
 }) {
+  const { data: profile, refetch: loadProfile } = useSelfProfile(user?.userId, false)
   const [mobileOpen, setMobileOpen] = useState(false)
   const activeItem = groups.flatMap(group => group.items)
     .find(item => pathname === item.to || pathname.startsWith(item.to))
@@ -198,27 +201,15 @@ export function DashboardSidebar({
       </div>
 
       <div className="hidden lg:block">
-      {/* User summary */}
-      <div className="flex items-center gap-3 px-3 py-2 mb-4">
-        {user?.avatarUrl ? (
-          <img src={user.avatarUrl} alt={user.displayName} className="h-8 w-8 rounded-full border border-border/60" />
-        ) : (
-          <div className="h-8 w-8 rounded-full bg-secondary flex items-center justify-center text-xs font-semibold" style={{ color: 'hsl(var(--foreground))' }}>
-            {user?.displayName?.charAt(0) ?? '?'}
-          </div>
-        )}
-        <div className="min-w-0">
-          <div className="text-sm font-semibold truncate" style={{ color: 'hsl(var(--foreground))' }}>
-            {user?.displayName}
-          </div>
-          <div className="text-xs truncate" style={{ color: 'hsl(var(--muted-foreground))' }}>
-            {user?.email}
-          </div>
-          <div className="text-xs truncate" style={{ color: 'hsl(var(--muted-foreground))' }}>
-            {t('dashboard.userId')}: {user?.userId}
-          </div>
+      {user && (
+        <div className="mb-4 px-3 py-2 text-sm">
+          <UserIdentity
+            key={user.userId}
+            profile={getSelfIdentityProfile(user, profile)}
+            onHoverOpen={profile ? undefined : async () => { await loadProfile({ cancelRefetch: false }) }}
+          />
         </div>
-      </div>
+      )}
 
       {/* Nav groups */}
       {groups.map((group) => (

@@ -709,11 +709,6 @@
   background: hsl(var(--accent));
 }
 
-.si-identity.table-user-identity {
-  --si-text: hsl(var(--foreground));
-  --si-muted: hsl(var(--muted-foreground));
-}
-
 .si-identity.skill-publisher-identity {
   gap: 6px;
   --si-text: hsl(var(--muted-foreground));

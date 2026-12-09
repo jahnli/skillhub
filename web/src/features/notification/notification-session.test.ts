@@ -17,6 +17,7 @@ describe('getNotificationQueryKeyScope', () => {
 describe('clearSessionScopedQueries', () => {
   it('clears viewer-specific skill summaries while keeping unrelated public data', () => {
     const queryClient = new QueryClient()
+    queryClient.setQueryData(['profile', 'user-a'], { employeeNumber: '00123' })
     queryClient.setQueryData(['notifications', 'user-a', 'unread-count'], { count: 3 })
     queryClient.setQueryData(['notifications', 'user-a', 'email', 'contact'], { email: 'a***@example.test' })
     queryClient.setQueryData(['notifications', 'user-a', 'email-batch', '23', 0], { items: [{ id: 1 }] })
@@ -39,6 +40,7 @@ describe('clearSessionScopedQueries', () => {
 
     clearSessionScopedQueries(queryClient)
 
+    expect(queryClient.getQueryData(['profile', 'user-a'])).toBeUndefined()
     expect(queryClient.getQueryData(['notifications', 'user-a', 'unread-count'])).toBeUndefined()
     expect(queryClient.getQueryData(['notifications', 'user-a', 'email', 'contact'])).toBeUndefined()
     expect(queryClient.getQueryData(['notifications', 'user-a', 'email-batch', '23', 0])).toBeUndefined()
