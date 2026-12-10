@@ -38,7 +38,9 @@ describe('clearSessionScopedQueries', () => {
     queryClient.setQueryData(['skills', 'subscriptions', 'page', { page: 0 }], { items: [{ hasVisibleSuites: true }] })
     queryClient.setQueryData(['catalog', 'metadata'], { title: 'AI Asset' })
 
+    queryClient.setQueryData(['skill-likes', 10, 'user-a', 'summary'], { liked: true })
     clearSessionScopedQueries(queryClient)
+    expect(queryClient.getQueryData(['skill-likes', 10, 'user-a', 'summary'])).toBeUndefined()
 
     expect(queryClient.getQueryData(['profile', 'user-a'])).toBeUndefined()
     expect(queryClient.getQueryData(['notifications', 'user-a', 'unread-count'])).toBeUndefined()

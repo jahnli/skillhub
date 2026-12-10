@@ -361,7 +361,7 @@ class MySkillManagementPostgresTest {
     }
     @Test void normalSummarySerializationDoesNotExposeOwnerManagementState() throws Exception {
         var summary = new com.iflytek.skillhub.dto.SkillSummaryResponse(1L, "foo", "Foo", null,
-                "PUBLIC", "ACTIVE", 0L, 0, null, 0, "semi", null, false,
+                "PUBLIC", "ACTIVE", 0L, 0, "semi", null, false,
                 null, null, null, null, null);
         var mapper = new com.fasterxml.jackson.databind.ObjectMapper();
         assertThat(mapper.readTree(mapper.writeValueAsString(summary)).has("managementState")).isFalse();

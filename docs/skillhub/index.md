@@ -38,7 +38,7 @@ features:
     link: /guide/review
   - icon: ⭐
     title: 用户交互与社交
-    details: 星标收藏、评分推荐、通知系统，打造活跃的技能包社区
+    details: 星标收藏、评价推荐、通知系统，打造活跃的技能包社区
     link: /guide/social
   - icon: 🛡️
     title: 安全扫描

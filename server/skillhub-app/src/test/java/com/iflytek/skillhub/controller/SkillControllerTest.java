@@ -118,7 +118,7 @@ class SkillControllerTest {
     private SkillQueryService.SkillDetailDTO publishedGithubSkill() {
         return new SkillQueryService.SkillDetailDTO(
                 1L, "demo", "Demo", "owner-1", "Alice", "Synced skill",
-                "PRIVATE", "ACTIVE", 0L, 0, 0, null, 0, false, 1L,
+                "PRIVATE", "ACTIVE", 0L, 0, 0, false, 1L,
                 Instant.parse("2026-03-15T10:00:00Z"),
                 Instant.parse("2026-03-15T10:00:00Z"),
                 false, false, true, true,
@@ -133,7 +133,7 @@ class SkillControllerTest {
     void getSkillDetailHandlesAHandedOverNamespaceOwnedArchivedSkill() throws Exception {
         SkillQueryService.SkillDetailDTO dto = new SkillQueryService.SkillDetailDTO(
                 1L, "demo", "Demo", null, "Maintainer", "Handed over skill",
-                "PRIVATE", "ARCHIVED", 0L, 0, 0, null, 0, false, 1L,
+                "PRIVATE", "ARCHIVED", 0L, 0, 0, false, 1L,
                 Instant.parse("2026-03-15T10:00:00Z"),
                 Instant.parse("2026-03-15T10:00:00Z"),
                 true, false, true, false,
@@ -375,8 +375,6 @@ class SkillControllerTest {
                         "ACTIVE",
                         10L,
                         2,
-                        0,
-                        null,
                         0,
                         false,
                         1L,

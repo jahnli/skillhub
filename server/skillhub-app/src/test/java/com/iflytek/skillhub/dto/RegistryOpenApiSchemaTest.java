@@ -11,6 +11,19 @@ import static org.assertj.core.api.Assertions.assertThat;
 class RegistryOpenApiSchemaTest {
 
     @Test
+    void skillFeedbackContractsExposeTextReviewsWithoutScores() {
+        for (Class<?> type : new Class<?>[] {SkillDetailResponse.class, SkillSummaryResponse.class,
+                SkillReviewResponse.class, SkillReviewMeResponse.class, SkillReviewRequest.class}) {
+            var schema = ModelConverters.getInstance().resolveAsResolvedSchema(new AnnotatedType(type)).schema;
+            assertThat(schema.getProperties()).as(type.getSimpleName())
+                    .doesNotContainKeys("ratingAvg", "ratingCount", "score", "rated");
+        }
+        var request = ModelConverters.getInstance()
+                .resolveAsResolvedSchema(new AnnotatedType(SkillReviewRequest.class)).schema;
+        assertThat(request.getRequired()).containsExactly("reviewText");
+    }
+
+    @Test
     void examplesSummaryFieldsAreOptionalAndStatusIsBounded() {
         var resolved = ModelConverters.getInstance().resolveAsResolvedSchema(new AnnotatedType(SkillPackagePreviewResponse.class));
         Schema<?> schema = resolved.schema;

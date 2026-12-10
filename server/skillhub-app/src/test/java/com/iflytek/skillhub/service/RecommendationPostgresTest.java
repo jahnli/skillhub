@@ -13,7 +13,6 @@ import org.springframework.transaction.interceptor.TransactionInterceptor;
 import org.springframework.transaction.annotation.AnnotationTransactionAttributeSource;
 import jakarta.validation.Validation;
 import java.util.List;
-import java.math.BigDecimal;
 import java.time.Instant;
 
 import com.iflytek.skillhub.auth.settings.SystemSettingRepository;
@@ -92,7 +91,7 @@ class RecommendationPostgresTest {
             assertThat(writerDone.await(10, TimeUnit.SECONDS)).isTrue();
             String name = jdbc.queryForObject("SELECT display_name FROM skill WHERE id=?", String.class, skill);
             return List.of(new SkillSummaryResponse(skill, "rec-rr", name, "Summary", "PUBLIC", "ACTIVE",
-                    0L, 0, BigDecimal.ZERO, 0, "semi", Instant.now(), false, null, null, null, "PUBLISHED", null));
+                    0L, 0, "semi", Instant.now(), false, null, null, null, "PUBLISHED", null));
         });
         try (var validators = Validation.buildDefaultValidatorFactory(); var executor = Executors.newSingleThreadExecutor()) {
             var target = new RecommendationService(settings, new ObjectMapper(), validators.getValidator(),

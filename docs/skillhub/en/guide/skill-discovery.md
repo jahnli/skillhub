@@ -11,7 +11,7 @@ Public (`PUBLIC`) skills can be browsed anonymously. Searching namespace-only (`
 1. Use the homepage search box or open `/search`; enter a task keyword such as `pdf`.
 2. Restrict to a namespace with `@team pdf`, or browse it with `@team`. Replace `team` with a real namespace slug.
 3. Select a label to narrow results; select it again to clear it. The current Web selector allows one label at a time.
-4. Sort by relevance, downloads, or newest. The Web default is newest; rating is not a separate sort option.
+4. Sort by relevance, downloads, or newest. The Web default is newest.
 5. Open a card and inspect the coordinate, instructions, versions and files before installing.
 
 Query, namespace, label, sort and page are retained in the URL, so links can be shared and results revisited. Queries are limited to their first 50 characters; reduce a long task description to keywords.
@@ -20,7 +20,7 @@ Query, namespace, label, sort and page are retained in the URL, so links can be 
 
 Enable the starred-only filter after signing in; anonymous users are directed to login. This mode matches names, summaries, namespaces and slugs within fetched starred skills rather than running the ordinary full-text search. It supports namespace filtering and download sorting; relevance and newest both sort by update time. The current starred branch does not apply label filtering: turn it off before searching by label.
 
-`/dashboard/stars` provides paginated browsing. See [Stars, ratings and notifications](./social.md).
+`/dashboard/stars` provides paginated browsing. See [Stars, reviews and notifications](./social.md).
 
 ## Decide what to install
 

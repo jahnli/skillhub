@@ -23,9 +23,6 @@ vi.mock('react-i18next', async () => {
     'skillReviews.count': '{{count}} reviews',
     'skillReviews.write': 'Write a review',
     'skillReviews.edit': 'Edit my review',
-    'skillReviews.scoreLabel': 'Your score',
-    'skillReviews.ratingDisplay': 'Rating: {{score}} out of 5 stars',
-    'skillReviews.ratingOption': 'Rate {{score}} out of 5 stars',
     'skillReviews.reviewTextLabel': 'Review text',
     'skillReviews.placeholder': 'Share your experience',
     'skillReviews.save': 'Save review',
@@ -67,8 +64,6 @@ vi.mock('./use-skill-reviews', () => ({
   useMySkillReview: (_skillId: number, enabled: boolean) => {
     mocks.mineEnabled.push(enabled)
     return { data: {
-      rated: true,
-      score: 4,
       reviewed: true,
       reviewId: 7,
       reviewText: 'Useful review',
@@ -96,15 +91,14 @@ describe('skill reviews', () => {
     vi.clearAllMocks()
   })
 
-  it('exposes an accessible rating group and labelled review editor', () => {
+  it('submits a labelled text review without a score', () => {
     render(<SkillReviews skillId={10} canInteract onRequireLogin={vi.fn()} />)
 
     fireEvent.click(screen.getByRole('button', { name: 'Edit my review' }))
 
-    const rating = screen.getByRole('radiogroup', { name: 'Your score' })
-    expect(rating).toBeTruthy()
-    expect(screen.getByRole('radio', { name: 'Rate 4 out of 5 stars' }))
-      .toHaveProperty('checked', true)
+    expect(screen.queryByRole('radiogroup')).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Save review' }))
+    expect(mocks.saveMutate).toHaveBeenCalledWith({ reviewText: 'Useful review' }, expect.any(Object))
     expect(screen.getByRole('textbox', { name: 'Review text' })).toHaveProperty('value', 'Useful review')
   })
 
@@ -114,7 +108,6 @@ describe('skill reviews', () => {
       items: [{
         id: 8,
         displayName: 'Alice',
-        score: 5,
         reviewText: 'Great',
         status: 'VISIBLE',
         authoredByViewer: false,
@@ -143,7 +136,6 @@ describe('skill reviews', () => {
       items: [{
         id: 8,
         displayName: reviewer,
-        score: 5,
         reviewText,
         status: 'VISIBLE',
         authoredByViewer: false,
@@ -163,8 +155,6 @@ describe('skill reviews', () => {
 
   it('keeps review interaction copy in every supported locale', () => {
     for (const locale of [en, zh, ru, ko]) {
-      expect(locale.skillReviews.ratingDisplay).toBeTruthy()
-      expect(locale.skillReviews.ratingOption).toBeTruthy()
       expect(locale.skillReviews.reviewTextLabel).toBeTruthy()
       expect(locale.skillReviews.hide).toBeTruthy()
       expect(locale.skillReviews.restore).toBeTruthy()

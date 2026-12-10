@@ -38,7 +38,7 @@ features:
     link: /en/guide/review
   - icon: ⭐
     title: User Interaction & Social
-    details: Starring, ratings, notification system — build an active skill package community
+    details: Starring, reviews, notification system — build an active skill package community
     link: /en/guide/social
   - icon: 🛡️
     title: Security Scanning

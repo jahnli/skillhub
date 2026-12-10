@@ -19,8 +19,8 @@ import com.iflytek.skillhub.domain.skill.SkillVersionRepository;
 import com.iflytek.skillhub.domain.skill.SkillVersionStatus;
 import com.iflytek.skillhub.domain.skill.SkillVisibility;
 import com.iflytek.skillhub.domain.skill.VisibilityChecker;
-import com.iflytek.skillhub.domain.social.SkillRating;
-import com.iflytek.skillhub.domain.social.SkillRatingService;
+import com.iflytek.skillhub.domain.social.SkillReview;
+import com.iflytek.skillhub.domain.social.SkillReviewService;
 import com.iflytek.skillhub.observability.RequestIdAccessor;
 import com.iflytek.skillhub.repository.SkillReviewQueryRepository;
 import java.util.Map;
@@ -39,7 +39,7 @@ class SkillReviewAppServiceTest {
 
     @Mock private SkillRepository skillRepository;
     @Mock private SkillVersionRepository skillVersionRepository;
-    @Mock private SkillRatingService ratingService;
+    @Mock private SkillReviewService reviewService;
     @Mock private SkillReviewQueryRepository queryRepository;
     @Mock private AuditLogService auditLogService;
     @Mock private RequestIdAccessor requestIdAccessor;
@@ -52,7 +52,7 @@ class SkillReviewAppServiceTest {
                 skillRepository,
                 skillVersionRepository,
                 new VisibilityChecker(skill -> true),
-                ratingService,
+                reviewService,
                 queryRepository,
                 auditLogService,
                 requestIdAccessor
@@ -104,10 +104,10 @@ class SkillReviewAppServiceTest {
         when(skillRepository.findById(10L)).thenReturn(Optional.of(skill));
 
         assertThatThrownBy(() -> service.upsert(
-                10L, "other-user", (short) 5, "great", Map.of(), Set.of()))
+                10L, "other-user", "great", Map.of(), Set.of()))
                 .isInstanceOf(DomainForbiddenException.class);
 
-        verify(ratingService, never()).upsertReview(any(), any(), any(Short.class), any());
+        verify(reviewService, never()).upsertReview(any(), any(), any());
     }
 
     @Test
@@ -119,11 +119,11 @@ class SkillReviewAppServiceTest {
         when(skillVersionRepository.findById(100L)).thenReturn(Optional.of(pending));
 
         assertThatThrownBy(() -> service.upsert(
-                10L, "owner", (short) 5, "not published", Map.of(), Set.of()))
+                10L, "owner", "not published", Map.of(), Set.of()))
                 .isInstanceOf(com.iflytek.skillhub.domain.shared.exception.DomainBadRequestException.class)
                 .hasMessage("error.skillReview.notInteractable");
 
-        verify(ratingService, never()).upsertReview(any(), any(), any(Short.class), any());
+        verify(reviewService, never()).upsertReview(any(), any(), any());
     }
 
     @Test
@@ -136,44 +136,44 @@ class SkillReviewAppServiceTest {
         when(skillVersionRepository.findById(100L)).thenReturn(Optional.of(published));
 
         assertThatThrownBy(() -> service.upsert(
-                10L, "owner", (short) 5, "archived", Map.of(), Set.of()))
+                10L, "owner", "archived", Map.of(), Set.of()))
                 .isInstanceOf(DomainBadRequestException.class)
                 .hasMessage("error.skillReview.notInteractable");
 
-        verify(ratingService, never()).upsertReview(any(), any(), any(Short.class), any());
+        verify(reviewService, never()).upsertReview(any(), any(), any());
     }
 
     @Test
     void authorCanClearReviewAfterSkillStopsBeingInteractable() {
-        SkillRating review = new SkillRating(10L, "author", (short) 4);
-        review.updateReview((short) 4, "Remove me");
+        SkillReview review = new SkillReview(10L, "author");
+        review.updateReview("Remove me");
         review.clearReview();
-        when(ratingService.clearReview(10L, "author")).thenReturn(review);
+        when(reviewService.clearReview(10L, "author")).thenReturn(review);
 
         service.clear(10L, "author", Map.of(), Set.of());
 
-        verify(ratingService).clearReview(10L, "author");
+        verify(reviewService).clearReview(10L, "author");
         verify(skillRepository, never()).findById(any());
         verify(skillVersionRepository, never()).findById(any());
     }
 
     @Test
     void authorCanReadOwnReviewAfterSkillStopsBeingVisible() {
-        SkillRating review = new SkillRating(10L, "author", (short) 4);
-        review.updateReview((short) 4, "My review");
-        when(ratingService.getUserFeedback(10L, "author")).thenReturn(Optional.of(review));
+        SkillReview review = new SkillReview(10L, "author");
+        review.updateReview("My review");
+        when(reviewService.getUserFeedback(10L, "author")).thenReturn(Optional.of(review));
 
         service.getMine(10L, "author", Map.of(), Set.of());
 
-        verify(ratingService).getUserFeedback(10L, "author");
+        verify(reviewService).getUserFeedback(10L, "author");
         verify(skillRepository, never()).findById(any());
     }
 
     @Test
     void hideWritesModerationAuditInSameWorkflow() {
-        SkillRating review = new SkillRating(10L, "author", (short) 4);
-        review.updateReview((short) 4, "helpful review");
-        when(ratingService.hideReview(null, "admin", "spam")).thenReturn(review);
+        SkillReview review = new SkillReview(10L, "author");
+        review.updateReview("helpful review");
+        when(reviewService.hideReview(null, "admin", "spam")).thenReturn(review);
         when(requestIdAccessor.current()).thenReturn("request-1");
 
         service.hide(null, "admin", "spam", new AuditRequestContext("127.0.0.1", "test"));

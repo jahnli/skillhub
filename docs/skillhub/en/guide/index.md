@@ -17,7 +17,7 @@ Select the required task. [Quick Start](../quickstart.html) covers the first ins
 | Extract cited facts with local Spark and verify each quote and value | [Source-grounded extraction with local Spark](./source-grounded-extraction.html) |
 | Install pinned members together and start with their entry skill | [Manage skill suites](./skill-suites.html) |
 | Choose an Agent and scope; update, remove, or sync a workspace | [CLI reference](./cli.html) |
-| Save and rate skills, and check notifications | [Stars, ratings and notifications](./social.html) |
+| Save and rate skills, and check notifications | [Stars, reviews and notifications](./social.html) |
 
 ## Author skills
 

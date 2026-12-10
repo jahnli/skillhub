@@ -20,12 +20,12 @@ import com.iflytek.skillhub.domain.governance.GovernanceNotificationService;
 import com.iflytek.skillhub.domain.namespace.Namespace;
 import com.iflytek.skillhub.domain.skill.Skill;
 import com.iflytek.skillhub.domain.skill.SkillVisibility;
-import com.iflytek.skillhub.domain.social.SkillRating;
-import com.iflytek.skillhub.domain.social.SkillRatingRepository;
+import com.iflytek.skillhub.domain.social.SkillReview;
+import com.iflytek.skillhub.domain.social.SkillReviewRepository;
 import com.iflytek.skillhub.domain.social.SkillReviewStatus;
 import com.iflytek.skillhub.domain.user.UserAccount;
 import com.iflytek.skillhub.infra.jpa.AuditLogJpaRepository;
-import com.iflytek.skillhub.infra.jpa.JpaSkillRatingRepository;
+import com.iflytek.skillhub.infra.jpa.JpaSkillReviewRepository;
 import com.iflytek.skillhub.infra.jpa.NamespaceJpaRepository;
 import com.iflytek.skillhub.infra.jpa.SkillJpaRepository;
 import com.iflytek.skillhub.infra.jpa.UserAccountJpaRepository;
@@ -59,8 +59,8 @@ class SkillReviewModerationFlowIntegrationTest {
     @Autowired private UserAccountJpaRepository userAccountRepository;
     @Autowired private NamespaceJpaRepository namespaceRepository;
     @Autowired private SkillJpaRepository skillRepository;
-    @Autowired private SkillRatingRepository ratingRepository;
-    @Autowired private JpaSkillRatingRepository ratingJpaRepository;
+    @Autowired private SkillReviewRepository reviewRepository;
+    @Autowired private JpaSkillReviewRepository reviewJpaRepository;
 
     @Autowired private AuditLogRepository auditLogRepository;
     @SpyBean private AuditLogJpaRepository auditLogJpaRepository;
@@ -71,7 +71,7 @@ class SkillReviewModerationFlowIntegrationTest {
 
     @Test
     void hideAndRestorePersistModerationStateAndAuditRows() throws Exception {
-        SkillRating review = createReview();
+        SkillReview review = createReview();
 
         mockMvc.perform(post("/api/v1/admin/skill-reviews/" + review.getId() + "/hide")
                         .contentType("application/json")
@@ -81,7 +81,7 @@ class SkillReviewModerationFlowIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.status").value("HIDDEN"));
 
-        SkillRating hidden = ratingRepository.findById(review.getId()).orElseThrow();
+        SkillReview hidden = reviewRepository.findById(review.getId()).orElseThrow();
         assertThat(hidden.getReviewStatus()).isEqualTo(SkillReviewStatus.HIDDEN);
         assertThat(hidden.getModeratedBy()).isEqualTo(ADMIN_ID);
         assertThat(hidden.getModerationReason()).isEqualTo("off topic");
@@ -92,7 +92,7 @@ class SkillReviewModerationFlowIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.status").value("VISIBLE"));
 
-        SkillRating saved = ratingRepository.findById(review.getId()).orElseThrow();
+        SkillReview saved = reviewRepository.findById(review.getId()).orElseThrow();
         assertThat(saved.getReviewStatus()).isEqualTo(SkillReviewStatus.VISIBLE);
         assertThat(saved.getModeratedBy()).isEqualTo(ADMIN_ID);
 
@@ -107,7 +107,7 @@ class SkillReviewModerationFlowIntegrationTest {
 
     @Test
     void hideRollsBackModerationWhenAuditPersistenceFails() throws Exception {
-        SkillRating review = createReview();
+        SkillReview review = createReview();
         doThrow(new DataIntegrityViolationException("forced audit failure"))
                 .when(auditLogRepository).save(any(AuditLog.class));
 
@@ -118,13 +118,13 @@ class SkillReviewModerationFlowIntegrationTest {
                         .with(csrf()))
                 .andExpect(status().isInternalServerError());
 
-        SkillRating saved = ratingRepository.findById(review.getId()).orElseThrow();
+        SkillReview saved = reviewRepository.findById(review.getId()).orElseThrow();
         assertThat(saved.getReviewStatus()).isEqualTo(SkillReviewStatus.VISIBLE);
         assertThat(saved.getModeratedBy()).isNull();
         assertThat(saved.getModerationReason()).isNull();
     }
 
-    private SkillRating createReview() {
+    private SkillReview createReview() {
         String suffix = UUID.randomUUID().toString().substring(0, 8);
         saveUserIfAbsent(ADMIN_ID, "Review Admin", "review-admin@example.test");
         saveUserIfAbsent(AUTHOR_ID, "Review Author", "review-author@example.test");
@@ -136,9 +136,9 @@ class SkillReviewModerationFlowIntegrationTest {
         skill.setUpdatedBy(AUTHOR_ID);
         skill = skillRepository.saveAndFlush(skill);
 
-        SkillRating review = new SkillRating(skill.getId(), AUTHOR_ID, (short) 4);
-        review.updateReview((short) 4, "Useful review");
-        return ratingJpaRepository.saveAndFlush(review);
+        SkillReview review = new SkillReview(skill.getId(), AUTHOR_ID);
+        review.updateReview("Useful review");
+        return reviewJpaRepository.saveAndFlush(review);
     }
 
     private void saveUserIfAbsent(String userId, String displayName, String email) {

@@ -1,7 +1,6 @@
 package com.iflytek.skillhub.domain.skill;
 
 import jakarta.persistence.*;
-import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.Instant;
 
@@ -83,12 +82,6 @@ public class Skill {
 
     @Column(name = "subscription_count", nullable = false)
     private Integer subscriptionCount = 0;
-
-    @Column(name = "rating_avg", precision = 3, scale = 2, nullable = false)
-    private BigDecimal ratingAvg = BigDecimal.ZERO;
-
-    @Column(name = "rating_count", nullable = false)
-    private Integer ratingCount = 0;
 
     @Column(name = "created_by")
     private String createdBy;
@@ -211,14 +204,6 @@ public class Skill {
 
     public Integer getSubscriptionCount() {
         return subscriptionCount;
-    }
-
-    public BigDecimal getRatingAvg() {
-        return ratingAvg;
-    }
-
-    public Integer getRatingCount() {
-        return ratingCount;
     }
 
     public String getCreatedBy() {

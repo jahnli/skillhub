@@ -37,7 +37,7 @@
 | 031 | 2026-12-06 | Skill 详情侧栏的安装卡片移至所属套件和相关 Skill 之前，优先展示安装入口；仍仅在选中版本可安装且用户可交互时显示，保留归档提示和原有分析事件。 | `web/src/pages/skill-detail.tsx`、`docs/frontend-analytics-manifest.json` |
 | 032 | 2026-12-06 | Web 发布页默认完整显示 Markdown 详细概览，可在「编辑概述」旁收起或展开正文。切换 Skill 包后自动展开。 | [详情](details/032-publish-overview-preview.md) |
 | 033 | 2026-12-07 | 支持在详情页迁移单个 Skill 的命名空间。个人所有者可迁入自己管理的团队，超级管理员还可将个人 Skill 迁入公共空间。迁移保留版本和收藏，旧坐标失效，空间成员权限按目标空间计算。 | [详情](details/033-skill-namespace-move.md) |
-| 034 | 2026-12-07 | Skill 详情顶部标签等高，56px 图标、标题与坐标对齐，窄屏可换行。侧栏以两列集中展示收藏、订阅、分享和安装到 Agent，评分位于下方；标签管理移至安装卡片之后、所属套件之前。分享和 Agent 安装使用共享小号按钮，中文复制成功提示为「指令已复制」。 | [详情](details/034-skill-detail-layout.md) |
+| 034 | 2026-12-10 | Skill 详情顶部标签等高，56px 图标、标题与坐标对齐，窄屏可换行。侧栏以两列集中展示收藏、订阅、分享和安装到 Agent；标签管理移至安装卡片之后、所属套件之前。分享和 Agent 安装使用共享小号按钮，中文复制成功提示为「指令已复制」。 | [详情](details/034-skill-detail-layout.md) |
 | 035 | 2026-12-07 | Skill 详情初次打开或切换版本时默认展开 Markdown 概述。根据实际渲染的正文高度显示折叠入口，长概述可手动收起和重新展开。 | `web/src/pages/skill-detail.tsx`、`web/src/pages/skill-detail.test.tsx` |
 | 036 | 2026-12-07 | Skill 详情及 Suite 编辑、管理页面的标签管理面板仅显示当前标签名称，不再额外显示 slug；添加、移除仍使用原标识并遵循原有权限。 | `web/src/features/skill/skill-label-panel.tsx` |
 | 037 | 2026-12-08 | CLI 在未配置当前注册中心凭证且请求被 HTTP 403 拒绝时，保留服务端原因与请求 ID，并提示登录后重试。HTTP 401 和匿名 HTTP 403 的登录命令使用带实际注册中心地址的 `npx @semi-ai/asset@latest login`，无需全局安装；错误标签和后续指引跟随 CLI 所选语言，指引直接展示。已有凭证的权限拒绝保持原语义，公开 Skill 继续支持匿名安装，不自动启动浏览器登录。 | [详情](details/037-cli-access-login-guidance.md) |
@@ -45,3 +45,5 @@
 | 039 | 2026-12-10 | Web 发布结果页新增「继续发布」，位于查看本次版本与返回我的 Skills 之间。点击后清空上一轮表单及更新、重提参数，打开新的发布表单并聚焦标题；支持中、英、韩、俄四种语言。 | [详情](details/039-continue-publishing.md) |
 | 040 | 2026-12-10 | Skill 市场的平台与 GitHub 来源卡片以固定 `YYYY-MM-DD HH:mm:ss` 格式显示更新时间，按浏览器本地时间精确到秒，格式不随界面语言变化；时间直接展示，不附加 Tooltip 或焦点停靠点。底部时间、发布者与来源在空间不足时换行；缺少更新时间时省略该项。 | `web/src/features/skill/skill-card.tsx`、`web/src/shared/lib/date-time.ts` |
 | 041 | 2026-12-10 | Skill 市场卡片在空间标签后显示可见范围徽章：公开、仅空间成员或私有，支持中、英、韩、俄四种语言。范围取自实际 visibility，缺失或未知时隐藏；徽章仅作展示，点击沿用卡片导航。 | [详情](details/041-market-visibility-badge.md) |
+| 042 | 2026-12-10 | 移除 Skill 星级评分、评分接口、聚合字段及评分排序，保留文字评价与治理记录。V162 将评分表转为文字评价表并删除分数，保留评价 ID 和审核信息；前后端须配套升级，旧应用不可直接回退到迁移后的数据库。 | [详情](details/042-remove-skill-ratings.md) |
+| 043 | 2026-12-10 | 新增独立于收藏、订阅和文字评价的 Skill 点赞。侧栏点赞按钮在上，最多 5 个头像及“+N”在下；悬停头像查看资料，点击查看带人数 Badge 的分页名单。完整目录资料仅向已登录且有 Skill 访问权的用户展示；V163 新增独立点赞表，支持幂等操作及并发去重。 | [详情](details/043-skill-likes.md) |

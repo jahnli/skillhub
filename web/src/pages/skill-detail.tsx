@@ -40,9 +40,9 @@ import { resolveSkillActionErrorTitle } from '@/features/skill/skill-action-erro
 import { isPrecheckConfirmationMessage, extractPrecheckWarnings } from '@/features/publish/publish-error-utils'
 import { clearDeletedSkillQueries, isDeleteSlugConfirmationValid, resolveDeletedSkillReturnTo } from '@/features/skill/skill-delete-flow'
 import { isSkillDetailQueriesEnabled } from './skill-detail-query'
-import { RatingInput } from '@/features/social/rating-input'
 import { StarButton } from '@/features/social/star-button'
 import { SubscribeButton } from '@/features/social/subscribe-button'
+import { SkillLikes } from '@/features/social/skill-likes'
 import { SkillReviews } from '@/features/social/skill-reviews'
 import { useAuth } from '@/features/auth/use-auth'
 import { useMyNamespaces } from '@/shared/hooks/use-namespace-queries'
@@ -1276,15 +1276,6 @@ export function SkillDetailPage() {
 
           <div className="h-px bg-border/40" />
 
-          <div className="flex items-center justify-between">
-            <div className="text-sm text-muted-foreground">{t('skillDetail.rating')}</div>
-            <div className="font-semibold text-foreground">
-              {skill.ratingCount > 0 && skill.ratingAvg !== undefined ? `${skill.ratingAvg.toFixed(1)} / 5` : t('skillDetail.ratingNone')}
-            </div>
-          </div>
-
-          <div className="h-px bg-border/40" />
-
           <div className="space-y-3">
             <div className="flex items-center justify-between">
               <div className="text-sm text-muted-foreground">{t('skillDetail.namespaceLabel')}</div>
@@ -1329,11 +1320,9 @@ export function SkillDetailPage() {
                 disabled={!selectedVersionEntry || skill.status === 'ARCHIVED' || !isVersionInstallable}
               />
             </div>
+            <SkillLikes key={`${skill.id}:${user?.userId ?? 'anonymous'}`} skillId={skill.id} canInteract={canInteract} onRequireLogin={requireLogin} />
             {canInteract ? (
               <>
-                {!isFetchingSkill ? (
-                  <RatingInput skillId={skill.id} onRequireLogin={requireLogin} />
-                ) : null}
                 {canReport ? (
                   <Button data-analytics-id="report.create.open" variant="outline" className="w-full" onClick={handleOpenReport} disabled={hasReported || reportMutation.isPending}>
                     {hasReported ? t('skillDetail.reportedSkill') : reportMutation.isPending ? t('skillDetail.processing') : t('skillDetail.reportSkill')}
@@ -1348,7 +1337,7 @@ export function SkillDetailPage() {
               </p>
             )}
             {!user && canInteract && (
-              <p className="text-xs text-muted-foreground">{t('skillDetail.loginToRate')}</p>
+              <p className="text-xs text-muted-foreground">{t('skillLikes.loginHint')}</p>
             )}
           </div>
         </Card>

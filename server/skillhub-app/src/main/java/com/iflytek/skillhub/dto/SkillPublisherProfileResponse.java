@@ -7,7 +7,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
-/** Personal directory fields for an authenticated viewer of the publisher's skill. */
+/** Directory allowlist shared by publisher and liker cards for authenticated skill viewers. */
 @JsonInclude(JsonInclude.Include.NON_EMPTY)
 public record SkillPublisherProfileResponse(
         String displayName, String avatarUrl, String email, String company,

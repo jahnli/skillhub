@@ -14,7 +14,7 @@ vi.mock('react-i18next', async original => ({
 
 const skill: SkillSummary = {
   id: 1, namespace: 'team', slug: 'weather', displayName: 'Weather',
-  downloadCount: 0, starCount: 0, ratingCount: 0,
+  downloadCount: 0, starCount: 0,
   updatedAt: '2026-11-11T00:00:00Z', canSubmitPromotion: false,
 }
 afterEach(() => {

@@ -13,7 +13,6 @@ import com.iflytek.skillhub.domain.namespace.NamespaceAccessService;
 import com.iflytek.skillhub.domain.namespace.NamespaceRole;
 import com.iflytek.skillhub.dto.SkillSummaryResponse;
 import com.iflytek.skillhub.repository.SkillSuiteReferenceQueryRepository;
-import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
@@ -84,7 +83,7 @@ class SkillSuiteMembershipProjectionServiceTest {
 
     private SkillSummaryResponse summary(Long id) {
         return new SkillSummaryResponse(id, "skill-" + id, "Skill", "Summary", "PUBLIC", "ACTIVE",
-                0L, 0, BigDecimal.ZERO, 0, "semi", Instant.EPOCH, false,
+                0L, 0, "semi", Instant.EPOCH, false,
                 null, null, null, "PUBLISHED", null);
     }
 }

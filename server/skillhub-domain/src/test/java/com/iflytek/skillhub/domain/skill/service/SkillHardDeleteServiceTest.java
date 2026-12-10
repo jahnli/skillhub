@@ -16,7 +16,7 @@ import com.iflytek.skillhub.domain.skill.SkillVersion;
 import com.iflytek.skillhub.domain.skill.SkillVersionRepository;
 import com.iflytek.skillhub.domain.skill.SkillVersionStatsRepository;
 import com.iflytek.skillhub.domain.skill.SkillVisibility;
-import com.iflytek.skillhub.domain.social.SkillRatingRepository;
+import com.iflytek.skillhub.domain.social.SkillReviewRepository;
 import com.iflytek.skillhub.domain.social.SkillStarRepository;
 import com.iflytek.skillhub.storage.ObjectStorageService;
 import java.util.List;
@@ -58,7 +58,7 @@ class SkillHardDeleteServiceTest {
     @Mock
     private SkillStarRepository skillStarRepository;
     @Mock
-    private SkillRatingRepository skillRatingRepository;
+    private SkillReviewRepository skillReviewRepository;
     @Mock
     private SkillReportRepository skillReportRepository;
     @Mock
@@ -93,7 +93,7 @@ class SkillHardDeleteServiceTest {
                 reviewTaskRepository,
                 promotionRequestRepository,
                 skillStarRepository,
-                skillRatingRepository,
+                skillReviewRepository,
                 skillReportRepository,
                 skillVersionStatsRepository,
                 avatarCandidates,
@@ -134,7 +134,7 @@ class SkillHardDeleteServiceTest {
         verify(promotionRequestRepository).deleteBySourceSkillIdOrTargetSkillId(7L, 7L);
         verify(skillTagRepository).deleteBySkillId(7L);
         verify(skillStarRepository).deleteBySkillId(7L);
-        verify(skillRatingRepository).deleteBySkillId(7L);
+        verify(skillReviewRepository).deleteBySkillId(7L);
         verify(skillReportRepository).deleteBySkillId(7L);
         verify(skillVersionStatsRepository).deleteBySkillId(7L);
         verify(objectStorageService).deleteObjects(argThat(keys ->

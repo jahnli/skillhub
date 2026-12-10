@@ -266,8 +266,6 @@ export interface SkillSummary {
   status?: string
   downloadCount: number
   starCount: number
-  ratingAvg?: number
-  ratingCount: number
   namespace: string
   updatedAt: string
   ownerId?: string
@@ -382,7 +380,6 @@ export type SkillDetail = Omit<
     | 'ownerReadOnly'
     | 'summary'
     | 'subscriptionCount'
-    | 'ratingAvg'
     | 'labels'
     | 'headlineVersion'
     | 'publishedVersion'

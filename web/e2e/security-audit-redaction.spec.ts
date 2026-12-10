@@ -55,7 +55,6 @@ async function mockSkillDetail(page: Page, audits: unknown[]) {
         status: 'ACTIVE',
         downloadCount: 0,
         starCount: 0,
-        ratingCount: 0,
         hidden: false,
         namespace: 'semi',
         canManageLifecycle: false,

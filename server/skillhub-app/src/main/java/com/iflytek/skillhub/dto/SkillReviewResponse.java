@@ -9,7 +9,6 @@ public record SkillReviewResponse(
         String userId,
         String displayName,
         String avatarUrl,
-        short score,
         String reviewText,
         String status,
         boolean authoredByViewer,

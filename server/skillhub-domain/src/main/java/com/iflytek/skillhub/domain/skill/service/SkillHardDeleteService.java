@@ -18,7 +18,7 @@ import com.iflytek.skillhub.domain.skill.SkillTagRepository;
 import com.iflytek.skillhub.domain.skill.SkillVersion;
 import com.iflytek.skillhub.domain.skill.SkillVersionRepository;
 import com.iflytek.skillhub.domain.skill.SkillVersionStatsRepository;
-import com.iflytek.skillhub.domain.social.SkillRatingRepository;
+import com.iflytek.skillhub.domain.social.SkillReviewRepository;
 import com.iflytek.skillhub.domain.social.SkillStarRepository;
 import com.iflytek.skillhub.storage.ObjectStorageService;
 import java.util.LinkedHashMap;
@@ -48,7 +48,7 @@ public class SkillHardDeleteService {
     private final ReviewTaskRepository reviewTaskRepository;
     private final PromotionRequestRepository promotionRequestRepository;
     private final SkillStarRepository skillStarRepository;
-    private final SkillRatingRepository skillRatingRepository;
+    private final SkillReviewRepository skillReviewRepository;
     private final SkillReportRepository skillReportRepository;
     private final SkillVersionStatsRepository skillVersionStatsRepository;
     private final SkillAvatarCandidateRepository avatarCandidates;
@@ -65,7 +65,7 @@ public class SkillHardDeleteService {
                                   ReviewTaskRepository reviewTaskRepository,
                                   PromotionRequestRepository promotionRequestRepository,
                                   SkillStarRepository skillStarRepository,
-                                  SkillRatingRepository skillRatingRepository,
+                                  SkillReviewRepository skillReviewRepository,
                                   SkillReportRepository skillReportRepository,
                                   SkillVersionStatsRepository skillVersionStatsRepository,
                                   SkillAvatarCandidateRepository avatarCandidates,
@@ -81,7 +81,7 @@ public class SkillHardDeleteService {
         this.reviewTaskRepository = reviewTaskRepository;
         this.promotionRequestRepository = promotionRequestRepository;
         this.skillStarRepository = skillStarRepository;
-        this.skillRatingRepository = skillRatingRepository;
+        this.skillReviewRepository = skillReviewRepository;
         this.skillReportRepository = skillReportRepository;
         this.skillVersionStatsRepository = skillVersionStatsRepository;
         this.avatarCandidates = avatarCandidates;
@@ -140,7 +140,7 @@ public class SkillHardDeleteService {
         }
         skillTagRepository.deleteBySkillId(skill.getId());
         skillStarRepository.deleteBySkillId(skill.getId());
-        skillRatingRepository.deleteBySkillId(skill.getId());
+        skillReviewRepository.deleteBySkillId(skill.getId());
         skillReportRepository.deleteBySkillId(skill.getId());
         skillVersionStatsRepository.deleteBySkillId(skill.getId());
 

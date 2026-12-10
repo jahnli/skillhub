@@ -123,7 +123,7 @@ class SkillAvatarAppServiceTest {
         skill.setVisibility(SkillVisibility.PRIVATE);
         skill.activateAvatar(21L, SkillVisibility.PRIVATE);
         SkillQueryService.SkillDetailDTO detail = new SkillQueryService.SkillDetailDTO(
-                11L, null, null, null, null, null, null, null, null, null, null, null, null,
+                11L, null, null, null, null, null, null, null, null, null, null,
                 false, null, null, null, false, false, false, false, null, null, null, null, null, null, null);
         when(skillQueries.getSkillDetail(eq("team"), eq("foo"), eq("admin"), any())).thenReturn(detail);
         when(((SkillRepository) skills).findById(11L)).thenReturn(Optional.of(skill));

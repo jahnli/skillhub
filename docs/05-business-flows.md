@@ -220,7 +220,7 @@ Web 端与 CLI 保持同一发布语义，只是在交互上可提供更明确�
 ② SearchQueryService.search(query)
     │
     ▼
-③ 返回分页结果（技能摘要 + 命名空间信息 + 评分 + 下载量）
+③ 返回分页结果（技能摘要 + 命名空间信息 + 下载量）
 ```
 
 ## 5 收藏流程
@@ -230,16 +230,23 @@ Web 端与 CLI 保持同一发布语义，只是在交互上可提供更明确�
 → 异步更新 skill.star_count（原子 SQL）
 ```
 
-## 6 评分流程
+### 5.1 点赞流程
 
-```
-提交评分 (score: 1-5)（需登录）→ 校验权限 → 写入/更新 skill_rating
-→ 异步重算 skill.rating_avg 和 rating_count（SELECT AVG + Redis 分布式锁防重复重算）
-```
+点赞是独立的 Skill 级互动。登录用户有访问权限且 Skill 正常并已发布时，PUT 幂等写入
+`skill_like`；并发同账号点赞最多保留一行。DELETE 幂等移除本人点赞，即使后来失去访问权限
+也可撤回，不泄漏目标信息。读取人数、当前状态和人员列表先检查 Skill 可见性。
+页面在右侧信息卡“分享 / 安装到 Agent”下方，上方显示点赞按钮，下方最多 5 个头像及“+N”。
+悬停头像显示资料卡，点击头像或“+N”打开按时间倒序的分页名单。匿名只读名称、头像和时间；
+已认证且有 Skill 访问权时，按当前页批量附带与发布者资料卡相同的目录字段，未填写字段隐藏。
+不返回内部账户标识或认证数据。计数与名单直接查询，不依赖异步事件；
+点赞不会自动收藏、订阅或发送通知。物理删除 Skill 的原有审计不变，点赞关系由外键级联删除。
 
-文字评价复用同一条 `skill_rating` 记录：用户提交 `score + review_text` 时同步更新评分并触发
-`SkillRatedEvent`；删除评价只清空文字，保留星级评分。公开列表仅返回 `VISIBLE` 评价；
-`SKILL_ADMIN` / `SUPER_ADMIN` 可隐藏或恢复评价，管理动作写入审计日志且不改变评分聚合。
+## 6 文字评价流程
+
+用户提交 `reviewText`（最长 2000 字）时写入或更新 `skill_review`，不再提交或保存星级。
+每人每技能一条记录；删除评价只清空文字，保留记录及治理状态。公开列表仅返回 `VISIBLE`
+且有文字的评价；`SKILL_ADMIN` / `SUPER_ADMIN` 可隐藏或恢复评价，管理动作保留事务内审计。
+隐藏评价在作者修改、清空后重发时仍保持隐藏。
 
 ## 7 异步事件汇总
 
@@ -250,7 +257,6 @@ Web 端与 CLI 保持同一发布语义，只是在交互上可提供更明确�
 | `SkillStatusChangedEvent` | 归档 / 取消归档 | 归档移除搜索文档，取消归档重建；hide/unhide 不走此事件 |
 | `SkillDownloadedEvent` | 已发布版本下载结果构建成功并完成同步计数后 | 当前未发现生产消费者；下载计数由下载服务同步完成 |
 | `SkillStarredEvent` | 收藏/取消 | 收藏计数 |
-| `SkillRatedEvent` | 评分提交 | 评分重算 |
 | `SkillSuiteReviewSubmittedEvent` | PUBLIC 或 NAMESPACE_ONLY 套件版本进入待审核 | 事务提交后异步创建 `REVIEW` 类站内通知；团队空间通知其 Owner/Admin，全局空间通知平台技能管理员，通知目标为对应审核任务 |
 | `ReviewCompletedEvent` | 审核完成 | 预留给后续通知能力（当前可不消费） |
 | `SkillPublishedEvent`（提升路径） | 首次提升或提升更新审核通过 | 重建目标全局 skill 的搜索文档；不是独立的 `SkillPromotedEvent` |
@@ -270,7 +276,7 @@ Web 端与 CLI 保持同一发布语义，只是在交互上可提供更明确�
 Spring ApplicationEvent + @Async 存在 Pod 被杀时事件丢失的风险。补充以下兜底机制：
 
 - 搜索索引：每小时检查已发布 skill 的缺失文档并补建，是待实现的兜底目标；当前已具备重建接口，但未发现对应定时调度，不能作为事件丢失后的自动恢复保证
-- 计数器：可接受少量丢失，定时任务每天凌晨从 `skill_star` / `skill_rating` 表重算修正
+- 计数器：可接受少量丢失，定时任务每天凌晨从 `skill_star` 表重算修正
 - 优雅停机：`@Async` 线程池配置 `awaitTerminationSeconds=25`，配合 30s shutdown timeout
 
 ## 8 分布式并发安全措施
@@ -280,7 +286,6 @@ Spring ApplicationEvent + @Async 存在 Pod 被杀时事件丢失的风险。补
 | 审核通过/拒绝 | 乐观锁：`UPDATE review_task SET status=? WHERE id=? AND version=?` |
 | 版本发布 | 唯一约束：`(skill_id, version)` |
 | 计数器更新 | 原子 SQL：`SET count = count + 1` |
-| 评分重算 | 异步 + Redis 分布式锁防重复重算 |
 | 写操作幂等 | Redis 存储 `X-Request-Id`，TTL 24h |
 
 ### 幂等去重规范

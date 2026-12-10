@@ -190,7 +190,7 @@
       },
       "smartSearch": {
         "title": "Smart Search",
-        "description": "Full-text search with multi-dimensional filtering by namespace, downloads, ratings, and time."
+        "description": "Full-text search with multi-dimensional filtering by namespace, downloads, and time."
       },
       "teamwork": {
         "title": "Team Collaboration",
@@ -646,7 +646,6 @@
     "userInfoDesc": "Basic account details and platform roles",
     "loginVia": "Logged in via {{provider}}",
     "platformRoles": "Platform Roles",
-    "starsAndRatings": "Stars & Ratings",
     "viewStars": "View My Stars",
     "subscriptions": "Subscriptions",
     "viewSubscriptions": "View My Subscriptions",
@@ -1459,7 +1458,7 @@
     "tokens": "API Tokens",
     "tokensDesc": "Manage your API access tokens",
     "stars": "My Stars",
-    "starsDesc": "View your starred and rated skills",
+    "starsDesc": "View your starred skills",
     "profile": "Profile",
     "profileDesc": "Edit your display name and personal info",
     "security": "Security",
@@ -1791,7 +1790,7 @@
     "approveRevocation": "Approve revocation",
     "rejectRevocation": "Reject revocation",
     "revocationConfirmTitle": "Confirm revocation approval",
-    "revocationConfirmDescription": "Approval deletes every global version, rating, and statistic for @semi/{{slug}}. The address may be reused. The team skill remains, and installed files cannot be recalled.",
+    "revocationConfirmDescription": "Approval deletes every global version, review, and statistic for @semi/{{slug}}. The address may be reused. The team skill remains, and installed files cannot be recalled.",
     "revocationApproved": "Revocation approved",
     "revocationRejected": "Revocation request rejected",
     "revocationActionError": "Could not process revocation request",
@@ -2130,10 +2129,7 @@
     "fileCount": "{{count}} files",
     "version": "Version",
     "downloads": "Downloads",
-    "rating": "Rating",
-    "ratingNone": "None",
     "namespaceLabel": "Namespace",
-    "loginToRate": "Login to star and rate",
     "install": "Install",
     "suiteEntryTitle": "Used as a suite entry",
     "suiteEntryDescription": "This skill is the entry point for the following skill suites. Install a suite below to use all of its included skills.",
@@ -2190,9 +2186,9 @@
     "rejectedBadge": "Review Rejected",
     "pendingPreviewTitle": "You are previewing a pending version",
     "pendingPreviewDescription": "This version is only visible to you. Before review approval, you can inspect the README, files, and version information, but you cannot star, rate, report, or download it.",
-    "pendingPreviewInteractionHint": "Stars, ratings, and reports are disabled while this version is pending review.",
+    "pendingPreviewInteractionHint": "Stars, reviews, and reports are disabled while this version is pending review.",
     "rejectedPreviewDescription": "This version was rejected and is currently visible only to you. Update it based on the feedback below and publish again.",
-    "rejectedPreviewInteractionHint": "Rejected preview versions cannot be starred, rated, or reported.",
+    "rejectedPreviewInteractionHint": "Rejected preview versions cannot be starred or reported.",
     "rejectedFeedbackTitle": "Review Rejected",
     "rejectedFeedbackLabel": "Reviewer feedback",
     "rejectedFeedbackFallback": "No rejection feedback was provided.",
@@ -2316,7 +2312,7 @@
     "requestRevocation": "Request global revocation",
     "directRevocation": "Revoke directly as admin",
     "revocationConfirmTitle": "Confirm global revocation",
-    "revocationConfirmDescription": "This deletes @semi/{{slug}} for “{{skill}}”, including all global versions, ratings, and statistics. The team skill remains. Installed local files cannot be recalled, and another skill may later use this address.",
+    "revocationConfirmDescription": "This deletes @semi/{{slug}} for “{{skill}}”, including all global versions, reviews, and statistics. The team skill remains. Installed local files cannot be recalled, and another skill may later use this address.",
     "revocationReasonLabel": "Reason for revocation",
     "revocationReasonPlaceholder": "Reason (optional)",
     "revocationPending": "A revocation request is awaiting platform review.",
@@ -2749,9 +2745,6 @@
       "agent": "Agent"
     }
   },
-  "ratingInput": {
-    "yourRating": "Your rating: {{score}} stars"
-  },
   "skillReviews": {
     "title": "User reviews",
     "count": "{{count}} reviews",
@@ -2759,9 +2752,6 @@
     "count_other": "{{count}} reviews",
     "write": "Write a review",
     "edit": "Edit my review",
-    "scoreLabel": "Your score",
-    "ratingDisplay": "Rating: {{score}} out of 5 stars",
-    "ratingOption": "Rate {{score}} out of 5 stars",
     "reviewTextLabel": "Review text",
     "placeholder": "Share what worked well and what others should know.",
     "save": "Save review",
@@ -2770,7 +2760,7 @@
     "takedown": "Take down avatar",
     "takedownHelp": "Enter a reason to remove the current avatar. The skill will show its initial.",
     "saved": "Review saved",
-    "deleted": "Review deleted; your star rating was kept",
+    "deleted": "Review deleted",
     "textRequired": "Enter a review before saving",
     "saveFailed": "Could not save review",
     "deleteFailed": "Could not delete review",
@@ -2876,7 +2866,6 @@
     "relatedSuitesHint": "This skill is included in suites you can access. Open its details to explore related skills.",
     "downloads": "{{value}} downloads",
     "stars": "{{count}} stars",
-    "rating": "Rating {{rating}}",
     "starred": "Starred",
     "starredAction": "Click to unstar",
     "unstarTitle": "Remove from starred",
@@ -5886,5 +5875,28 @@
       "UPSTREAM_BUSINESS": "Feishu rejected the directory request. Check the app's access and try again.",
       "UPSTREAM_UNAVAILABLE": "Feishu is temporarily unreachable. Try again."
     }
+  },
+  "skillLikes": {
+    "loginHint": "Sign in to like, favorite, and subscribe",
+    "section": "Skill likes",
+    "like": "Like",
+    "unlike": "Unlike",
+    "count": "{{count}} likes",
+    "details": "Likes ({{count}})",
+    "title": "Likes",
+    "profile": "View {{name}}'s profile",
+    "description": "Most recent likes first.",
+    "loading": "Loading likes…",
+    "loadFailed": "Could not load likes",
+    "saveFailed": "Could not save your like. Please retry.",
+    "retry": "Retry",
+    "empty": "No likes yet",
+    "unavailable": "Only published skills can receive likes",
+    "unknownUser": "User",
+    "previous": "Previous",
+    "next": "Next",
+    "page": "Page {{page}}",
+    "count_one": "{{count}} like",
+    "count_other": "{{count}} likes"
   }
 }

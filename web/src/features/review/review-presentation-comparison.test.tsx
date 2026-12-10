@@ -12,7 +12,7 @@ afterEach(cleanup)
 
 function detail(): ReviewSkillDetail {
   return {
-    skill: { id: 1, slug: 'meeting-notes', namespace: 'team', displayName: 'Meeting notes', visibility: 'PUBLIC', status: 'ACTIVE', downloadCount: 0, starCount: 0, ratingCount: 0, hidden: false, canManageLifecycle: false, canSubmitPromotion: false, canInteract: false, canReport: false, resolutionMode: 'REVIEW_TASK' },
+    skill: { id: 1, slug: 'meeting-notes', namespace: 'team', displayName: 'Meeting notes', visibility: 'PUBLIC', status: 'ACTIVE', downloadCount: 0, starCount: 0, hidden: false, canManageLifecycle: false, canSubmitPromotion: false, canInteract: false, canReport: false, resolutionMode: 'REVIEW_TASK' },
     versions: [], files: [], downloadUrl: null, activeVersion: '1.1.0',
     presentation: { displayName: 'Meeting notes', summary: 'New summary', overview: 'New overview', overviewSource: 'WEB' },
     comparison: {

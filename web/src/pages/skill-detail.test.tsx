@@ -206,9 +206,6 @@ vi.mock('@/features/skill/install-command', () => ({
   isPortableSkillVersion: () => true,
 }))
 
-vi.mock('@/features/social/rating-input', () => ({
-  RatingInput: () => <div>__RATING_WIDGET__</div>,
-}))
 
 vi.mock('@/features/social/star-button', () => ({
   StarButton: () => <div>__STAR_WIDGET__</div>,
@@ -279,8 +276,6 @@ function createSkill(overrides: Record<string, unknown> = {}) {
     status: 'ACTIVE',
     downloadCount: 12,
     starCount: 2,
-    ratingAvg: 4.5,
-    ratingCount: 2,
     hidden: false,
     namespace: 'semi',
     canManageLifecycle: true,
@@ -394,18 +389,17 @@ describe('SkillDetailPage', () => {
     expect(within(author).queryByText(/作者/)).toBeNull()
   })
 
-  it('groups sharing and agent installation with star and subscription above rating', () => {
+  it('groups sharing and agent installation with star and subscription without rating controls', () => {
     render(<SkillDetailPage />)
 
     const star = screen.getByText('__STAR_WIDGET__')
     const subscribe = screen.getByText('__SUBSCRIBE_WIDGET__')
-    const rating = screen.getByText('__RATING_WIDGET__')
     const share = screen.getByRole('button', { name: 'skillDetail.share.button' })
     const install = screen.getByRole('button', { name: 'skillDetail.installForAgent.button' })
     expect(star.nextElementSibling).toBe(subscribe)
     expect(subscribe.nextElementSibling).toBe(share)
     expect(share.nextElementSibling).toBe(install)
-    expect(star.parentElement?.nextElementSibling).toBe(rating)
+    expect(screen.queryByText('__RATING_WIDGET__')).toBeNull()
   })
 
   it.each([0, 1, 25])('shows the published total %s independently of the loaded version list', (count) => {

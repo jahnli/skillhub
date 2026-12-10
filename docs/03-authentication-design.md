@@ -701,7 +701,7 @@ function usePermission() {
 | 审计日志页 | `isAuditor()` | 无权限不显示 |
 | 技能详情页"归档"按钮 | `isNamespaceAdmin(namespace)` 或当前用户是 owner | 否则不显示 |
 | 命名空间"添加成员"按钮 | `isNamespaceAdmin(namespace)` | 非管理员不显示 |
-| 收藏/评分按钮 | `isLoggedIn` | 未登录时点击提示登录 |
+| 收藏/评价按钮 | `isLoggedIn` | 未登录时点击提示登录 |
 
 ### 9.5 登录交互
 
@@ -752,7 +752,6 @@ window.location.href = '/oauth2/authorization/github'
 | 接口 | 所需权限 | 判定来源 |
 |------|---------|---------|
 | `POST /api/v1/skills/{ns}/{slug}/star` | 已登录 | Session/Token |
-| `POST /api/v1/skills/{ns}/{slug}/rating` | 已登录 | Session/Token |
 | `POST /api/v1/reviews` | owner 本人，或 namespace `ADMIN` / `OWNER`，或 `SKILL_ADMIN` / `SUPER_ADMIN` | `skill.owner_id` / `namespace_member.role` / platform roles |
 | `POST .../versions/{ver}/withdraw-review` | 提交人本人 | `review_task.submitted_by` |
 | `PUT /api/v1/skills/{ns}/{slug}/tags/{tag}` | namespace ADMIN 以上 或 owner | `namespace_member.role` 或 `skill.owner_id` |

@@ -71,8 +71,6 @@
 | latest_version_id | bigint | 内部生命周期指针；PRIVATE 上传可指向未发布版本。对外最新发布版本由 `publishedVersion` 解析，不直接以此字段授权 |
 | download_count | bigint | |
 | star_count | int | |
-| rating_avg | decimal(3,2) | 平均评分 |
-| rating_count | int | 评分人数 |
 | created_by | varchar(128) | |
 | created_at | datetime | |
 | updated_by | varchar(128) | |
@@ -92,7 +90,6 @@
   - 账号正常、重新加入且仍为 owner 时恢复正常维护权限；停用账号继续服从认证层限制。
   - namespace ADMIN/OWNER 与平台角色的既有独立治理、审核权限保持不变，不因本条成为内容作者，也不新增全员覆盖能力。
   - 历史提交人不是当前 owner 时，按普通可见性与已有角色判断访问，不获得永久私有内容读取权。
-- `rating_avg` / `rating_count` 冗余字段，避免每次查询聚合
 - `slug`：面向用户的 URL 标识，来自 SKILL.md 的 `name` 字段，首次发布后不可变更。slug 格式校验规则与 namespace slug 相同：`[a-z0-9]([a-z0-9-]*[a-z0-9])?`，同样适用保留词限制，且不得包含连续两个以上的连字符 `--`（为兼容层坐标映射保留）。全局空间（`@semi`）下的 skill slug 额外禁止包含 `--`，以避免与兼容层 canonical slug 产生歧义
 - `source_skill_id`：仅在"团队技能提升到全局"场景下填充，记录原始团队空间的 skill ID，用于追溯来源
 - 提升关系的唯一事实来源是 `promotion_request` 表。当前有效全局目标由 `request_kind='INITIAL' AND status='APPROVED' AND target_skill_id IS NOT NULL` 的首次提升记录确定；后续更新记录指向同一目标，撤销时解除目标引用并保留快照。
@@ -219,16 +216,23 @@
 
 唯一约束：`(skill_id, user_id)`
 
-### skill_rating
+### skill_like
+
+V163 新增，独立于收藏与文字评价。字段为 `id BIGSERIAL`、`skill_id BIGINT`、
+`user_id VARCHAR(128)`、`created_at TIMESTAMP`。`(skill_id, user_id)` 唯一，
+重复点赞以 `ON CONFLICT DO NOTHING` 保持原时间；取消仅删除本人关系。
+`(skill_id, created_at DESC, id DESC)` 支持稳定分页，`user_id` 索引支持用户清理。
+计数实时读取关系，不增加 Skill 聚合计数字段。技能或用户物理删除时外键级联清理点赞。
+
+### skill_review
 
 | 字段 | 类型 | 说明 |
 |------|------|------|
 | id | bigint | |
 | skill_id | bigint | |
 | user_id | varchar(128) | |
-| score | tinyint | 1-5 |
-| review_text | varchar(2000) | 可选文字评价；空值表示仅评分 |
-| review_status | enum | `VISIBLE` / `HIDDEN`，隐藏不影响评分聚合 |
+| review_text | varchar(2000) | 文字评价；清空后保留记录以维持治理状态 |
+| review_status | enum | `VISIBLE` / `HIDDEN` |
 | moderated_by | varchar(128) | 最近一次管理操作人，nullable |
 | moderated_at | datetime | 最近一次管理时间，nullable |
 | moderation_reason | varchar(500) | 隐藏原因，nullable |
@@ -237,8 +241,7 @@
 | updated_at | datetime | |
 
 唯一约束：`(skill_id, user_id)`，每人每技能一条，可修改。删除文字评价只清空
-`review_text`，保留评分和既有治理状态；管理员隐藏评价时也保留评分，避免作者通过
-清空后重新提交绕过治理，或治理动作改变聚合分数。
+`review_text`，保留记录及既有治理状态，避免作者通过清空后重新提交绕过治理。
 
 ### user_account
 
@@ -423,7 +426,7 @@ PostgreSQL Full-Text Index：在 `skill_search_document` 表增加 `search_vecto
 | audit_log | `(actor_user_id, created_at)` | 用户操作历史 |
 | skill_star | `(user_id)` | 我的收藏 |
 | skill_star | `(skill_id)` | 技能收藏数 |
-| skill_rating | `(skill_id)` | 评分聚合 |
+| skill_review | `(skill_id)` | 技能评价查询 |
 | namespace_member | `(namespace_id, user_id)` UNIQUE | 成员唯一约束 |
 | namespace_member | `(user_id)` | 用户所属空间 |
 | identity_binding | `(provider_code, subject)` UNIQUE | 身份查找 |

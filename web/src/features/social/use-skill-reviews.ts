@@ -8,13 +8,12 @@ type GeneratedSkillReviewPage = components['schemas']['PageResponseSkillReviewRe
 type GeneratedReviewInput = components['schemas']['SkillReviewRequest']
 
 export interface SkillReview extends Omit<GeneratedSkillReview,
-  'id' | 'userId' | 'displayName' | 'avatarUrl' | 'score' | 'reviewText' | 'status' |
+  'id' | 'userId' | 'displayName' | 'avatarUrl' | 'reviewText' | 'status' |
   'authoredByViewer' | 'moderationReason' | 'createdAt' | 'updatedAt'> {
   id: number
   userId?: string | null
   displayName: string
   avatarUrl?: string | null
-  score: number
   reviewText: string
   status: 'VISIBLE' | 'HIDDEN'
   authoredByViewer: boolean
@@ -24,10 +23,8 @@ export interface SkillReview extends Omit<GeneratedSkillReview,
 }
 
 export interface MySkillReview extends Omit<GeneratedMySkillReview,
-  'rated' | 'score' | 'reviewed' | 'reviewId' | 'reviewText' | 'status' |
+  'reviewed' | 'reviewId' | 'reviewText' | 'status' |
   'moderationReason' | 'createdAt' | 'updatedAt'> {
-  rated: boolean
-  score: number
   reviewed: boolean
   reviewId?: number | null
   reviewText?: string | null
@@ -44,8 +41,7 @@ interface SkillReviewPage extends Omit<GeneratedSkillReviewPage, 'items' | 'tota
   size: number
 }
 
-interface ReviewInput extends Omit<GeneratedReviewInput, 'score' | 'reviewText'> {
-  score: number
+interface ReviewInput extends Omit<GeneratedReviewInput, 'reviewText'> {
   reviewText: string
 }
 
@@ -100,8 +96,6 @@ function useReviewMutationInvalidation(skillId: number) {
   const queryClient = useQueryClient()
   return () => {
     queryClient.invalidateQueries({ queryKey: ['skills', skillId, 'reviews'] })
-    queryClient.invalidateQueries({ queryKey: ['skills', skillId, 'rating'] })
-    queryClient.invalidateQueries({ queryKey: ['skills'] })
   }
 }
 

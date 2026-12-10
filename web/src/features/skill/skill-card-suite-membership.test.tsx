@@ -21,7 +21,6 @@ const baseSkill = {
   namespace: 'team-a',
   downloadCount: 0,
   starCount: 0,
-  ratingCount: 0,
   updatedAt: '2026-10-26T00:00:00Z',
   canSubmitPromotion: false,
 }

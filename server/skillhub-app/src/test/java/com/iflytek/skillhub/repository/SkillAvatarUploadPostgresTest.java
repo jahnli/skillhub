@@ -148,7 +148,7 @@ class SkillAvatarUploadPostgresTest {
         reviews.approveReview(metadataTask.getId(), "owner", "approved",
                 java.util.Map.of(namespaceId(), com.iflytek.skillhub.domain.namespace.NamespaceRole.OWNER), Set.of());
         SkillQueryService.SkillDetailDTO detail = new SkillQueryService.SkillDetailDTO(
-                mine.skillId(), null, null, null, null, null, null, null, null, null, null, null, null,
+                mine.skillId(), null, null, null, null, null, null, null, null, null, null,
                 false, null, null, null, false, false, false, false, null, null, null, null, null, null, null);
         when(queries.getSkillDetail(eq(namespace), eq("skill"), eq("owner"), any())).thenReturn(detail);
         when(visibility.canAccess(any(Skill.class), eq("owner"), any(), any())).thenReturn(true);

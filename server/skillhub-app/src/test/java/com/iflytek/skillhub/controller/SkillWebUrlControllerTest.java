@@ -25,7 +25,7 @@ class SkillWebUrlControllerTest {
         var query = mock(SkillQueryService.class);
         var detail = new SkillQueryService.SkillDetailDTO(
                 1L, "demo", "Demo", "owner-1", "Alice", "Example",
-                "PUBLIC", "ACTIVE", 0L, 0, 0, null, 0, false, 1L,
+                "PUBLIC", "ACTIVE", 0L, 0, 0, false, 1L,
                 java.time.Instant.EPOCH, java.time.Instant.EPOCH,
                 false, false, true, true, null, null, null, null, "PUBLISHED", null, null);
         when(query.getSkillDetail(anyString(), anyString(), isNull(), isNull(), anyMap(), anySet())).thenReturn(detail);

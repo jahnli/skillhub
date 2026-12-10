@@ -1,6 +1,6 @@
 import { useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Loader2, MessageSquare, ShieldAlert, Star } from 'lucide-react'
+import { Loader2, MessageSquare, ShieldAlert } from 'lucide-react'
 import { useAuth } from '@/features/auth/use-auth'
 import { Button } from '@/shared/ui/button'
 import { Card } from '@/shared/ui/card'
@@ -24,65 +24,6 @@ interface SkillReviewsProps {
   onRequireLogin: () => void
 }
 
-function ReviewStars({ value, onChange, disabled = false }: {
-  value: number
-  onChange?: (value: number) => void
-  disabled?: boolean
-}) {
-  const { t } = useTranslation()
-  const ratingName = useId()
-
-  if (!onChange) {
-    return (
-      <div
-        className="flex items-center gap-1"
-        role="img"
-        aria-label={t('skillReviews.ratingDisplay', { score: value })}
-      >
-        {[1, 2, 3, 4, 5].map((score) => (
-          <Star
-            key={score}
-            aria-hidden="true"
-            className={cn(
-              'h-4 w-4',
-              score <= value ? 'fill-warning text-warning' : 'text-muted-foreground/40',
-            )}
-          />
-        ))}
-      </div>
-    )
-  }
-
-  return (
-    <div className="flex items-center gap-1" role="radiogroup" aria-label={t('skillReviews.scoreLabel')}>
-      {[1, 2, 3, 4, 5].map((score) => (
-        <span key={score}>
-          <input data-analytics-id={score === 1 ? 'skill.comment.rating.one' : score === 2 ? 'skill.comment.rating.two' : score === 3 ? 'skill.comment.rating.three' : score === 4 ? 'skill.comment.rating.four' : 'skill.comment.rating.five'}
-            id={`${ratingName}-${score}`}
-            className="peer sr-only"
-            type="radio"
-            name={ratingName}
-            value={score}
-            checked={score === value}
-            onChange={() => onChange(score)}
-            disabled={disabled}
-            aria-label={t('skillReviews.ratingOption', { score })}
-          />
-          <label
-            htmlFor={`${ratingName}-${score}`}
-            className="block cursor-pointer rounded p-0.5 transition-transform hover:scale-110 peer-disabled:cursor-not-allowed peer-disabled:opacity-50 peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-primary"
-          >
-            <Star aria-hidden="true" className={cn(
-              'h-4 w-4',
-              score <= value ? 'fill-warning text-warning' : 'text-muted-foreground/40',
-            )} />
-          </label>
-        </span>
-      ))}
-    </div>
-  )
-}
-
 function ReviewEditor({ skillId, review, onDone }: {
   skillId: number
   review?: MySkillReview
@@ -90,7 +31,6 @@ function ReviewEditor({ skillId, review, onDone }: {
 }) {
   const { t } = useTranslation()
   const reviewTextId = useId()
-  const [score, setScore] = useState(review?.rated ? review.score : 5)
   const [reviewText, setReviewText] = useState(review?.reviewText ?? '')
   const save = useUpsertSkillReview(skillId)
   const clear = useClearSkillReview(skillId)
@@ -102,7 +42,7 @@ function ReviewEditor({ skillId, review, onDone }: {
       toast.error(t('skillReviews.textRequired'))
       return
     }
-    save.mutate({ score, reviewText: normalized }, {
+    save.mutate({ reviewText: normalized }, {
       onSuccess: () => {
         toast.success(t('skillReviews.saved'))
         onDone()
@@ -123,10 +63,6 @@ function ReviewEditor({ skillId, review, onDone }: {
 
   return (
     <div className="space-y-4 rounded-xl border border-border/60 bg-secondary/20 p-4">
-      <div className="flex items-center justify-between gap-3">
-        <span className="text-sm font-medium">{t('skillReviews.scoreLabel')}</span>
-        <ReviewStars value={score} onChange={setScore} disabled={pending} />
-      </div>
       <label htmlFor={reviewTextId} className="sr-only">{t('skillReviews.reviewTextLabel')}</label>
       <Textarea
         id={reviewTextId}
@@ -188,7 +124,6 @@ function ReviewRow({ skillId, review, canModerate }: {
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="min-w-0 max-w-full flex flex-wrap items-center gap-2">
               <span className="min-w-0 max-w-full break-words font-medium text-foreground [overflow-wrap:anywhere]">{review.displayName}</span>
-              <ReviewStars value={review.score} />
               {hidden ? (
                 <span className="rounded-full bg-destructive/10 px-2 py-0.5 text-xs text-destructive">
                   {t('skillReviews.hiddenStatus')}

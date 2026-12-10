@@ -92,7 +92,7 @@ with the Skill's source and the problem it solves, or submit a PR by following t
   versioning, custom tags (`beta`, `stable`), and automatic
   `latest` tracking.
 - **Discover** — Full-text search with filters by namespace,
-  downloads, ratings, and recency. Visibility rules ensure
+  downloads and recency. Visibility rules ensure
   users only see what they're authorized to.
 - **Team Namespaces** — Organize skills under team or global scopes.
   Each namespace has its own members, roles (Owner / Admin /

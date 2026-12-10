@@ -60,8 +60,6 @@ test.describe('Namespace Skill List Pagination (Real API)', () => {
         summary: `Pagination test skill ${i}`,
         downloadCount: 0,
         starCount: 0,
-        ratingAvg: 0,
-        ratingCount: 0,
         versions: [{ id: 90000 + i, version: '1.0.0', status: 'PUBLISHED' }],
       })
 

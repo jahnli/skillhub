@@ -10,7 +10,6 @@ import com.iflytek.skillhub.dto.*;
 import com.iflytek.skillhub.observability.RequestIdAccessor;
 import com.iflytek.skillhub.repository.RecommendationSkillQuery;
 import jakarta.validation.Validation;
-import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.*;
 import org.junit.jupiter.api.*;
@@ -124,6 +123,6 @@ class RecommendationServiceTest {
     }
     private SkillSummaryResponse summary(long id) {
         return new SkillSummaryResponse(id, "meeting", "Meeting", "Summary", "PUBLIC", "ACTIVE",
-                0L, 0, BigDecimal.ZERO, 0, "semi", Instant.now(), false, null, null, null, "PUBLISHED", null);
+                0L, 0, "semi", Instant.now(), false, null, null, null, "PUBLISHED", null);
     }
 }

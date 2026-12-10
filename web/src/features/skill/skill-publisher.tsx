@@ -2,11 +2,11 @@ import { UserAvatar, type UserAvatarProfile } from '@semi-intl/avatar/avatar'
 import '@semi-intl/avatar/styles.css'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
-import { buildApiUrl, skillPublisherApi } from '@/api/client'
-import type { SkillDetail, SkillSummary, SkillPublisherProfile } from '@/api/types'
+import { skillPublisherApi } from '@/api/client'
+import type { SkillDetail, SkillSummary } from '@/api/types'
 import { useAuth } from '@/features/auth/use-auth'
 import { getPortalContainer } from '@/shared/lib/portal-container'
-import { avatarProfileRoles } from '@/shared/lib/avatar-profile'
+import { getSkillDirectoryProfile as getPublisherProfile } from '@/shared/lib/skill-directory-profile'
 import { cn } from '@/shared/lib/utils'
 
 export const BUILTIN_SKILL_PUBLISHER_ID = 'builtin-skill-publisher'
@@ -17,32 +17,7 @@ type PublisherProps = {
   avatarUrl?: string
 }
 
-function imageUrl(value?: string) {
-  const url = value?.trim()
-  return url?.startsWith('/') && !url.startsWith('//') ? buildApiUrl(url) : url || undefined
-}
-
-export function getPublisherProfile(profile: SkillPublisherProfile): UserAvatarProfile {
-  return {
-    name: profile.displayName,
-    userId: profile.username,
-    avatarUrl: imageUrl(profile.avatarUrl),
-    company: profile.company,
-    description: profile.bio,
-    gender: profile.gender,
-    roles: avatarProfileRoles(profile.platformRoles),
-    department: profile.departmentPaths?.map(value => value.trim()).filter(Boolean).join('\n') || profile.department,
-    employeeNumber: profile.employeeNumber,
-    jobTitle: profile.jobTitle,
-    jobLevel: profile.jobLevel,
-    hireDate: profile.hireDate,
-    jobDescription: profile.jobDescription,
-    email: profile.email,
-    phone: profile.phone,
-    birthday: profile.birthday,
-    ethnicity: profile.ethnicity,
-  }
-}
+export { getPublisherProfile }
 
 function PublisherAvatar({ name, avatarUrl, card, builtin, size = 20 }: Omit<PublisherProps, 'skill'> & {
   card?: UserAvatarProfile

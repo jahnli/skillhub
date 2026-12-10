@@ -54,12 +54,18 @@ process:
 - skill package content, including `SKILL.md`, scripts, documentation, images,
   examples, license files, archives, and version metadata;
 - collaboration and governance data, such as namespaces, reviews, review comments,
-  promotion requests, reports, ratings, stars, notifications, and audit records;
+  promotion requests, reports, stars, likes, notifications, and audit records;
 - usage and operational data, such as searches, downloads, request identifiers,
   timestamps, errors, metrics, traces, application logs, and security findings;
   and
 - configuration and connection data for object storage, identity providers, email,
   monitoring, and optional scanning services.
+
+Skill publisher and liker profile cards expose saved directory fields to signed-in users who can
+access the associated Skill. These fields can include company, department, job information, email,
+phone, and other supplied personal details. Anonymous like lists only expose names, photos, and like
+timestamps. Profile responses exclude internal account identifiers, authentication data, and pending
+profile changes; missing directory values are omitted.
 
 A skill package, review comment, profile, log entry, or security report can contain
 personal, confidential, or authentication data even when a field is not labelled
@@ -139,7 +145,7 @@ operated instances. Each operator must publish periods that are no longer than
 necessary for its purposes and legal duties.
 
 A deletion process should cover account and namespace records, package objects,
-reviews, reports, ratings, notifications, security findings, caches, audit records,
+reviews, reports, notifications, security findings, caches, audit records,
 logs, traces, exports, and backups. Where immediate backup deletion is not
 practical, deleted data should be isolated from normal use and expire under a
 documented schedule. Operators must also account for copies already disclosed to

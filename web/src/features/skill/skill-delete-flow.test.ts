@@ -28,7 +28,7 @@ describe('clearDeletedSkillQueries', () => {
     queryClient.setQueryData(['skills', 'semi', 'demo-skill', 'versions'], [{ version: '1.0.0' }])
     queryClient.setQueryData(['skills', 'semi', 'demo-skill', 'versions', '1.0.0', 'files'], [{ id: 1 }])
     queryClient.setQueryData(['skills', 1, 'star'], { starred: true })
-    queryClient.setQueryData(['skills', 1, 'rating'], { score: 5, rated: true })
+    queryClient.setQueryData(['skill-likes', 1, 'user-a', 'summary'], { liked: true })
     queryClient.setQueryData(['skills', 'my'], { items: [{ slug: 'demo-skill' }], total: 1, page: 0, size: 12 })
 
     clearDeletedSkillQueries(queryClient, 'semi', 'demo-skill', 1)
@@ -37,7 +37,7 @@ describe('clearDeletedSkillQueries', () => {
     expect(queryClient.getQueryData(['skills', 'semi', 'demo-skill', 'versions'])).toBeUndefined()
     expect(queryClient.getQueryData(['skills', 'semi', 'demo-skill', 'versions', '1.0.0', 'files'])).toBeUndefined()
     expect(queryClient.getQueryData(['skills', 1, 'star'])).toBeUndefined()
-    expect(queryClient.getQueryData(['skills', 1, 'rating'])).toBeUndefined()
+    expect(queryClient.getQueryData(['skill-likes', 1, 'user-a', 'summary'])).toBeUndefined()
     expect(queryClient.getQueryData(['skills', 'my'])).toEqual({
       items: [{ slug: 'demo-skill' }],
       total: 1,

@@ -170,33 +170,33 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/web/skills/{skillId}/rating": {
+    "/api/web/skills/{skillId}/like": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        get: operations["getUserRating"];
-        put: operations["rateSkill"];
+        get?: never;
+        put: operations["likeSkill"];
         post?: never;
-        delete?: never;
+        delete: operations["unlikeSkill"];
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/api/v1/skills/{skillId}/rating": {
+    "/api/v1/skills/{skillId}/like": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        get: operations["getUserRating_1"];
-        put: operations["rateSkill_1"];
+        get?: never;
+        put: operations["likeSkill_1"];
         post?: never;
-        delete?: never;
+        delete: operations["unlikeSkill_1"];
         options?: never;
         head?: never;
         patch?: never;
@@ -5803,6 +5803,70 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/skills/{skillId}/likes/users": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listSkillLikeUsers"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/web/skills/{skillId}/likes/users": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listSkillLikeUsers_1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/web/skills/{skillId}/likes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getSkillLikes"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/skills/{skillId}/likes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getSkillLikes_1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/skills/{skillId}/handover-request": {
         parameters: {
             query?: never;
@@ -10489,8 +10553,6 @@ export interface components {
             errorArgs?: string[];
         };
         SkillReviewRequest: {
-            /** Format: int32 */
-            score: number;
             reviewText: string;
         };
         ApiResponseSkillReviewMeResponse: {
@@ -10505,9 +10567,6 @@ export interface components {
             errorArgs?: string[];
         };
         SkillReviewMeResponse: {
-            rated?: boolean;
-            /** Format: int32 */
-            score?: number;
             reviewed?: boolean;
             /** Format: int64 */
             reviewId?: number;
@@ -10518,10 +10577,6 @@ export interface components {
             createdAt?: string;
             /** Format: date-time */
             updatedAt?: string;
-        };
-        SkillRatingRequest: {
-            /** Format: int32 */
-            score: number;
         };
         TagRequest: {
             tagName: string;
@@ -11150,9 +11205,6 @@ export interface components {
             downloadCount?: number;
             /** Format: int32 */
             starCount?: number;
-            ratingAvg?: number;
-            /** Format: int32 */
-            ratingCount?: number;
             namespace?: string;
             /** Format: date-time */
             updatedAt?: string;
@@ -13296,8 +13348,6 @@ export interface components {
             userId?: string;
             displayName?: string;
             avatarUrl?: string;
-            /** Format: int32 */
-            score?: number;
             reviewText?: string;
             status?: string;
             authoredByViewer?: boolean;
@@ -13745,21 +13795,51 @@ export interface components {
             /** Format: int32 */
             size?: number;
         };
-        ApiResponseSkillRatingStatusResponse: {
+        ApiResponsePageResponseSkillLikeUserResponse: {
             /** Format: int32 */
             code?: number;
             msg?: string;
-            data?: components["schemas"]["SkillRatingStatusResponse"];
+            data?: components["schemas"]["PageResponseSkillLikeUserResponse"];
             /** Format: date-time */
             timestamp?: string;
             requestId?: string;
             errorCode?: string;
             errorArgs?: string[];
         };
-        SkillRatingStatusResponse: {
+        PageResponseSkillLikeUserResponse: {
+            items?: components["schemas"]["SkillLikeUserResponse"][];
+            /** Format: int64 */
+            total?: number;
             /** Format: int32 */
-            score?: number;
-            rated?: boolean;
+            page?: number;
+            /** Format: int32 */
+            size?: number;
+        };
+        SkillLikeUserResponse: {
+            /** Format: int64 */
+            id?: number;
+            displayName?: string;
+            avatarUrl?: string;
+            /** Format: date-time */
+            likedAt?: string;
+            profile?: components["schemas"]["SkillPublisherProfileResponse"];
+        };
+        ApiResponseSkillLikeSummaryResponse: {
+            /** Format: int32 */
+            code?: number;
+            msg?: string;
+            data?: components["schemas"]["SkillLikeSummaryResponse"];
+            /** Format: date-time */
+            timestamp?: string;
+            requestId?: string;
+            errorCode?: string;
+            errorArgs?: string[];
+        };
+        SkillLikeSummaryResponse: {
+            /** Format: int64 */
+            total?: number;
+            liked?: boolean;
+            recentUsers?: components["schemas"]["SkillLikeUserResponse"][];
         };
         ApiResponseHandoverRequestItemResponse: {
             /** Format: int32 */
@@ -14139,9 +14219,6 @@ export interface components {
             starCount?: number;
             /** Format: int32 */
             subscriptionCount?: number;
-            ratingAvg?: number;
-            /** Format: int32 */
-            ratingCount?: number;
             hidden?: boolean;
             namespace?: string;
             labels?: components["schemas"]["SkillLabelDto"][];
@@ -18237,7 +18314,7 @@ export interface operations {
             };
         };
     };
-    getUserRating: {
+    likeSkill: {
         parameters: {
             query?: never;
             header?: never;
@@ -18247,32 +18324,6 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["ApiResponseSkillRatingStatusResponse"];
-                };
-            };
-        };
-    };
-    rateSkill: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                skillId: number;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["SkillRatingRequest"];
-            };
-        };
         responses: {
             /** @description OK */
             200: {
@@ -18285,7 +18336,7 @@ export interface operations {
             };
         };
     };
-    getUserRating_1: {
+    unlikeSkill: {
         parameters: {
             query?: never;
             header?: never;
@@ -18302,12 +18353,12 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": components["schemas"]["ApiResponseSkillRatingStatusResponse"];
+                    "*/*": components["schemas"]["ApiResponseVoid"];
                 };
             };
         };
     };
-    rateSkill_1: {
+    likeSkill_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -18316,11 +18367,29 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["SkillRatingRequest"];
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseVoid"];
+                };
             };
         };
+    };
+    unlikeSkill_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                skillId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
         responses: {
             /** @description OK */
             200: {
@@ -28800,6 +28869,100 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ApiResponsePageResponseSkillReviewResponse"];
+                };
+            };
+        };
+    };
+    listSkillLikeUsers: {
+        parameters: {
+            query?: {
+                page?: number;
+                size?: number;
+            };
+            header?: never;
+            path: {
+                skillId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponsePageResponseSkillLikeUserResponse"];
+                };
+            };
+        };
+    };
+    listSkillLikeUsers_1: {
+        parameters: {
+            query?: {
+                page?: number;
+                size?: number;
+            };
+            header?: never;
+            path: {
+                skillId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponsePageResponseSkillLikeUserResponse"];
+                };
+            };
+        };
+    };
+    getSkillLikes: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                skillId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseSkillLikeSummaryResponse"];
+                };
+            };
+        };
+    };
+    getSkillLikes_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                skillId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseSkillLikeSummaryResponse"];
                 };
             };
         };

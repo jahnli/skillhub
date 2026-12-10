@@ -33,7 +33,7 @@ export function recommendationSkills(values: Summary[] | undefined): Recommended
   return (values ?? []).flatMap(s => typeof s.id === 'number' && !!s.slug && !!s.namespace && !!s.displayName ? [{
     id: s.id, slug: s.slug, namespace: s.namespace, displayName: s.displayName,
     summary: s.summary ?? undefined, downloadCount: s.downloadCount ?? 0, starCount: s.starCount ?? 0,
-    ratingCount: s.ratingCount ?? 0, ratingAvg: s.ratingAvg, updatedAt: s.updatedAt ?? '', canSubmitPromotion: false,
+    updatedAt: s.updatedAt ?? '', canSubmitPromotion: false,
     labels: s.labels?.flatMap(label => label.slug && label.displayName ? [{ slug: label.slug, displayName: label.displayName }] : []),
     avatarUrl: s.avatarUrl, ownerDisplayName: s.ownerDisplayName, ownerId: s.ownerId,
     visibility: s.visibility, status: s.status,

@@ -16,7 +16,7 @@ vi.mock('@/features/auth/use-auth', () => ({ useAuth: () => ({ isAuthenticated: 
 vi.mock('@/features/social/use-star', () => ({ useStarredIdSet: () => ({ starredIds: new Set() }) }))
 vi.mock('@/shared/lib/clipboard', () => ({ useCopyToClipboard: () => [false, mocks.copy] }))
 
-const skill = { id: 1, namespace: 'fixture', slug: 'private-fixture', displayName: 'Private fixture', starCount: 0, downloadCount: 0, ratingCount: 0 } as SkillSummary
+const skill = { id: 1, namespace: 'fixture', slug: 'private-fixture', displayName: 'Private fixture', starCount: 0, downloadCount: 0 } as SkillSummary
 const attr = (element: Element) => element.getAttribute('data-analytics-id')
 afterEach(() => { cleanup(); vi.clearAllMocks(); mocks.language = 'en' })
 

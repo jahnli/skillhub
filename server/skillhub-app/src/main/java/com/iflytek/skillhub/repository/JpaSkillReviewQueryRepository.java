@@ -1,7 +1,7 @@
 package com.iflytek.skillhub.repository;
 
-import com.iflytek.skillhub.domain.social.SkillRating;
-import com.iflytek.skillhub.domain.social.SkillRatingRepository;
+import com.iflytek.skillhub.domain.social.SkillReview;
+import com.iflytek.skillhub.domain.social.SkillReviewRepository;
 import com.iflytek.skillhub.domain.user.UserAccount;
 import com.iflytek.skillhub.domain.user.UserAccountRepository;
 import com.iflytek.skillhub.dto.SkillReviewResponse;
@@ -16,12 +16,12 @@ import org.springframework.stereotype.Repository;
 @Repository
 public class JpaSkillReviewQueryRepository implements SkillReviewQueryRepository {
 
-    private final SkillRatingRepository ratingRepository;
+    private final SkillReviewRepository reviewRepository;
     private final UserAccountRepository userAccountRepository;
 
-    public JpaSkillReviewQueryRepository(SkillRatingRepository ratingRepository,
+    public JpaSkillReviewQueryRepository(SkillReviewRepository reviewRepository,
                                          UserAccountRepository userAccountRepository) {
-        this.ratingRepository = ratingRepository;
+        this.reviewRepository = reviewRepository;
         this.userAccountRepository = userAccountRepository;
     }
 
@@ -30,11 +30,11 @@ public class JpaSkillReviewQueryRepository implements SkillReviewQueryRepository
                                           String viewerId,
                                           boolean includeHidden,
                                           Pageable pageable) {
-        Page<SkillRating> reviews = includeHidden
-                ? ratingRepository.findReviewsBySkillId(skillId, pageable)
-                : ratingRepository.findVisibleReviewsBySkillId(skillId, pageable);
+        Page<SkillReview> reviews = includeHidden
+                ? reviewRepository.findReviewsBySkillId(skillId, pageable)
+                : reviewRepository.findVisibleReviewsBySkillId(skillId, pageable);
         List<String> authorIds = reviews.getContent().stream()
-                .map(SkillRating::getUserId)
+                .map(SkillReview::getUserId)
                 .distinct()
                 .toList();
         Map<String, UserAccount> authors = userAccountRepository.findByIdIn(authorIds).stream()
@@ -47,7 +47,7 @@ public class JpaSkillReviewQueryRepository implements SkillReviewQueryRepository
         ));
     }
 
-    private SkillReviewResponse toResponse(SkillRating review,
+    private SkillReviewResponse toResponse(SkillReview review,
                                            UserAccount author,
                                            String viewerId,
                                            boolean includeModerationDetails) {
@@ -56,7 +56,6 @@ public class JpaSkillReviewQueryRepository implements SkillReviewQueryRepository
                 includeModerationDetails ? review.getUserId() : null,
                 author != null ? author.getDisplayName() : review.getUserId(),
                 author != null ? author.getAvatarUrl() : null,
-                review.getScore(),
                 review.getReviewText(),
                 review.getReviewStatus().name(),
                 review.getUserId().equals(viewerId),

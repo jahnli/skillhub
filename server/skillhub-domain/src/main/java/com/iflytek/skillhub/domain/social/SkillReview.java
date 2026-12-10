@@ -6,9 +6,9 @@ import java.time.Clock;
 import java.time.Instant;
 
 @Entity
-@Table(name = "skill_rating",
+@Table(name = "skill_review",
     uniqueConstraints = @UniqueConstraint(columnNames = {"skill_id", "user_id"}))
-public class SkillRating {
+public class SkillReview {
     private static final int MAX_REVIEW_LENGTH = 2000;
 
     @Id @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -23,9 +23,6 @@ public class SkillRating {
 
     @Column(name = "user_id", nullable = false)
     private String userId;
-
-    @Column(nullable = false)
-    private Short score;
 
     @Column(name = "review_text", length = MAX_REVIEW_LENGTH)
     private String reviewText;
@@ -49,24 +46,14 @@ public class SkillRating {
     @Column(name = "updated_at", nullable = false)
     private Instant updatedAt;
 
-    protected SkillRating() {}
+    protected SkillReview() {}
 
-    public SkillRating(Long skillId, String userId, short score) {
-        if (score < 1 || score > 5) throw new DomainBadRequestException("error.rating.score.invalid");
+    public SkillReview(Long skillId, String userId) {
         this.skillId = skillId;
         this.userId = userId;
-        this.score = score;
     }
 
-    public void updateScore(short newScore) {
-        validateScore(newScore);
-        this.score = newScore;
-        this.updatedAt = Instant.now(Clock.systemUTC());
-    }
-
-    public void updateReview(short newScore, String newReviewText) {
-        validateScore(newScore);
-        this.score = newScore;
+    public void updateReview(String newReviewText) {
         this.reviewText = normalizeReviewText(newReviewText);
         this.updatedAt = Instant.now(Clock.systemUTC());
     }
@@ -94,12 +81,6 @@ public class SkillRating {
 
     public boolean hasReview() {
         return reviewText != null && !reviewText.isBlank();
-    }
-
-    private static void validateScore(short value) {
-        if (value < 1 || value > 5) {
-            throw new DomainBadRequestException("error.rating.score.invalid");
-        }
     }
 
     private static String normalizeReviewText(String value) {
@@ -146,7 +127,6 @@ public class SkillRating {
     public Long getLockVersion() { return lockVersion; }
     public Long getSkillId() { return skillId; }
     public String getUserId() { return userId; }
-    public Short getScore() { return score; }
     public String getReviewText() { return reviewText; }
     public SkillReviewStatus getReviewStatus() { return reviewStatus; }
     public String getModeratedBy() { return moderatedBy; }

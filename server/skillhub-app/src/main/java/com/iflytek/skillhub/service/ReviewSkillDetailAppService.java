@@ -138,8 +138,6 @@ public class ReviewSkillDetailAppService {
                 snapshot.skill().getDownloadCount(),
                 snapshot.skill().getStarCount(),
                 snapshot.skill().getSubscriptionCount(),
-                snapshot.skill().getRatingAvg(),
-                snapshot.skill().getRatingCount(),
                 snapshot.skill().isHidden(),
                 context.namespace().getSlug(),
                 List.of(),
@@ -312,8 +310,8 @@ public class ReviewSkillDetailAppService {
         var skill = skills.findById(context.task().getSkillId()).orElseThrow(() -> new DomainNotFoundException("skill.not_found", context.task().getSkillId()));
         SkillDetailResponse detail = new SkillDetailResponse(skill.getId(), skill.getSlug(), skill.getDisplayName(),
                 skill.getOwnerId(), null, skill.getSummary(), skill.getVisibility().name(), skill.getStatus().name(),
-                skill.getDownloadCount(), skill.getStarCount(), skill.getSubscriptionCount(), skill.getRatingAvg(),
-                skill.getRatingCount(), skill.isHidden(), context.namespace().getSlug(), List.of(), false, false,
+                skill.getDownloadCount(), skill.getStarCount(), skill.getSubscriptionCount(),
+                skill.isHidden(), context.namespace().getSlug(), List.of(), false, false,
                 false, false, null, null, null, null, "REVIEW_TASK", List.of(), new PageResponse<>(List.of(), 0, 0, 20),
                 SkillAvatarUrls.current(skill, context.namespace().getSlug()), false, null,
                 null, context.namespace().getDisplayName(), null);

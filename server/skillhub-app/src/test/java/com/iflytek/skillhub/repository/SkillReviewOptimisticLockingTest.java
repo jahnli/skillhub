@@ -4,7 +4,7 @@ import com.iflytek.skillhub.support.PostgresTestImage;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import com.iflytek.skillhub.domain.social.SkillRating;
+import com.iflytek.skillhub.domain.social.SkillReview;
 import com.iflytek.skillhub.domain.social.SkillReviewStatus;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.EntityManagerFactory;
@@ -27,7 +27,7 @@ import org.testcontainers.junit.jupiter.Testcontainers;
 @AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
 @ActiveProfiles("test")
 @Testcontainers
-class SkillRatingOptimisticLockingTest {
+class SkillReviewOptimisticLockingTest {
 
     @Container
     private static final PostgreSQLContainer<?> POSTGRES =
@@ -48,25 +48,25 @@ class SkillRatingOptimisticLockingTest {
     @Test
     @Transactional(propagation = Propagation.NOT_SUPPORTED)
     void concurrentReviewUpdatesRejectTheStaleWriter() {
-        Long ratingId = persistRating();
+        Long reviewId = persistReview();
         EntityManager firstManager = entityManagerFactory.createEntityManager();
         EntityManager staleManager = entityManagerFactory.createEntityManager();
         try {
             firstManager.getTransaction().begin();
             staleManager.getTransaction().begin();
-            SkillRating first = firstManager.find(SkillRating.class, ratingId);
-            SkillRating stale = staleManager.find(SkillRating.class, ratingId);
+            SkillReview first = firstManager.find(SkillReview.class, reviewId);
+            SkillReview stale = staleManager.find(SkillReview.class, reviewId);
 
             first.hideReview("moderator", "Policy violation");
             firstManager.getTransaction().commit();
 
-            stale.updateReview((short) 2, "Stale update");
+            stale.updateReview("Stale update");
             assertThatThrownBy(staleManager.getTransaction()::commit)
                     .satisfies(error -> assertThat(hasCause(error, OptimisticLockException.class)).isTrue());
 
             EntityManager verifier = entityManagerFactory.createEntityManager();
             try {
-                SkillRating saved = verifier.find(SkillRating.class, ratingId);
+                SkillReview saved = verifier.find(SkillReview.class, reviewId);
                 assertThat(saved.getReviewStatus()).isEqualTo(SkillReviewStatus.HIDDEN);
                 assertThat(saved.getModerationReason()).isEqualTo("Policy violation");
             } finally {
@@ -77,7 +77,7 @@ class SkillRatingOptimisticLockingTest {
             rollbackIfActive(staleManager);
             firstManager.close();
             staleManager.close();
-            deleteRating(ratingId);
+            deleteReview(reviewId);
         }
     }
 
@@ -89,16 +89,16 @@ class SkillRatingOptimisticLockingTest {
         try {
             firstManager.getTransaction().begin();
             secondManager.getTransaction().begin();
-            assertThat(countRatings(firstManager, 20L, "duplicate-author")).isZero();
-            assertThat(countRatings(secondManager, 20L, "duplicate-author")).isZero();
+            assertThat(countReviews(firstManager, 20L, "duplicate-author")).isZero();
+            assertThat(countReviews(secondManager, 20L, "duplicate-author")).isZero();
 
-            SkillRating first = new SkillRating(20L, "duplicate-author", (short) 4);
-            first.updateReview((short) 4, "First insert");
+            SkillReview first = new SkillReview(20L, "duplicate-author");
+            first.updateReview("First insert");
             firstManager.persist(first);
             firstManager.getTransaction().commit();
 
-            SkillRating duplicate = new SkillRating(20L, "duplicate-author", (short) 5);
-            duplicate.updateReview((short) 5, "Duplicate insert");
+            SkillReview duplicate = new SkillReview(20L, "duplicate-author");
+            duplicate.updateReview("Duplicate insert");
             assertThatThrownBy(() -> {
                 secondManager.persist(duplicate);
                 secondManager.flush();
@@ -107,7 +107,7 @@ class SkillRatingOptimisticLockingTest {
 
             EntityManager verifier = entityManagerFactory.createEntityManager();
             try {
-                assertThat(countRatings(verifier, 20L, "duplicate-author")).isEqualTo(1L);
+                assertThat(countReviews(verifier, 20L, "duplicate-author")).isEqualTo(1L);
             } finally {
                 verifier.close();
             }
@@ -116,19 +116,19 @@ class SkillRatingOptimisticLockingTest {
             rollbackIfActive(secondManager);
             firstManager.close();
             secondManager.close();
-            deleteRatings(20L, "duplicate-author");
+            deleteReviews(20L, "duplicate-author");
         }
     }
 
-    private Long persistRating() {
+    private Long persistReview() {
         EntityManager entityManager = entityManagerFactory.createEntityManager();
         try {
             entityManager.getTransaction().begin();
-            SkillRating rating = new SkillRating(10L, "author", (short) 4);
-            rating.updateReview((short) 4, "Original review");
-            entityManager.persist(rating);
+            SkillReview review = new SkillReview(10L, "author");
+            review.updateReview("Original review");
+            entityManager.persist(review);
             entityManager.getTransaction().commit();
-            return rating.getId();
+            return review.getId();
         } finally {
             rollbackIfActive(entityManager);
             entityManager.close();
@@ -141,13 +141,13 @@ class SkillRatingOptimisticLockingTest {
         }
     }
 
-    private void deleteRating(Long ratingId) {
+    private void deleteReview(Long reviewId) {
         EntityManager entityManager = entityManagerFactory.createEntityManager();
         try {
             entityManager.getTransaction().begin();
-            SkillRating rating = entityManager.find(SkillRating.class, ratingId);
-            if (rating != null) {
-                entityManager.remove(rating);
+            SkillReview review = entityManager.find(SkillReview.class, reviewId);
+            if (review != null) {
+                entityManager.remove(review);
             }
             entityManager.getTransaction().commit();
         } finally {
@@ -156,9 +156,9 @@ class SkillRatingOptimisticLockingTest {
         }
     }
 
-    private long countRatings(EntityManager entityManager, Long skillId, String userId) {
+    private long countReviews(EntityManager entityManager, Long skillId, String userId) {
         return entityManager.createQuery("""
-                        SELECT COUNT(r) FROM SkillRating r
+                        SELECT COUNT(r) FROM SkillReview r
                         WHERE r.skillId = :skillId AND r.userId = :userId
                         """, Long.class)
                 .setParameter("skillId", skillId)
@@ -166,12 +166,12 @@ class SkillRatingOptimisticLockingTest {
                 .getSingleResult();
     }
 
-    private void deleteRatings(Long skillId, String userId) {
+    private void deleteReviews(Long skillId, String userId) {
         EntityManager entityManager = entityManagerFactory.createEntityManager();
         try {
             entityManager.getTransaction().begin();
             entityManager.createQuery("""
-                            DELETE FROM SkillRating r
+                            DELETE FROM SkillReview r
                             WHERE r.skillId = :skillId AND r.userId = :userId
                             """)
                     .setParameter("skillId", skillId)

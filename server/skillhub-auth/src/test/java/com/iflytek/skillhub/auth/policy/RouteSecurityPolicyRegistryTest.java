@@ -504,14 +504,13 @@ class RouteSecurityPolicyRegistryTest {
     }
 
     @Test
-    void authorizeApiToken_allowsStarAndRatingWritesWithoutSkillDeleteScope() {
+    void authorizeApiToken_allowsStarWritesWithoutSkillDeleteScope() {
         assertTrue(registry.authorizeApiToken("PUT", "/api/v1/skills/42/star", Set.of("skill:read")).allowed());
         assertTrue(registry.authorizeApiToken("DELETE", "/api/v1/skills/42/star", Set.of("skill:read")).allowed());
-        assertTrue(registry.authorizeApiToken("PUT", "/api/v1/skills/42/rating", Set.of("skill:read")).allowed());
     }
 
     @Test
-    void authorizationPolicies_declareStarAndRatingWritesBeforeTheSuperAdminDeleteRule() {
+    void authorizationPolicies_declareStarWritesBeforeTheSuperAdminDeleteRule() {
         int unstar = indexOf(HttpMethod.DELETE, "/api/v1/skills/*/star");
         int hardDelete = indexOf(HttpMethod.DELETE, "/api/v1/skills/*/*");
 
@@ -585,6 +584,23 @@ class RouteSecurityPolicyRegistryTest {
             String method = "ANY".equals(parts[0]) ? "POST" : parts[0];
             assertFalse(registry.authorizeApiToken(method, samplePath(parts[1]), ALL_SCOPES).allowed(),
                     "session-only route must stay closed to API tokens: " + route);
+        }
+    }
+
+    @Test
+    void skillLikesArePublicObjectAuthorizedReadsAndAuthenticatedPersonalWrites() {
+        for (String prefix : List.of("/api/v1", "/api/web")) {
+            for (String suffix : List.of("likes", "likes/users")) {
+                assertEquals(RouteSecurityPolicyRegistry.AccessLevel.PERMIT_ALL,
+                        registry.accessLevel("GET", prefix + "/skills/10/" + suffix));
+                assertTrue(registry.authorizeApiToken("GET", prefix + "/skills/10/" + suffix, Set.of("skill:read")).allowed());
+            }
+            for (String method : List.of("PUT", "DELETE")) {
+                String path = prefix + "/skills/10/like";
+                assertEquals(RouteSecurityPolicyRegistry.AccessLevel.AUTHENTICATED, registry.accessLevel(method, path));
+                assertTrue(registry.authorizeApiToken(method, path, Set.of()).allowed());
+                assertFalse(registry.shouldIgnoreCsrf(method, path, null));
+            }
         }
     }
 

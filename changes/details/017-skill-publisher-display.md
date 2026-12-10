@@ -12,7 +12,7 @@
 
 当上传者 ID 为 `builtin-skill-publisher` 时，市场及其他使用技能卡片的入口统一通过翻译资源显示内置发布者名称。中文为「内置 Skill 发布者」，英文为「Built-in Skill Publisher」，韩文和俄文使用各自的翻译；该展示规则不修改真实上传者身份、归属或服务端记录。
 
-市场卡片的版本标签使用 `text-xs`，下载量、收藏量、评分及底部的时间、姓名和来源使用 `text-sm`，默认根字号下分别为 12px 和 14px。其他卡片样式保留原有字号。
+市场卡片的版本标签使用 `text-xs`，下载量、收藏量及底部的时间、姓名和来源使用 `text-sm`，默认根字号下分别为 12px 和 14px。其他卡片样式保留原有字号。
 
 内置空间的名称显示规则见[命名空间显示与本地化](013-namespace-localization.md)，实际坐标继续采用 `@semi/<slug>`；命名空间迁移及旧坐标限制见[内置命名空间迁移](016-builtin-namespace-semi.md)。
 
@@ -33,7 +33,7 @@
 ## 主要相关文件
 
 - `web/src/features/skill/skill-card.tsx`：两种卡片的上传者头像、名称选择及市场卡片元信息字号。
-- `web/src/features/skill/skill-publisher.tsx` 负责共享头像、列表资料映射、详情资料查询和头像交互。
+- `web/src/features/skill/skill-publisher.tsx` 负责共享头像、详情资料查询和头像交互；`web/src/shared/lib/skill-directory-profile.ts` 统一发布者与点赞者的目录资料映射。
 - `web/src/shared/lib/avatar-profile.ts`：与管理端共用的平台角色映射，资料标签与展示顺序交由共享头像组件处理。
 - `web/src/pages/skill-detail.tsx` 在标题区展示发布者头像和姓名。
 - `web/src/features/skill/skill-publisher.test.tsx`、`web/src/pages/skill-detail.test.tsx`、`web/src/features/notification/notification-session.test.ts` 覆盖详情资料、标题区布局及会话缓存。

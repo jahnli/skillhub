@@ -54,7 +54,7 @@ describe('skill-card module exports', () => {
     const html = renderToStaticMarkup(createElement(SkillCard, {
       variant: 'market',
       skill: { id: 1, slug: 'writer', displayName: 'Writer', namespace: 'team', source: 'platform', downloadCount: 0,
-        starCount: 0, ratingCount: 0, updatedAt: '2026-12-07T00:00:00Z', canSubmitPromotion: false,
+        starCount: 0, updatedAt: '2026-12-07T00:00:00Z', canSubmitPromotion: false,
         headlineVersion: { id: 2, version, status: 'PUBLISHED', submissionDate } },
     }))
     expect(html).toContain(`>${expected}</span>`)
@@ -65,7 +65,7 @@ describe('skill-card module exports', () => {
     const html = renderToStaticMarkup(createElement(SkillCard, {
       variant: 'market',
       skill: { id: 1, slug: 'writer', displayName: 'Writer', namespace: 'github', downloadCount: 0, starCount: 0,
-        ratingCount: 0, updatedAt: '2026-11-29T00:00:00Z', canSubmitPromotion: false,
+        updatedAt: '2026-11-29T00:00:00Z', canSubmitPromotion: false,
         headlineVersion: { id: 2, version, status: 'PUBLISHED', syncRevision: 2 } },
     }))
     expect(html).toContain('review.githubRevisionValue')
@@ -88,7 +88,6 @@ describe('skill-card module exports', () => {
           summary,
           downloadCount: 0,
           starCount: 0,
-          ratingCount: 0,
           namespace: 'semi',
           updatedAt: '2026-09-07T00:00:00Z',
           canSubmitPromotion: false,
@@ -112,7 +111,6 @@ describe('skill-card module exports', () => {
           summary: 'Runs controls',
           downloadCount: 10,
           starCount: 2,
-          ratingCount: 0,
           namespace: 'semi',
           updatedAt: '2026-08-07T00:00:00Z',
           canSubmitPromotion: false,

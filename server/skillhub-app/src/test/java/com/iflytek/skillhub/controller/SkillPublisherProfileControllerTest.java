@@ -98,7 +98,7 @@ class SkillPublisherProfileControllerTest {
 
     private void visibleSkill() {
         var detail = new SkillQueryService.SkillDetailDTO(7L, "demo", "Demo", "publisher", "Alice",
-                "Summary", "PUBLIC", "ACTIVE", 0L, 0, 0, null, 0, false, 1L, null, null,
+                "Summary", "PUBLIC", "ACTIVE", 0L, 0, 0, false, 1L, null, null,
                 false, false, true, true, null, null, null, null, "PUBLISHED", null, null);
         when(skills.getSkillDetail(eq("team"), eq("demo"), eq(7L), eq("viewer"), anyMap(), eq(Set.of("USER"))))
                 .thenReturn(detail);

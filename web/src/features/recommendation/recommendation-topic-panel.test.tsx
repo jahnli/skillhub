@@ -9,7 +9,7 @@ import { RecommendationPreview } from './recommendation-preview'
 vi.mock('@tanstack/react-router', () => ({ useRouter: () => undefined, useNavigate: () => vi.fn(), Link: ({ children, ...props }: { children: ReactNode }) => <a {...props}>{children}</a> }))
 vi.mock('react-i18next', async original => ({ ...await original<typeof import('react-i18next')>(), useTranslation: () => ({ i18n: { language: 'en' }, t: (key: string) => key }) }))
 vi.mock('@/api/recommendations', async original => ({ ...await original<typeof import('@/api/recommendations')>(), recommendationApi: { topic: vi.fn() } }))
-const skill = (id: number, displayName: string): RecommendedSkill => ({ id, displayName, slug: `skill-${id}`, namespace: 'semi', summary: `Purpose of ${displayName}`, labels: [{ slug: 'work', displayName: 'Work' }], downloadCount: 0, starCount: 0, ratingCount: 0, updatedAt: '', canSubmitPromotion: false, publishedVersion: { id, version: '1.0.0', status: 'PUBLISHED' } })
+const skill = (id: number, displayName: string): RecommendedSkill => ({ id, displayName, slug: `skill-${id}`, namespace: 'semi', summary: `Purpose of ${displayName}`, labels: [{ slug: 'work', displayName: 'Work' }], downloadCount: 0, starCount: 0, updatedAt: '', canSubmitPromotion: false, publishedVersion: { id, version: '1.0.0', status: 'PUBLISHED' } })
 const first = skill(1, 'Preview member'), second = skill(2, 'Complete member'), third = skill(3, 'Another topic member')
 const topic = { id: 'first', title: 'First topic', description: 'First purpose', skillCount: 2, coverStyle: 'design' as const, skills: [first] }
 const content: RecommendationDisplay = { featuredSkills: [first], topics: [topic, { ...topic, id: 'second', title: 'Second topic', skills: [third] }] }

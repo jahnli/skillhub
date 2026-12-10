@@ -7,7 +7,6 @@ import com.iflytek.skillhub.domain.skill.Skill;
 import com.iflytek.skillhub.domain.skill.SkillRepository;
 import com.iflytek.skillhub.domain.skill.SkillVisibility;
 import com.iflytek.skillhub.domain.skill.VisibilityChecker;
-import com.iflytek.skillhub.domain.social.SkillRatingService;
 import com.iflytek.skillhub.domain.social.SkillStarService;
 import java.util.Map;
 import java.util.Optional;
@@ -22,8 +21,7 @@ import static org.mockito.Mockito.*;
 class SkillSocialAppServiceTest {
     private final SkillRepository skills = mock(SkillRepository.class);
     private final SkillStarService stars = mock(SkillStarService.class);
-    private final SkillRatingService ratings = mock(SkillRatingService.class);
-    private final SkillSocialAppService service = new SkillSocialAppService(skills, new VisibilityChecker(skill -> true), stars, ratings);
+    private final SkillSocialAppService service = new SkillSocialAppService(skills, new VisibilityChecker(skill -> true), stars);
     private Skill skill;
 
     @BeforeEach
@@ -52,7 +50,7 @@ class SkillSocialAppServiceTest {
     void missingObjectHasNoSocialSideEffects() {
         when(skills.findById(1L)).thenReturn(Optional.empty());
         assertThatThrownBy(() -> service.star(1L, "viewer", Map.of(), Set.of())).isInstanceOf(DomainNotFoundException.class);
-        verifyNoInteractions(stars, ratings);
+        verifyNoInteractions(stars);
     }
 
     @Test
@@ -73,20 +71,14 @@ class SkillSocialAppServiceTest {
 
     private void allow(String user, Map<Long, NamespaceRole> roles, Set<String> platformRoles) {
         service.star(1L, user, roles, platformRoles);
-        service.rate(1L, user, (short) 4, roles, platformRoles);
         service.isStarred(1L, user, roles, platformRoles);
-        service.getUserRating(1L, user, roles, platformRoles);
         verify(stars).star(1L, user);
         verify(stars).isStarred(1L, user);
-        verify(ratings).rate(1L, user, (short) 4);
-        verify(ratings).getUserRating(1L, user);
     }
 
     private void assertRejected(String user, Map<Long, NamespaceRole> roles, Set<String> platformRoles) {
         assertThatThrownBy(() -> service.star(1L, user, roles, platformRoles)).isInstanceOf(DomainForbiddenException.class);
-        assertThatThrownBy(() -> service.rate(1L, user, (short) 4, roles, platformRoles)).isInstanceOf(DomainForbiddenException.class);
         assertThatThrownBy(() -> service.isStarred(1L, user, roles, platformRoles)).isInstanceOf(DomainForbiddenException.class);
-        assertThatThrownBy(() -> service.getUserRating(1L, user, roles, platformRoles)).isInstanceOf(DomainForbiddenException.class);
-        verifyNoInteractions(stars, ratings);
+        verifyNoInteractions(stars);
     }
 }

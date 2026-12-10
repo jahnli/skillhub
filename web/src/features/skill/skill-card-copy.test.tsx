@@ -16,7 +16,7 @@ vi.mock('sonner', () => ({ toast: { error: mocks.error } }))
 
 const skill: SkillSummary = {
   id: 1, slug: 'writer', displayName: '中文 Writer', namespace: 'semi',
-  downloadCount: 0, starCount: 0, ratingCount: 0, canSubmitPromotion: false,
+  downloadCount: 0, starCount: 0, canSubmitPromotion: false,
   updatedAt: '2026-11-30T00:00:00Z',
 }
 

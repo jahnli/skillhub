@@ -4,8 +4,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import com.iflytek.skillhub.domain.social.SkillRating;
-import com.iflytek.skillhub.domain.social.SkillRatingRepository;
+import com.iflytek.skillhub.domain.social.SkillReview;
+import com.iflytek.skillhub.domain.social.SkillReviewRepository;
 import com.iflytek.skillhub.domain.user.UserAccount;
 import com.iflytek.skillhub.domain.user.UserAccountRepository;
 import java.util.List;
@@ -19,51 +19,51 @@ import org.springframework.data.domain.PageRequest;
 @ExtendWith(MockitoExtension.class)
 class JpaSkillReviewQueryRepositoryTest {
 
-    @Mock private SkillRatingRepository ratingRepository;
+    @Mock private SkillReviewRepository reviewRepository;
     @Mock private UserAccountRepository userAccountRepository;
 
     @Test
     void assemblesAuthorProfileWithoutPerRowUserQueries() {
-        SkillRating rating = new SkillRating(10L, "author-1", (short) 5);
-        rating.updateReview((short) 5, "excellent");
+        SkillReview review = new SkillReview(10L, "author-1");
+        review.updateReview("excellent");
         UserAccount author = new UserAccount("author-1", "Alice", null, "avatar.png");
         PageRequest page = PageRequest.of(0, 20);
-        when(ratingRepository.findVisibleReviewsBySkillId(10L, page))
-                .thenReturn(new PageImpl<>(List.of(rating), page, 1));
+        when(reviewRepository.findVisibleReviewsBySkillId(10L, page))
+                .thenReturn(new PageImpl<>(List.of(review), page, 1));
         when(userAccountRepository.findByIdIn(List.of("author-1"))).thenReturn(List.of(author));
 
-        var result = new JpaSkillReviewQueryRepository(ratingRepository, userAccountRepository)
+        var result = new JpaSkillReviewQueryRepository(reviewRepository, userAccountRepository)
                 .list(10L, "author-1", false, page);
 
-        assertThat(result.getContent()).singleElement().satisfies(review -> {
-            assertThat(review.displayName()).isEqualTo("Alice");
-            assertThat(review.avatarUrl()).isEqualTo("avatar.png");
-            assertThat(review.reviewText()).isEqualTo("excellent");
-            assertThat(review.authoredByViewer()).isTrue();
-            assertThat(review.status()).isEqualTo("VISIBLE");
-            assertThat(review.userId()).isNull();
-            assertThat(review.moderationReason()).isNull();
+        assertThat(result.getContent()).singleElement().satisfies(response -> {
+            assertThat(response.displayName()).isEqualTo("Alice");
+            assertThat(response.avatarUrl()).isEqualTo("avatar.png");
+            assertThat(response.reviewText()).isEqualTo("excellent");
+            assertThat(response.authoredByViewer()).isTrue();
+            assertThat(response.status()).isEqualTo("VISIBLE");
+            assertThat(response.userId()).isNull();
+            assertThat(response.moderationReason()).isNull();
         });
         verify(userAccountRepository).findByIdIn(List.of("author-1"));
     }
 
     @Test
     void administratorListingIncludesModerationDetails() {
-        SkillRating rating = new SkillRating(10L, "author-1", (short) 2);
-        rating.updateReview((short) 2, "off topic");
-        rating.hideReview("admin", "Policy violation");
+        SkillReview review = new SkillReview(10L, "author-1");
+        review.updateReview("off topic");
+        review.hideReview("admin", "Policy violation");
         PageRequest page = PageRequest.of(0, 20);
-        when(ratingRepository.findReviewsBySkillId(10L, page))
-                .thenReturn(new PageImpl<>(List.of(rating), page, 1));
+        when(reviewRepository.findReviewsBySkillId(10L, page))
+                .thenReturn(new PageImpl<>(List.of(review), page, 1));
         when(userAccountRepository.findByIdIn(List.of("author-1"))).thenReturn(List.of());
 
-        var result = new JpaSkillReviewQueryRepository(ratingRepository, userAccountRepository)
+        var result = new JpaSkillReviewQueryRepository(reviewRepository, userAccountRepository)
                 .list(10L, "admin", true, page);
 
-        assertThat(result.getContent()).singleElement().satisfies(review -> {
-            assertThat(review.userId()).isEqualTo("author-1");
-            assertThat(review.moderationReason()).isEqualTo("Policy violation");
-            assertThat(review.status()).isEqualTo("HIDDEN");
+        assertThat(result.getContent()).singleElement().satisfies(response -> {
+            assertThat(response.userId()).isEqualTo("author-1");
+            assertThat(response.moderationReason()).isEqualTo("Policy violation");
+            assertThat(response.status()).isEqualTo("HIDDEN");
         });
     }
 }

@@ -14,7 +14,7 @@ import com.iflytek.skillhub.dto.ApiResponseFactory;
 import com.iflytek.skillhub.metrics.SkillHubMetrics;
 import com.iflytek.skillhub.observability.RequestIdAccessor;
 import com.iflytek.skillhub.security.SensitiveLogSanitizer;
-import com.iflytek.skillhub.domain.social.SkillRating;
+import com.iflytek.skillhub.domain.social.SkillReview;
 import com.iflytek.skillhub.storage.StorageAccessException;
 import jakarta.servlet.http.HttpServletRequest;
 import java.time.Clock;
@@ -157,7 +157,7 @@ class GlobalExceptionHandlerTest {
         prepareClientErrorRequest("PUT", "/api/v1/skills/10/reviews/me");
 
         ResponseEntity<ApiResponse<Void>> response = handler.handlePersistenceConflict(
-                new ObjectOptimisticLockingFailureException(SkillRating.class, 7L), request);
+                new ObjectOptimisticLockingFailureException(SkillReview.class, 7L), request);
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
         assertThat(response.getBody()).isNotNull();

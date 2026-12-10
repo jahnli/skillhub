@@ -27,7 +27,6 @@ import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.test.util.ReflectionTestUtils;
 
-import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
@@ -416,8 +415,6 @@ class MySkillAppServiceTest {
         ReflectionTestUtils.setField(skill, "id", id);
         ReflectionTestUtils.setField(skill, "namespaceId", namespaceId);
         ReflectionTestUtils.setField(skill, "updatedAt", Instant.parse("2026-03-15T11:00:00Z"));
-        ReflectionTestUtils.setField(skill, "ratingAvg", BigDecimal.ZERO);
-        ReflectionTestUtils.setField(skill, "ratingCount", 0);
         ReflectionTestUtils.setField(skill, "downloadCount", 0L);
         ReflectionTestUtils.setField(skill, "starCount", 0);
         skill.setStatus(SkillStatus.ACTIVE);

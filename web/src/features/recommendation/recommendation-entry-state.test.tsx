@@ -7,7 +7,7 @@ import { recommendationApi, type RecommendationDisplay, type RecommendationTopic
 import { RecommendationPreview } from './recommendation-preview'
 vi.mock('react-i18next', async original => ({ ...await original<typeof import('react-i18next')>(), useTranslation: () => ({ i18n: { language: 'en' }, t: (key: string, args?: { page?: number }) => args?.page ? `${key} ${args.page}` : key }) }))
 vi.mock('@/api/recommendations', async original => ({ ...await original<typeof import('@/api/recommendations')>(), recommendationApi: { topic: vi.fn() } }))
-const member: RecommendedSkill = { id: 1, displayName: 'Actual skill', slug: 'actual', namespace: 'semi', summary: 'Factual work', labels: [{ slug: 'work', displayName: 'Work' }], downloadCount: 0, starCount: 0, ratingCount: 0, updatedAt: '', canSubmitPromotion: false }
+const member: RecommendedSkill = { id: 1, displayName: 'Actual skill', slug: 'actual', namespace: 'semi', summary: 'Factual work', labels: [{ slug: 'work', displayName: 'Work' }], downloadCount: 0, starCount: 0, updatedAt: '', canSubmitPromotion: false }
 let content: RecommendationDisplay
 let y = 0
 function setup(featureGate?: Promise<void>) {

@@ -8,7 +8,6 @@ import com.iflytek.skillhub.dto.SkillSummaryResponse;
 import com.iflytek.skillhub.service.SkillSearchAppService;
 import org.junit.jupiter.api.Test;
 
-import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
@@ -47,8 +46,6 @@ class ClawHubRegistryFacadeTest {
                                 "ACTIVE",
                                 12L,
                                 3,
-                                BigDecimal.valueOf(4.5),
-                                2,
                                 "semi",
                                 updatedAt,
                                 null,

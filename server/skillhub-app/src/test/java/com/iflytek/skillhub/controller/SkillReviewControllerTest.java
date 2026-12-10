@@ -55,7 +55,7 @@ class SkillReviewControllerTest {
     @Test
     void publicReviewListOmitsInternalUserAndModerationFields() throws Exception {
         SkillReviewResponse review = new SkillReviewResponse(
-                8L, null, "Alice", null, (short) 5, "Useful", "VISIBLE", false,
+                8L, null, "Alice", null, "Useful", "VISIBLE", false,
                 null, null, null);
         when(reviewAppService.list(eq(10L), eq(null), any(), eq(Set.of()), eq(0), eq(20)))
                 .thenReturn(new PageResponse<>(List.of(review), 1, 0, 20));
@@ -79,7 +79,7 @@ class SkillReviewControllerTest {
         mockMvc.perform(put("/api/v1/skills/10/reviews/me")
                         .with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"score\":4,\"reviewText\":\"Useful\"}"))
+                        .content("{\"reviewText\":\"Useful\"}"))
                 .andExpect(status().isUnauthorized())
                 .andExpect(jsonPath("$.code").value(401));
 
@@ -92,33 +92,22 @@ class SkillReviewControllerTest {
     @Test
     void authenticatedUserCanUpsertReview() throws Exception {
         var principal = principal("user-42", Set.of());
-        when(reviewAppService.upsert(eq(10L), eq("user-42"), eq((short) 4), eq("Useful"), any(), eq(Set.of())))
+        when(reviewAppService.upsert(eq(10L), eq("user-42"), eq("Useful"), any(), eq(Set.of())))
                 .thenReturn(new SkillReviewMeResponse(
-                        true, (short) 4, true, 8L, "Useful", "VISIBLE", null, null, null));
-
-        mockMvc.perform(put("/api/v1/skills/10/reviews/me")
-                        .with(authentication(authToken(principal, "ROLE_USER")))
-                        .with(csrf())
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"score\":4,\"reviewText\":\"Useful\"}"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.data.reviewed").value(true))
-                .andExpect(jsonPath("$.data.reviewText").value("Useful"));
-
-        verify(reviewAppService).upsert(eq(10L), eq("user-42"), eq((short) 4), eq("Useful"), any(), eq(Set.of()));
-    }
-
-    @Test
-    void reviewScoreIsRequiredByTheApiContract() throws Exception {
-        var principal = principal("user-42", Set.of());
+                        true, 8L, "Useful", "VISIBLE", null, null, null));
 
         mockMvc.perform(put("/api/v1/skills/10/reviews/me")
                         .with(authentication(authToken(principal, "ROLE_USER")))
                         .with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"reviewText\":\"Useful\"}"))
-                .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.code").value(400));
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.reviewed").value(true))
+                .andExpect(jsonPath("$.data.score").doesNotExist())
+                .andExpect(jsonPath("$.data.rated").doesNotExist())
+                .andExpect(jsonPath("$.data.reviewText").value("Useful"));
+
+        verify(reviewAppService).upsert(eq(10L), eq("user-42"), eq("Useful"), any(), eq(Set.of()));
     }
 
     @Test
@@ -129,7 +118,7 @@ class SkillReviewControllerTest {
                         .with(authentication(authToken(principal, "ROLE_USER")))
                         .with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"score\":4}"))
+                        .content("{}"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value(400));
     }

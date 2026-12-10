@@ -1,6 +1,5 @@
 package com.iflytek.skillhub.dto;
 
-import java.math.BigDecimal;
 import java.util.List;
 
 public record SkillDetailResponse(
@@ -15,8 +14,6 @@ public record SkillDetailResponse(
         Long downloadCount,
         Integer starCount,
         Integer subscriptionCount,
-        BigDecimal ratingAvg,
-        Integer ratingCount,
         boolean hidden,
         String namespace,
         List<SkillLabelDto> labels,
@@ -52,8 +49,6 @@ public record SkillDetailResponse(
         Long downloadCount,
         Integer starCount,
         Integer subscriptionCount,
-        BigDecimal ratingAvg,
-        Integer ratingCount,
         boolean hidden,
         String namespace,
         List<SkillLabelDto> labels,
@@ -72,7 +67,7 @@ public record SkillDetailResponse(
         boolean ownerReadOnly,
         GithubSkillSourceResponse githubSource
     ) {
-        this(id, slug, displayName, ownerId, ownerDisplayName, summary, visibility, status, downloadCount, starCount, subscriptionCount, ratingAvg, ratingCount, hidden, namespace, labels, canManageLifecycle, canSubmitPromotion, canInteract, canReport, headlineVersion, publishedVersion, ownerPreviewVersion, ownerPreviewReviewComment, resolutionMode, entryForSuites, memberOfSuites, avatarUrl, ownerReadOnly, githubSource, null, null, null);
+        this(id, slug, displayName, ownerId, ownerDisplayName, summary, visibility, status, downloadCount, starCount, subscriptionCount, hidden, namespace, labels, canManageLifecycle, canSubmitPromotion, canInteract, canReport, headlineVersion, publishedVersion, ownerPreviewVersion, ownerPreviewReviewComment, resolutionMode, entryForSuites, memberOfSuites, avatarUrl, ownerReadOnly, githubSource, null, null, null);
     }
 
     public SkillDetailResponse(Long id,
@@ -86,8 +81,6 @@ public record SkillDetailResponse(
         Long downloadCount,
         Integer starCount,
         Integer subscriptionCount,
-        BigDecimal ratingAvg,
-        Integer ratingCount,
         boolean hidden,
         String namespace,
         List<SkillLabelDto> labels,
@@ -103,6 +96,6 @@ public record SkillDetailResponse(
         List<SkillSuiteReferenceResponse> entryForSuites,
         PageResponse<SkillSuiteReferenceResponse> memberOfSuites,
         String avatarUrl) {
-        this(id, slug, displayName, ownerId, ownerDisplayName, summary, visibility, status, downloadCount, starCount, subscriptionCount, ratingAvg, ratingCount, hidden, namespace, labels, canManageLifecycle, canSubmitPromotion, canInteract, canReport, headlineVersion, publishedVersion, ownerPreviewVersion, ownerPreviewReviewComment, resolutionMode, entryForSuites, memberOfSuites, avatarUrl, false, null);
+        this(id, slug, displayName, ownerId, ownerDisplayName, summary, visibility, status, downloadCount, starCount, subscriptionCount, hidden, namespace, labels, canManageLifecycle, canSubmitPromotion, canInteract, canReport, headlineVersion, publishedVersion, ownerPreviewVersion, ownerPreviewReviewComment, resolutionMode, entryForSuites, memberOfSuites, avatarUrl, false, null);
     }
 }

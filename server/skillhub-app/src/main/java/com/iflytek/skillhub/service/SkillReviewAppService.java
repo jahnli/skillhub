@@ -12,8 +12,8 @@ import com.iflytek.skillhub.domain.skill.SkillStatus;
 import com.iflytek.skillhub.domain.skill.SkillVersionRepository;
 import com.iflytek.skillhub.domain.skill.SkillVersionStatus;
 import com.iflytek.skillhub.domain.skill.VisibilityChecker;
-import com.iflytek.skillhub.domain.social.SkillRating;
-import com.iflytek.skillhub.domain.social.SkillRatingService;
+import com.iflytek.skillhub.domain.social.SkillReview;
+import com.iflytek.skillhub.domain.social.SkillReviewService;
 import com.iflytek.skillhub.dto.PageResponse;
 import com.iflytek.skillhub.dto.SkillReviewMeResponse;
 import com.iflytek.skillhub.dto.SkillReviewResponse;
@@ -33,7 +33,7 @@ public class SkillReviewAppService {
     private final SkillRepository skillRepository;
     private final SkillVersionRepository skillVersionRepository;
     private final VisibilityChecker visibilityChecker;
-    private final SkillRatingService ratingService;
+    private final SkillReviewService reviewService;
     private final SkillReviewQueryRepository queryRepository;
     private final AuditLogService auditLogService;
     private final RequestIdAccessor requestIdAccessor;
@@ -41,14 +41,14 @@ public class SkillReviewAppService {
     public SkillReviewAppService(SkillRepository skillRepository,
                                  SkillVersionRepository skillVersionRepository,
                                  VisibilityChecker visibilityChecker,
-                                 SkillRatingService ratingService,
+                                 SkillReviewService reviewService,
                                  SkillReviewQueryRepository queryRepository,
                                  AuditLogService auditLogService,
                                  RequestIdAccessor requestIdAccessor) {
         this.skillRepository = skillRepository;
         this.skillVersionRepository = skillVersionRepository;
         this.visibilityChecker = visibilityChecker;
-        this.ratingService = ratingService;
+        this.reviewService = reviewService;
         this.queryRepository = queryRepository;
         this.auditLogService = auditLogService;
         this.requestIdAccessor = requestIdAccessor;
@@ -77,26 +77,25 @@ public class SkillReviewAppService {
                                          String userId,
                                          Map<Long, NamespaceRole> namespaceRoles,
                                          Set<String> platformRoles) {
-        return ratingService.getUserFeedback(skillId, userId)
+        return reviewService.getUserFeedback(skillId, userId)
                 .map(this::toMine)
                 .orElseGet(SkillReviewMeResponse::empty);
     }
 
     public SkillReviewMeResponse upsert(Long skillId,
                                         String userId,
-                                        short score,
                                         String reviewText,
                                         Map<Long, NamespaceRole> namespaceRoles,
                                         Set<String> platformRoles) {
         requireInteractableSkill(skillId, userId, namespaceRoles, platformRoles);
-        return toMine(ratingService.upsertReview(skillId, userId, score, reviewText));
+        return toMine(reviewService.upsertReview(skillId, userId, reviewText));
     }
 
     public SkillReviewMeResponse clear(Long skillId,
                                        String userId,
                                        Map<Long, NamespaceRole> namespaceRoles,
                                        Set<String> platformRoles) {
-        return toMine(ratingService.clearReview(skillId, userId));
+        return toMine(reviewService.clearReview(skillId, userId));
     }
 
     @Transactional
@@ -104,7 +103,7 @@ public class SkillReviewAppService {
                                     String moderatorId,
                                     String reason,
                                     AuditRequestContext auditContext) {
-        SkillRating review = ratingService.hideReview(reviewId, moderatorId, reason);
+        SkillReview review = reviewService.hideReview(reviewId, moderatorId, reason);
         recordModerationAudit("SKILL_REVIEW_HIDE", review, moderatorId, reason, auditContext);
         return toModerationResponse(review);
     }
@@ -113,7 +112,7 @@ public class SkillReviewAppService {
     public SkillReviewResponse restore(Long reviewId,
                                        String moderatorId,
                                        AuditRequestContext auditContext) {
-        SkillRating review = ratingService.restoreReview(reviewId, moderatorId);
+        SkillReview review = reviewService.restoreReview(reviewId, moderatorId);
         recordModerationAudit("SKILL_REVIEW_RESTORE", review, moderatorId, null, auditContext);
         return toModerationResponse(review);
     }
@@ -149,10 +148,8 @@ public class SkillReviewAppService {
         return skill;
     }
 
-    private SkillReviewMeResponse toMine(SkillRating review) {
+    private SkillReviewMeResponse toMine(SkillReview review) {
         return new SkillReviewMeResponse(
-                true,
-                review.getScore(),
                 review.hasReview(),
                 review.hasReview() ? review.getId() : null,
                 review.getReviewText(),
@@ -163,13 +160,12 @@ public class SkillReviewAppService {
         );
     }
 
-    private SkillReviewResponse toModerationResponse(SkillRating review) {
+    private SkillReviewResponse toModerationResponse(SkillReview review) {
         return new SkillReviewResponse(
                 review.getId(),
                 review.getUserId(),
                 review.getUserId(),
                 null,
-                review.getScore(),
                 review.getReviewText(),
                 review.getReviewStatus().name(),
                 false,
@@ -185,7 +181,7 @@ public class SkillReviewAppService {
     }
 
     private void recordModerationAudit(String action,
-                                       SkillRating review,
+                                       SkillReview review,
                                        String moderatorId,
                                        String reason,
                                        AuditRequestContext context) {

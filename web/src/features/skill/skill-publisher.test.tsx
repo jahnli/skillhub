@@ -18,7 +18,7 @@ vi.mock('react-i18next', async original => ({
 
 const skill: SkillSummary = {
   id: 7, namespace: 'team', slug: 'demo', displayName: 'Demo', ownerId: 'alice',
-  downloadCount: 0, starCount: 0, ratingCount: 0, canSubmitPromotion: false,
+  downloadCount: 0, starCount: 0, canSubmitPromotion: false,
   updatedAt: '2026-12-05T00:00:00Z',
 }
 const full: SkillPublisherProfile = {

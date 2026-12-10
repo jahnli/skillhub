@@ -60,7 +60,7 @@ app, infra → github-sync → domain, storage
   - `skillhub-app/repository` 包中的 query repository 只服务应用层读模型，不承载领域写规则
 
 ### skillhub-domain
-- 核心实体：Skill, SkillVersion, SkillFile, SkillTag, Namespace, NamespaceMember, ReviewTask, PromotionRequest, AuditLog, SkillStar, SkillRating, IdempotencyRecord
+- 核心实体：Skill, SkillVersion, SkillFile, SkillTag, Namespace, NamespaceMember, ReviewTask, PromotionRequest, AuditLog, SkillStar, SkillReview, IdempotencyRecord
 - 领域服务：发布流程编排、审核状态机、命名空间管理、标签管理
 - 应用服务：聚焦领域规则与用例编排
 - Repository 接口定义（实现在 infra）

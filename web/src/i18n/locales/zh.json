@@ -190,7 +190,7 @@
       },
       "smartSearch": {
         "title": "智能搜索",
-        "description": "全文搜索，支持命名空间、下载量、评分、时间等多维度筛选。"
+        "description": "全文搜索，支持命名空间、下载量、时间等多维度筛选。"
       },
       "teamwork": {
         "title": "团队协作",
@@ -644,7 +644,6 @@
     "userInfoDesc": "查看当前账户的基础信息与平台角色",
     "loginVia": "通过 {{provider}} 登录",
     "platformRoles": "平台角色",
-    "starsAndRatings": "收藏与评分",
     "viewStars": "查看我的收藏",
     "subscriptions": "订阅",
     "viewSubscriptions": "查看我的订阅",
@@ -1456,7 +1455,7 @@
     "tokens": "Token 凭证",
     "tokensDesc": "管理 API 访问令牌",
     "stars": "我的收藏",
-    "starsDesc": "查看你收藏和评分的 Skills",
+    "starsDesc": "查看你收藏的 Skills",
     "profile": "个人资料",
     "profileDesc": "编辑你的展示名称和个人信息",
     "security": "安全设置",
@@ -2124,10 +2123,7 @@
     "fileCount": "{{count}} 个文件",
     "version": "版本",
     "downloads": "下载量",
-    "rating": "评分",
-    "ratingNone": "暂无",
     "namespaceLabel": "命名空间",
-    "loginToRate": "登录后可以收藏和评分",
     "install": "安装",
     "suiteEntryTitle": "被套件用作入口",
     "suiteEntryDescription": "此 Skill 是以下 Skill 套件的入口。如需使用完整套件，请安装对应 Skill 套件。",
@@ -2182,10 +2178,10 @@
     "pendingPreviewBadge": "待审核预览",
     "rejectedBadge": "审核未通过",
     "pendingPreviewTitle": "当前正在预览待审核版本",
-    "pendingPreviewDescription": "该版本仅你本人可见。审核通过前，你可以查看 README、文件和版本信息，但不能收藏、评分、举报或下载。",
-    "pendingPreviewInteractionHint": "待审核预览期间不可收藏、评分或举报。",
+    "pendingPreviewDescription": "该版本仅你本人可见。审核通过前，你可以查看 README、文件和版本信息，但不能收藏、举报或下载。",
+    "pendingPreviewInteractionHint": "待审核预览期间不可收藏或举报。",
     "rejectedPreviewDescription": "该版本审核未通过，目前仅你本人可见。你可以根据下面的反馈修改后重新发布。",
-    "rejectedPreviewInteractionHint": "已拒绝版本不可收藏、评分或举报。",
+    "rejectedPreviewInteractionHint": "已拒绝版本不可收藏或举报。",
     "rejectedFeedbackTitle": "审核未通过",
     "rejectedFeedbackLabel": "拒绝反馈",
     "rejectedFeedbackFallback": "管理员未填写拒绝反馈。",
@@ -2742,18 +2738,12 @@
       "agent": "Agent"
     }
   },
-  "ratingInput": {
-    "yourRating": "你的评分: {{score}} 星"
-  },
   "skillReviews": {
     "title": "用户评价",
     "count": "共 {{count}} 条评价",
     "count_other": "共 {{count}} 条评价",
     "write": "写评价",
     "edit": "编辑我的评价",
-    "scoreLabel": "你的评分",
-    "ratingDisplay": "评分：5 星中 {{score}} 星",
-    "ratingOption": "评为 5 星中 {{score}} 星",
     "reviewTextLabel": "评价内容",
     "placeholder": "说说使用体验，以及其他用户需要了解的信息。",
     "save": "保存评价",
@@ -2762,7 +2752,7 @@
     "takedown": "撤下头像",
     "takedownHelp": "请输入原因后撤下当前头像，Skill 将显示默认首字母。",
     "saved": "评价已保存",
-    "deleted": "评价已删除，星级评分已保留",
+    "deleted": "评价已删除",
     "textRequired": "请先填写评价内容",
     "saveFailed": "评价保存失败",
     "deleteFailed": "评价删除失败",
@@ -2868,7 +2858,6 @@
     "relatedSuitesHint": "此 Skill 被你可见的套件收录，查看详情了解配套关系。",
     "downloads": "下载 {{value}}",
     "stars": "收藏 {{count}}",
-    "rating": "评分 {{rating}}",
     "starred": "已收藏",
     "starredAction": "点击取消收藏",
     "unstarTitle": "取消收藏",
@@ -5870,5 +5859,26 @@
       "UPSTREAM_BUSINESS": "飞书拒绝了目录请求，请检查应用权限后重试。",
       "UPSTREAM_UNAVAILABLE": "暂时无法连接飞书，请稍后重试。"
     }
+  },
+  "skillLikes": {
+    "loginHint": "登录后可点赞、收藏和订阅",
+    "section": "Skill 点赞",
+    "like": "点赞",
+    "unlike": "取消点赞",
+    "count": "{{count}} 人点赞",
+    "details": "点赞详情（{{count}}）",
+    "title": "点赞详情",
+    "profile": "查看 {{name}} 的资料",
+    "description": "按点赞时间从新到旧展示。",
+    "loading": "正在加载点赞…",
+    "loadFailed": "点赞信息加载失败",
+    "saveFailed": "操作失败，请重试",
+    "retry": "重试",
+    "empty": "还没有人点赞",
+    "unavailable": "仅已发布的 Skill 可以点赞",
+    "unknownUser": "用户",
+    "previous": "上一页",
+    "next": "下一页",
+    "page": "第 {{page}} 页"
   }
 }

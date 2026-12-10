@@ -171,8 +171,6 @@ public class PostgresFullTextQueryService implements SearchQueryService {
         // Sorting
         if ("downloads".equals(query.sortBy())) {
             sql.append("ORDER BY s.download_count DESC, s.updated_at DESC, d.skill_id DESC ");
-        } else if ("rating".equals(query.sortBy())) {
-            sql.append("ORDER BY s.rating_avg DESC, s.updated_at DESC, d.skill_id DESC ");
         } else if ("newest".equals(query.sortBy())) {
             sql.append("ORDER BY s.updated_at DESC, d.skill_id DESC ");
         } else if (useRelevanceOrdering) {

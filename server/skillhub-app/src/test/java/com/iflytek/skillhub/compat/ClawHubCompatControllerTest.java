@@ -23,7 +23,6 @@ import com.iflytek.skillhub.dto.SkillLabelDto;
 import com.iflytek.skillhub.dto.SkillSummaryResponse;
 import com.iflytek.skillhub.service.SkillLabelProjectionService;
 import com.iflytek.skillhub.service.SkillSearchAppService;
-import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import org.junit.jupiter.api.Test;
@@ -112,8 +111,6 @@ class ClawHubCompatControllerTest {
                                 "ACTIVE",
                                 10L,
                                 5,
-                                BigDecimal.valueOf(4.5),
-                                2,
                                 "semi",
                                 Instant.parse("2026-03-13T09:00:00Z"),
                                 null,
@@ -453,8 +450,6 @@ class ClawHubCompatControllerTest {
                 "PUBLIC",
                 "PUBLISHED",
                 0L,
-                0,
-                null,
                 0,
                 "semi",
                 null,

@@ -109,8 +109,6 @@ public class SkillQueryService {
             Long downloadCount,
             Integer starCount,
             Integer subscriptionCount,
-            java.math.BigDecimal ratingAvg,
-            Integer ratingCount,
             boolean hidden,
             Long namespaceId,
             java.time.Instant createdAt,
@@ -142,8 +140,6 @@ public class SkillQueryService {
             Long downloadCount,
             Integer starCount,
             Integer subscriptionCount,
-            java.math.BigDecimal ratingAvg,
-            Integer ratingCount,
             boolean hidden,
             Long namespaceId,
             java.time.Instant createdAt,
@@ -159,7 +155,7 @@ public class SkillQueryService {
             String resolutionMode,
             Long activeAvatarId,
             SkillVisibility activeAvatarAudience) {
-            this(id, slug, displayName, ownerId, ownerDisplayName, summary, visibility, status, downloadCount, starCount, subscriptionCount, ratingAvg, ratingCount, hidden, namespaceId, createdAt, updatedAt, canManageLifecycle, canSubmitPromotion, canInteract, canReport, headlineVersion, publishedVersion, ownerPreviewVersion, ownerPreviewReviewComment, resolutionMode, activeAvatarId, activeAvatarAudience, false, null, 0);
+            this(id, slug, displayName, ownerId, ownerDisplayName, summary, visibility, status, downloadCount, starCount, subscriptionCount, hidden, namespaceId, createdAt, updatedAt, canManageLifecycle, canSubmitPromotion, canInteract, canReport, headlineVersion, publishedVersion, ownerPreviewVersion, ownerPreviewReviewComment, resolutionMode, activeAvatarId, activeAvatarAudience, false, null, 0);
         }
     }
 
@@ -287,8 +283,6 @@ public class SkillQueryService {
                 skill.getDownloadCount(),
                 skill.getStarCount(),
                 skill.getSubscriptionCount(),
-                skill.getRatingAvg(),
-                skill.getRatingCount(),
                 skill.isHidden(),
                 skill.getNamespaceId(),
                 skill.getCreatedAt(),

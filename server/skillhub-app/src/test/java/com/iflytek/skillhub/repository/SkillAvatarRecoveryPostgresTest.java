@@ -520,7 +520,7 @@ class SkillAvatarRecoveryPostgresTest {
         });
         var uploaded = avatars.submit(namespaceSlug(skillId), "skill", "owner", new byte[] {8}, new AuditRequestContext(null, null));
         SkillQueryService.SkillDetailDTO detail = new SkillQueryService.SkillDetailDTO(
-                skillId, null, null, null, null, null, null, null, null, null, null, null, null,
+                skillId, null, null, null, null, null, null, null, null, null, null,
                 false, null, null, null, false, false, false, false, null, null, null, null, null, null, null);
         when(skillQueries.getSkillDetail(anyString(), eq("skill"), eq("admin"), any())).thenReturn(detail);
         when(visibility.canAccess(any(), eq("admin"), any(), any())).thenReturn(true);

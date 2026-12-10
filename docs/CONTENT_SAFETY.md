@@ -7,7 +7,7 @@ Last updated: August 18, 2026
 AI Asset accepts, stores, reviews, and distributes agent skill packages. Packages
 can contain instructions, scripts, documentation, examples, images, and other files
 that influence an AI agent or execute on a user's computer. Profiles, namespace
-descriptions, reviews, reports, ratings, and release notes also contain user-supplied
+descriptions, reviews, reports, and release notes also contain user-supplied
 content.
 
 This document describes the project's content-safety expectations, available
@@ -49,7 +49,7 @@ applicable law instead of relying on keywords alone.
 A skill may instruct an agent to read or modify files, run commands, call external
 services, install dependencies, browse websites, or handle sensitive inputs.
 Documentation and examples may be inaccurate or omit important consequences.
-Images and archives may contain hidden payloads. Ratings or social signals do not
+Images and archives may contain hidden payloads. Social signals do not
 prove that a package is safe, lawful, accurate, or suitable for a particular use.
 
 Publishers must accurately describe required permissions, external recipients,

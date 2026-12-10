@@ -71,7 +71,6 @@ public class SkillReviewController extends BaseApiController {
         return ok("response.success.updated", reviewAppService.upsert(
                 skillId,
                 principal.userId(),
-                request.score(),
                 request.reviewText(),
                 namespaceRoles,
                 roles(principal)

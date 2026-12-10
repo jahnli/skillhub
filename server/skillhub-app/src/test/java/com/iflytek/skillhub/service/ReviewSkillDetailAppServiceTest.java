@@ -24,7 +24,6 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.io.ByteArrayInputStream;
-import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
@@ -350,8 +349,6 @@ class ReviewSkillDetailAppServiceTest {
         skill.setSummary("Summary");
         setField(skill, "downloadCount", 8L);
         setField(skill, "starCount", 2);
-        setField(skill, "ratingAvg", new BigDecimal("4.5"));
-        setField(skill, "ratingCount", 3);
         return skill;
     }
 

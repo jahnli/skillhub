@@ -28,7 +28,7 @@ public record SearchQuery(
     Long namespaceId,           // 可选，指定空间搜索
     String namespaceSlug,       // 可选
     SearchVisibilityScope scope, // ACL 投影，由应用服务层计算注入
-    SortField sortBy,           // RELEVANCE / DOWNLOADS / RATING / NEWEST
+    SortField sortBy,           // RELEVANCE / DOWNLOADS / NEWEST
     int page,
     int size
 ) {}

@@ -19,6 +19,17 @@ need release notes and a reviewed [manifest](https://github.com/iflytek/skillhub
 The manifest is an AST source inventory, not a runtime closed enum or a count of
 users, pageviews, successful operations or exhaustive business coverage.
 
+UI addition (2026-12-10): Skill likes use `skill.like.add` / `skill.like.remove`,
+with `skill.likes.open`, `skill.likes.close`, `skill.likes.previous` and `skill.likes.next`
+for the people dialog. Clicking an individual avatar or the “+N” button uses `skill.likes.open`;
+hovering or focusing an avatar only previews its profile and does not emit that click marker.
+These describe intent, not successful writes.
+
+UI change (2026-12-10): removing user star ratings retires the five
+`skill.rating.{one,two,three,four,five}.request` and five
+`skill.comment.rating.{one,two,three,four,five}` markers. Written review actions
+retain their existing IDs; the retired markers have no replacements.
+
 UI change (2026-12-09): the admin user and namespace member columns now use the shared avatar preview.
 Removing the click-to-pin and copy-ID controls retires `admin.user.profile.open`,
 `admin.user.identifier.copy`, `namespace.member.profile.open` and `namespace.member.identifier.copy`.
