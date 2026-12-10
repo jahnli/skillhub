@@ -2856,6 +2856,7 @@
     "subscribe": "订阅"
   },
   "skillCard": {
+    "namespaceMembersOnly": "仅空间成员",
     "copyFailed": "复制失败，请重试",
     "builtinPublisher": "内置 Skill 发布者",
     "publisherProfile": "{{name}} 的发布者资料",

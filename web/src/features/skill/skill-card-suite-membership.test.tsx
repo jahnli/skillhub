@@ -83,6 +83,30 @@ describe('SkillCard Suite membership hint', () => {
 
 
 describe('market skill cards', () => {
+  it.each([
+    ['PUBLIC', 'publish.visibilityOptions.public'],
+    ['NAMESPACE_ONLY', 'skillCard.namespaceMembersOnly'],
+    ['PRIVATE', 'publish.visibilityOptions.private'],
+  ])('shows the actual %s visibility as a passive badge', (visibility, label) => {
+    const onClick = vi.fn()
+    render(<SkillCard variant="market" skill={{ ...baseSkill, visibility }} onClick={onClick} />)
+
+    const badge = screen.getByLabelText(`publish.visibility: ${label}`)
+    expect(badge.textContent).toBe(label)
+    expect(badge.classList.contains('badge-soft')).toBe(true)
+    expect(badge.closest('button, a')).toBeNull()
+    expect(badge.tabIndex).toBe(-1)
+    expect(screen.getByText('myNamespaces.typeGlobal / team-a')).toBeDefined()
+    fireEvent.click(badge)
+    expect(onClick).toHaveBeenCalledTimes(1)
+  })
+
+  it.each([undefined, 'UNKNOWN'])('does not infer visibility from the namespace when it is %s', visibility => {
+    render(<SkillCard variant="market" skill={{ ...baseSkill, visibility }} />)
+    expect(screen.getByText('myNamespaces.typeGlobal / team-a')).toBeDefined()
+    expect(screen.queryByLabelText(/^publish.visibility:/)).toBeNull()
+  })
+
   it('keeps the restored card metadata and existing keyboard navigation', async () => {
     const onClick = vi.fn()
     const skill = {
@@ -104,7 +128,12 @@ describe('market skill cards', () => {
     expect(screen.getByText('skillCard.source.platform')).toBeDefined()
     expect(screen.getByText('skillCard.relatedSuites')).toBeDefined()
     expect(screen.getByLabelText(skill.ownerDisplayName, { selector: '.si-identity-avatar' }).tabIndex).toBe(0)
-    await expectTooltip(document.querySelector('svg.lucide-clock')!.parentElement!, new Date(skill.updatedAt).toLocaleString('en'))
+    const updateMetadata = document.querySelector('svg.lucide-clock')!.parentElement!
+    expect(updateMetadata.querySelector('time')?.getAttribute('dateTime')).toBe(skill.updatedAt)
+    expect(updateMetadata.tabIndex).toBe(-1)
+    expect(updateMetadata.hasAttribute('title')).toBe(false)
+    fireEvent.focus(updateMetadata)
+    expect(screen.queryByRole('tooltip')).toBeNull()
     fireEvent.click(screen.getByText('Writing'))
     fireEvent.keyDown(screen.getByRole('link'), { key: 'Enter' })
     fireEvent.keyDown(screen.getByRole('link'), { key: ' ' })

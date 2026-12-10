@@ -3,6 +3,7 @@ import { APP_FRAME_CLASS_NAME } from '@/shared/lib/layout-frame'
 import {
   DEFAULT_MAIN_CLASS_NAME,
   DEFAULT_CONTENT_CLASS_NAME,
+  MARKET_CONTENT_CLASS_NAME,
   CONSOLE_MAIN_CLASS_NAME,
   CONSOLE_CONTENT_CLASS_NAME,
   CONSOLE_SIDEBAR_ROW_CLASS_NAME,
@@ -21,7 +22,7 @@ describe('getAppMainContentLayout', () => {
   })
 
   it.each([
-    '/search', '/github', '/suites', '/suites/team/example', '/space/acme/demo',
+    '/github', '/suites', '/suites/team/example', '/space/acme/demo',
     '/space/acme/demo/compare', '/namespaces/acme', '/notifications', '/privacy',
     '/reset-password', '/device', '/dashboard/publish',
   ])('gives %s the shared public frame without console navigation', (pathname) => {
@@ -30,6 +31,13 @@ describe('getAppMainContentLayout', () => {
       contentClassName: DEFAULT_CONTENT_CLASS_NAME,
     })
     expect(getAppMainContentLayout(pathname).contentClassName).toContain(APP_FRAME_CLASS_NAME)
+  })
+
+  it('gives the market its wider content frame', () => {
+    expect(getAppMainContentLayout('/search')).toEqual({
+      mainClassName: DEFAULT_MAIN_CLASS_NAME,
+      contentClassName: MARKET_CONTENT_CLASS_NAME,
+    })
   })
 
   it.each([

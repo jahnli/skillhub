@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { MarketSearchControls } from './market-search-controls'
 
@@ -26,6 +26,13 @@ function setup(labelCount = 8) {
 afterEach(() => { cleanup(); vi.unstubAllGlobals() })
 
 describe('market search controls', () => {
+  it('places all sources first while keeping platform skills selected by default', () => {
+    setup()
+    const buttons = within(screen.getByRole('group', { name: 'search.source.label' })).getAllByRole('button')
+    expect(buttons.map(button => button.textContent)).toEqual(['search.source.all', 'search.source.platform', 'search.source.github'])
+    expect(buttons.map(button => button.getAttribute('aria-pressed'))).toEqual(['false', 'true', 'false'])
+  })
+
   it('shows repository search and omits skill-only controls in the repository view', () => {
     const props = setup()
     cleanup()

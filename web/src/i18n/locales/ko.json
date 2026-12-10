@@ -2846,6 +2846,7 @@
     "subscribe": "구독"
   },
   "skillCard": {
+    "namespaceMembersOnly": "네임스페이스 구성원만",
     "copyFailed": "복사하지 못했습니다. 다시 시도하세요.",
     "builtinPublisher": "기본 스킬 게시자",
     "publisherProfile": "{{name}}의 게시자 프로필",

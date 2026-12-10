@@ -35,7 +35,7 @@ vi.mock('@/features/notification/notification-bell', () => ({ NotificationBell: 
 
 import { APP_FRAME_CLASS_NAME } from '@/shared/lib/layout-frame'
 import { APP_HEADER_CONTENT_CLASS_NAME } from './layout-header-style'
-import { CONSOLE_CONTENT_CLASS_NAME } from './layout-main-content'
+import { CONSOLE_CONTENT_CLASS_NAME, MARKET_CONTENT_CLASS_NAME } from './layout-main-content'
 import { Layout } from './layout'
 
 function render(ui: ReactNode) {
@@ -96,7 +96,7 @@ describe('shared console layout composition', () => {
     }
     const contentClassName = path.startsWith('/settings/') || path === '/dashboard/reviews/42'
       ? CONSOLE_CONTENT_CLASS_NAME
-      : APP_FRAME_CLASS_NAME
+      : path === '/search' ? MARKET_CONTENT_CLASS_NAME : APP_FRAME_CLASS_NAME
     for (const token of contentClassName.split(' ')) {
       expect(screen.getByRole('main').firstElementChild?.classList.contains(token)).toBe(true)
     }

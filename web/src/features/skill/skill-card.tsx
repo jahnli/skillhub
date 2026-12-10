@@ -17,7 +17,7 @@ import { getHeadlineVersion } from '@/shared/lib/skill-lifecycle'
 import { formatCompactCount } from '@/shared/lib/number-format'
 import { formatRelativeTime } from '@/shared/lib/format-relative-time'
 import { formatLocalDateTimeWithSeconds } from '@/shared/lib/date-time'
-import { GitBranch, LayoutGrid, Bookmark, Boxes, ShieldCheck, Clock, Copy, Check } from 'lucide-react'
+import { GitBranch, LayoutGrid, Bookmark, Boxes, ShieldCheck, Clock, Copy, Check, Globe, Users, Lock } from 'lucide-react'
 
 interface SkillCardProps {
   variant?: 'default' | 'market'
@@ -56,6 +56,12 @@ export function SkillCard({ skill, onClick, highlightStarred = true, analyticsId
   const starLabel = t('skillCard.stars', { count: skill.starCount })
   const ratingLabel = t('skillCard.rating', { rating: skill.ratingAvg?.toFixed(1) ?? '0.0' })
   const namespaceLabel = formatNamespaceLabel(skill.namespace, skill.namespaceDisplayName, t('myNamespaces.typeGlobal'))
+  const visibilityLabel = skill.visibility === 'PUBLIC'
+    ? t('publish.visibilityOptions.public')
+    : skill.visibility === 'NAMESPACE_ONLY'
+      ? t('skillCard.namespaceMembersOnly')
+      : skill.visibility === 'PRIVATE' ? t('publish.visibilityOptions.private') : undefined
+  const VisibilityIcon = skill.visibility === 'PUBLIC' ? Globe : skill.visibility === 'NAMESPACE_ONLY' ? Users : Lock
   const ownerDisplayName = skill.ownerId === BUILTIN_SKILL_PUBLISHER_ID
     ? t('skillCard.builtinPublisher')
     : skill.ownerDisplayName?.trim()
@@ -121,7 +127,18 @@ export function SkillCard({ skill, onClick, highlightStarred = true, analyticsId
               </Tooltip>
               {copyCoordinateButton}
             </div>
-            <NamespaceBadge className="block max-w-[45%] shrink-0 truncate" type="TEAM" name={namespaceLabel} tooltip={namespaceLabel} />
+            <div className="flex max-w-[60%] shrink-0 flex-wrap items-center justify-end gap-1.5">
+              <NamespaceBadge className="block min-w-0 max-w-full truncate" type="TEAM" name={namespaceLabel} tooltip={namespaceLabel} />
+              {visibilityLabel && (
+                <span
+                  className={`badge-soft max-w-full gap-1 [overflow-wrap:anywhere] ${skill.visibility === 'PUBLIC' ? 'badge-soft-green' : skill.visibility === 'NAMESPACE_ONLY' ? 'badge-soft-blue' : 'bg-muted text-muted-foreground'}`}
+                  aria-label={`${t('publish.visibility')}: ${visibilityLabel}`}
+                >
+                  <VisibilityIcon aria-hidden="true" className="h-3 w-3 shrink-0" />
+                  <span>{visibilityLabel}</span>
+                </span>
+              )}
+            </div>
           </div>
         ) : (
           <div className="mb-3 flex min-w-0 items-start gap-3">
@@ -244,12 +261,10 @@ export function SkillCard({ skill, onClick, highlightStarred = true, analyticsId
         {isMarket ? (
           <div className="mt-2 flex min-w-0 flex-wrap items-center justify-between gap-x-3 gap-y-2 border-t border-border/50 pt-2 text-sm text-muted-foreground">
             {skill.updatedAt ? (
-              <Tooltip text={new Date(skill.updatedAt).toLocaleString(i18n.language)}>
-                <span className="inline-flex shrink-0 items-center gap-1">
-                  <Clock aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />
-                  <time dateTime={skill.updatedAt} className="whitespace-nowrap tabular-nums">{formatLocalDateTimeWithSeconds(skill.updatedAt)}</time>
-                </span>
-              </Tooltip>
+              <span className="inline-flex shrink-0 items-center gap-1">
+                <Clock aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />
+                <time dateTime={skill.updatedAt} className="whitespace-nowrap tabular-nums">{formatLocalDateTimeWithSeconds(skill.updatedAt)}</time>
+              </span>
             ) : null}
             {ownerDisplayName && (
               <span className="inline-flex min-w-0 flex-[1_1_6rem] items-center">

@@ -2864,6 +2864,7 @@
     "subscribe": "Subscribe"
   },
   "skillCard": {
+    "namespaceMembersOnly": "Namespace members only",
     "copyFailed": "Copy failed. Please try again.",
     "builtinPublisher": "Built-in Skill Publisher",
     "publisherProfile": "Publisher profile for {{name}}",

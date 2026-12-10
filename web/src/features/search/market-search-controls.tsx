@@ -104,7 +104,7 @@ export function MarketSearchControls(props: MarketSearchControlsProps) {
             <>
               <span className="text-xs text-muted-foreground" id="market-source-label">{t('search.source.label')}</span>
               <div role="group" aria-labelledby="market-source-label" className="grid grid-cols-3 gap-1 rounded-lg bg-secondary/60 p-1 sm:w-[348px]">
-                {(['platform', 'github', 'all'] as const).map(value => {
+                {(['all', 'platform', 'github'] as const).map(value => {
                   const Icon = value === 'platform' ? LayoutGrid : value === 'github' ? GitBranch : Layers
                   return (
                     <Tooltip key={value} text={t(`search.source.${value}Hint`)}>

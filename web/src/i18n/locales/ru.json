@@ -3384,6 +3384,7 @@
     }
   },
   "skillCard": {
+    "namespaceMembersOnly": "Только участники пространства",
     "copyFailed": "Не удалось скопировать. Повторите попытку.",
     "builtinPublisher": "Издатель встроенных навыков",
     "publisherProfile": "Профиль издателя {{name}}",
