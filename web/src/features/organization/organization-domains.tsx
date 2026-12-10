@@ -1,3 +1,4 @@
+import { LoadingIndicator } from '@/shared/components/loading-indicator'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import { useLayoutEffect, useRef, useState } from 'react'
@@ -126,7 +127,7 @@ export function OrganizationDomains({ viewerId, organizationId, organizationName
   const errorRowId = mutation.variables?.kind === 'create' ? mutation.variables.rowId : mutation.variables?.claim.id
   const formError = mutation.variables?.kind === 'create' && !errorRowId ? mutationError : null
   const timestamp = (value: string) => <time dateTime={value}>{formatLocalDateTime(value, i18n.language)}</time>
-  const methodFeedback = overview.isFetching ? <span role="status">{t('organizations.loading')}</span>
+  const methodFeedback = overview.isFetching ? <span><LoadingIndicator label={t('organizations.loading')} /></span>
     : <span className="flex flex-wrap items-center gap-2"><span role="alert">{t('organizationDomains.methodsFailed')}</span>
       <Button size="sm" variant="outline" className={control} onClick={() => void overview.refetch()}>{t('organizations.retry')}</Button></span>
 
@@ -141,7 +142,7 @@ export function OrganizationDomains({ viewerId, organizationId, organizationName
       {noAccess ? <p role="alert">{t('organizations.noSectionAccess')}</p> : list.error ? (
         <div className="flex flex-wrap items-center gap-3"><p role="alert">{t('organizationDomains.listFailed')}</p>
           <Button variant="outline" className={control} onClick={() => void list.refetch()} disabled={list.isFetching}>{t('organizations.retry')}</Button></div>
-      ) : !rows ? <p role="status">{t('organizations.loading')}</p> : <>
+      ) : !rows ? <p><LoadingIndicator label={t('organizations.loading')} /></p> : <>
         {form !== null ? (
           <form className="grid min-w-0 max-w-xl grid-cols-1 gap-2" onSubmit={(event) => {
             event.preventDefault()

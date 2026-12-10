@@ -1,3 +1,4 @@
+import { LoadingIndicator } from '@/shared/components/loading-indicator'
 import { startTransition, useCallback, useEffect, useRef, useState } from 'react'
 import { useQueryClient, type InfiniteData } from '@tanstack/react-query'
 import { useNavigate, useSearch } from '@tanstack/react-router'
@@ -177,7 +178,7 @@ export function SearchPage() {
             {query.isFetchPreviousPageError && <span role="alert" className="text-destructive">{t('search.market.appendFailed')}</span>}
             <Button variant="outline" size="sm" disabled={isFetchingPrevious || isFetchingMore || isUpdatingResults || restoring}
               onClick={() => void query.fetchPreviousPage({ cancelRefetch: false })}>
-              {t(isFetchingPrevious ? 'common.loading' : query.isFetchPreviousPageError ? 'search.source.retry' : 'search.market.loadPrevious')}
+              {isFetchingPrevious ? <LoadingIndicator label={t('common.loading')} /> : query.isFetchPreviousPageError ? t('search.source.retry') : t('search.market.loadPrevious')}
             </Button>
           </div>}
           <div className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3" aria-busy={isFetchingMore || isFetchingPrevious}>
@@ -187,7 +188,7 @@ export function SearchPage() {
             }} />)}
           </div>
           <div ref={sentinel} className="flex min-h-16 flex-wrap items-center justify-center gap-3 py-4 text-sm text-muted-foreground">
-            {isFetchingMore ? <span role="status" className="inline-flex items-center gap-2"><Loader2 aria-hidden="true" className="h-4 w-4 animate-spin motion-reduce:animate-none" />{t('search.market.loadingMore')}</span>
+            {isFetchingMore ? <span role="status" className="inline-flex items-center gap-2"><Loader2 aria-hidden="true" className="h-4 w-4 animate-spin motion-reduce:animate-none" /><span className="sr-only">{t('search.market.loadingMore')}</span></span>
               : loadFailed && !query.isFetchPreviousPageError ? <div role="alert" className="flex flex-wrap items-center justify-center gap-3"><span>{t('search.market.appendFailed')}</span><Button data-analytics-id="search.results.retry" variant="outline" size="sm" disabled={isUpdatingResults} onClick={retry}>{t('search.source.retry')}</Button></div>
               : hasMore ? <Button data-analytics-id="search.results.more" variant="ghost" size="sm" disabled={isFetchingPrevious || isUpdatingResults || restoring} onClick={loadMore}>{t('search.market.loadMore')}</Button>
               : hasPrevious ? null

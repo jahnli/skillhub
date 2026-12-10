@@ -107,7 +107,7 @@ export function InvitationControls({ slug, compact = false }: { slug: string; co
             <span className="flex items-center gap-2 font-medium"><Link2 className="h-4 w-4" aria-hidden="true" />{t('invitation.link')}</span>
             <span role="status" className="inline-flex items-center gap-1.5 rounded-full bg-background px-2 py-0.5 text-xs font-medium">
               {status.isFetching ? <Loader2 className="h-3 w-3 animate-spin" aria-hidden="true" /> : null}
-              {t(status.isError ? 'invitation.statusError' : status.isFetching ? 'invitation.statusLoading' : status.data?.active ? 'invitation.statusActive' : 'invitation.statusInactive')}
+              {status.isError ? t('invitation.statusError') : status.isFetching ? <span className="sr-only">{t('invitation.statusLoading')}</span> : status.data?.active ? t('invitation.statusActive') : t('invitation.statusInactive')}
             </span>
           </div>
           {link ? (

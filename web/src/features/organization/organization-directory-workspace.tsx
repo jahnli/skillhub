@@ -1,3 +1,4 @@
+import { LoadingIndicator } from '@/shared/components/loading-indicator'
 import { KeyRound, Plus, UsersRound } from 'lucide-react'
 import { onboardingOverviewKey } from './organization-onboarding-overview-key'
 import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from 'react'
@@ -155,7 +156,7 @@ function DirectoryWorkspace({ viewerId, organizationId, canManage, canPreauthori
           <h2 ref={heading} tabIndex={-1} className="text-xl font-semibold">{t(`${labels}.feishu`)}</h2>
         </div>
         <h3 className="text-sm font-semibold">{t('organizations.directoryRuns')}</h3>
-        {feishu.isPending ? <p role="status" className="text-sm">{t('organizations.loading')}</p> : null}
+        {feishu.isPending ? <p className="text-sm"><LoadingIndicator label={t('organizations.loading')} /></p> : null}
         {feishuFailure}
         {!feishu.isPending && !feishu.error ? (
           feishuSource?.id
@@ -201,7 +202,7 @@ function DirectoryWorkspace({ viewerId, organizationId, canManage, canPreauthori
           </Button>
         ) : null}
       </div>
-      {feishu.isPending || scim.isPending ? <p role="status" className="text-sm">{t('organizations.loading')}</p> : null}
+      {feishu.isPending || scim.isPending ? <p className="text-sm"><LoadingIndicator label={t('organizations.loading')} /></p> : null}
       {feishuFailure}
       {scim.error ? <DirectoryReadFailure label={safeDirectoryMessage(scim.error, t('organizations.failed'))}
         retry={() => void scim.refetch()} /> : null}

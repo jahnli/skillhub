@@ -1,3 +1,4 @@
+import { LoadingIndicator } from '@/shared/components/loading-indicator'
 import { useEffect, useRef, useState, type ChangeEvent, type ReactNode } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useBlocker } from '@tanstack/react-router'
@@ -141,7 +142,7 @@ export function SitePresentationSettingsPanel({ onDirtyChange, onBusyChange }: {
         <div className="space-y-1"><h2 id="site-presentation-title" className="text-2xl font-semibold">{t('sitePresentation.title')}</h2><p className="text-sm text-muted-foreground">{t('sitePresentation.intro')}</p></div>
         <DialogTrigger asChild><Button type="button" variant="outline" disabled={!value || busy}><Eye aria-hidden className="h-4 w-4" />{t('sitePresentation.preview')}</Button></DialogTrigger>
       </header>
-      {query.isPending && <p role="status">{t('common.loading')}</p>}
+      {query.isPending && <p><LoadingIndicator label={t('common.loading')} /></p>}
       {query.isError && <div role="alert" className="space-y-3"><p>{t('sitePresentation.loadFailed')}</p><Button variant="outline" onClick={() => void query.refetch()}>{t('sitePresentation.retry')}</Button></div>}
       {value && <form className="space-y-6" onSubmit={(event) => { event.preventDefault(); if (draft && dirty && !busy && !conflict) save.mutate({ settings: draft.settings, version: draft.version }) }}>
         <div role="group" aria-label={t('sitePresentation.settingsContent')} className="inline-flex max-w-full gap-1 rounded-full border bg-secondary/60 p-1">

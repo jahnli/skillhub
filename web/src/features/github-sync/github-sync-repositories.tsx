@@ -1,3 +1,4 @@
+import { LoadingIndicator } from '@/shared/components/loading-indicator'
 import { useEffect, useRef, useState, type FormEvent, type MouseEvent } from 'react'
 import { Link } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
@@ -54,7 +55,7 @@ export function RepositoryDetail({ repositoryId, visible, onClose, onRun }: { re
     <DialogContent closeAnalyticsId="github.repository.close" className="github-sync-surface !left-auto !right-0 !top-0 !h-dvh !max-h-dvh !grid-rows-[auto_minmax(0,1fr)] !gap-0 !overflow-hidden w-[min(100vw,40rem)] !translate-x-0 !translate-y-0 !rounded-none p-0">
       <DialogHeader className="border-b px-5 py-4 text-left"><DialogTitle>{t('githubSync.repositoryDetail')}</DialogTitle><DialogDescription>{t('githubSync.repositoryDetailHelp')}</DialogDescription></DialogHeader>
       <div className="min-h-0 space-y-5 overflow-y-auto overscroll-contain px-5 py-5">
-        {detail.isLoading ? <p className="text-sm text-muted-foreground">{t('githubSync.loading')}</p> : null}
+        {detail.isLoading ? <p className="text-sm text-muted-foreground"><LoadingIndicator label={t('githubSync.loading')} /></p> : null}
         {detail.error ? <p role="alert" className="text-sm text-destructive">{t('githubSync.loadFailed')}: {detail.error.message}</p> : null}
         {repository ? <>
           <div className="space-y-2"><a data-analytics-id="github.repository.external" className="inline-flex max-w-full items-center gap-1 break-all text-lg font-semibold text-primary hover:underline" href={`https://github.com/${encodeURIComponent(repository.owner ?? '')}/${encodeURIComponent(repository.name ?? '')}`} target="_blank" rel="noopener noreferrer">{repository.owner}/{repository.name}<ExternalLink className="h-4 w-4 shrink-0" /></a>
@@ -68,13 +69,13 @@ export function RepositoryDetail({ repositoryId, visible, onClose, onRun }: { re
           </dl>
           {detail.data?.latestRunId ? <Button data-analytics-id="github.run.open" size="sm" variant="outline" onClick={() => onRun(detail.data!.latestRunId!)}>{t('githubSync.viewRun')}</Button> : null}
           <section className="space-y-2 border-t pt-4"><h3 className="font-semibold">{t('githubSync.origins')}</h3>
-            {origins.isLoading ? <p className="text-sm text-muted-foreground">{t('githubSync.loading')}</p> : null}
+            {origins.isLoading ? <p className="text-sm text-muted-foreground"><LoadingIndicator label={t('githubSync.loading')} /></p> : null}
             {origins.error ? <p role="alert" className="text-sm text-destructive">{t('githubSync.loadFailed')}: {origins.error.message}</p> : null}
             {origins.data?.items?.length ? <div className="divide-y rounded border text-sm">{origins.data.items.map((origin, index) => <div key={`${origin.originType}:${origin.originKey}:${index}`} className="space-y-1 p-3"><p className="font-medium">{t(`githubSync.repositoryFilter.${origin.originType}`, { defaultValue: origin.originType ?? '—' })}</p><p className="break-all text-muted-foreground">{origin.originKey}</p><p className="text-xs text-muted-foreground">{t('githubSync.firstSeen')}: {date(origin.firstSeenAt)}{origin.lastSeenAt ? ` · ${t('deepDiscovery.lastDiscovered')}: ${date(origin.lastSeenAt)}` : ''}</p></div>)}</div> : !origins.isLoading && !origins.error ? <p className="text-sm text-muted-foreground">{t('githubSync.empty')}</p> : null}
             {originPages > 1 ? <Pagination analyticsId="github.provenance.paginate" page={originPage} totalPages={originPages} onPageChange={(next) => { setOriginAsOf(originAsOf ?? origins.data?.asOf); setOriginPage(next) }} /> : null}
           </section>
           <section className="space-y-2 border-t pt-4"><h3 className="font-semibold">{t('deepDiscovery.pathResults')} {paths.data ? `(${paths.data.total ?? 0})` : ''}</h3>
-            {paths.isLoading ? <p className="text-sm text-muted-foreground">{t('githubSync.loading')}</p> : null}
+            {paths.isLoading ? <p className="text-sm text-muted-foreground"><LoadingIndicator label={t('githubSync.loading')} /></p> : null}
             {paths.error ? <p role="alert" className="text-sm text-destructive">{t('githubSync.loadFailed')}: {paths.error.message}</p> : null}
             {paths.data?.items?.length ? <div className="divide-y rounded border text-sm">{paths.data.items.map((path, index) => <div key={`${path.skillPath}:${index}`} className="space-y-1 p-3"><p className="break-all font-medium">{path.skillPath}</p><p className="text-xs text-muted-foreground">{t(`deepDiscovery.pathOutcome.${path.outcome}`, { defaultValue: path.outcome ?? '—' })}{path.reasonCode ? ` · ${t(`githubSync.codes.${path.reasonCode}`, { defaultValue: path.reasonCode })}` : ''}</p>{path.reviewId ? <Link data-analytics-id="review.detail.open" to="/dashboard/reviews/$id" params={{ id: String(path.reviewId) }} onClickCapture={markNavigation} className="text-xs text-primary hover:underline">{t('deepDiscovery.viewReview')}</Link> : null}</div>)}</div> : !paths.isLoading && !paths.error ? <p className="text-sm text-muted-foreground">{t('deepDiscovery.noPaths')}</p> : null}
             {pathPages > 1 ? <Pagination analyticsId="github.path.paginate" page={pathPage} totalPages={pathPages} onPageChange={(next) => { setPathAsOf(pathAsOf ?? paths.data?.asOf); setPathPage(next) }} /> : null}
@@ -123,7 +124,7 @@ export function GithubSyncRepositories({ visible, search, onChange }: { visible:
     </form>
     {newResults ? <div role="status" className="flex items-center justify-between rounded border border-primary/30 bg-primary/5 p-3 text-sm"><span>{t('githubSync.newRepositoryResults')}</span><Button data-analytics-id="github.repository.refresh" size="sm" variant="outline" onClick={refresh}><RefreshCw className="h-4 w-4" />{t('githubSync.refreshResults')}</Button></div> : null}
     <Card className="sync-section overflow-x-auto">
-      {repositories.isLoading ? <p className="p-5 text-sm text-muted-foreground">{t('githubSync.loading')}</p> : null}
+      {repositories.isLoading ? <p className="p-5 text-sm text-muted-foreground"><LoadingIndicator label={t('githubSync.loading')} /></p> : null}
       {repositories.error ? <p role="alert" className="p-5 text-sm text-destructive">{t('githubSync.loadFailed')}: {repositories.error.message}</p> : null}
       {!repositories.isLoading && !repositories.error && !repositories.data?.items?.length ? <p className="p-5 text-sm text-muted-foreground">{t('githubSync.empty')}</p> : null}
       {repositories.data?.items?.length ? <Table className="min-w-[720px]"><TableHeader><TableRow><TableHead>{t('githubSync.repository')}</TableHead><TableHead>{t('githubSync.discoveryMethod')}</TableHead><TableHead>{t('githubSync.repositoryStateLabel')}</TableHead><TableHead>{t('githubSync.firstSeen')}</TableHead><TableHead>{t('githubSync.details')}</TableHead></TableRow></TableHeader><TableBody>{repositories.data.items.map((item) => <TableRow key={item.repositoryId}>

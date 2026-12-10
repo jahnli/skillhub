@@ -1,3 +1,4 @@
+import { LoadingIndicator } from '@/shared/components/loading-indicator'
 import { useState, type FormEvent } from 'react'
 import { useParams } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
@@ -93,7 +94,7 @@ export function NamespaceGithubSourcesPage() {
       </Card>
 
       <Card>
-        {entries.isLoading ? <p className="p-6 text-sm text-muted-foreground">{t('githubSync.loading')}</p> : null}
+        {entries.isLoading ? <p className="p-6 text-sm text-muted-foreground"><LoadingIndicator label={t('githubSync.loading')} /></p> : null}
         {entries.error ? <p role="alert" className="p-6 text-sm text-destructive">{t('githubSync.loadFailed')}: {entries.error.message}</p> : null}
         {entries.data?.length === 0 ? <p className="p-6 text-sm text-muted-foreground">{t('githubSync.empty')}</p> : null}
         {entries.data?.length ? (
@@ -122,7 +123,7 @@ export function NamespaceGithubSourcesPage() {
 
       <Card>
         <h2 className="p-5 text-lg font-semibold">{t('githubSync.sources')}</h2>
-        {resolved.isLoading ? <p className="p-6 text-sm text-muted-foreground">{t('githubSync.loading')}</p> : null}
+        {resolved.isLoading ? <p className="p-6 text-sm text-muted-foreground"><LoadingIndicator label={t('githubSync.loading')} /></p> : null}
         {resolved.error ? <p role="alert" className="p-6 text-sm text-destructive">{t('githubSync.loadFailed')}: {resolved.error.message}</p> : null}
         {resolved.data?.items?.length === 0 ? <p className="p-6 text-sm text-muted-foreground">{t('githubSync.empty')}</p> : null}
         {resolved.data?.items?.length ? (
@@ -158,7 +159,7 @@ export function NamespaceGithubSourcesPage() {
         <Card className="p-5 space-y-3">
           <div className="flex items-center justify-between"><h2 className="text-lg font-semibold">{t('githubSync.skillPaths')} · #{selectedSource}</h2><Button data-analytics-id="github.namespace.skills.close" size="sm" variant="ghost" onClick={() => setSelectedSource(null)}>{t('githubSync.close')}</Button></div>
           <GithubSourceIgnoreEditor sourceId={selectedSource} namespaceSlug={slug} />
-          {skills.isLoading ? <p className="text-sm text-muted-foreground">{t('githubSync.loading')}</p> : null}
+          {skills.isLoading ? <p className="text-sm text-muted-foreground"><LoadingIndicator label={t('githubSync.loading')} /></p> : null}
           {skills.error ? <p role="alert" className="text-sm text-destructive">{t('githubSync.loadFailed')}: {skills.error.message}</p> : null}
           {skills.data?.items?.length === 0 ? <p className="text-sm text-muted-foreground">{t('githubSync.empty')}</p> : null}
           {skills.data?.items?.length ? (

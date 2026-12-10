@@ -1,3 +1,4 @@
+import { LoadingIndicator } from '@/shared/components/loading-indicator'
 import { useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useGithubCredentialMutations, useGithubCredentials } from './use-github-sync-admin'
@@ -84,7 +85,7 @@ export function GithubCredentialConfig() {
         </DialogContent>
       </Dialog>
       <Card className="sync-section overflow-x-auto">
-        {credentials.isLoading ? <p className="p-6 text-sm text-muted-foreground">{t('githubSync.loading')}</p> : null}
+        {credentials.isLoading ? <p className="p-6 text-sm text-muted-foreground"><LoadingIndicator label={t('githubSync.loading')} /></p> : null}
         {credentials.error ? <p role="alert" className="p-6 text-sm text-destructive">{t('githubSync.loadFailed')}: {credentials.error.message}</p> : null}
         {credentials.data?.length === 0 ? <p className="p-6 text-sm text-muted-foreground">{t('githubSync.noCredentials')}</p> : null}
         {credentials.data?.length ? (

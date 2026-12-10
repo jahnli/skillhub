@@ -1,3 +1,4 @@
+import { LoadingIndicator } from '@/shared/components/loading-indicator'
 import { lazy, Suspense, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
@@ -109,11 +110,11 @@ export function GithubSyncReviewDiff({ source, reviewId }: { source: GithubSyncR
                 )}
               </div>
             ) : isLoadingText ? (
-              <p className="text-muted-foreground">{t('review.githubDiffLoading')}</p>
+              <p className="text-muted-foreground"><LoadingIndicator label={t('review.githubDiffLoading')} /></p>
             ) : isTextError ? (
               <p className="text-destructive">{t('review.githubDiffError')}</p>
             ) : useLineDiff ? (
-              <Suspense fallback={<p className="text-muted-foreground">{t('review.githubDiffLoading')}</p>}>
+              <Suspense fallback={<p className="text-muted-foreground"><LoadingIndicator label={t('review.githubDiffLoading')} /></p>}>
                 <ReviewFileDiff oldText={oldText.data!} newText={newText.data!} />
               </Suspense>
             ) : (

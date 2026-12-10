@@ -1,3 +1,4 @@
+import { LoadingIndicator } from '@/shared/components/loading-indicator'
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { AlertTriangle } from 'lucide-react'
@@ -52,7 +53,7 @@ export function SkillNamespaceMoveDialog({ skillId, namespace, slug, onMoved }: 
         </DialogDescription>
       </DialogHeader>
       <code className="break-all text-sm">{formatSkillCoordinate(namespace, slug)}</code>
-      {targets.isLoading ? <p role="status">{t('skillNamespaceMove.loading')}</p>
+      {targets.isLoading ? <p><LoadingIndicator label={t('skillNamespaceMove.loading')} /></p>
         : targets.isError ? <p role="alert" className="border-l-2 border-destructive pl-2 text-sm text-foreground">{targets.error.message || t('skillNamespaceMove.loadError')}</p>
         : !options.length ? <p className="text-sm text-muted-foreground">{t('skillNamespaceMove.empty')}</p>
         : <Select value={target} onValueChange={setTarget} disabled={move.isPending}>

@@ -1,3 +1,4 @@
+import { LoadingIndicator } from '@/shared/components/loading-indicator'
 import { useTranslation } from 'react-i18next'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/shared/ui/dialog'
 import { GithubAdmissionConfig } from './github-admission-config'
@@ -18,10 +19,10 @@ export function GithubSyncSettingsDrawer({ onClose, visible }: { onClose: () => 
       </DialogHeader>
       <div className="min-h-0 space-y-6 overflow-y-auto overscroll-contain px-5 py-5">
         <GithubCredentialConfig />
-        {admission.isLoading ? <p className="text-sm text-muted-foreground">{t('githubSync.loading')}</p> : null}
+        {admission.isLoading ? <p className="text-sm text-muted-foreground"><LoadingIndicator label={t('githubSync.loading')} /></p> : null}
         {admission.error ? <p role="alert" className="text-sm text-destructive">{t('githubSync.loadFailed')}: {admission.error.message}</p> : null}
         {admission.data ? <GithubAdmissionConfig policy={admission.data} /> : null}
-        {schedule.isLoading ? <p className="text-sm text-muted-foreground">{t('githubSync.loading')}</p> : null}
+        {schedule.isLoading ? <p className="text-sm text-muted-foreground"><LoadingIndicator label={t('githubSync.loading')} /></p> : null}
         {schedule.error ? <p role="alert" className="text-sm text-destructive">{t('githubSync.loadFailed')}: {schedule.error.message}</p> : null}
         {schedule.data ? <GithubScheduleConfig policy={schedule.data} /> : null}
       </div>

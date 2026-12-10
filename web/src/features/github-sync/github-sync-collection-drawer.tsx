@@ -1,3 +1,4 @@
+import { LoadingIndicator } from '@/shared/components/loading-indicator'
 import { useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { formatLocalDateTime } from '@/shared/lib/date-time'
@@ -62,7 +63,7 @@ export function GithubSyncCollectionDrawer({ onClose, onRepository, visible }: {
       <div className="min-h-0 space-y-6 overflow-y-auto overscroll-contain px-5 py-5">
         <section className="space-y-3 rounded border p-4">
           <div><h2 className="font-semibold">{t('githubSync.automaticDiscovery')}</h2><p className="text-sm text-muted-foreground">{t('githubSync.automaticDiscoveryHelp')}</p></div>
-          {configuration.isLoading ? <p className="text-sm text-muted-foreground">{t('githubSync.loading')}</p> : null}
+          {configuration.isLoading ? <p className="text-sm text-muted-foreground"><LoadingIndicator label={t('githubSync.loading')} /></p> : null}
           {configuration.error ? <p role="alert" className="text-sm text-destructive">{t('githubSync.loadFailed')}: {configuration.error.message}</p> : null}
           {configuration.data ? <>
             <div className="flex flex-wrap items-center gap-3 text-sm">
@@ -90,7 +91,7 @@ export function GithubSyncCollectionDrawer({ onClose, onRepository, visible }: {
             <Button size="sm" type="submit" disabled={mutations.addRepository.isPending}>{t('githubSync.addRepository')}</Button>
           </form>
           {entries.error ? <p role="alert" className="text-sm text-destructive">{t('githubSync.loadFailed')}: {entries.error.message}</p> : null}
-          {entries.isLoading ? <p className="text-sm text-muted-foreground">{t('githubSync.loading')}</p> : null}
+          {entries.isLoading ? <p className="text-sm text-muted-foreground"><LoadingIndicator label={t('githubSync.loading')} /></p> : null}
           {specified?.length ? <div className="divide-y rounded border text-sm">{specified.map((entry) => <div key={entry.id} className="space-y-2 p-3">
             <div className="flex flex-wrap items-center justify-between gap-2"><span className="break-all font-medium">{entry.ownerLogin}/{entry.repositoryName}</span><span className="sync-state" data-tone={entry.enabled ? 'teal' : 'amber'}>{entry.enabled ? t('githubSync.enabled') : t('githubSync.disabled')}</span></div>
             <p className="text-xs text-muted-foreground">{entry.repositoryId ? `#${entry.repositoryId}` : t('githubSync.unresolved')} · {t('githubSync.nextCheck')}: {entry.nextDueAt ? formatLocalDateTime(entry.nextDueAt, i18n.language) : '—'}</p>

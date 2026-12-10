@@ -1,3 +1,4 @@
+import { LoadingIndicator } from '@/shared/components/loading-indicator'
 import { Tooltip } from '@/shared/ui/tooltip'
 import { formatSkillCoordinate } from '@/shared/lib/skill-coordinate'
 import { useQueries, useQueryClient } from '@tanstack/react-query'
@@ -169,7 +170,7 @@ export function ReviewsPage() {
         })}
         onPage={nextPage => { void navigate({ to: '/dashboard/reviews', search: { ...reviewCenterSearch(applied, nextPage), reviewView: 'snapshots' } }) }}
         onReady={restoreScroll} /> : <ReviewResultsPanel selected={batch.selected.length > 0} busy={query.isFetching} header={batch.toolbar ?? <>
-          <h2 className="text-sm font-medium">{query.isLoading || scopePending ? t('reviewCenter.loading') : query.isError ? t('reviewCenter.results') : t('reviewCenter.resultsCount', { count: query.data?.totalElements ?? 0 })}</h2>
+          <h2 className="text-sm font-medium">{query.isLoading || scopePending ? <LoadingIndicator label={t('reviewCenter.loading')} /> : query.isError ? t('reviewCenter.results') : t('reviewCenter.resultsCount', { count: query.data?.totalElements ?? 0 })}</h2>
           <Button variant="ghost" size="sm" className="md:hidden" disabled={batch.busy || !query.data?.items.some(isBatchReviewTask)} onClick={() => batch.selectPage(query.data?.items ?? [])}>{t('reviewBatch.selectPage')}</Button>
           <Select value={applied.sortDirection} onValueChange={(sortDirection) => apply({ ...applied, sortDirection: sortDirection === 'ASC' ? 'ASC' : 'DESC' })}>
             <SelectTrigger aria-label={t('reviewCenter.sortLabel')} className="h-9 w-36 border-0 bg-transparent text-xs shadow-none"><SelectValue /></SelectTrigger>

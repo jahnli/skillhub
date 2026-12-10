@@ -1,3 +1,4 @@
+import { LoadingIndicator } from '@/shared/components/loading-indicator'
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useAuth } from '@/features/auth/use-auth'
@@ -34,7 +35,7 @@ function NotificationEmailContactFields() {
   return <Card>
     <CardHeader><CardTitle>{t('notificationEmail.title')}</CardTitle><p className="text-sm text-muted-foreground">{t('notificationEmail.description')}</p></CardHeader>
     <CardContent className="space-y-5">
-      {contact.isPending || preferences.isPending ? <p role="status">{t('notificationEmail.loading')}</p> : null}
+      {contact.isPending || preferences.isPending ? <p><LoadingIndicator label={t('notificationEmail.loading')} /></p> : null}
       {contact.isError || preferences.isError ? <div role="alert"><p>{t('notificationEmail.loadFailed')}</p><Button size="sm" variant="outline" onClick={() => { void contact.refetch(); void preferences.refetch() }}>{t('notificationEmail.refresh')}</Button></div> : null}
       {value ? <div className="space-y-3 rounded-lg border p-4">
         <div className="flex flex-wrap items-center justify-between gap-2"><span className="break-all text-sm font-medium">{value.email || t('notificationEmail.noEmail')}</span><span className="text-sm">{t(value.verified ? 'notificationEmail.verified' : 'notificationEmail.unverified')}</span></div>

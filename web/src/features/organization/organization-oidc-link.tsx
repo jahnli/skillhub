@@ -1,3 +1,4 @@
+import { LoadingIndicator } from '@/shared/components/loading-indicator'
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
@@ -107,7 +108,7 @@ function OrganizationOidcLinkForm({ viewerId, organizationId }: Pick<Organizatio
   if (options.isPending || options.isError || connections.length === 0) {
     return (
       <>
-        {options.isPending ? <p role="status" className="text-sm text-muted-foreground">{t('common.loading')}</p> : null}
+        {options.isPending ? <p className="text-sm text-muted-foreground"><LoadingIndicator label={t('common.loading')} /></p> : null}
         {options.isError ? <p role="alert" className="text-sm text-destructive">{t('organizationOidcLink.optionsError')}</p> : null}
         {options.isSuccess && connections.length === 0 ? (
           <p role="status" className="text-sm text-muted-foreground">{t('organizationOidcLink.unavailable')}</p>

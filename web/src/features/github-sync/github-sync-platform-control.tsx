@@ -1,3 +1,4 @@
+import { LoadingIndicator } from '@/shared/components/loading-indicator'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ApiError } from '@/shared/lib/api-error'
@@ -31,7 +32,7 @@ export function GithubSyncPlatformControl({ visible }: { visible: boolean }) {
   return <>
     <Card className="sync-section flex flex-wrap items-center justify-between gap-4 p-4 sm:p-5">
       <div className="space-y-1"><h2 className="font-semibold">{t('githubSync.platformControl')}</h2>
-        {control.isLoading ? <p className="text-sm text-muted-foreground">{t('githubSync.loading')}</p> : null}
+        {control.isLoading ? <p className="text-sm text-muted-foreground"><LoadingIndicator label={t('githubSync.loading')} /></p> : null}
         {control.error ? <p role="alert" className="text-sm text-destructive">{t('githubSync.loadFailed')}: {control.error.message}</p> : null}
         {control.data ? <><p className="text-sm"><span className="sync-state" data-tone={control.data.state === 'PAUSED' ? 'amber' : control.data.state === 'PAUSING' ? 'blue' : 'teal'}>{t(`githubSync.controlState.${control.data.state}`, { defaultValue: control.data.state ?? '—' })}</span></p>
           {control.data.state === 'PAUSING' ? <p className="text-xs text-muted-foreground">{t('githubSync.pendingStops', { count: control.data.pendingStopCount ?? 0 })}{control.data.expiredUnconfirmedCount ? ` · ${t('githubSync.expiredStops', { count: control.data.expiredUnconfirmedCount })}` : ''}</p> : null}

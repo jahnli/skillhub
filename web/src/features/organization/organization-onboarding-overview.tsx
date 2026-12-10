@@ -1,3 +1,4 @@
+import { LoadingIndicator } from '@/shared/components/loading-indicator'
 import { useQuery } from '@tanstack/react-query'
 import { Link, useRouter } from '@tanstack/react-router'
 import { ArrowRight, Check, Copy, ExternalLink, RefreshCw } from 'lucide-react'
@@ -165,7 +166,7 @@ export function OrganizationOnboardingOverview({ viewerId, organizationId, permi
           </Button>
         ) : null}
       </div>
-      {canViewIdentity && !visible && !query.error ? <p role="status" className="text-sm text-muted-foreground">{t('organizations.loading')}</p> : null}
+      {canViewIdentity && !visible && !query.error ? <p className="text-sm text-muted-foreground"><LoadingIndicator label={t('organizations.loading')} /></p> : null}
       {canViewIdentity && query.error ? (
         <Card className="flex flex-wrap items-center gap-3 p-4">
           <p role="alert" className="text-sm text-destructive">{t(denied ? 'organizations.noSectionAccess' : `${labels}.failed`)}</p>

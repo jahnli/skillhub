@@ -1,3 +1,4 @@
+import { LoadingIndicator } from '@/shared/components/loading-indicator'
 import { useLayoutEffect, useRef, type RefObject } from 'react'
 import { Link } from '@tanstack/react-router'
 import { useQuery } from '@tanstack/react-query'
@@ -48,7 +49,7 @@ export function RecommendationTopicPanel({ topic, id, draft = false, restoring, 
     <div ref={scrollRef} className="recommendation-topic-panel-scroll" tabIndex={0} onScroll={event => onScroll(event.currentTarget.scrollTop)}>
     <section className="recommendation-topic-panel-hero" data-cover-style={recommendationCoverStyle(topic.id, coverStyle)} data-custom-cover={!!coverUrl || undefined}><div><span className="text-xs">{t('recommendations.topicWindowKicker')}</span><h3 className="recommendation-topic-panel-title">{title}</h3><p>{description}</p><div className="recommendation-topic-panel-members">{members.slice(0, 4).map(skill => <SkillAvatar key={skill.id} name={skill.displayName} url={skill.avatarUrl} seed={`${skill.namespace}/${skill.slug}`} size="h-7 w-7 text-xs" />)}<span>{t('recommendations.skillCount', { count })}</span></div></div><RecommendationCover topicId={topic.id} title={title} skillNames={members.map(skill => skill.displayName)} coverUrl={coverUrl} coverStyle={coverStyle} className="recommendation-topic-panel-cover" /></section>
     <section className="recommendation-topic-panel-collection"><div className="mb-5 flex items-end justify-between gap-3"><div><h4 className="text-xl font-semibold">{t('recommendations.collectionSkills')}</h4><p className="mt-1 text-sm text-muted-foreground">{t('recommendations.collectionHelp')}</p></div><span className="shrink-0 text-xs text-muted-foreground">{t('recommendations.skillCount', { count })}</span></div>
-      {!draft && (query.isPending || query.isFetching) && <div className="recommendation-topic-panel-state" role="status">{t('common.loading')}</div>}
+      {!draft && (query.isPending || query.isFetching) && <div className="recommendation-topic-panel-state"><LoadingIndicator label={t('common.loading')} /></div>}
       {!draft && query.isError && <div className="recommendation-topic-panel-state" role="alert"><h4>{t('recommendations.topicUnavailable')}</h4><p>{t('recommendations.loadFailed')}</p><Button variant="outline" onClick={() => void query.refetch()}>{t('recommendations.retry')}</Button></div>}
       {detail && (members.length ? <Collection skills={members} onSkillNavigate={onSkillNavigate} /> : <div className="recommendation-topic-panel-state">{t('recommendations.topicEmpty')}</div>)}
     </section></div><footer className="recommendation-topic-panel-footer"><span>{t('recommendations.topicPublicOnly')}</span><Button variant="outline" onClick={onCollapse}>{t('recommendations.collapseTopic')}</Button></footer>

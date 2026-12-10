@@ -1,3 +1,4 @@
+import { LoadingIndicator } from '@/shared/components/loading-indicator'
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { onboardingOverviewKey } from './organization-onboarding-overview-key'
 import { useId, useRef, useState } from 'react'
@@ -57,7 +58,7 @@ export function OrganizationOidcPreauthorizations(scope: Scope) {
         <p className="text-sm text-muted-foreground">{t(`${labels}.description`)}</p>
       </div>
       {notice ? <p role="status" className="text-sm">{notice}</p> : null}
-      {candidates.isPending ? <p role="status" className="text-sm">{t('organizations.loading')}</p> : null}
+      {candidates.isPending ? <p className="text-sm"><LoadingIndicator label={t('organizations.loading')} /></p> : null}
       {candidates.error ? <DirectoryReadFailure label={t(readFailure)} retry={() => void candidates.refetch()} /> : null}
       {candidates.isSuccess && items.length === 0 ? <p className="text-sm text-muted-foreground">{t(`${labels}.empty`)}</p> : null}
       {items.length > 0 ? <Card><ul className="divide-y divide-border">
@@ -197,7 +198,7 @@ export function OrganizationOidcRegistrationDialog({ scope, candidate, current, 
               {item.displayName || item.publicHandle || item.id}
             </SelectItem> : null)}</SelectContent>
           </Select>
-          {readingConnection ? <p role="status" className="text-sm">{t('organizations.loading')}</p> : null}
+          {readingConnection ? <p className="text-sm"><LoadingIndicator label={t('organizations.loading')} /></p> : null}
           {connections.error ? <DirectoryReadFailure label={t(`${labels}.connectionsFailed`)} retry={() => {
             if (connections.isFetchNextPageError) void connections.fetchNextPage()
             else void connections.refetch()

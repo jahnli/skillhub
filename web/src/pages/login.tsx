@@ -1,3 +1,4 @@
+import { LoadingIndicator } from '@/shared/components/loading-indicator'
 import { useNavigate, useSearch } from '@tanstack/react-router'
 import { useEffect, useState } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
@@ -165,7 +166,7 @@ function LoginEntry({ search }: { search: LoginSearch }) {
         {organizationEntry && !enterpriseEnabled && !enterpriseUnavailable ? (
           <p role="status" className="text-sm text-muted-foreground">{t('login.organizationLinkUnavailable')}</p>
         ) : null}
-        {organizationEntry && sessionLoading ? <p role="status" className="text-sm text-muted-foreground">{t('common.loading')}</p> : null}
+        {organizationEntry && sessionLoading ? <p className="text-sm text-muted-foreground"><LoadingIndicator label={t('common.loading')} /></p> : null}
         {organizationEntry && sessionError ? (
           <div className="space-y-2">
             <p role="alert" className="text-sm text-destructive">{t('login.organizationSessionUnavailable')}</p>

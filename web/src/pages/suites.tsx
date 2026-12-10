@@ -1,3 +1,4 @@
+import { LoadingIndicator } from '@/shared/components/loading-indicator'
 import { useState } from 'react'
 import { useNavigate } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
@@ -70,7 +71,7 @@ export function SuitesPage() {
             {t('suite.allLabels')}
           </Button>
           {isLoadingLabels ? (
-            <span className="px-2 py-1 text-sm text-muted-foreground">{t('suite.loadingLabels')}</span>
+            <span className="px-2 py-1 text-sm text-muted-foreground"><LoadingIndicator label={t('suite.loadingLabels')} /></span>
           ) : labels?.map(label => (
             <Button data-analytics-id="suite.label.filter"
               key={label.slug}

@@ -1,3 +1,4 @@
+import { LoadingIndicator } from '@/shared/components/loading-indicator'
 import { useEffect, useRef, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useBlocker } from '@tanstack/react-router'
@@ -109,7 +110,7 @@ function SessionRecommendationSettings({ userId, onDirtyChange, onBusyChange }: 
   const content = value ? recommendationDraftPreview(value, skills) : null
   return <section className="space-y-6">
     <header className="flex flex-wrap items-start justify-between gap-4"><div className="space-y-1"><h2 className="text-2xl font-semibold tracking-tight">{t('recommendations.settingsTitle')}</h2><p className="max-w-2xl text-sm leading-5 text-muted-foreground">{t('recommendations.settingsHelp')}</p></div><div className="flex flex-wrap gap-2">{preview ? <Button variant="outline" onClick={() => { setPreview(false) }}><ArrowLeft className="h-4 w-4" />{t('recommendations.backToSettings')}</Button> : <><Button variant="outline" disabled={!dirty || busy || conflict} onClick={() => void save('save')}>{busy ? t('systemConfig.saving') : t('recommendations.saveDraft')}</Button><Button variant="outline" disabled={!value || busy || conflict} onClick={() => void save('preview')}><Eye className="h-4 w-4" />{t('recommendations.preview')}</Button><Button disabled={!value || busy || conflict} onClick={() => void save('publish')}>{t('recommendations.publish')}</Button></>}</div></header>
-    {query.isPending && <p role="status">{t('common.loading')}</p>}
+    {query.isPending && <p><LoadingIndicator label={t('common.loading')} /></p>}
     {query.isError && <div role="alert"><p>{t('recommendations.loadFailed')}</p><Button variant="outline" onClick={() => void query.refetch()}>{t('recommendations.retry')}</Button></div>}
     {error && <p role="alert" className="rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">{error}</p>}
     {conflict && <div className="flex flex-wrap items-center gap-3 text-sm"><p>{t('recommendations.conflict')}</p><Button variant="outline" onClick={() => { setDraft(null); setKnown(null); setConflict(false); setError(''); void query.refetch() }}>{t('recommendations.reload')}</Button></div>}

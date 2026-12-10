@@ -1,3 +1,4 @@
+import { LoadingIndicator } from '@/shared/components/loading-indicator'
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from '@tanstack/react-router'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
@@ -51,7 +52,7 @@ export function JoinPage() {
       <Card className="space-y-5 p-8">
         <h1 className="text-2xl font-semibold">{t('invitation.title')}</h1>
         {invalid ? <p role="alert">{t('invitation.invalid')}</p> : null}
-        {!invalid && preview.isPending ? <p role="status">{t('invitation.loading')}</p> : null}
+        {!invalid && preview.isPending ? <p><LoadingIndicator label={t('invitation.loading')} /></p> : null}
         {!invalid && preview.error ? (
           <div className="space-y-3">
             <p role="alert">{t('invitation.networkError')}</p>

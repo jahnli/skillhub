@@ -1,3 +1,4 @@
+import { LoadingIndicator } from '@/shared/components/loading-indicator'
 import { Tooltip } from '@/shared/ui/tooltip'
 import { useEffect, useState, type FormEvent } from 'react'
 import { useQuery } from '@tanstack/react-query'
@@ -112,7 +113,7 @@ export function GithubRepositoryResults({ repositoryId, repositoryPage, memberQu
         </a>
       </div>
     </header>}
-    {authLoading || query.isLoading ? <p role="status" className="py-10 text-center text-sm text-muted-foreground">{t('githubCatalog.repositoryLoading')}</p> : null}
+    {authLoading || query.isLoading ? <p className="py-10 text-center text-sm text-muted-foreground"><LoadingIndicator label={t('githubCatalog.repositoryLoading')} /></p> : null}
     {query.isError ? <Card role="alert" className="flex flex-wrap items-center gap-3 p-4 text-sm text-muted-foreground">
       {t(notFound ? 'githubCatalog.repositoryUnavailable' : 'githubCatalog.repositoryLoadFailed')}
       {!notFound && <Button variant="outline" size="sm" onClick={() => void query.refetch()}>{t('githubCatalog.repositoryRetry')}</Button>}

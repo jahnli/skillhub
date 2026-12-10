@@ -1,3 +1,4 @@
+import { LoadingIndicator } from '@/shared/components/loading-indicator'
 import { useState, type FormEvent } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
@@ -30,7 +31,7 @@ export function GithubSourceIgnoreEditor({ sourceId, namespaceSlug }: {
     },
   })
 
-  if (patterns.isLoading) return <p className="text-sm text-muted-foreground">{t('githubSync.loading')}</p>
+  if (patterns.isLoading) return <p className="text-sm text-muted-foreground"><LoadingIndicator label={t('githubSync.loading')} /></p>
   if (patterns.error) return <p role="alert" className="text-sm text-destructive">{t('githubSync.loadFailed')}: {patterns.error.message}</p>
   if (!patterns.data) return null
   return <IgnoreForm key={`${sourceId}:${JSON.stringify(patterns.data.ignorePatterns)}`}

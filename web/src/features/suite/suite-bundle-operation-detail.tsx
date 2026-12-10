@@ -1,3 +1,4 @@
+import { LoadingIndicator } from '@/shared/components/loading-indicator'
 import { Tooltip } from '@/shared/ui/tooltip'
 import { parseSkillCoordinate } from '@/shared/lib/skill-coordinate'
 /* Hallmark · component: publishing task detail · genre: modern-minimal · tone: utilitarian · pre-emit critique: P5 H5 E5 S5 R5 V4 */
@@ -87,10 +88,10 @@ export function SuiteBundleOperationDetail({ operationId }: { operationId: strin
         <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-start">
           <div className="min-w-0">
             <p className="break-all font-mono text-base font-semibold">
-              {operation?.targetCoordinate ?? t('suite.bundle.loadingOperation')}
+              {operation?.targetCoordinate ?? <LoadingIndicator label={t('suite.bundle.loadingOperation')} />}
               {operation?.targetVersion ? `@${operation.targetVersion}` : ''}
             </p>
-            {!status ? <p className="mt-1.5 text-sm text-muted-foreground">{t('suite.bundle.loadingOperation')}</p> : null}
+            {!status ? <p className="mt-1.5 text-sm text-muted-foreground"><LoadingIndicator label={t('suite.bundle.loadingOperation')} /></p> : null}
           </div>
           {status ? (
             <div className="flex flex-wrap items-center justify-end gap-2">

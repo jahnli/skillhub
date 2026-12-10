@@ -1,3 +1,4 @@
+import { LoadingIndicator } from '@/shared/components/loading-indicator'
 import { Link } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
 import type { OrganizationDirectoryEmployeeAccess as Access } from '@/api/client'
@@ -29,7 +30,7 @@ export function OrganizationDirectoryEmployeeAccess({ viewerId, ...context }: Co
   return (
     <section aria-labelledby="directory-employee-access" className="flex min-w-0 flex-col gap-4 rounded-lg border border-border bg-card px-4 py-4 sm:px-5">
       <h3 id="directory-employee-access" className="text-base font-semibold">{t(`${labels}.access`)}</h3>
-      {!visible && !result.error ? <p role="status" className="text-sm text-muted-foreground">{t('organizations.loading')}</p> : null}
+      {!visible && !result.error ? <p className="text-sm text-muted-foreground"><LoadingIndicator label={t('organizations.loading')} /></p> : null}
       {denied ? <p role="alert" className="text-sm text-destructive">{t('apiError.forbidden')}</p> : null}
       {unavailable ? <p role="status" className="text-sm text-muted-foreground">{t(`${labels}.accessUnavailable`)}</p> : null}
       {result.error && !denied && !unavailable ? <DirectoryReadFailure label={t(`${labels}.accessFailed`)} retry={retry} /> : null}

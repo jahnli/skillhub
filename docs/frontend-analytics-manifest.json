@@ -49,7 +49,7 @@
       },
       "implementation": {
         "file": "web/src/pages/login.tsx",
-        "line": 29,
+        "line": 30,
         "export": "LoginPage"
       },
       "guarded": true,
@@ -64,7 +64,7 @@
       },
       "implementation": {
         "file": "web/src/pages/organization-login-confirmation.tsx",
-        "line": 16,
+        "line": 17,
         "export": "OrganizationLoginConfirmationPage"
       },
       "guarded": false,
@@ -109,7 +109,7 @@
       },
       "implementation": {
         "file": "web/src/pages/search.tsx",
-        "line": 55,
+        "line": 56,
         "export": "SearchPage"
       },
       "guarded": false,
@@ -135,7 +135,7 @@
       },
       "implementation": {
         "file": "web/src/pages/suites.tsx",
-        "line": 17,
+        "line": 18,
         "export": "SuitesPage"
       },
       "guarded": false,
@@ -195,7 +195,7 @@
       },
       "implementation": {
         "file": "web/src/pages/join.tsx",
-        "line": 12,
+        "line": 13,
         "export": "JoinPage"
       },
       "guarded": true,
@@ -210,7 +210,7 @@
       },
       "implementation": {
         "file": "web/src/pages/skill-detail.tsx",
-        "line": 136,
+        "line": 137,
         "export": "SkillDetailPage"
       },
       "guarded": false,
@@ -435,7 +435,7 @@
       },
       "implementation": {
         "file": "web/src/pages/dashboard/organizations.tsx",
-        "line": 48,
+        "line": 49,
         "export": "OrganizationsPage"
       },
       "guarded": true,
@@ -450,7 +450,7 @@
       },
       "implementation": {
         "file": "web/src/pages/dashboard/organizations.tsx",
-        "line": 175,
+        "line": 176,
         "export": "OrganizationMembersPage"
       },
       "guarded": true,
@@ -495,7 +495,7 @@
       },
       "implementation": {
         "file": "web/src/pages/dashboard/namespace-github-sources.tsx",
-        "line": 26,
+        "line": 27,
         "export": "NamespaceGithubSourcesPage"
       },
       "guarded": true,
@@ -551,7 +551,7 @@
       },
       "implementation": {
         "file": "web/src/pages/dashboard/reviews.tsx",
-        "line": 42,
+        "line": 43,
         "export": "ReviewsPage"
       },
       "guarded": true,
@@ -611,7 +611,7 @@
       },
       "implementation": {
         "file": "web/src/pages/dashboard/review-detail.tsx",
-        "line": 479,
+        "line": 480,
         "export": "ReviewDetailPage"
       },
       "guarded": true,
@@ -626,7 +626,7 @@
       },
       "implementation": {
         "file": "web/src/pages/dashboard/review-detail.tsx",
-        "line": 492,
+        "line": 493,
         "export": "NamespaceReviewDetailPage"
       },
       "guarded": true,
@@ -772,7 +772,7 @@
       },
       "implementation": {
         "file": "web/src/pages/settings/profile.tsx",
-        "line": 49,
+        "line": 50,
         "export": "ProfileSettingsPage"
       },
       "guarded": true,
@@ -858,7 +858,7 @@
       },
       "implementation": {
         "file": "web/src/pages/admin/system-config.tsx",
-        "line": 25,
+        "line": 26,
         "export": "SystemConfigPage"
       },
       "guarded": true,
@@ -903,7 +903,7 @@
       },
       "implementation": {
         "file": "web/src/pages/recommendations.tsx",
-        "line": 10,
+        "line": 11,
         "export": "FeaturedPage"
       },
       "guarded": false,
@@ -918,7 +918,7 @@
       },
       "implementation": {
         "file": "web/src/pages/recommendations.tsx",
-        "line": 16,
+        "line": 17,
         "export": "RecommendationTopicPage"
       },
       "guarded": false,
@@ -1339,7 +1339,7 @@
     },
     {
       "file": "web/src/features/github-sync/github-credential-config.tsx",
-      "line": 69,
+      "line": 70,
       "host": "Button",
       "prop": "data-analytics-id",
       "event": "click",
@@ -1349,7 +1349,7 @@
     },
     {
       "file": "web/src/features/github-sync/github-credential-config.tsx",
-      "line": 72,
+      "line": 73,
       "host": "DialogContent",
       "prop": "closeAnalyticsId",
       "event": "click",
@@ -1361,7 +1361,7 @@
     },
     {
       "file": "web/src/features/github-sync/github-credential-config.tsx",
-      "line": 74,
+      "line": 75,
       "host": "form",
       "prop": "data-analytics-id",
       "event": "submit",
@@ -1373,7 +1373,7 @@
     },
     {
       "file": "web/src/features/github-sync/github-credential-config.tsx",
-      "line": 82,
+      "line": 83,
       "host": "Button",
       "prop": "data-analytics-id",
       "event": "click",
@@ -1385,7 +1385,7 @@
     },
     {
       "file": "web/src/features/github-sync/github-credential-config.tsx",
-      "line": 114,
+      "line": 115,
       "host": "Button",
       "prop": "data-analytics-id",
       "event": "click",
@@ -1395,7 +1395,7 @@
     },
     {
       "file": "web/src/features/github-sync/github-credential-config.tsx",
-      "line": 117,
+      "line": 118,
       "host": "Button",
       "prop": "data-analytics-id",
       "event": "click",
@@ -1490,7 +1490,7 @@
     },
     {
       "file": "web/src/features/github-sync/github-discovery-config.tsx",
-      "line": 171,
+      "line": 172,
       "host": "Button",
       "prop": "data-analytics-id",
       "event": "click",
@@ -1500,7 +1500,7 @@
     },
     {
       "file": "web/src/features/github-sync/github-discovery-config.tsx",
-      "line": 172,
+      "line": 173,
       "host": "Button",
       "prop": "data-analytics-id",
       "event": "click",
@@ -1510,7 +1510,7 @@
     },
     {
       "file": "web/src/features/github-sync/github-discovery-config.tsx",
-      "line": 176,
+      "line": 177,
       "host": "DialogContent",
       "prop": "closeAnalyticsId",
       "event": "click",
@@ -1523,7 +1523,7 @@
     },
     {
       "file": "web/src/features/github-sync/github-discovery-config.tsx",
-      "line": 191,
+      "line": 192,
       "host": "form",
       "prop": "data-analytics-id",
       "event": "submit",
@@ -1533,7 +1533,7 @@
     },
     {
       "file": "web/src/features/github-sync/github-discovery-config.tsx",
-      "line": 206,
+      "line": 207,
       "host": "form",
       "prop": "data-analytics-id",
       "event": "submit",
@@ -1545,7 +1545,7 @@
     },
     {
       "file": "web/src/features/github-sync/github-discovery-config.tsx",
-      "line": 219,
+      "line": 220,
       "host": "option",
       "prop": "data-analytics-id",
       "event": "change-selected-option",
@@ -1555,7 +1555,7 @@
     },
     {
       "file": "web/src/features/github-sync/github-discovery-config.tsx",
-      "line": 219,
+      "line": 220,
       "host": "option",
       "prop": "data-analytics-id",
       "event": "change-selected-option",
@@ -1565,7 +1565,7 @@
     },
     {
       "file": "web/src/features/github-sync/github-discovery-config.tsx",
-      "line": 224,
+      "line": 225,
       "host": "option",
       "prop": "data-analytics-id",
       "event": "change-selected-option",
@@ -1575,7 +1575,7 @@
     },
     {
       "file": "web/src/features/github-sync/github-discovery-config.tsx",
-      "line": 224,
+      "line": 225,
       "host": "option",
       "prop": "data-analytics-id",
       "event": "change-selected-option",
@@ -1585,7 +1585,7 @@
     },
     {
       "file": "web/src/features/github-sync/github-discovery-config.tsx",
-      "line": 232,
+      "line": 233,
       "host": "Button",
       "prop": "data-analytics-id",
       "event": "click",
@@ -1595,7 +1595,7 @@
     },
     {
       "file": "web/src/features/github-sync/github-discovery-config.tsx",
-      "line": 236,
+      "line": 237,
       "host": "Button",
       "prop": "data-analytics-id",
       "event": "click",
@@ -1605,7 +1605,7 @@
     },
     {
       "file": "web/src/features/github-sync/github-discovery-config.tsx",
-      "line": 239,
+      "line": 240,
       "host": "Button",
       "prop": "data-analytics-id",
       "event": "click",
@@ -1615,7 +1615,7 @@
     },
     {
       "file": "web/src/features/github-sync/github-discovery-config.tsx",
-      "line": 240,
+      "line": 241,
       "host": "Button",
       "prop": "data-analytics-id",
       "event": "click",
@@ -1627,7 +1627,7 @@
     },
     {
       "file": "web/src/features/github-sync/github-discovery-config.tsx",
-      "line": 295,
+      "line": 296,
       "host": "Button",
       "prop": "data-analytics-id",
       "event": "click",
@@ -1637,7 +1637,7 @@
     },
     {
       "file": "web/src/features/github-sync/github-discovery-config.tsx",
-      "line": 296,
+      "line": 297,
       "host": "Button",
       "prop": "data-analytics-id",
       "event": "click",
@@ -1701,7 +1701,7 @@
     },
     {
       "file": "web/src/features/github-sync/github-source-ignore-editor.tsx",
-      "line": 60,
+      "line": 61,
       "host": "form",
       "prop": "data-analytics-id",
       "event": "submit",
@@ -1721,7 +1721,7 @@
     },
     {
       "file": "web/src/features/github-sync/github-sync-collection-drawer.tsx",
-      "line": 57,
+      "line": 58,
       "host": "DialogContent",
       "prop": "closeAnalyticsId",
       "event": "click",
@@ -1731,7 +1731,7 @@
     },
     {
       "file": "web/src/features/github-sync/github-sync-collection-drawer.tsx",
-      "line": 75,
+      "line": 76,
       "host": "Button",
       "prop": "data-analytics-id",
       "event": "click",
@@ -1741,7 +1741,7 @@
     },
     {
       "file": "web/src/features/github-sync/github-sync-collection-drawer.tsx",
-      "line": 78,
+      "line": 79,
       "host": "button",
       "prop": "data-analytics-id",
       "event": "click",
@@ -1751,7 +1751,7 @@
     },
     {
       "file": "web/src/features/github-sync/github-sync-collection-drawer.tsx",
-      "line": 88,
+      "line": 89,
       "host": "form",
       "prop": "data-analytics-id",
       "event": "submit",
@@ -1761,7 +1761,7 @@
     },
     {
       "file": "web/src/features/github-sync/github-sync-collection-drawer.tsx",
-      "line": 98,
+      "line": 99,
       "host": "Button",
       "prop": "data-analytics-id",
       "event": "click",
@@ -1771,7 +1771,7 @@
     },
     {
       "file": "web/src/features/github-sync/github-sync-collection-drawer.tsx",
-      "line": 98,
+      "line": 99,
       "host": "Button",
       "prop": "data-analytics-id",
       "event": "click",
@@ -1781,7 +1781,7 @@
     },
     {
       "file": "web/src/features/github-sync/github-sync-collection-drawer.tsx",
-      "line": 102,
+      "line": 103,
       "host": "button",
       "prop": "data-analytics-id",
       "event": "click",
@@ -1839,16 +1839,6 @@
     },
     {
       "file": "web/src/features/github-sync/github-sync-overview.tsx",
-      "line": 50,
-      "host": "Button",
-      "prop": "data-analytics-id",
-      "event": "click",
-      "ids": [
-        "github.settings.open"
-      ]
-    },
-    {
-      "file": "web/src/features/github-sync/github-sync-overview.tsx",
       "line": 51,
       "host": "Button",
       "prop": "data-analytics-id",
@@ -1864,12 +1854,22 @@
       "prop": "data-analytics-id",
       "event": "click",
       "ids": [
+        "github.settings.open"
+      ]
+    },
+    {
+      "file": "web/src/features/github-sync/github-sync-overview.tsx",
+      "line": 53,
+      "host": "Button",
+      "prop": "data-analytics-id",
+      "event": "click",
+      "ids": [
         "github.collection.open"
       ]
     },
     {
       "file": "web/src/features/github-sync/github-sync-overview.tsx",
-      "line": 59,
+      "line": 60,
       "host": "Link",
       "prop": "data-analytics-id",
       "event": "click",
@@ -1879,7 +1879,7 @@
     },
     {
       "file": "web/src/features/github-sync/github-sync-overview.tsx",
-      "line": 67,
+      "line": 68,
       "host": "Button",
       "prop": "data-analytics-id",
       "event": "click",
@@ -1889,7 +1889,7 @@
     },
     {
       "file": "web/src/features/github-sync/github-sync-overview.tsx",
-      "line": 71,
+      "line": 72,
       "host": "Button",
       "prop": "data-analytics-id",
       "event": "click",
@@ -1899,7 +1899,7 @@
     },
     {
       "file": "web/src/features/github-sync/github-sync-platform-control.tsx",
-      "line": 40,
+      "line": 41,
       "host": "Button",
       "prop": "data-analytics-id",
       "event": "click",
@@ -1911,7 +1911,7 @@
     },
     {
       "file": "web/src/features/github-sync/github-sync-platform-control.tsx",
-      "line": 43,
+      "line": 44,
       "host": "DialogContent",
       "prop": "closeAnalyticsId",
       "event": "click",
@@ -1923,7 +1923,7 @@
     },
     {
       "file": "web/src/features/github-sync/github-sync-platform-control.tsx",
-      "line": 44,
+      "line": 45,
       "host": "Button",
       "prop": "data-analytics-id",
       "event": "click",
@@ -1935,7 +1935,7 @@
     },
     {
       "file": "web/src/features/github-sync/github-sync-platform-control.tsx",
-      "line": 44,
+      "line": 45,
       "host": "Button",
       "prop": "data-analytics-id",
       "event": "click",
@@ -1947,7 +1947,7 @@
     },
     {
       "file": "web/src/features/github-sync/github-sync-repositories.tsx",
-      "line": 26,
+      "line": 27,
       "host": "select",
       "prop": "data-analytics-id",
       "event": "change",
@@ -1955,7 +1955,7 @@
     },
     {
       "file": "web/src/features/github-sync/github-sync-repositories.tsx",
-      "line": 54,
+      "line": 55,
       "host": "DialogContent",
       "prop": "closeAnalyticsId",
       "event": "click",
@@ -1965,7 +1965,7 @@
     },
     {
       "file": "web/src/features/github-sync/github-sync-repositories.tsx",
-      "line": 60,
+      "line": 61,
       "host": "a",
       "prop": "data-analytics-id",
       "event": "click",
@@ -1975,7 +1975,7 @@
     },
     {
       "file": "web/src/features/github-sync/github-sync-repositories.tsx",
-      "line": 69,
+      "line": 70,
       "host": "Button",
       "prop": "data-analytics-id",
       "event": "click",
@@ -1985,7 +1985,7 @@
     },
     {
       "file": "web/src/features/github-sync/github-sync-repositories.tsx",
-      "line": 74,
+      "line": 75,
       "host": "Pagination",
       "prop": "analyticsId",
       "event": "click",
@@ -1995,7 +1995,7 @@
     },
     {
       "file": "web/src/features/github-sync/github-sync-repositories.tsx",
-      "line": 79,
+      "line": 80,
       "host": "Link",
       "prop": "data-analytics-id",
       "event": "click",
@@ -2005,7 +2005,7 @@
     },
     {
       "file": "web/src/features/github-sync/github-sync-repositories.tsx",
-      "line": 80,
+      "line": 81,
       "host": "Pagination",
       "prop": "analyticsId",
       "event": "click",
@@ -2015,7 +2015,7 @@
     },
     {
       "file": "web/src/features/github-sync/github-sync-repositories.tsx",
-      "line": 82,
+      "line": 83,
       "host": "Button",
       "prop": "data-analytics-id",
       "event": "click",
@@ -2025,7 +2025,7 @@
     },
     {
       "file": "web/src/features/github-sync/github-sync-repositories.tsx",
-      "line": 83,
+      "line": 84,
       "host": "Link",
       "prop": "data-analytics-id",
       "event": "click",
@@ -2035,7 +2035,7 @@
     },
     {
       "file": "web/src/features/github-sync/github-sync-repositories.tsx",
-      "line": 117,
+      "line": 118,
       "host": "form",
       "prop": "data-analytics-id",
       "event": "submit",
@@ -2045,7 +2045,7 @@
     },
     {
       "file": "web/src/features/github-sync/github-sync-repositories.tsx",
-      "line": 119,
+      "line": 120,
       "host": "SelectFilter",
       "prop": "analyticsId",
       "event": "change",
@@ -2055,7 +2055,7 @@
     },
     {
       "file": "web/src/features/github-sync/github-sync-repositories.tsx",
-      "line": 120,
+      "line": 121,
       "host": "SelectFilter",
       "prop": "analyticsId",
       "event": "change",
@@ -2065,7 +2065,7 @@
     },
     {
       "file": "web/src/features/github-sync/github-sync-repositories.tsx",
-      "line": 121,
+      "line": 122,
       "host": "SelectFilter",
       "prop": "analyticsId",
       "event": "change",
@@ -2075,7 +2075,7 @@
     },
     {
       "file": "web/src/features/github-sync/github-sync-repositories.tsx",
-      "line": 124,
+      "line": 125,
       "host": "Button",
       "prop": "data-analytics-id",
       "event": "click",
@@ -2085,7 +2085,7 @@
     },
     {
       "file": "web/src/features/github-sync/github-sync-repositories.tsx",
-      "line": 134,
+      "line": 135,
       "host": "Button",
       "prop": "data-analytics-id",
       "event": "click",
@@ -2095,7 +2095,7 @@
     },
     {
       "file": "web/src/features/github-sync/github-sync-repositories.tsx",
-      "line": 137,
+      "line": 138,
       "host": "Pagination",
       "prop": "analyticsId",
       "event": "click",
@@ -2105,7 +2105,7 @@
     },
     {
       "file": "web/src/features/github-sync/github-sync-run-detail.tsx",
-      "line": 25,
+      "line": 26,
       "host": "Button",
       "prop": "data-analytics-id",
       "event": "click",
@@ -2115,7 +2115,7 @@
     },
     {
       "file": "web/src/features/github-sync/github-sync-run-detail.tsx",
-      "line": 68,
+      "line": 69,
       "host": "Pagination",
       "prop": "analyticsId",
       "event": "click",
@@ -2125,7 +2125,7 @@
     },
     {
       "file": "web/src/features/github-sync/github-sync-run-detail.tsx",
-      "line": 84,
+      "line": 85,
       "host": "Pagination",
       "prop": "analyticsId",
       "event": "click",
@@ -2135,7 +2135,7 @@
     },
     {
       "file": "web/src/features/github-sync/github-sync-run-list.tsx",
-      "line": 60,
+      "line": 61,
       "host": "Button",
       "prop": "data-analytics-id",
       "event": "click",
@@ -2145,7 +2145,7 @@
     },
     {
       "file": "web/src/features/github-sync/github-sync-run-list.tsx",
-      "line": 66,
+      "line": 67,
       "host": "Pagination",
       "prop": "analyticsId",
       "event": "click",
@@ -2175,7 +2175,7 @@
     },
     {
       "file": "web/src/features/github-sync/github-sync-settings-drawer.tsx",
-      "line": 14,
+      "line": 15,
       "host": "DialogContent",
       "prop": "closeAnalyticsId",
       "event": "click",
@@ -2185,7 +2185,7 @@
     },
     {
       "file": "web/src/features/github-sync/github-sync-source-detail.tsx",
-      "line": 42,
+      "line": 43,
       "host": "Pagination",
       "prop": "analyticsId",
       "event": "click",
@@ -2893,7 +2893,7 @@
     },
     {
       "file": "web/src/features/review/github-sync-review-source.tsx",
-      "line": 79,
+      "line": 80,
       "host": "Button",
       "prop": "data-analytics-id",
       "event": "click",
@@ -2903,7 +2903,7 @@
     },
     {
       "file": "web/src/features/review/github-sync-review-source.tsx",
-      "line": 81,
+      "line": 82,
       "host": "select",
       "prop": "data-analytics-id",
       "event": "change",
@@ -2913,7 +2913,7 @@
     },
     {
       "file": "web/src/features/review/github-sync-review-source.tsx",
-      "line": 86,
+      "line": 87,
       "host": "Button",
       "prop": "data-analytics-id",
       "event": "click",
@@ -2923,7 +2923,7 @@
     },
     {
       "file": "web/src/features/review/github-sync-review-source.tsx",
-      "line": 95,
+      "line": 96,
       "host": "Button",
       "prop": "data-analytics-id",
       "event": "click",
@@ -2933,7 +2933,7 @@
     },
     {
       "file": "web/src/features/review/github-sync-review-source.tsx",
-      "line": 96,
+      "line": 97,
       "host": "Button",
       "prop": "data-analytics-id",
       "event": "click",
@@ -2943,7 +2943,7 @@
     },
     {
       "file": "web/src/features/review/github-sync-review-source.tsx",
-      "line": 108,
+      "line": 109,
       "host": "a",
       "prop": "data-analytics-id",
       "event": "click",
@@ -2953,7 +2953,7 @@
     },
     {
       "file": "web/src/features/review/github-sync-review-source.tsx",
-      "line": 146,
+      "line": 147,
       "host": "a",
       "prop": "data-analytics-id",
       "event": "click",
@@ -3252,7 +3252,7 @@
     },
     {
       "file": "web/src/features/skill/avatar-review-settings.tsx",
-      "line": 30,
+      "line": 31,
       "host": "Switch",
       "prop": "data-analytics-id",
       "event": "click",
@@ -3264,7 +3264,7 @@
     },
     {
       "file": "web/src/features/skill/avatar-review-settings.tsx",
-      "line": 34,
+      "line": 35,
       "host": "Button",
       "prop": "data-analytics-id",
       "event": "click",
@@ -3740,7 +3740,7 @@
     },
     {
       "file": "web/src/features/skill/skill-handover-dialog.tsx",
-      "line": 91,
+      "line": 92,
       "host": "DialogContent",
       "prop": "closeAnalyticsId",
       "event": "click",
@@ -3750,7 +3750,7 @@
     },
     {
       "file": "web/src/features/skill/skill-handover-dialog.tsx",
-      "line": 102,
+      "line": 103,
       "host": "Button",
       "prop": "data-analytics-id",
       "event": "click",
@@ -3760,7 +3760,7 @@
     },
     {
       "file": "web/src/features/skill/skill-handover-dialog.tsx",
-      "line": 112,
+      "line": 113,
       "host": "Link",
       "prop": "data-analytics-id",
       "event": "click",
@@ -3770,7 +3770,7 @@
     },
     {
       "file": "web/src/features/skill/skill-handover-dialog.tsx",
-      "line": 123,
+      "line": 124,
       "host": "SelectTrigger",
       "prop": "data-analytics-id",
       "event": "click+keydown-intent",
@@ -3780,7 +3780,7 @@
     },
     {
       "file": "web/src/features/skill/skill-handover-dialog.tsx",
-      "line": 128,
+      "line": 129,
       "host": "SelectItem",
       "prop": "data-analytics-id",
       "event": "radix-item-intent",
@@ -3790,7 +3790,7 @@
     },
     {
       "file": "web/src/features/skill/skill-handover-dialog.tsx",
-      "line": 141,
+      "line": 142,
       "host": "Input",
       "prop": "data-analytics-id",
       "event": "change",
@@ -3800,7 +3800,7 @@
     },
     {
       "file": "web/src/features/skill/skill-handover-dialog.tsx",
-      "line": 158,
+      "line": 159,
       "host": "Button",
       "prop": "data-analytics-id",
       "event": "click",
@@ -3810,7 +3810,7 @@
     },
     {
       "file": "web/src/features/skill/skill-handover-dialog.tsx",
-      "line": 167,
+      "line": 168,
       "host": "button",
       "prop": "data-analytics-id",
       "event": "click",
@@ -3820,7 +3820,7 @@
     },
     {
       "file": "web/src/features/skill/skill-handover-dialog.tsx",
-      "line": 190,
+      "line": 191,
       "host": "Textarea",
       "prop": "data-analytics-id",
       "event": "click",
@@ -3830,7 +3830,7 @@
     },
     {
       "file": "web/src/features/skill/skill-handover-dialog.tsx",
-      "line": 207,
+      "line": 208,
       "host": "Button",
       "prop": "data-analytics-id",
       "event": "click",
@@ -3910,7 +3910,7 @@
     },
     {
       "file": "web/src/features/skill/skill-instructions.tsx",
-      "line": 28,
+      "line": 29,
       "host": "Button",
       "prop": "data-analytics-id",
       "event": "click",
@@ -3920,7 +3920,7 @@
     },
     {
       "file": "web/src/features/skill/skill-instructions.tsx",
-      "line": 45,
+      "line": 46,
       "host": "Button",
       "prop": "data-analytics-id",
       "event": "click",
@@ -3944,7 +3944,7 @@
     },
     {
       "file": "web/src/features/skill/skill-label-panel.tsx",
-      "line": 211,
+      "line": 207,
       "host": "Button",
       "prop": "data-analytics-id",
       "event": "click",
@@ -3958,7 +3958,7 @@
     },
     {
       "file": "web/src/features/skill/skill-namespace-move-dialog.tsx",
-      "line": 45,
+      "line": 46,
       "host": "Button",
       "prop": "data-analytics-id",
       "event": "click",
@@ -3968,7 +3968,7 @@
     },
     {
       "file": "web/src/features/skill/skill-namespace-move-dialog.tsx",
-      "line": 46,
+      "line": 47,
       "host": "DialogContent",
       "prop": "closeAnalyticsId",
       "event": "click",
@@ -3978,7 +3978,7 @@
     },
     {
       "file": "web/src/features/skill/skill-namespace-move-dialog.tsx",
-      "line": 59,
+      "line": 60,
       "host": "SelectTrigger",
       "prop": "data-analytics-id",
       "event": "click+keydown-intent",
@@ -3988,7 +3988,7 @@
     },
     {
       "file": "web/src/features/skill/skill-namespace-move-dialog.tsx",
-      "line": 60,
+      "line": 61,
       "host": "SelectItem",
       "prop": "data-analytics-id",
       "event": "radix-item-intent",
@@ -3998,7 +3998,7 @@
     },
     {
       "file": "web/src/features/skill/skill-namespace-move-dialog.tsx",
-      "line": 65,
+      "line": 66,
       "host": "Button",
       "prop": "data-analytics-id",
       "event": "click",
@@ -4008,7 +4008,7 @@
     },
     {
       "file": "web/src/features/skill/skill-namespace-move-dialog.tsx",
-      "line": 66,
+      "line": 67,
       "host": "Button",
       "prop": "data-analytics-id",
       "event": "click",
@@ -4018,7 +4018,7 @@
     },
     {
       "file": "web/src/features/skill/skill-version-compare-content.tsx",
-      "line": 166,
+      "line": 167,
       "host": "SelectTrigger",
       "prop": "data-analytics-id",
       "event": "click+keydown-intent",
@@ -4028,7 +4028,7 @@
     },
     {
       "file": "web/src/features/skill/skill-version-compare-content.tsx",
-      "line": 171,
+      "line": 172,
       "host": "SelectItem",
       "prop": "data-analytics-id",
       "event": "radix-item-intent",
@@ -4038,7 +4038,7 @@
     },
     {
       "file": "web/src/features/skill/skill-version-compare-content.tsx",
-      "line": 189,
+      "line": 190,
       "host": "SelectTrigger",
       "prop": "data-analytics-id",
       "event": "click+keydown-intent",
@@ -4048,7 +4048,7 @@
     },
     {
       "file": "web/src/features/skill/skill-version-compare-content.tsx",
-      "line": 194,
+      "line": 195,
       "host": "SelectItem",
       "prop": "data-analytics-id",
       "event": "radix-item-intent",
@@ -4058,7 +4058,7 @@
     },
     {
       "file": "web/src/features/skill/skill-version-compare-content.tsx",
-      "line": 202,
+      "line": 203,
       "host": "Input",
       "prop": "data-analytics-id",
       "event": "change",
@@ -4068,7 +4068,7 @@
     },
     {
       "file": "web/src/features/skill/skill-version-compare-content.tsx",
-      "line": 214,
+      "line": 215,
       "host": "a",
       "prop": "data-analytics-id",
       "event": "click",
@@ -4141,7 +4141,7 @@
     },
     {
       "file": "web/src/features/social/skill-likes.tsx",
-      "line": 48,
+      "line": 49,
       "host": "Button",
       "prop": "data-analytics-id",
       "event": "click",
@@ -4151,7 +4151,7 @@
     },
     {
       "file": "web/src/features/social/skill-likes.tsx",
-      "line": 91,
+      "line": 92,
       "host": "Button",
       "prop": "data-analytics-id",
       "event": "click",
@@ -4163,7 +4163,7 @@
     },
     {
       "file": "web/src/features/social/skill-likes.tsx",
-      "line": 114,
+      "line": 115,
       "host": "Button",
       "prop": "data-analytics-id",
       "event": "click",
@@ -4173,7 +4173,7 @@
     },
     {
       "file": "web/src/features/social/skill-likes.tsx",
-      "line": 119,
+      "line": 120,
       "host": "DialogContent",
       "prop": "closeAnalyticsId",
       "event": "click",
@@ -4183,7 +4183,7 @@
     },
     {
       "file": "web/src/features/social/skill-likes.tsx",
-      "line": 153,
+      "line": 154,
       "host": "Button",
       "prop": "data-analytics-id",
       "event": "click",
@@ -4193,7 +4193,7 @@
     },
     {
       "file": "web/src/features/social/skill-likes.tsx",
-      "line": 155,
+      "line": 156,
       "host": "Button",
       "prop": "data-analytics-id",
       "event": "click",
@@ -4387,7 +4387,7 @@
     },
     {
       "file": "web/src/features/suite/suite-bundle-operation-detail.tsx",
-      "line": 110,
+      "line": 111,
       "host": "Button",
       "prop": "data-analytics-id",
       "event": "click",
@@ -4397,7 +4397,7 @@
     },
     {
       "file": "web/src/features/suite/suite-bundle-operation-detail.tsx",
-      "line": 121,
+      "line": 122,
       "host": "Button",
       "prop": "data-analytics-id",
       "event": "click",
@@ -4407,7 +4407,7 @@
     },
     {
       "file": "web/src/features/suite/suite-bundle-operation-detail.tsx",
-      "line": 126,
+      "line": 127,
       "host": "Button",
       "prop": "data-analytics-id",
       "event": "click",
@@ -4417,7 +4417,7 @@
     },
     {
       "file": "web/src/features/suite/suite-bundle-operation-detail.tsx",
-      "line": 129,
+      "line": 130,
       "host": "Button",
       "prop": "data-analytics-id",
       "event": "click",
@@ -4427,7 +4427,7 @@
     },
     {
       "file": "web/src/features/suite/suite-bundle-operation-detail.tsx",
-      "line": 135,
+      "line": 136,
       "host": "Button",
       "prop": "data-analytics-id",
       "event": "click",
@@ -4437,7 +4437,7 @@
     },
     {
       "file": "web/src/features/suite/suite-bundle-operation-detail.tsx",
-      "line": 179,
+      "line": 180,
       "host": "Button",
       "prop": "data-analytics-id",
       "event": "click",
@@ -4447,7 +4447,7 @@
     },
     {
       "file": "web/src/features/suite/suite-bundle-operation-detail.tsx",
-      "line": 285,
+      "line": 286,
       "host": "Button",
       "prop": "data-analytics-id",
       "event": "click",
@@ -4457,7 +4457,7 @@
     },
     {
       "file": "web/src/features/suite/suite-bundle-operation-detail.tsx",
-      "line": 315,
+      "line": 316,
       "host": "ConfirmDialog",
       "prop": "confirmAnalyticsId",
       "event": "click",
@@ -4467,7 +4467,7 @@
     },
     {
       "file": "web/src/features/suite/suite-bundle-operation-detail.tsx",
-      "line": 315,
+      "line": 316,
       "host": "ConfirmDialog",
       "prop": "cancelAnalyticsId",
       "event": "click",
@@ -4780,7 +4780,7 @@
     },
     {
       "file": "web/src/features/token/token-list.tsx",
-      "line": 311,
+      "line": 312,
       "host": "Button",
       "prop": "data-analytics-id",
       "event": "click",
@@ -4790,7 +4790,7 @@
     },
     {
       "file": "web/src/features/token/token-list.tsx",
-      "line": 542,
+      "line": 543,
       "host": "Button",
       "prop": "data-analytics-id",
       "event": "click",
@@ -4800,7 +4800,7 @@
     },
     {
       "file": "web/src/features/token/token-list.tsx",
-      "line": 551,
+      "line": 552,
       "host": "Button",
       "prop": "data-analytics-id",
       "event": "click",
@@ -4810,7 +4810,7 @@
     },
     {
       "file": "web/src/features/token/token-list.tsx",
-      "line": 585,
+      "line": 586,
       "host": "Pagination",
       "prop": "analyticsId",
       "event": "click",
@@ -4820,7 +4820,7 @@
     },
     {
       "file": "web/src/features/token/token-list.tsx",
-      "line": 641,
+      "line": 642,
       "host": "ConfirmDialog",
       "prop": "confirmAnalyticsId",
       "event": "click",
@@ -4830,7 +4830,7 @@
     },
     {
       "file": "web/src/features/token/token-list.tsx",
-      "line": 641,
+      "line": 642,
       "host": "ConfirmDialog",
       "prop": "cancelAnalyticsId",
       "event": "click",
@@ -4840,7 +4840,7 @@
     },
     {
       "file": "web/src/features/token/token-list.tsx",
-      "line": 674,
+      "line": 675,
       "host": "DialogContent",
       "prop": "closeAnalyticsId",
       "event": "click",
@@ -4850,7 +4850,7 @@
     },
     {
       "file": "web/src/features/token/token-list.tsx",
-      "line": 697,
+      "line": 698,
       "host": "SelectTrigger",
       "prop": "data-analytics-id",
       "event": "click+keydown-intent",
@@ -4860,7 +4860,7 @@
     },
     {
       "file": "web/src/features/token/token-list.tsx",
-      "line": 705,
+      "line": 706,
       "host": "SelectItem",
       "prop": "data-analytics-id",
       "event": "radix-item-intent",
@@ -4870,7 +4870,7 @@
     },
     {
       "file": "web/src/features/token/token-list.tsx",
-      "line": 711,
+      "line": 712,
       "host": "SelectItem",
       "prop": "data-analytics-id",
       "event": "radix-item-intent",
@@ -4880,7 +4880,7 @@
     },
     {
       "file": "web/src/features/token/token-list.tsx",
-      "line": 717,
+      "line": 718,
       "host": "SelectItem",
       "prop": "data-analytics-id",
       "event": "radix-item-intent",
@@ -4890,7 +4890,7 @@
     },
     {
       "file": "web/src/features/token/token-list.tsx",
-      "line": 723,
+      "line": 724,
       "host": "SelectItem",
       "prop": "data-analytics-id",
       "event": "radix-item-intent",
@@ -4900,7 +4900,7 @@
     },
     {
       "file": "web/src/features/token/token-list.tsx",
-      "line": 729,
+      "line": 730,
       "host": "SelectItem",
       "prop": "data-analytics-id",
       "event": "radix-item-intent",
@@ -4910,7 +4910,7 @@
     },
     {
       "file": "web/src/features/token/token-list.tsx",
-      "line": 760,
+      "line": 761,
       "host": "Button",
       "prop": "data-analytics-id",
       "event": "click",
@@ -4920,7 +4920,7 @@
     },
     {
       "file": "web/src/features/token/token-list.tsx",
-      "line": 773,
+      "line": 774,
       "host": "Button",
       "prop": "data-analytics-id",
       "event": "click",
@@ -5756,7 +5756,7 @@
     },
     {
       "file": "web/src/pages/admin/system-config.tsx",
-      "line": 128,
+      "line": 129,
       "host": "Switch",
       "prop": "data-analytics-id",
       "event": "click",
@@ -5766,7 +5766,7 @@
     },
     {
       "file": "web/src/pages/admin/system-config.tsx",
-      "line": 129,
+      "line": 130,
       "host": "Button",
       "prop": "data-analytics-id",
       "event": "click",
@@ -5776,7 +5776,7 @@
     },
     {
       "file": "web/src/pages/admin/system-config.tsx",
-      "line": 129,
+      "line": 130,
       "host": "Button",
       "prop": "data-analytics-id",
       "event": "click",
@@ -5786,7 +5786,7 @@
     },
     {
       "file": "web/src/pages/admin/system-config.tsx",
-      "line": 131,
+      "line": 132,
       "host": "Button",
       "prop": "data-analytics-id",
       "event": "click",
@@ -5796,7 +5796,7 @@
     },
     {
       "file": "web/src/pages/admin/system-config.tsx",
-      "line": 131,
+      "line": 132,
       "host": "Button",
       "prop": "data-analytics-id",
       "event": "click",
@@ -5806,7 +5806,7 @@
     },
     {
       "file": "web/src/pages/admin/system-config.tsx",
-      "line": 131,
+      "line": 132,
       "host": "Button",
       "prop": "data-analytics-id",
       "event": "click",
@@ -5816,7 +5816,7 @@
     },
     {
       "file": "web/src/pages/admin/system-config.tsx",
-      "line": 143,
+      "line": 144,
       "host": "form",
       "prop": "data-analytics-id",
       "event": "submit",
@@ -5827,7 +5827,7 @@
     },
     {
       "file": "web/src/pages/admin/system-config.tsx",
-      "line": 143,
+      "line": 144,
       "host": "Input",
       "prop": "data-analytics-id",
       "event": "change",
@@ -5837,7 +5837,7 @@
     },
     {
       "file": "web/src/pages/admin/system-config.tsx",
-      "line": 143,
+      "line": 144,
       "host": "Input",
       "prop": "data-analytics-id",
       "event": "change",
@@ -5847,7 +5847,7 @@
     },
     {
       "file": "web/src/pages/admin/system-config.tsx",
-      "line": 143,
+      "line": 144,
       "host": "SelectTrigger",
       "prop": "data-analytics-id",
       "event": "click+keydown-intent",
@@ -5859,7 +5859,7 @@
     },
     {
       "file": "web/src/pages/admin/system-config.tsx",
-      "line": 143,
+      "line": 144,
       "host": "Button",
       "prop": "data-analytics-id",
       "event": "click",
@@ -5869,7 +5869,7 @@
     },
     {
       "file": "web/src/pages/admin/system-config.tsx",
-      "line": 143,
+      "line": 144,
       "host": "Button",
       "prop": "data-analytics-id",
       "event": "click",
@@ -5881,7 +5881,7 @@
     },
     {
       "file": "web/src/pages/admin/system-config.tsx",
-      "line": 146,
+      "line": 147,
       "host": "ConfirmDialog",
       "prop": "confirmAnalyticsId",
       "event": "click",
@@ -5891,7 +5891,7 @@
     },
     {
       "file": "web/src/pages/admin/system-config.tsx",
-      "line": 146,
+      "line": 147,
       "host": "ConfirmDialog",
       "prop": "cancelAnalyticsId",
       "event": "click",
@@ -5901,7 +5901,7 @@
     },
     {
       "file": "web/src/pages/admin/system-config.tsx",
-      "line": 147,
+      "line": 148,
       "host": "ConfirmDialog",
       "prop": "confirmAnalyticsId",
       "event": "click",
@@ -5911,7 +5911,7 @@
     },
     {
       "file": "web/src/pages/admin/system-config.tsx",
-      "line": 147,
+      "line": 148,
       "host": "ConfirmDialog",
       "prop": "cancelAnalyticsId",
       "event": "click",
@@ -6793,7 +6793,7 @@
     },
     {
       "file": "web/src/pages/dashboard/namespace-github-sources.tsx",
-      "line": 80,
+      "line": 81,
       "host": "form",
       "prop": "data-analytics-id",
       "event": "submit",
@@ -6803,7 +6803,7 @@
     },
     {
       "file": "web/src/pages/dashboard/namespace-github-sources.tsx",
-      "line": 86,
+      "line": 87,
       "host": "option",
       "prop": "data-analytics-id",
       "event": "change-selected-option",
@@ -6813,7 +6813,7 @@
     },
     {
       "file": "web/src/pages/dashboard/namespace-github-sources.tsx",
-      "line": 87,
+      "line": 88,
       "host": "option",
       "prop": "data-analytics-id",
       "event": "change-selected-option",
@@ -6823,7 +6823,7 @@
     },
     {
       "file": "web/src/pages/dashboard/namespace-github-sources.tsx",
-      "line": 113,
+      "line": 114,
       "host": "option",
       "prop": "data-analytics-id",
       "event": "change-selected-option",
@@ -6833,7 +6833,7 @@
     },
     {
       "file": "web/src/pages/dashboard/namespace-github-sources.tsx",
-      "line": 113,
+      "line": 114,
       "host": "option",
       "prop": "data-analytics-id",
       "event": "change-selected-option",
@@ -6843,7 +6843,7 @@
     },
     {
       "file": "web/src/pages/dashboard/namespace-github-sources.tsx",
-      "line": 116,
+      "line": 117,
       "host": "Button",
       "prop": "data-analytics-id",
       "event": "click",
@@ -6855,7 +6855,7 @@
     },
     {
       "file": "web/src/pages/dashboard/namespace-github-sources.tsx",
-      "line": 143,
+      "line": 144,
       "host": "Button",
       "prop": "data-analytics-id",
       "event": "click",
@@ -6865,7 +6865,7 @@
     },
     {
       "file": "web/src/pages/dashboard/namespace-github-sources.tsx",
-      "line": 149,
+      "line": 150,
       "host": "Pagination",
       "prop": "analyticsId",
       "event": "click",
@@ -6875,7 +6875,7 @@
     },
     {
       "file": "web/src/pages/dashboard/namespace-github-sources.tsx",
-      "line": 159,
+      "line": 160,
       "host": "Button",
       "prop": "data-analytics-id",
       "event": "click",
@@ -6885,7 +6885,7 @@
     },
     {
       "file": "web/src/pages/dashboard/namespace-github-sources.tsx",
-      "line": 170,
+      "line": 171,
       "host": "Pagination",
       "prop": "analyticsId",
       "event": "click",
@@ -7722,7 +7722,7 @@
     },
     {
       "file": "web/src/pages/dashboard/review-detail.tsx",
-      "line": 210,
+      "line": 211,
       "host": "Button",
       "prop": "data-analytics-id",
       "event": "click",
@@ -7732,7 +7732,7 @@
     },
     {
       "file": "web/src/pages/dashboard/review-detail.tsx",
-      "line": 226,
+      "line": 227,
       "host": "Button",
       "prop": "data-analytics-id",
       "event": "click",
@@ -7742,7 +7742,7 @@
     },
     {
       "file": "web/src/pages/dashboard/review-detail.tsx",
-      "line": 233,
+      "line": 234,
       "host": "button",
       "prop": "data-analytics-id",
       "event": "click",
@@ -7752,7 +7752,7 @@
     },
     {
       "file": "web/src/pages/dashboard/review-detail.tsx",
-      "line": 244,
+      "line": 245,
       "host": "button",
       "prop": "data-analytics-id",
       "event": "click",
@@ -7762,7 +7762,7 @@
     },
     {
       "file": "web/src/pages/dashboard/review-detail.tsx",
-      "line": 253,
+      "line": 254,
       "host": "TabsTrigger",
       "prop": "data-analytics-id",
       "event": "click",
@@ -7772,7 +7772,7 @@
     },
     {
       "file": "web/src/pages/dashboard/review-detail.tsx",
-      "line": 254,
+      "line": 255,
       "host": "TabsTrigger",
       "prop": "data-analytics-id",
       "event": "click",
@@ -7782,7 +7782,7 @@
     },
     {
       "file": "web/src/pages/dashboard/review-detail.tsx",
-      "line": 255,
+      "line": 256,
       "host": "TabsTrigger",
       "prop": "data-analytics-id",
       "event": "click",
@@ -7792,7 +7792,7 @@
     },
     {
       "file": "web/src/pages/dashboard/review-detail.tsx",
-      "line": 256,
+      "line": 257,
       "host": "TabsTrigger",
       "prop": "data-analytics-id",
       "event": "click",
@@ -7802,7 +7802,7 @@
     },
     {
       "file": "web/src/pages/dashboard/review-detail.tsx",
-      "line": 294,
+      "line": 295,
       "host": "Button",
       "prop": "data-analytics-id",
       "event": "click",
@@ -7812,7 +7812,7 @@
     },
     {
       "file": "web/src/pages/dashboard/review-detail.tsx",
-      "line": 388,
+      "line": 389,
       "host": "Button",
       "prop": "data-analytics-id",
       "event": "click",
@@ -7822,7 +7822,7 @@
     },
     {
       "file": "web/src/pages/dashboard/review-detail.tsx",
-      "line": 399,
+      "line": 400,
       "host": "Button",
       "prop": "data-analytics-id",
       "event": "click",
@@ -7832,7 +7832,7 @@
     },
     {
       "file": "web/src/pages/dashboard/review-detail.tsx",
-      "line": 414,
+      "line": 415,
       "host": "Button",
       "prop": "data-analytics-id",
       "event": "click",
@@ -7842,7 +7842,7 @@
     },
     {
       "file": "web/src/pages/dashboard/review-detail.tsx",
-      "line": 425,
+      "line": 426,
       "host": "Button",
       "prop": "data-analytics-id",
       "event": "click",
@@ -7852,7 +7852,7 @@
     },
     {
       "file": "web/src/pages/dashboard/review-detail.tsx",
-      "line": 457,
+      "line": 458,
       "host": "ConfirmDialog",
       "prop": "confirmAnalyticsId",
       "event": "click",
@@ -7862,7 +7862,7 @@
     },
     {
       "file": "web/src/pages/dashboard/review-detail.tsx",
-      "line": 457,
+      "line": 458,
       "host": "ConfirmDialog",
       "prop": "cancelAnalyticsId",
       "event": "click",
@@ -7872,7 +7872,7 @@
     },
     {
       "file": "web/src/pages/dashboard/review-detail.tsx",
-      "line": 466,
+      "line": 467,
       "host": "ConfirmDialog",
       "prop": "confirmAnalyticsId",
       "event": "click",
@@ -7882,7 +7882,7 @@
     },
     {
       "file": "web/src/pages/dashboard/review-detail.tsx",
-      "line": 466,
+      "line": 467,
       "host": "ConfirmDialog",
       "prop": "cancelAnalyticsId",
       "event": "click",
@@ -8062,17 +8062,7 @@
     },
     {
       "file": "web/src/pages/dashboard/reviews.tsx",
-      "line": 187,
-      "host": "Button",
-      "prop": "data-analytics-id",
-      "event": "click",
-      "ids": [
-        "review.detail.open"
-      ]
-    },
-    {
-      "file": "web/src/pages/dashboard/reviews.tsx",
-      "line": 190,
+      "line": 188,
       "host": "Button",
       "prop": "data-analytics-id",
       "event": "click",
@@ -8083,6 +8073,16 @@
     {
       "file": "web/src/pages/dashboard/reviews.tsx",
       "line": 191,
+      "host": "Button",
+      "prop": "data-analytics-id",
+      "event": "click",
+      "ids": [
+        "review.detail.open"
+      ]
+    },
+    {
+      "file": "web/src/pages/dashboard/reviews.tsx",
+      "line": 192,
       "host": "Pagination",
       "prop": "analyticsId",
       "event": "click",
@@ -8638,7 +8638,7 @@
     },
     {
       "file": "web/src/pages/join.tsx",
-      "line": 58,
+      "line": 59,
       "host": "Button",
       "prop": "data-analytics-id",
       "event": "click",
@@ -8648,7 +8648,7 @@
     },
     {
       "file": "web/src/pages/join.tsx",
-      "line": 70,
+      "line": 71,
       "host": "Button",
       "prop": "data-analytics-id",
       "event": "click",
@@ -8748,7 +8748,7 @@
     },
     {
       "file": "web/src/pages/login.tsx",
-      "line": 221,
+      "line": 222,
       "host": "a",
       "prop": "data-analytics-id",
       "event": "click",
@@ -8758,7 +8758,7 @@
     },
     {
       "file": "web/src/pages/login.tsx",
-      "line": 229,
+      "line": 230,
       "host": "form",
       "prop": "data-analytics-id",
       "event": "submit",
@@ -8768,7 +8768,7 @@
     },
     {
       "file": "web/src/pages/login.tsx",
-      "line": 267,
+      "line": 268,
       "host": "button",
       "prop": "data-analytics-id",
       "event": "click",
@@ -8778,7 +8778,7 @@
     },
     {
       "file": "web/src/pages/login.tsx",
-      "line": 314,
+      "line": 315,
       "host": "Button",
       "prop": "data-analytics-id",
       "event": "click",
@@ -8871,7 +8871,7 @@
     },
     {
       "file": "web/src/pages/search.tsx",
-      "line": 173,
+      "line": 174,
       "host": "Button",
       "prop": "data-analytics-id",
       "event": "click",
@@ -8881,7 +8881,7 @@
     },
     {
       "file": "web/src/pages/search.tsx",
-      "line": 184,
+      "line": 185,
       "host": "SkillCard",
       "prop": "analyticsId",
       "event": "click+keydown-enter-space",
@@ -8891,7 +8891,7 @@
     },
     {
       "file": "web/src/pages/search.tsx",
-      "line": 191,
+      "line": 192,
       "host": "Button",
       "prop": "data-analytics-id",
       "event": "click",
@@ -8901,7 +8901,7 @@
     },
     {
       "file": "web/src/pages/search.tsx",
-      "line": 192,
+      "line": 193,
       "host": "Button",
       "prop": "data-analytics-id",
       "event": "click",
@@ -8921,7 +8921,7 @@
     },
     {
       "file": "web/src/pages/skill-detail.tsx",
-      "line": 854,
+      "line": 855,
       "host": "Button",
       "prop": "data-analytics-id",
       "event": "click",
@@ -8931,7 +8931,7 @@
     },
     {
       "file": "web/src/pages/skill-detail.tsx",
-      "line": 894,
+      "line": 895,
       "host": "Button",
       "prop": "data-analytics-id",
       "event": "click",
@@ -8941,7 +8941,7 @@
     },
     {
       "file": "web/src/pages/skill-detail.tsx",
-      "line": 908,
+      "line": 909,
       "host": "Button",
       "prop": "data-analytics-id",
       "event": "click",
@@ -8951,7 +8951,7 @@
     },
     {
       "file": "web/src/pages/skill-detail.tsx",
-      "line": 921,
+      "line": 922,
       "host": "div",
       "prop": "data-analytics-id",
       "event": "structural",
@@ -8961,7 +8961,7 @@
     },
     {
       "file": "web/src/pages/skill-detail.tsx",
-      "line": 972,
+      "line": 973,
       "host": "CopyButton",
       "prop": "analyticsId",
       "event": "click",
@@ -8971,7 +8971,7 @@
     },
     {
       "file": "web/src/pages/skill-detail.tsx",
-      "line": 988,
+      "line": 989,
       "host": "Link",
       "prop": "data-analytics-id",
       "event": "click",
@@ -8981,7 +8981,7 @@
     },
     {
       "file": "web/src/pages/skill-detail.tsx",
-      "line": 1028,
+      "line": 1029,
       "host": "Button",
       "prop": "data-analytics-id",
       "event": "click",
@@ -8991,7 +8991,7 @@
     },
     {
       "file": "web/src/pages/skill-detail.tsx",
-      "line": 1034,
+      "line": 1035,
       "host": "TabsTrigger",
       "prop": "data-analytics-id",
       "event": "click",
@@ -9001,7 +9001,7 @@
     },
     {
       "file": "web/src/pages/skill-detail.tsx",
-      "line": 1035,
+      "line": 1036,
       "host": "TabsTrigger",
       "prop": "data-analytics-id",
       "event": "click",
@@ -9011,7 +9011,7 @@
     },
     {
       "file": "web/src/pages/skill-detail.tsx",
-      "line": 1036,
+      "line": 1037,
       "host": "TabsTrigger",
       "prop": "data-analytics-id",
       "event": "click",
@@ -9021,7 +9021,7 @@
     },
     {
       "file": "web/src/pages/skill-detail.tsx",
-      "line": 1037,
+      "line": 1038,
       "host": "TabsTrigger",
       "prop": "data-analytics-id",
       "event": "click",
@@ -9031,7 +9031,7 @@
     },
     {
       "file": "web/src/pages/skill-detail.tsx",
-      "line": 1065,
+      "line": 1066,
       "host": "Button",
       "prop": "data-analytics-id",
       "event": "click",
@@ -9041,7 +9041,7 @@
     },
     {
       "file": "web/src/pages/skill-detail.tsx",
-      "line": 1111,
+      "line": 1112,
       "host": "FileTree",
       "prop": "analyticsId",
       "event": "click",
@@ -9051,7 +9051,7 @@
     },
     {
       "file": "web/src/pages/skill-detail.tsx",
-      "line": 1145,
+      "line": 1146,
       "host": "Button",
       "prop": "data-analytics-id",
       "event": "click",
@@ -9061,7 +9061,7 @@
     },
     {
       "file": "web/src/pages/skill-detail.tsx",
-      "line": 1151,
+      "line": 1152,
       "host": "Button",
       "prop": "data-analytics-id",
       "event": "click",
@@ -9071,7 +9071,7 @@
     },
     {
       "file": "web/src/pages/skill-detail.tsx",
-      "line": 1158,
+      "line": 1159,
       "host": "Button",
       "prop": "data-analytics-id",
       "event": "click",
@@ -9081,7 +9081,7 @@
     },
     {
       "file": "web/src/pages/skill-detail.tsx",
-      "line": 1168,
+      "line": 1169,
       "host": "Button",
       "prop": "data-analytics-id",
       "event": "click",
@@ -9091,7 +9091,7 @@
     },
     {
       "file": "web/src/pages/skill-detail.tsx",
-      "line": 1177,
+      "line": 1178,
       "host": "Button",
       "prop": "data-analytics-id",
       "event": "click",
@@ -9101,7 +9101,7 @@
     },
     {
       "file": "web/src/pages/skill-detail.tsx",
-      "line": 1186,
+      "line": 1187,
       "host": "Button",
       "prop": "data-analytics-id",
       "event": "click",
@@ -9111,7 +9111,7 @@
     },
     {
       "file": "web/src/pages/skill-detail.tsx",
-      "line": 1195,
+      "line": 1196,
       "host": "Button",
       "prop": "data-analytics-id",
       "event": "click",
@@ -9121,7 +9121,7 @@
     },
     {
       "file": "web/src/pages/skill-detail.tsx",
-      "line": 1232,
+      "line": 1233,
       "host": "button",
       "prop": "data-analytics-id",
       "event": "click",
@@ -9131,7 +9131,7 @@
     },
     {
       "file": "web/src/pages/skill-detail.tsx",
-      "line": 1254,
+      "line": 1255,
       "host": "FileTree",
       "prop": "analyticsId",
       "event": "click",
@@ -9141,7 +9141,7 @@
     },
     {
       "file": "web/src/pages/skill-detail.tsx",
-      "line": 1316,
+      "line": 1317,
       "host": "InstallForAgentButton",
       "prop": "analyticsId",
       "event": "click",
@@ -9151,7 +9151,7 @@
     },
     {
       "file": "web/src/pages/skill-detail.tsx",
-      "line": 1327,
+      "line": 1328,
       "host": "Button",
       "prop": "data-analytics-id",
       "event": "click",
@@ -9161,7 +9161,7 @@
     },
     {
       "file": "web/src/pages/skill-detail.tsx",
-      "line": 1354,
+      "line": 1355,
       "host": "InstallCommand",
       "prop": "analyticsId",
       "event": "click",
@@ -9171,7 +9171,7 @@
     },
     {
       "file": "web/src/pages/skill-detail.tsx",
-      "line": 1354,
+      "line": 1355,
       "host": "InstallCommand",
       "prop": "skillhubAnalyticsId",
       "event": "click",
@@ -9181,7 +9181,7 @@
     },
     {
       "file": "web/src/pages/skill-detail.tsx",
-      "line": 1354,
+      "line": 1355,
       "host": "InstallCommand",
       "prop": "clawhubAnalyticsId",
       "event": "click",
@@ -9191,7 +9191,7 @@
     },
     {
       "file": "web/src/pages/skill-detail.tsx",
-      "line": 1390,
+      "line": 1391,
       "host": "Link",
       "prop": "data-analytics-id",
       "event": "click",
@@ -9201,7 +9201,7 @@
     },
     {
       "file": "web/src/pages/skill-detail.tsx",
-      "line": 1417,
+      "line": 1418,
       "host": "Link",
       "prop": "data-analytics-id",
       "event": "click",
@@ -9211,7 +9211,7 @@
     },
     {
       "file": "web/src/pages/skill-detail.tsx",
-      "line": 1495,
+      "line": 1496,
       "host": "Button",
       "prop": "data-analytics-id",
       "event": "click",
@@ -9221,7 +9221,7 @@
     },
     {
       "file": "web/src/pages/skill-detail.tsx",
-      "line": 1505,
+      "line": 1506,
       "host": "Button",
       "prop": "data-analytics-id",
       "event": "click",
@@ -9231,7 +9231,7 @@
     },
     {
       "file": "web/src/pages/skill-detail.tsx",
-      "line": 1582,
+      "line": 1583,
       "host": "Button",
       "prop": "data-analytics-id",
       "event": "click",
@@ -9241,7 +9241,7 @@
     },
     {
       "file": "web/src/pages/skill-detail.tsx",
-      "line": 1586,
+      "line": 1587,
       "host": "Button",
       "prop": "data-analytics-id",
       "event": "click",
@@ -9251,7 +9251,7 @@
     },
     {
       "file": "web/src/pages/skill-detail.tsx",
-      "line": 1591,
+      "line": 1592,
       "host": "Button",
       "prop": "data-analytics-id",
       "event": "click",
@@ -9261,7 +9261,7 @@
     },
     {
       "file": "web/src/pages/skill-detail.tsx",
-      "line": 1623,
+      "line": 1624,
       "host": "SelectTrigger",
       "prop": "data-analytics-id",
       "event": "click+keydown-intent",
@@ -9271,7 +9271,7 @@
     },
     {
       "file": "web/src/pages/skill-detail.tsx",
-      "line": 1628,
+      "line": 1629,
       "host": "SelectItem",
       "prop": "data-analytics-id",
       "event": "radix-item-intent",
@@ -9281,7 +9281,7 @@
     },
     {
       "file": "web/src/pages/skill-detail.tsx",
-      "line": 1637,
+      "line": 1638,
       "host": "Button",
       "prop": "data-analytics-id",
       "event": "click",
@@ -9293,7 +9293,7 @@
     },
     {
       "file": "web/src/pages/skill-detail.tsx",
-      "line": 1650,
+      "line": 1651,
       "host": "Button",
       "prop": "data-analytics-id",
       "event": "click",
@@ -9303,7 +9303,7 @@
     },
     {
       "file": "web/src/pages/skill-detail.tsx",
-      "line": 1654,
+      "line": 1655,
       "host": "Button",
       "prop": "data-analytics-id",
       "event": "click",
@@ -9313,7 +9313,7 @@
     },
     {
       "file": "web/src/pages/skill-detail.tsx",
-      "line": 1689,
+      "line": 1690,
       "host": "Button",
       "prop": "data-analytics-id",
       "event": "click",
@@ -9323,7 +9323,7 @@
     },
     {
       "file": "web/src/pages/skill-detail.tsx",
-      "line": 1693,
+      "line": 1694,
       "host": "Button",
       "prop": "data-analytics-id",
       "event": "click",
@@ -9333,7 +9333,7 @@
     },
     {
       "file": "web/src/pages/skill-detail.tsx",
-      "line": 1699,
+      "line": 1700,
       "host": "Button",
       "prop": "data-analytics-id",
       "event": "click",
@@ -9343,7 +9343,7 @@
     },
     {
       "file": "web/src/pages/skill-detail.tsx",
-      "line": 1709,
+      "line": 1710,
       "host": "DialogContent",
       "prop": "closeAnalyticsId",
       "event": "click",
@@ -9353,7 +9353,7 @@
     },
     {
       "file": "web/src/pages/skill-detail.tsx",
-      "line": 1729,
+      "line": 1730,
       "host": "Button",
       "prop": "data-analytics-id",
       "event": "click",
@@ -9363,7 +9363,7 @@
     },
     {
       "file": "web/src/pages/skill-detail.tsx",
-      "line": 1732,
+      "line": 1733,
       "host": "Button",
       "prop": "data-analytics-id",
       "event": "click",
@@ -9373,7 +9373,7 @@
     },
     {
       "file": "web/src/pages/skill-detail.tsx",
-      "line": 1739,
+      "line": 1740,
       "host": "ConfirmDialog",
       "prop": "confirmAnalyticsId",
       "event": "click",
@@ -9385,7 +9385,7 @@
     },
     {
       "file": "web/src/pages/skill-detail.tsx",
-      "line": 1739,
+      "line": 1740,
       "host": "ConfirmDialog",
       "prop": "cancelAnalyticsId",
       "event": "click",
@@ -9397,21 +9397,9 @@
     },
     {
       "file": "web/src/pages/skill-detail.tsx",
-      "line": 1758,
+      "line": 1759,
       "host": "DialogContent",
       "prop": "closeAnalyticsId",
-      "event": "click",
-      "ids": [
-        "skill.revocation.direct.cancel",
-        "skill.revocation.request.cancel"
-      ],
-      "conditional": true
-    },
-    {
-      "file": "web/src/pages/skill-detail.tsx",
-      "line": 1771,
-      "host": "Button",
-      "prop": "data-analytics-id",
       "event": "click",
       "ids": [
         "skill.revocation.direct.cancel",
@@ -9426,6 +9414,18 @@
       "prop": "data-analytics-id",
       "event": "click",
       "ids": [
+        "skill.revocation.direct.cancel",
+        "skill.revocation.request.cancel"
+      ],
+      "conditional": true
+    },
+    {
+      "file": "web/src/pages/skill-detail.tsx",
+      "line": 1773,
+      "host": "Button",
+      "prop": "data-analytics-id",
+      "event": "click",
+      "ids": [
         "skill.revocation.direct.submit",
         "skill.revocation.request.submit"
       ],
@@ -9433,7 +9433,7 @@
     },
     {
       "file": "web/src/pages/skill-detail.tsx",
-      "line": 1779,
+      "line": 1780,
       "host": "ConfirmDialog",
       "prop": "confirmAnalyticsId",
       "event": "click",
@@ -9443,7 +9443,7 @@
     },
     {
       "file": "web/src/pages/skill-detail.tsx",
-      "line": 1779,
+      "line": 1780,
       "host": "ConfirmDialog",
       "prop": "cancelAnalyticsId",
       "event": "click",
@@ -9453,7 +9453,7 @@
     },
     {
       "file": "web/src/pages/skill-detail.tsx",
-      "line": 1788,
+      "line": 1789,
       "host": "ConfirmDialog",
       "prop": "confirmAnalyticsId",
       "event": "click",
@@ -9463,7 +9463,7 @@
     },
     {
       "file": "web/src/pages/skill-detail.tsx",
-      "line": 1788,
+      "line": 1789,
       "host": "ConfirmDialog",
       "prop": "cancelAnalyticsId",
       "event": "click",
@@ -9473,7 +9473,7 @@
     },
     {
       "file": "web/src/pages/skill-detail.tsx",
-      "line": 1797,
+      "line": 1798,
       "host": "ConfirmDialog",
       "prop": "confirmAnalyticsId",
       "event": "click",
@@ -9483,7 +9483,7 @@
     },
     {
       "file": "web/src/pages/skill-detail.tsx",
-      "line": 1797,
+      "line": 1798,
       "host": "ConfirmDialog",
       "prop": "cancelAnalyticsId",
       "event": "click",
@@ -9493,7 +9493,7 @@
     },
     {
       "file": "web/src/pages/skill-detail.tsx",
-      "line": 1816,
+      "line": 1817,
       "host": "DialogContent",
       "prop": "closeAnalyticsId",
       "event": "click",
@@ -9503,7 +9503,7 @@
     },
     {
       "file": "web/src/pages/skill-detail.tsx",
-      "line": 1832,
+      "line": 1833,
       "host": "Button",
       "prop": "data-analytics-id",
       "event": "click",
@@ -9513,7 +9513,7 @@
     },
     {
       "file": "web/src/pages/skill-detail.tsx",
-      "line": 1835,
+      "line": 1836,
       "host": "Button",
       "prop": "data-analytics-id",
       "event": "click",
@@ -9523,7 +9523,7 @@
     },
     {
       "file": "web/src/pages/skill-detail.tsx",
-      "line": 1846,
+      "line": 1847,
       "host": "ConfirmDialog",
       "prop": "confirmAnalyticsId",
       "event": "click",
@@ -9533,7 +9533,7 @@
     },
     {
       "file": "web/src/pages/skill-detail.tsx",
-      "line": 1846,
+      "line": 1847,
       "host": "ConfirmDialog",
       "prop": "cancelAnalyticsId",
       "event": "click",
@@ -9543,7 +9543,7 @@
     },
     {
       "file": "web/src/pages/skill-detail.tsx",
-      "line": 1860,
+      "line": 1861,
       "host": "ConfirmDialog",
       "prop": "confirmAnalyticsId",
       "event": "click",
@@ -9553,7 +9553,7 @@
     },
     {
       "file": "web/src/pages/skill-detail.tsx",
-      "line": 1860,
+      "line": 1861,
       "host": "ConfirmDialog",
       "prop": "cancelAnalyticsId",
       "event": "click",
@@ -9563,7 +9563,7 @@
     },
     {
       "file": "web/src/pages/skill-detail.tsx",
-      "line": 1884,
+      "line": 1885,
       "host": "DialogContent",
       "prop": "closeAnalyticsId",
       "event": "click",
@@ -9573,7 +9573,7 @@
     },
     {
       "file": "web/src/pages/skill-detail.tsx",
-      "line": 1901,
+      "line": 1902,
       "host": "Button",
       "prop": "data-analytics-id",
       "event": "click",
@@ -9583,7 +9583,7 @@
     },
     {
       "file": "web/src/pages/skill-detail.tsx",
-      "line": 1904,
+      "line": 1905,
       "host": "Button",
       "prop": "data-analytics-id",
       "event": "click",
@@ -9593,7 +9593,7 @@
     },
     {
       "file": "web/src/pages/skill-detail.tsx",
-      "line": 1911,
+      "line": 1912,
       "host": "ConfirmDialog",
       "prop": "confirmAnalyticsId",
       "event": "click",
@@ -9603,7 +9603,7 @@
     },
     {
       "file": "web/src/pages/skill-detail.tsx",
-      "line": 1911,
+      "line": 1912,
       "host": "ConfirmDialog",
       "prop": "cancelAnalyticsId",
       "event": "click",
@@ -9613,7 +9613,7 @@
     },
     {
       "file": "web/src/pages/skill-detail.tsx",
-      "line": 1932,
+      "line": 1933,
       "host": "ConfirmDialog",
       "prop": "confirmAnalyticsId",
       "event": "click",
@@ -9623,7 +9623,7 @@
     },
     {
       "file": "web/src/pages/skill-detail.tsx",
-      "line": 1932,
+      "line": 1933,
       "host": "ConfirmDialog",
       "prop": "cancelAnalyticsId",
       "event": "click",
@@ -9633,7 +9633,7 @@
     },
     {
       "file": "web/src/pages/skill-detail.tsx",
-      "line": 1945,
+      "line": 1946,
       "host": "ConfirmDialog",
       "prop": "confirmAnalyticsId",
       "event": "click",
@@ -9643,7 +9643,7 @@
     },
     {
       "file": "web/src/pages/skill-detail.tsx",
-      "line": 1945,
+      "line": 1946,
       "host": "ConfirmDialog",
       "prop": "cancelAnalyticsId",
       "event": "click",
@@ -9653,7 +9653,7 @@
     },
     {
       "file": "web/src/pages/skill-detail.tsx",
-      "line": 1967,
+      "line": 1968,
       "host": "DialogContent",
       "prop": "closeAnalyticsId",
       "event": "click",
@@ -9663,7 +9663,7 @@
     },
     {
       "file": "web/src/pages/skill-detail.tsx",
-      "line": 2032,
+      "line": 2033,
       "host": "Button",
       "prop": "data-analytics-id",
       "event": "click",
@@ -9673,7 +9673,7 @@
     },
     {
       "file": "web/src/pages/skill-detail.tsx",
-      "line": 2046,
+      "line": 2047,
       "host": "FilePreviewDialog",
       "prop": "closeAnalyticsId",
       "event": "click",
@@ -9683,7 +9683,7 @@
     },
     {
       "file": "web/src/pages/skill-detail.tsx",
-      "line": 2046,
+      "line": 2047,
       "host": "FilePreviewDialog",
       "prop": "downloadAnalyticsId",
       "event": "click",
@@ -9693,7 +9693,7 @@
     },
     {
       "file": "web/src/pages/skill-detail.tsx",
-      "line": 2046,
+      "line": 2047,
       "host": "FilePreviewDialog",
       "prop": "copyAnalyticsId",
       "event": "click",
@@ -9785,7 +9785,7 @@
     },
     {
       "file": "web/src/pages/suites.tsx",
-      "line": 44,
+      "line": 45,
       "host": "Button",
       "prop": "data-analytics-id",
       "event": "click",
@@ -9795,7 +9795,7 @@
     },
     {
       "file": "web/src/pages/suites.tsx",
-      "line": 47,
+      "line": 48,
       "host": "form",
       "prop": "data-analytics-id",
       "event": "submit",
@@ -9805,7 +9805,7 @@
     },
     {
       "file": "web/src/pages/suites.tsx",
-      "line": 61,
+      "line": 62,
       "host": "Button",
       "prop": "data-analytics-id",
       "event": "click",
@@ -9815,7 +9815,7 @@
     },
     {
       "file": "web/src/pages/suites.tsx",
-      "line": 75,
+      "line": 76,
       "host": "Button",
       "prop": "data-analytics-id",
       "event": "click",
@@ -9825,7 +9825,7 @@
     },
     {
       "file": "web/src/pages/suites.tsx",
-      "line": 97,
+      "line": 98,
       "host": "ResourceCard",
       "prop": "analyticsId",
       "event": "click+keydown-enter-space",
@@ -9835,7 +9835,7 @@
     },
     {
       "file": "web/src/pages/suites.tsx",
-      "line": 106,
+      "line": 107,
       "host": "Pagination",
       "prop": "analyticsId",
       "event": "click",

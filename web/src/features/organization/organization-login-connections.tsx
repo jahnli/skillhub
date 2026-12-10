@@ -1,3 +1,4 @@
+import { LoadingIndicator } from '@/shared/components/loading-indicator'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { onboardingOverviewKey } from './organization-onboarding-overview-key'
 import { Plus, RefreshCw } from 'lucide-react'
@@ -259,7 +260,7 @@ export function OrganizationLoginConnections({ viewerId, organizationId, canMana
             <Button size="sm" variant="outline" onClick={() => void management.refetch()}>{t('organizations.retry')}</Button>
           </div>
         ) : null}
-        {list.isPending ? <p role="status" className="px-4 py-4 text-sm text-muted-foreground sm:px-5">{t('organizations.loading')}</p> : null}
+        {list.isPending ? <p className="px-4 py-4 text-sm text-muted-foreground sm:px-5"><LoadingIndicator label={t('organizations.loading')} /></p> : null}
         {list.error ? (
           <div className="flex flex-wrap items-center gap-3 px-4 py-4 sm:px-5">
             <p role="alert" className="break-words text-sm text-destructive">{list.error.message}</p>
@@ -298,7 +299,7 @@ export function OrganizationLoginConnections({ viewerId, organizationId, canMana
                       {resultMessage}
                     </div>
                     {lifecycleError && lifecycleFeedback !== visibleConfirmation ? <p className="break-words text-sm text-destructive">{lifecycleError}</p> : null}
-                    {detail.isPending ? <p role="status" className="text-sm text-muted-foreground">{t('organizations.loading')}</p> : null}
+                    {detail.isPending ? <p className="text-sm text-muted-foreground"><LoadingIndicator label={t('organizations.loading')} /></p> : null}
                     {detail.error ? (
                       <div className="flex flex-wrap items-center gap-3">
                         <p role="alert" className="break-words text-sm text-destructive">{detail.error.message}</p>
@@ -364,7 +365,7 @@ export function OrganizationLoginConnections({ viewerId, organizationId, canMana
                               onClick={() => setShowHistory(!showHistory)}>{t('organizationLdapConnection.history')}</Button>
                             {showHistory ? (
                               <>
-                                {history.isPending ? <p role="status" className="text-sm text-muted-foreground">{t('organizations.loading')}</p> : null}
+                                {history.isPending ? <p className="text-sm text-muted-foreground"><LoadingIndicator label={t('organizations.loading')} /></p> : null}
                                 {history.error ? (
                                   <div className="flex flex-wrap items-center gap-2">
                                     <p role="alert" className="text-sm text-destructive">{t('organizationLdapConnection.historyError')}</p>

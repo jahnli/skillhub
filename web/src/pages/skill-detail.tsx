@@ -1,3 +1,4 @@
+import { LoadingIndicator } from '@/shared/components/loading-indicator'
 import { Tooltip } from '@/shared/ui/tooltip'
 import { formatSkillCoordinate } from '@/shared/lib/skill-coordinate'
 import { formatNamespaceLabel, isBuiltinNamespace } from '@/shared/lib/builtin-namespace'
@@ -898,7 +899,7 @@ export function SkillDetailPage() {
     )
   }
   if (requestedVersion && versionDetailLoading) {
-    return <Card className="p-6" role="status">{t('skillDetail.versionLoading')}</Card>
+    return <Card className="p-6"><LoadingIndicator label={t('skillDetail.versionLoading')} /></Card>
   }
   if (unavailableVersion) {
     return (
@@ -1607,7 +1608,7 @@ export function SkillDetailPage() {
               <ArrowUpCircle className="w-4 h-4 text-muted-foreground" />
               <span className="text-sm font-semibold font-heading text-foreground">{t('skillDetail.promotionSectionTitle')}</span>
             </div>
-            {isLoadingPromotionState && <p className="text-sm text-muted-foreground">{t('skillDetail.promotionStateLoading')}</p>}
+            {isLoadingPromotionState && <p className="text-sm text-muted-foreground"><LoadingIndicator label={t('skillDetail.promotionStateLoading')} /></p>}
             {promotionStateError && <p className="text-sm text-destructive">{t('skillDetail.promotionStateError')}</p>}
             {promotionState && (
               <>
@@ -1641,7 +1642,7 @@ export function SkillDetailPage() {
                 {promotionState.targetSkillId && (
                   <div className="space-y-2 border-t border-border/60 pt-3">
                     <p className="text-sm text-muted-foreground">{t('skillDetail.revocationDescription')}</p>
-                    {isLoadingRevocationHistory && <p className="text-sm text-muted-foreground">{t('skillDetail.revocationHistoryLoading')}</p>}
+                    {isLoadingRevocationHistory && <p className="text-sm text-muted-foreground"><LoadingIndicator label={t('skillDetail.revocationHistoryLoading')} /></p>}
                     {revocationHistoryError && <p className="text-sm text-destructive">{t('skillDetail.revocationHistoryError')}</p>}
                     {pendingRevocation ? (
                       <p className="text-sm text-muted-foreground">{t('skillDetail.revocationPending')}</p>

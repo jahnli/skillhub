@@ -1,3 +1,4 @@
+import { LoadingIndicator } from '@/shared/components/loading-indicator'
 import { formatSkillCoordinate } from '@/shared/lib/skill-coordinate'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useNavigate, useParams, useSearch } from '@tanstack/react-router'
@@ -235,13 +236,13 @@ function ReviewDetailScreen({
               <span className="font-medium">{t('review.scanSummary')}</span>
               {review.requestedVisibility
                 ? <span className="text-xs text-muted-foreground">{reviewSkillDetail?.visibilityChange ? t(`skillVisibility.scan${reviewSkillDetail.visibilityChange.scanStatus}`) : t('review.scanLoadFailed')}</span>
-                : isLoadingReviewSkillDetail || (skillId && versionId && isLoadingSecurityAudits) ? <span className="text-xs text-muted-foreground">{t('review.scanLoading')}</span>
+                : isLoadingReviewSkillDetail || (skillId && versionId && isLoadingSecurityAudits) ? <span className="text-xs text-muted-foreground"><LoadingIndicator label={t('review.scanLoading')} /></span>
                   : reviewSkillDetailError || isSecurityAuditsError ? <span className="text-xs text-destructive">{t('review.scanLoadFailed')}</span>
                     : securityAudits?.length ? <span className="inline-flex flex-wrap gap-2">{securityAudits.map((audit) => <VerdictBadge key={audit.id} displayState={getSecurityAuditDisplayState(audit, activeReviewVersion?.status)} compact />)}</span>
                       : <span className="text-xs text-muted-foreground">{t(activeReviewVersion?.status === 'SCANNING' ? 'review.scanPending' : activeReviewVersion?.status === 'SCAN_FAILED' ? 'review.scanFailed' : 'review.scanUnavailable')}</span>}
               <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">{t('reviewWorkbench.viewScanEvidence')}<ArrowRight className="h-3 w-3" aria-hidden="true" /></span>
             </button>
-            {isGithubSyncReview && <button type="button" data-analytics-id="review.source.open" onClick={() => selectTab('source', true)} className="inline-flex min-h-9 flex-wrap items-center gap-2 rounded-sm text-left text-sm underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"><span className="font-medium">{t('review.githubLicenseStatus')}</span><span className="text-xs text-muted-foreground">{githubSource ? t(`review.githubLicense${githubSource.evidence.status}`, { defaultValue: githubSource.evidence.status }) : t(isGithubSourceError ? 'review.githubSourceError' : 'review.scanLoading')}</span><ArrowRight className="h-3 w-3" aria-hidden="true" /></button>}
+            {isGithubSyncReview && <button type="button" data-analytics-id="review.source.open" onClick={() => selectTab('source', true)} className="inline-flex min-h-9 flex-wrap items-center gap-2 rounded-sm text-left text-sm underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"><span className="font-medium">{t('review.githubLicenseStatus')}</span><span className="text-xs text-muted-foreground">{githubSource ? t(`review.githubLicense${githubSource.evidence.status}`, { defaultValue: githubSource.evidence.status }) : isGithubSourceError ? t('review.githubSourceError') : <LoadingIndicator label={t('review.scanLoading')} />}</span><ArrowRight className="h-3 w-3" aria-hidden="true" /></button>}
           </div>}
         </ReviewTaskHeader>
       </div>

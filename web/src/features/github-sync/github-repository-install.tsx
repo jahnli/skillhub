@@ -1,3 +1,4 @@
+import { LoadingIndicator } from '@/shared/components/loading-indicator'
 import { formatSkillCoordinate } from '@/shared/lib/skill-coordinate'
 import { useId, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
@@ -52,7 +53,7 @@ export function GithubRepositoryInstall({ repositoryId }: { repositoryId: string
     </div>
     {open && <div id={id} className="space-y-4 border-t border-border p-4">
       <p className="text-sm text-muted-foreground">{t('githubCatalog.installExplanation')}</p>
-      {plan.isLoading || authLoading ? <p role="status" className="text-sm text-muted-foreground">{t('githubCatalog.installLoading')}</p> : null}
+      {plan.isLoading || authLoading ? <p className="text-sm text-muted-foreground"><LoadingIndicator label={t('githubCatalog.installLoading')} /></p> : null}
       {plan.isError && <div role="alert" className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border bg-muted/30 p-3 text-sm">
         <p>{t(unavailable ? 'githubCatalog.installEmpty' : 'githubCatalog.installFailed')}</p>
         <Button variant="outline" size="sm" onClick={() => void plan.refetch()}>{t('githubCatalog.repositoryRetry')}</Button>

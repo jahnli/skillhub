@@ -1,3 +1,4 @@
+import { LoadingIndicator } from '@/shared/components/loading-indicator'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useId, useRef, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -61,7 +62,7 @@ export function OrganizationCasRegistrations({ organizationId, connectionId, vie
           {t(`organizationCasRegistration.${notice}`)}
         </p>
       ) : null}
-      {list.isPending ? <p role="status" className="text-sm text-muted-foreground">{t('organizations.loading')}</p> : null}
+      {list.isPending ? <p className="text-sm text-muted-foreground"><LoadingIndicator label={t('organizations.loading')} /></p> : null}
       {list.isError ? (
         <div className="flex flex-wrap items-center gap-2">
           <p role="alert" className="text-sm text-destructive">{t('organizationLdapRegistration.listError')}</p>
@@ -214,7 +215,7 @@ function RegistrationDialog({ organizationId, connectionId, revisionId, queryKey
                 ) : null) : null}
               </SelectContent>
             </Select>
-            {candidates.isPending ? <p role="status" className="text-sm text-muted-foreground">{t('organizations.loading')}</p> : null}
+            {candidates.isPending ? <p className="text-sm text-muted-foreground"><LoadingIndicator label={t('organizations.loading')} /></p> : null}
             {candidates.isError ? (
               <div className="flex flex-wrap items-center gap-2">
                 <p role="alert" className="text-sm text-destructive">{t('organizationLdapRegistration.candidatesError')}</p>

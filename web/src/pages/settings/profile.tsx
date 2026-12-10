@@ -1,3 +1,4 @@
+import { LoadingIndicator } from '@/shared/components/loading-indicator'
 import { lazy } from 'react'
 import { AvatarCard3D, type AvatarCard3DRendererProps } from '@semi-intl/avatar'
 import '@semi-intl/avatar/styles.css'
@@ -106,7 +107,7 @@ export function ProfileSettingsPage() {
               ))}
             </dl>
           )}
-          {isLoading && <p role="status" className="text-sm text-muted-foreground">{t('common.loading')}</p>}
+          {isLoading && <p className="text-sm text-muted-foreground"><LoadingIndicator label={t('common.loading')} /></p>}
           {isError && <p role="alert" className="text-sm text-muted-foreground">{t('profile.loadError')}</p>}
           {!isLoading && !isError && fields.length === 0 && (
             <p className="text-sm text-muted-foreground">{t('profile.noDetails')}</p>

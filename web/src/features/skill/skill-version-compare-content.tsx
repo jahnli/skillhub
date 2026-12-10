@@ -1,3 +1,4 @@
+import { LoadingIndicator } from '@/shared/components/loading-indicator'
 import { useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useSkillVersionCompare, useSkillVersions } from '@/shared/hooks/use-skill-queries'
@@ -105,7 +106,7 @@ export function SkillVersionCompareContent({ namespace, slug, from = '', to = ''
   }, [activePath, filteredFiles])
 
   if (isVersionsLoading) {
-    return <div className="py-10 text-sm text-muted-foreground">{t('skillCompare.loading')}</div>
+    return <div className="py-10 text-sm text-muted-foreground"><LoadingIndicator label={t('skillCompare.loading')} /></div>
   }
 
   if (versionsError) {
@@ -120,7 +121,7 @@ export function SkillVersionCompareContent({ namespace, slug, from = '', to = ''
   }
 
   if (isCompareLoading) {
-    return <div className="py-10 text-sm text-muted-foreground">{t('skillCompare.loading')}</div>
+    return <div className="py-10 text-sm text-muted-foreground"><LoadingIndicator label={t('skillCompare.loading')} /></div>
   }
 
   if (error || !data) {

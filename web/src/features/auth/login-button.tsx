@@ -59,7 +59,7 @@ export function AuthMethodButtonList({
       <div className={containerClassName}>
         <Button className={isStack ? 'w-full' : 'h-12'} disabled variant="outline">
           <div className={cn('rounded-full animate-shimmer', compact ? 'h-4 w-4' : 'mr-3 h-5 w-5')} />
-          {compact ? t('loginButton.loadingShort') : t('loginButton.loading')}
+          {compact ? <span className="sr-only">{t('loginButton.loadingShort')}</span> : <span className="sr-only">{t('loginButton.loading')}</span>}
         </Button>
       </div>
     )

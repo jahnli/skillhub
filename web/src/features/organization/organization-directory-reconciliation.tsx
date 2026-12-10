@@ -1,3 +1,4 @@
+import { LoadingIndicator } from '@/shared/components/loading-indicator'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { onboardingOverviewKey } from './organization-onboarding-overview-key'
 import { ListChecks, UsersRound } from 'lucide-react'
@@ -310,7 +311,7 @@ export function OrganizationDirectoryRunHistory({ viewerId, organizationId, sour
   if (source.status === 'DRAFT') {
     return <p className="text-sm text-muted-foreground">{t(`${labels}.noRuns`)}</p>
   }
-  if (runs.isPending) return <p role="status" className="text-sm">{t('organizations.loading')}</p>
+  if (runs.isPending) return <p className="text-sm"><LoadingIndicator label={t('organizations.loading')} /></p>
   if (runs.error) return <DirectoryReadFailure label={t(`${labels}.historyLoadFailed`)} retry={() => void runs.refetch()} />
   if (!runs.data?.length) return <p className="text-sm text-muted-foreground">{t(`${labels}.noRuns`)}</p>
 

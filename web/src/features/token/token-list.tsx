@@ -1,3 +1,4 @@
+import { LoadingIndicator } from '@/shared/components/loading-indicator'
 import { Tooltip } from '@/shared/ui/tooltip'
 import { useRef, useState } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
@@ -571,7 +572,7 @@ export function TokenList() {
                 className="text-xs tabular-nums text-muted-foreground"
               >
                 {isFetching
-                  ? t('token.pageLoading', { page: page + 1 })
+                  ? <LoadingIndicator label={t('token.pageLoading', { page: page + 1 })} />
                   : t('token.resultRange', {
                       from: tokenPage.total ? displayPage * PAGE_SIZE + 1 : 0,
                       to: Math.min(

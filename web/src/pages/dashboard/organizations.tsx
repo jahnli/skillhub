@@ -1,3 +1,4 @@
+import { LoadingIndicator } from '@/shared/components/loading-indicator'
 import { Link, useNavigate, useParams, useRouteContext, useSearch } from '@tanstack/react-router'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { ArrowLeft, Building2, ChevronRight, KeyRound, ShieldCheck, UserPlus, Users, X } from 'lucide-react'
@@ -81,7 +82,7 @@ export function OrganizationsPage() {
           {t(`organizationCas.linkResult.${casLink}`)}
         </p>
       ) : null}
-      {isPending ? <p role="status" className="text-sm text-muted-foreground">{t('organizations.loading')}</p> : null}
+      {isPending ? <p className="text-sm text-muted-foreground"><LoadingIndicator label={t('organizations.loading')} /></p> : null}
       {error ? (
         <Card className="flex flex-wrap items-center gap-3 p-4">
           <p role="alert" className="text-sm text-destructive">{error.message}</p>
@@ -247,7 +248,7 @@ function OrganizationDetailPage({ viewerId, organizationId, search }: Organizati
           subtitle={organization?.slug !== organization?.displayName ? organization?.slug : undefined}
         />
       </div>
-      {detail.isPending ? <p role="status" className="text-sm text-muted-foreground">{t('organizations.loading')}</p> : null}
+      {detail.isPending ? <p className="text-sm text-muted-foreground"><LoadingIndicator label={t('organizations.loading')} /></p> : null}
       {detail.error ? (
         <Card className="flex flex-wrap items-center gap-3 p-4">
           <p role="alert" className="min-w-0 break-words text-sm text-destructive">{detail.error.message}</p>
@@ -454,7 +455,7 @@ function OrganizationMembers({ viewerId, organizationId, organization, page }: O
             ) : null}
           </div>
         </div>
-        {members.isPending ? <p role="status" className="p-5 text-sm text-muted-foreground">{t('organizations.loading')}</p> : null}
+        {members.isPending ? <p className="p-5 text-sm text-muted-foreground"><LoadingIndicator label={t('organizations.loading')} /></p> : null}
         {members.error ? (
           <div className="flex flex-wrap items-center gap-3 p-5">
             <p role="alert" className="text-sm text-destructive">{members.error.message}</p>

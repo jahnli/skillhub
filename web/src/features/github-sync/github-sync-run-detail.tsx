@@ -1,3 +1,4 @@
+import { LoadingIndicator } from '@/shared/components/loading-indicator'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ArrowLeft } from 'lucide-react'
@@ -26,7 +27,7 @@ export function GithubSyncRunDetail({ runId, onBack, visible = true }: { runId: 
       <h1 className="text-2xl font-semibold tracking-tight">{t('githubSync.runDetail.title')}</h1>
       <p className="break-all font-mono text-xs" style={{ color: 'var(--sync-subtle)' }}>{runId}</p>
     </div>
-    {run.isLoading ? <p className="text-sm text-muted-foreground">{t('githubSync.runDetail.loading')}</p> : null}
+    {run.isLoading ? <p className="text-sm text-muted-foreground"><LoadingIndicator label={t('githubSync.runDetail.loading')} /></p> : null}
     {run.error ? <p role="alert" className="text-sm text-destructive">{t('githubSync.runDetail.loadFailed')}: {run.error.message}</p> : null}
     {run.data ? <>
       <Card className="sync-section grid gap-0 divide-y p-0 sm:grid-cols-2 sm:divide-y-0 lg:grid-cols-4">
@@ -51,7 +52,7 @@ export function GithubSyncRunDetail({ runId, onBack, visible = true }: { runId: 
       <div className="min-w-0 space-y-4">
           <Card className="sync-section overflow-hidden">
             <div className="sync-section-header"><h2 className="font-semibold">{t('githubSync.runDetail.skillPaths')}</h2><p className="mt-1 text-sm" style={{ color: 'var(--sync-subtle)' }}>{t('githubSync.runDetail.pathCount')}: {run.data.pathCount}</p></div>
-            {paths.isLoading ? <p className="p-5 text-sm text-muted-foreground">{t('githubSync.runDetail.loading')}</p> : null}
+            {paths.isLoading ? <p className="p-5 text-sm text-muted-foreground"><LoadingIndicator label={t('githubSync.runDetail.loading')} /></p> : null}
             {paths.error ? <p role="alert" className="p-5 text-sm text-destructive">{t('githubSync.runDetail.loadFailed')}: {paths.error.message}</p> : null}
             {!paths.isLoading && !paths.error && !paths.data?.items?.length ? <p className="p-5 text-sm text-muted-foreground">{run.data.kind === 'DISCOVERY' ? t('githubSync.runDetail.discoveryNoPaths') : t('githubSync.runDetail.noPaths')}</p> : null}
             {paths.data?.items?.length ? <div className="overflow-x-auto"><Table className="min-w-[720px]">
@@ -68,7 +69,7 @@ export function GithubSyncRunDetail({ runId, onBack, visible = true }: { runId: 
           {paths.data && (paths.data.total ?? 0) > PAGE_SIZE ? <Pagination analyticsId="github.path.paginate" page={pathPage} totalPages={Math.ceil((paths.data.total ?? 0) / PAGE_SIZE)} onPageChange={setPathPage} /> : null}
           <Card className="sync-section overflow-hidden">
             <div className="sync-section-header"><h2 className="font-semibold">{t('githubSync.runDetail.tasks')}</h2><p className="mt-1 text-sm" style={{ color: 'var(--sync-subtle)' }}>{t('githubSync.runDetail.taskCount')}: {run.data.taskCount}</p></div>
-            {tasks.isLoading ? <p className="p-5 text-sm text-muted-foreground">{t('githubSync.runDetail.loading')}</p> : null}
+            {tasks.isLoading ? <p className="p-5 text-sm text-muted-foreground"><LoadingIndicator label={t('githubSync.runDetail.loading')} /></p> : null}
             {tasks.error ? <p role="alert" className="p-5 text-sm text-destructive">{t('githubSync.runDetail.loadFailed')}: {tasks.error.message}</p> : null}
             {!tasks.isLoading && !tasks.error && !tasks.data?.items?.length ? <p className="p-5 text-sm text-muted-foreground">{t('githubSync.runDetail.noTasks')}</p> : null}
             {tasks.data?.items?.length ? <div className="overflow-x-auto"><Table className="min-w-[720px]">

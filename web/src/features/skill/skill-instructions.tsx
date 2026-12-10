@@ -1,3 +1,4 @@
+import { LoadingIndicator } from '@/shared/components/loading-indicator'
 import { useState, type MouseEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useSkillFile } from '@/shared/hooks/use-skill-queries'
@@ -33,7 +34,7 @@ export function SkillInstructions({ namespace, slug, version, skillId, available
     )
   }
   if (loading || (available && query.isLoading)) {
-    return <Card className="p-6" role="status">{t('skillDetail.instructionsLoading')}</Card>
+    return <Card className="p-6"><LoadingIndicator label={t('skillDetail.instructionsLoading')} /></Card>
   }
   if (!available) {
     return <Card className="p-6">{t('skillDetail.instructionsMissing')}</Card>

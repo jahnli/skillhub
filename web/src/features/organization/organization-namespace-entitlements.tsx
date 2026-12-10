@@ -1,3 +1,4 @@
+import { LoadingIndicator } from '@/shared/components/loading-indicator'
 import { History, Pause, Play, Plus, RefreshCw, ShieldCheck, Trash2 } from 'lucide-react'
 import { onboardingOverviewKey } from './organization-onboarding-overview-key'
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react'
@@ -290,7 +291,7 @@ export function OrganizationNamespaceEntitlements({ viewerId, organizationId, ta
       {!index.error && employeeReadFailed ? <DirectoryReadFailure label={t('organizationDirectoryEmployees.accessFailed')}
         retry={() => void employeeAccess.refetch()} /> : null}
       {(!data && !index.error) || employeeLoading ? (
-        <p role="status" className="text-sm text-muted-foreground">{t('namespaceEntitlements.loading')}</p>
+        <p className="text-sm text-muted-foreground"><LoadingIndicator label={t('namespaceEntitlements.loading')} /></p>
       ) : null}
       {data && targetMappingId && !mappings?.length && !employeeLoading && !employeeReadFailed ? (
         <p role="status" className="text-sm text-muted-foreground">{t('organizationDirectoryEmployees.mappingUnavailable')}</p>
@@ -705,7 +706,7 @@ function PreviewDialog({ preview, scope, employeeMembershipId, evidence, canAppl
                 action: evidence.pendingAction ? t(`namespaceEntitlements.change.${evidence.pendingAction}`)
                   : t('organizationDirectoryEmployees.noImpact'),
               })}</p>
-            ) : pending ? <p role="status">{t('organizations.loading')}</p>
+            ) : pending ? <p><LoadingIndicator label={t('organizations.loading')} /></p>
               : !stale ? <p>{t('organizationDirectoryEmployees.impactUnavailable')}</p> : null}
           </div>
         ) : null}
@@ -797,7 +798,7 @@ function HistoryDialog({ scope, mapping, selectedRunId, onClose, restoreFocus }:
             {mapping.namespaceSlug}
           </DialogDescription>
         </DialogHeader>
-        {!runs && !history.error ? <p role="status" className="text-sm text-muted-foreground">{t('namespaceEntitlements.loading')}</p> : null}
+        {!runs && !history.error ? <p className="text-sm text-muted-foreground"><LoadingIndicator label={t('namespaceEntitlements.loading')} /></p> : null}
         {history.error ? <DirectoryReadFailure label={t(history.error instanceof ApiError && [401, 403].includes(history.error.status)
           ? 'apiError.forbidden' : 'organizationDirectoryEmployees.historyFailed')} retry={() => void history.refetch()} /> : null}
         {runs && selectedRunId && !selected ? <p role="status" className="text-sm text-muted-foreground">

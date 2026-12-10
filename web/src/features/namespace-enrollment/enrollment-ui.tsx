@@ -1,3 +1,4 @@
+import { LoadingIndicator } from '@/shared/components/loading-indicator'
 import { useEffect, useId, useReducer, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ApiError } from '@/shared/lib/api-error'
@@ -39,7 +40,7 @@ export function EnrollmentError({ error, onRetry }: { error: Error; onRetry?: ()
 
 export function EnrollmentLoading() {
   const { t } = useTranslation()
-  return <p role="status" className="text-sm text-muted-foreground">{t('common.loading')}</p>
+  return <p className="text-sm text-muted-foreground"><LoadingIndicator label={t('common.loading')} /></p>
 }
 
 export function EnrollmentStatus({ status }: { status?: string }) {

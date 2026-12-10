@@ -1,3 +1,4 @@
+import { LoadingIndicator } from '@/shared/components/loading-indicator'
 import { useRef, useState } from 'react'
 import { UserAvatar as ProfileAvatar } from '@semi-intl/avatar/avatar'
 import '@semi-intl/avatar/styles.css'
@@ -131,7 +132,7 @@ export function SkillLikes({ skillId, canInteract, onRequireLogin }: SkillLikesP
             <DialogDescription className="sr-only">{t('skillLikes.description')}</DialogDescription>
           </DialogHeader>
           <div className="max-h-[min(60vh,28rem)] overflow-y-auto">
-            {users.isPending ? <p role="status" className="py-8 text-center text-sm text-muted-foreground">{t('skillLikes.loading')}</p>
+            {users.isPending ? <p className="py-8 text-center text-sm text-muted-foreground"><LoadingIndicator label={t('skillLikes.loading')} /></p>
               : users.isError ? <div className="space-y-3 py-6 text-center">
                 <p role="alert" className="text-sm text-destructive">{t('skillLikes.loadFailed')}</p>
                 <Button variant="outline" onClick={() => void users.refetch()}>{t('skillLikes.retry')}</Button>

@@ -230,7 +230,7 @@ export function SkillReviews({ skillId, canInteract, onRequireLogin }: SkillRevi
       {reviews.isLoading ? (
         <div className="flex items-center justify-center py-10 text-muted-foreground">
           <Loader2 className="mr-2 h-5 w-5 animate-spin" />
-          {t('skillReviews.loading')}
+          <span className="sr-only">{t('skillReviews.loading')}</span>
         </div>
       ) : reviews.isError ? (
         <div className="rounded-xl border border-destructive/20 bg-destructive/5 p-4 text-sm text-destructive">

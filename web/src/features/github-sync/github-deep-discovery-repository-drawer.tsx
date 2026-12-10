@@ -1,3 +1,4 @@
+import { LoadingIndicator } from '@/shared/components/loading-indicator'
 import { useState } from 'react'
 import { Link } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
@@ -33,7 +34,7 @@ export function GithubDeepDiscoveryRepositoryDrawer({ repositoryId, onClose, vis
         <DialogDescription>{t('deepDiscovery.detailHelp')}</DialogDescription>
       </DialogHeader>
       <div className="min-h-0 space-y-5 overflow-y-auto overscroll-contain px-5 pb-6 pt-5">
-        {detail.isLoading ? <p className="text-sm text-muted-foreground">{t('deepDiscovery.loading')}</p> : null}
+        {detail.isLoading ? <p className="text-sm text-muted-foreground"><LoadingIndicator label={t('deepDiscovery.loading')} /></p> : null}
         {detail.error ? <p role="alert" className="text-sm text-destructive">{t('deepDiscovery.loadFailed')}: {detail.error.message}</p> : null}
         {repository ? <>
           <div className="space-y-2">
@@ -49,7 +50,7 @@ export function GithubDeepDiscoveryRepositoryDrawer({ repositoryId, onClose, vis
           </div>
           <section className="space-y-2 border-t pt-4">
             <h3 className="font-semibold">{t('deepDiscovery.provenance')}</h3>
-            {provenance.isLoading ? <p className="text-sm text-muted-foreground">{t('deepDiscovery.loading')}</p> : null}
+            {provenance.isLoading ? <p className="text-sm text-muted-foreground"><LoadingIndicator label={t('deepDiscovery.loading')} /></p> : null}
             {provenance.error ? <p role="alert" className="text-sm text-destructive">{t('deepDiscovery.loadFailed')}: {provenance.error.message}</p> : null}
             {provenance.data?.items?.length ? <div className="divide-y rounded border text-sm">{provenance.data.items.map((hit) => <div key={hit.id} className="grid gap-1 px-3 py-2 sm:grid-cols-[minmax(0,1fr)_auto]">
               <span>{t(`deepDiscovery.channel.${hit.channel}`, { defaultValue: hit.channel ?? '—' })}</span>
@@ -76,7 +77,7 @@ export function GithubDeepDiscoveryRepositoryDrawer({ repositoryId, onClose, vis
           </section>
           <section className="space-y-2 border-t pt-4">
             <h3 className="font-semibold">{t('deepDiscovery.pathResults')} {paths.data ? `(${paths.data.total ?? 0})` : ''}</h3>
-            {paths.isLoading ? <p className="text-sm text-muted-foreground">{t('deepDiscovery.loading')}</p> : null}
+            {paths.isLoading ? <p className="text-sm text-muted-foreground"><LoadingIndicator label={t('deepDiscovery.loading')} /></p> : null}
             {paths.error ? <p role="alert" className="text-sm text-destructive">{t('deepDiscovery.loadFailed')}: {paths.error.message}</p> : null}
             {paths.data?.items?.length ? <div className="divide-y rounded border text-sm">{paths.data.items.map((path, index) => <div key={`${path.skillPath}:${index}`} className="space-y-1 px-3 py-2">
               <p className="break-all font-medium">{path.skillPath}</p>

@@ -1,3 +1,4 @@
+import { LoadingIndicator } from '@/shared/components/loading-indicator'
 import { useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { GithubDiscoveryEntry, GithubSearchRuleInput } from '@/api/client'
@@ -248,7 +249,7 @@ export function GithubDiscoveryConfig({ layout = 'default' }: { layout?: 'defaul
           {workerStatus.error ? <p role="alert" className="mt-4 text-sm" style={{ color: 'var(--sync-amber)' }}>{t('githubSync.previewWorkerUnknown')}</p> : null}
           {!workerStatus.isLoading && !workerStatus.error && workerStatus.data?.online === false ? <p role="status" className="mt-4 text-sm" style={{ color: 'var(--sync-amber)' }}>{t('githubSync.previewWorkerOffline')}</p> : null}
           {previewMatchesForm ? <div className="mt-4 space-y-2 border-t pt-3 text-sm">
-            {preview.isLoading ? <p>{t('githubSync.loading')}</p> : null}
+            {preview.isLoading ? <p><LoadingIndicator label={t('githubSync.loading')} /></p> : null}
             {preview.error ? <p role="alert">{t('githubSync.previewFailed')}: {preview.error.message}</p> : null}
             {preview.data?.status === 'QUEUED' && workerStatus.data?.online === true ? <p role="status">{t('githubSync.previewQueued')}</p> : null}
             {preview.data?.status === 'LEASED' ? <p role="status">{t('githubSync.previewWaiting')}</p> : null}
@@ -274,7 +275,7 @@ export function GithubDiscoveryConfig({ layout = 'default' }: { layout?: 'defaul
           <h2 className="text-lg font-semibold">{t('githubSync.existingEntries')}</h2>
           <p className="text-sm text-muted-foreground">{t('githubSync.existingEntriesHint')}</p>
         </div>
-        {entries.isLoading ? <p className="p-6 text-sm text-muted-foreground">{t('githubSync.loading')}</p> : null}
+        {entries.isLoading ? <p className="p-6 text-sm text-muted-foreground"><LoadingIndicator label={t('githubSync.loading')} /></p> : null}
         {entries.error ? <p role="alert" className="p-6 text-sm text-destructive">{t('githubSync.loadFailed')}: {entries.error.message}</p> : null}
         {shownEntries?.length === 0 ? <p className="p-6 text-sm text-muted-foreground">{t('githubSync.empty')}</p> : null}
         {shownEntries?.length ? (

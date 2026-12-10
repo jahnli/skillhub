@@ -9,6 +9,7 @@ import {
   shouldRedirectToLogin,
 } from '@/shared/lib/role-guard'
 import { toast } from '@/shared/lib/toast'
+import { LoadingIndicator } from '@/shared/components/loading-indicator'
 
 interface RoleGuardProps {
   allowedRoles: readonly string[]
@@ -59,7 +60,7 @@ export function RoleGuard({ allowedRoles, children }: RoleGuardProps) {
   if (isLoading) {
     return (
       <div className="flex min-h-[40vh] items-center justify-center text-sm text-muted-foreground">
-        Loading...
+        <LoadingIndicator />
       </div>
     )
   }

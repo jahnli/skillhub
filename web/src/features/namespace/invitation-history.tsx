@@ -60,7 +60,7 @@ export function InvitationHistory({ slug }: { slug: string }) {
         </Button>
       </div>
       <p className="text-xs leading-relaxed text-muted-foreground">{t('invitation.historyDescription')}</p>
-      {history.isPending ? <p role="status" className="flex items-center gap-2 py-4 text-sm text-muted-foreground"><Loader2 aria-hidden="true" className="h-4 w-4 animate-spin" />{t('invitation.historyLoading')}</p> : history.isError ? (
+      {history.isPending ? <p role="status" className="flex items-center gap-2 py-4 text-sm text-muted-foreground"><Loader2 aria-hidden="true" className="h-4 w-4 animate-spin" /><span className="sr-only">{t('invitation.historyLoading')}</span></p> : history.isError ? (
         <p role="alert" className="rounded-lg border border-destructive/20 bg-destructive/5 p-2 text-sm text-destructive">{t('invitation.historyError')}</p>
       ) : history.data?.items.length ? (
         <>

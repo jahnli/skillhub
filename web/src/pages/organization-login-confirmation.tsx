@@ -1,3 +1,4 @@
+import { LoadingIndicator } from '@/shared/components/loading-indicator'
 import { useRef } from 'react'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { Link, useSearch } from '@tanstack/react-router'
@@ -128,7 +129,7 @@ function OrganizationLoginConfirmation({ attempt }: { attempt?: string }) {
           )}
         </>
       ) : confirmation.isPending ? (
-        <p role="status" className="text-sm text-muted-foreground">{t('common.loading')}</p>
+        <p className="text-sm text-muted-foreground"><LoadingIndicator label={t('common.loading')} /></p>
       ) : (
         <>
           <p className="text-sm text-muted-foreground">

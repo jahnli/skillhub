@@ -60,6 +60,7 @@ vi.mock('react-i18next', async () => {
 })
 
 vi.mock('lucide-react', () => ({
+  Loader2: () => null,
   Building2: () => null,
   MoreHorizontal: () => null,
   LogIn: () => null,

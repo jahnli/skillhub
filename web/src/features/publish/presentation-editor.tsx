@@ -134,7 +134,7 @@ function EditorSession({ value, onApply, onCancel, maxLength = 20000 }: Omit<Pre
                 </div>
                 {(visualUnavailable || visualFailed) && <p className="mx-4 my-3 rounded-lg bg-muted px-3 py-2 text-sm text-muted-foreground" role="status">{t(visualFailed ? 'publish.editor.loadFailed' : 'publish.editor.visualUnavailable')}</p>}
                 <TabsContent value="visual" className="!mt-3 outline-none">
-                  {!richReady && <div className="flex items-center gap-2 px-6 py-4 text-sm text-muted-foreground" role="status"><Loader2 className="h-4 w-4 animate-spin motion-reduce:animate-none" />{t('publish.editor.loading')}</div>}
+                  {!richReady && <div className="flex items-center gap-2 px-6 py-4 text-sm text-muted-foreground" role="status"><Loader2 className="h-4 w-4 animate-spin motion-reduce:animate-none" /><span className="sr-only">{t('publish.editor.loading')}</span></div>}
                   <Suspense fallback={null}>
                     <RichEditor value={draft} onChange={setDraft} onReady={() => setRichReady(true)} onTouched={() => setRichTouched(true)} onRegister={(read) => { readRichDraft.current = read }} onError={handleFailure} onImage={openImage} />
                   </Suspense>

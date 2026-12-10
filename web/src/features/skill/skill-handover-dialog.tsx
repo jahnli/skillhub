@@ -1,3 +1,4 @@
+import { LoadingIndicator } from '@/shared/components/loading-indicator'
 import { useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from '@tanstack/react-router'
@@ -95,7 +96,7 @@ export function SkillHandoverDialog({
         </DialogHeader>
 
         {capabilities.isLoading ? (
-          <p className="text-sm text-muted-foreground">{t('handover.capabilitiesLoading')}</p>
+          <p className="text-sm text-muted-foreground"><LoadingIndicator label={t('handover.capabilitiesLoading')} /></p>
         ) : capabilities.isError ? (
           <div className="space-y-3">
             <p role="alert" className="text-sm text-destructive">{t('handover.capabilitiesFailed')}</p>
@@ -151,7 +152,7 @@ export function SkillHandoverDialog({
             </label>
 
             <div role="listbox" aria-label={t('handover.recipientLabel')} className="max-h-56 overflow-y-auto rounded-lg border border-border/70">
-              {recipients.isLoading ? <p className="p-3 text-sm text-muted-foreground">{t('handover.recipientsLoading')}</p>
+              {recipients.isLoading ? <p className="p-3 text-sm text-muted-foreground"><LoadingIndicator label={t('handover.recipientsLoading')} /></p>
                 : recipients.isError ? (
                   <div className="space-y-2 p-3">
                     <p role="alert" className="text-sm text-destructive">{t('handover.recipientsFailed')}</p>

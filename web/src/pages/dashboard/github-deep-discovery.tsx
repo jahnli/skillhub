@@ -1,3 +1,4 @@
+import { LoadingIndicator } from '@/shared/components/loading-indicator'
 import { useEffect, useState, type FormEvent } from 'react'
 import { Link } from '@tanstack/react-router'
 import { useQueryClient } from '@tanstack/react-query'
@@ -30,7 +31,7 @@ type Channel = GithubDeepDiscoveryRepositoryQuery['channel']
 
 function QueryMessage({ loading, error, empty }: { loading: boolean; error: Error | null; empty?: boolean }) {
   const { t } = useTranslation()
-  if (loading) return <p className="p-5 text-sm text-muted-foreground">{t('deepDiscovery.loading')}</p>
+  if (loading) return <p className="p-5 text-sm text-muted-foreground"><LoadingIndicator label={t('deepDiscovery.loading')} /></p>
   if (error) return <p role="alert" className="p-5 text-sm text-destructive">{t('deepDiscovery.loadFailed')}: {error.message}</p>
   if (empty) return <p className="p-5 text-sm text-muted-foreground">{t('deepDiscovery.empty')}</p>
   return null
@@ -128,7 +129,7 @@ export function GithubDeepDiscoveryPage() {
       </div>
     </div>
     {configuration.error ? <p role="alert" className="text-sm text-destructive">{t('deepDiscovery.configLoadFailed')}: {configuration.error.message}</p> : null}
-    {!configuration.data && configuration.isLoading ? <p className="text-sm text-muted-foreground">{t('deepDiscovery.loading')}</p> : null}
+    {!configuration.data && configuration.isLoading ? <p className="text-sm text-muted-foreground"><LoadingIndicator label={t('deepDiscovery.loading')} /></p> : null}
     {configuration.data && !configuration.data.enabled ? <div className="rounded border border-warning/40 bg-warning/5 p-4 text-sm">
       <p className="font-semibold" style={{ color: 'var(--sync-amber)' }}>{t('deepDiscovery.pausedTitle')}</p>
       <p className="mt-1 text-muted-foreground">{t('deepDiscovery.pausedHelp')}</p>

@@ -1,3 +1,4 @@
+import { LoadingIndicator } from '@/shared/components/loading-indicator'
 import { Link, useNavigate } from '@tanstack/react-router'
 import { ArrowLeft, ArrowRight, Search } from 'lucide-react'
 import { useEffect, useId, useRef, useState } from 'react'
@@ -91,7 +92,7 @@ function DirectoryEmployeeList({ viewerId, organizationId, search, canPreauthori
           void navigate({ to: route, params: { organizationId }, search: { ...search, section: 'employees', q: undefined, page: undefined } })
         }}>{t(`${labels}.clearSearch`)}</Button> : null}
       </form> : null}
-      {!visible && !result.error ? <p role="status" className="text-sm text-muted-foreground">{t('organizations.loading')}</p> : null}
+      {!visible && !result.error ? <p className="text-sm text-muted-foreground"><LoadingIndicator label={t('organizations.loading')} /></p> : null}
       {result.error ? (
         <EmployeeReadFailure error={result.error} fallback="listFailed" unavailable="unavailable" retry={() => void result.refetch()} />
       ) : null}
@@ -162,7 +163,7 @@ function DirectoryEmployee({ viewerId, organizationId, membershipId, canPreautho
     <div className="grid items-start gap-6 xl:grid-cols-[minmax(16rem,1fr)_minmax(0,1.65fr)]">
       <section aria-labelledby="directory-employee-identity" className="min-w-0 rounded-lg border border-border bg-card px-4 py-4 sm:px-5">
         <h3 id="directory-employee-identity" ref={heading} tabIndex={-1} className="text-base font-semibold">{t(`${labels}.identity`)}</h3>
-        {!employee && !result.error ? <p role="status" className="mt-3 text-sm text-muted-foreground">{t('organizations.loading')}</p> : null}
+        {!employee && !result.error ? <p className="mt-3 text-sm text-muted-foreground"><LoadingIndicator label={t('organizations.loading')} /></p> : null}
         {result.error ? <div className="mt-3">
           <EmployeeReadFailure error={result.error} fallback="identityFailed" unavailable="employeeUnavailable" retry={() => void result.refetch()} />
         </div> : null}

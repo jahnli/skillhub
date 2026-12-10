@@ -199,13 +199,9 @@ function ResourceLabelPanel({
         )}
       </div>
 
-      <div className={compact ? 'space-y-2' : 'space-y-3'}>
+      {!isCatalogLoading && <div className={compact ? 'space-y-2' : 'space-y-3'}>
         <div className="text-xs uppercase tracking-[0.18em] text-muted-foreground">{t(`${translationPrefix}.availableLabelsTitle`)}</div>
-        {isCatalogLoading ? (
-          <div className={compact ? 'rounded-lg border border-dashed border-border/70 px-3 py-2 text-xs text-muted-foreground' : 'rounded-xl border border-dashed border-border/70 px-3 py-4 text-sm text-muted-foreground'}>
-            {t(`${translationPrefix}.loadingAvailableLabels`)}
-          </div>
-        ) : availableLabels.length > 0 ? (
+        {availableLabels.length > 0 ? (
           <div className="flex flex-wrap gap-2">
             {availableLabels.map((label) => (
               <Button data-analytics-id={translationPrefix === 'suite' ? label.type === 'PRIVILEGED' ? 'suite.label.privileged.attach' : 'suite.label.recommended.attach' : label.type === 'PRIVILEGED' ? 'skill.label.privileged.attach' : 'skill.label.recommended.attach'}
@@ -225,7 +221,7 @@ function ResourceLabelPanel({
             {t(`${translationPrefix}.noAvailableLabels`)}
           </div>
         )}
-      </div>
+      </div>}
     </Card>
   )
 }

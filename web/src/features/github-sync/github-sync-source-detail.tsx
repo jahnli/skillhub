@@ -1,3 +1,4 @@
+import { LoadingIndicator } from '@/shared/components/loading-indicator'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Pagination } from '@/shared/components/pagination'
@@ -25,7 +26,7 @@ export function GithubSyncSourceDetail({ sourceId, status, visible }: { sourceId
       <GithubSourceRescanButton sourceId={sourceId} status={status} />
     </div>
     <GithubSourceIgnoreEditor sourceId={sourceId} />
-    {skills.isLoading ? <p className="text-sm text-muted-foreground">{t('githubSync.loading')}</p> : null}
+    {skills.isLoading ? <p className="text-sm text-muted-foreground"><LoadingIndicator label={t('githubSync.loading')} /></p> : null}
     {skills.error ? <p role="alert" className="text-sm text-destructive">{t('githubSync.loadFailed')}: {skills.error.message}</p> : null}
     {!skills.isLoading && !skills.error && !skills.data?.items?.length ? <p className="text-sm text-muted-foreground">{t('githubSync.empty')}</p> : null}
     {skills.data?.items?.length ? <div className="overflow-x-auto"><Table className="min-w-[680px]">

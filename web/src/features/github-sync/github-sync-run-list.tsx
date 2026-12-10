@@ -1,3 +1,4 @@
+import { LoadingIndicator } from '@/shared/components/loading-indicator'
 import { useTranslation } from 'react-i18next'
 import type { GithubSyncRun } from '@/api/client'
 import { Pagination } from '@/shared/components/pagination'
@@ -26,7 +27,7 @@ export function GithubSyncRunList({ data, loading, error, page, onPageChange, on
         <h2 className="text-lg font-semibold">{t('githubSync.runs')}</h2>
         <p className="mt-1 text-sm text-muted-foreground">{t('githubSync.runsHelp')}</p>
       </div>
-      {loading ? <p className="p-6 text-sm text-muted-foreground">{t('githubSync.loading')}</p> : null}
+      {loading ? <p className="p-6 text-sm text-muted-foreground"><LoadingIndicator label={t('githubSync.loading')} /></p> : null}
       {error ? <p role="alert" className="p-6 text-sm text-destructive">{t('githubSync.loadFailed')}: {error.message}</p> : null}
       {!loading && !error && !data?.items?.length ? <p className="p-6 text-sm text-muted-foreground">{t('githubSync.empty')}</p> : null}
       {data?.items?.length ? (
