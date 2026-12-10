@@ -32,3 +32,11 @@ export function toLocalDateTimeInputValue(value: string | Date) {
   const minutes = String(date.getMinutes()).padStart(2, '0')
   return `${year}-${month}-${day}T${hours}:${minutes}`
 }
+
+/** Format local time as YYYY-MM-DD HH:mm:ss. */
+export function formatLocalDateTimeWithSeconds(value: string | null | undefined) {
+  if (!value) return '—'
+  const date = parseServerDateTime(value)
+  const seconds = String(date.getSeconds()).padStart(2, '0')
+  return `${toLocalDateTimeInputValue(date).replace('T', ' ')}:${seconds}`
+}

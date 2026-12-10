@@ -55,6 +55,23 @@ import { ApiError, skillAvatarApi } from '@/api/client'
 const EMPTY_NAMESPACE_VALUE = '__select_namespace__'
 
 export function PublishPage() {
+  const navigate = useNavigate()
+  const [formRevision, setFormRevision] = useState(0)
+
+  const handleContinuePublish = async () => {
+    await navigate({ to: '/dashboard/publish', search: {} })
+    setFormRevision(value => value + 1)
+    requestAnimationFrame(() => {
+      const heading = document.getElementById('publish-form-heading')
+      heading?.scrollIntoView?.({ block: 'start' })
+      heading?.focus()
+    })
+  }
+
+  return <PublishForm key={formRevision} onContinuePublish={handleContinuePublish} />
+}
+
+function PublishForm({ onContinuePublish }: { onContinuePublish: () => void }) {
   const { t } = useTranslation()
   const { hasRole, user } = useAuth()
   const canChoosePrivate = hasRole('SUPER_ADMIN')
@@ -383,6 +400,7 @@ export function PublishPage() {
     <div className="mx-auto w-full max-w-[1200px]">
       {submissionState && <PublishResultPanel
         state={submissionState}
+        onContinuePublish={onContinuePublish}
         onReturnToForm={() => {
           setSubmissionState(null)
           requestAnimationFrame(() => {

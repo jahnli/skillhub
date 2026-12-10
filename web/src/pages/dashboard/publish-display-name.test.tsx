@@ -11,11 +11,12 @@ vi.mock('@/features/publish/folder-zip', () => ({ packageFolderAsZip: zipFolder 
 vi.mock('@/features/publish/package-overview', () => ({ readPackageOverview: readOverview }))
 const snapshots = vi.hoisted(() => ({ values: {} as Record<string, {version:string;parsedMetadataJson:string} | undefined> }))
 const publish = vi.hoisted(() => vi.fn())
+const navigate = vi.hoisted(() => vi.fn())
 const permissions = vi.hoisted(() => ({ ownerReadOnly: false }))
 const searchParams = vi.hoisted(() => ({ value: { namespace: 'team-ai', updateSkill: undefined as string | undefined, visibility: undefined as string | undefined } }))
 const platform = vi.hoisted(() => ({ role: 'USER' }))
 vi.mock('@/features/auth/use-auth', () => ({ useAuth: () => ({ hasRole: (role: string) => platform.role === role }) }))
-vi.mock('@tanstack/react-router', () => ({ useNavigate: () => vi.fn(), useSearch: () => searchParams.value }))
+vi.mock('@tanstack/react-router', () => ({ useNavigate: () => navigate, useSearch: () => searchParams.value }))
 vi.mock('react-i18next', async () => ({ ...await vi.importActual<typeof import('react-i18next')>('react-i18next'), useTranslation: () => ({ t: (key: string) => key === 'myNamespaces.globalDisplayName' ? zh.myNamespaces.globalDisplayName : key }) }))
 vi.mock('@/shared/hooks/use-skill-queries', () => ({ useSkillDetail: (_namespace: string, slug: string) => ({ data: slug ? {publishedVersion:{version:'1.0.0'},ownerReadOnly:permissions.ownerReadOnly} : undefined }), useSkillVersionDetail: (namespace: string, slug: string) => ({ data: snapshots.values[`${namespace}/${slug}`] ?? snapshots.values[slug], isLoading: false }), previewSkillPackage: preview, usePublishSkill: () => ({ mutateAsync: publish, isPending: false }) }))
 vi.mock('@/shared/hooks/use-namespace-queries', () => ({ useMyNamespaces: () => ({ data: [{ id: 1, slug: 'team-ai', displayName: 'Team', type: 'TEAM' }, { id: 2, slug: 'semi', displayName: 'semi', type: 'GLOBAL' }], isLoading: false }) }))
@@ -49,6 +50,7 @@ function select(name: string) {
 const metadata = (name: string) => ({ name: 'stable-slug', displayName: name, version: '1.0.0', description: 'summary' })
 
 beforeEach(() => {
+  navigate.mockReset()
   Object.defineProperty(HTMLElement.prototype, 'scrollIntoView', { configurable: true, value: vi.fn() })
 })
 afterEach(() => {
@@ -58,6 +60,44 @@ afterEach(() => {
 beforeEach(() => { permissions.ownerReadOnly = false; searchParams.value.namespace = 'team-ai'; searchParams.value.visibility = undefined; platform.role = 'USER'; zipFolder.mockReset(); snapshots.values = {}; readOverview.mockReset(); readOverview.mockResolvedValue({ content: '# Default package documentation', source: 'skill' }); searchParams.value.updateSkill = undefined; preview.mockReset(); publish.mockReset(); publish.mockResolvedValue({ namespace: 'team-ai', slug: 'stable-slug', version: '1.0.0', status: 'PENDING_REVIEW' }) })
 
 describe('web presentation publishing', () => {
+  it.each([undefined, 'stable-slug'])('starts a fresh publication after submitting from update target %s', async updateSkill => {
+    searchParams.value.updateSkill = updateSkill
+    preview.mockResolvedValue({ ...metadata('First title'), overview: '# First overview' })
+    mount(); select('first.zip')
+    await screen.findByRole('heading', { name: 'First overview' })
+    fireEvent.change(screen.getByLabelText('publish.displayName'), { target: { value: 'Custom title' } })
+    fireEvent.change(screen.getByLabelText('publish.shortDescription'), { target: { value: 'Custom summary' } })
+    submitPackage()
+    await screen.findByRole('button', { name: 'publish.result.continuePublish' })
+
+    navigate.mockImplementationOnce(() => {
+      searchParams.value = { namespace: '', updateSkill: undefined, visibility: undefined }
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'publish.result.continuePublish' }))
+    await screen.findByRole('heading', { name: 'publish.title' })
+    expect(navigate).toHaveBeenCalledWith({ to: '/dashboard/publish', search: {} })
+    expect(screen.queryByText('publish.result.receiptHint')).toBeNull()
+    expect((screen.getByLabelText('package') as HTMLInputElement).files).toHaveLength(0)
+    expect((screen.getByLabelText('publish.displayName') as HTMLInputElement).value).toBe('')
+    expect((screen.getByLabelText('publish.shortDescription') as HTMLTextAreaElement).value).toBe('')
+    await waitFor(() => expect(document.activeElement?.id).toBe('publish-form-heading'))
+    expect(publish).toHaveBeenCalledTimes(1)
+
+    preview.mockResolvedValue({ ...metadata('Next title'), overview: '# Next overview' })
+    select('next.zip')
+    await screen.findByRole('heading', { name: 'Next overview' })
+    fireEvent.click(screen.getByRole('combobox', { name: /publish.namespace/ }))
+    fireEvent.click(await screen.findByRole('option', { name: /Team/ }))
+    submitPackage()
+    await waitFor(() => expect(publish).toHaveBeenCalledTimes(2))
+    expect(publish).toHaveBeenLastCalledWith(expect.objectContaining({
+      file: expect.objectContaining({ name: 'next.zip' }),
+      displayName: 'Next title', expectedSlug: undefined,
+      shortDescription: undefined, overview: undefined, resetPresentation: true,
+      avatarAction: 'KEEP', versionBump: 'PATCH', changelog: undefined,
+    }))
+  })
+
   it('shows the localized built-in namespace name with its lowercase slug', () => {
     searchParams.value.namespace = 'semi'
     mount()

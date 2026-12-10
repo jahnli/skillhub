@@ -11,12 +11,13 @@ export interface PublishResultPanelProps {
   state: PublishSubmissionState
   onReturnToForm: () => void
   onReplacePackage: () => void
+  onContinuePublish: () => void
   onViewMySkills: () => void
   onViewVersion: (result: PublishResult) => void
 }
 
 /** Present exactly one submission outcome. Callbacks navigate/read; this panel never writes. */
-export function PublishResultPanel({ state, onReturnToForm, onReplacePackage, onViewMySkills, onViewVersion }: PublishResultPanelProps) {
+export function PublishResultPanel({ state, onReturnToForm, onReplacePackage, onContinuePublish, onViewMySkills, onViewVersion }: PublishResultPanelProps) {
   const { t } = useTranslation()
   const heading = useRef<HTMLHeadingElement>(null)
   useEffect(() => { heading.current?.focus() }, [state.kind])
@@ -42,6 +43,7 @@ export function PublishResultPanel({ state, onReturnToForm, onReplacePackage, on
           <div className="mt-5 flex flex-wrap gap-3">
             {submitting ? <Button type="button" disabled>{t('publish.result.submitting.button')}</Button> : state.kind === 'accepted' ? <>
               <Button type="button" onClick={() => onViewVersion(state.result)}>{t('publish.result.viewVersion')}</Button>
+              <Button type="button" variant="outline" onClick={onContinuePublish}>{t('publish.result.continuePublish')}</Button>
               <Button type="button" variant="outline" onClick={onViewMySkills}>{t('publish.result.mySkills')}</Button>
             </> : state.kind === 'version-conflict' ? <Button type="button" onClick={onReplacePackage}>{t('publish.result.replacePackage')}</Button> : <>
               {state.kind === 'unknown' && <Button type="button" onClick={onViewMySkills}>{t('publish.result.checkMySkills')}</Button>}

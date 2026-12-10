@@ -42,3 +42,5 @@
 | 036 | 2026-12-07 | Skill 详情及 Suite 编辑、管理页面的标签管理面板仅显示当前标签名称，不再额外显示 slug；添加、移除仍使用原标识并遵循原有权限。 | `web/src/features/skill/skill-label-panel.tsx` |
 | 037 | 2026-12-08 | CLI 在未配置当前注册中心凭证且请求被 HTTP 403 拒绝时，保留服务端原因与请求 ID，并提示登录后重试。HTTP 401 和匿名 HTTP 403 的登录命令使用带实际注册中心地址的 `npx @semi-ai/asset@latest login`，无需全局安装；错误标签和后续指引跟随 CLI 所选语言，指引直接展示。已有凭证的权限拒绝保持原语义，公开 Skill 继续支持匿名安装，不自动启动浏览器登录。 | [详情](details/037-cli-access-login-guidance.md) |
 | 038 | 2026-12-08 | CLI 的帮助、交互提示、进度、结果、警告和错误支持简体中文与英文，默认按终端及系统语言选择；可用 `--lang auto\|zh\|en` 或 `AI_ASSET_LANG` 覆盖，不支持的语言回退英文。命令、用户内容和 JSON 契约保持兼容，未知外部提示保留原文。 | [详情](details/038-cli-output-language.md) |
+| 039 | 2026-12-10 | Web 发布结果页新增「继续发布」，位于查看本次版本与返回我的 Skills 之间。点击后清空上一轮表单及更新、重提参数，打开新的发布表单并聚焦标题；支持中、英、韩、俄四种语言。 | [详情](details/039-continue-publishing.md) |
+| 040 | 2026-12-10 | Skill 市场的平台与 GitHub 来源卡片以固定 `YYYY-MM-DD HH:mm:ss` 格式显示更新时间，按浏览器本地时间精确到秒，格式不随界面语言变化。底部时间、发布者与来源在空间不足时换行；缺少更新时间时省略该项。 | `web/src/features/skill/skill-card.tsx`、`web/src/shared/lib/date-time.ts` |

@@ -16,6 +16,7 @@ import { SkillAvatar } from './skill-avatar'
 import { getHeadlineVersion } from '@/shared/lib/skill-lifecycle'
 import { formatCompactCount } from '@/shared/lib/number-format'
 import { formatRelativeTime } from '@/shared/lib/format-relative-time'
+import { formatLocalDateTimeWithSeconds } from '@/shared/lib/date-time'
 import { GitBranch, LayoutGrid, Bookmark, Boxes, ShieldCheck, Clock, Copy, Check } from 'lucide-react'
 
 interface SkillCardProps {
@@ -241,17 +242,17 @@ export function SkillCard({ skill, onClick, highlightStarred = true, analyticsId
           )}
         </div>
         {isMarket ? (
-          <div className="mt-2 flex min-w-0 items-center justify-between gap-3 border-t border-border/50 pt-2 text-sm text-muted-foreground">
+          <div className="mt-2 flex min-w-0 flex-wrap items-center justify-between gap-x-3 gap-y-2 border-t border-border/50 pt-2 text-sm text-muted-foreground">
             {skill.updatedAt ? (
               <Tooltip text={new Date(skill.updatedAt).toLocaleString(i18n.language)}>
                 <span className="inline-flex shrink-0 items-center gap-1">
                   <Clock aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />
-                  <span className="truncate">{formatRelativeTime(skill.updatedAt, i18n.language)}</span>
+                  <time dateTime={skill.updatedAt} className="whitespace-nowrap tabular-nums">{formatLocalDateTimeWithSeconds(skill.updatedAt)}</time>
                 </span>
               </Tooltip>
             ) : null}
             {ownerDisplayName && (
-              <span className="inline-flex min-w-0 flex-1 items-center">
+              <span className="inline-flex min-w-0 flex-[1_1_6rem] items-center">
                 {publisher}
               </span>
             )}
