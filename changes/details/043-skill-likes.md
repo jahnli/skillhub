@@ -1,12 +1,16 @@
 # Skill 点赞、人员名单与悬停资料卡
 
-日期：2026-12-10
+日期：2026-12-11
 
 ## 入口与交互
 
 点赞位于 Skill 详情右侧信息卡片的「分享 / 安装到 Agent」下方，上方为圆形点赞按钮，下方居中横排最多 5 个最近点赞者头像，超出人数显示为“+N”。不显示“X 人点赞”文案，摘要加载期间不显示加载文字或占位块；无人点赞时只显示按钮，读取失败可重试。
 
-点击头像或“+N”打开完整名单，标题人数使用数字 Badge，人员按点赞时间从新到旧分页，显示姓名和本地化时间。名单每页默认 20 人，支持键盘关闭及焦点返回。点赞、取消点赞等待后端确认并刷新计数，提交期间禁用重复操作；失败不留下虚假的点赞状态。
+点击头像或“+N”打开完整名单，标题人数使用数字 Badge，人员按点赞时间从新到旧分页，显示姓名和本地化时间。名单每页默认 20 人，支持键盘关闭及焦点返回。
+
+点赞按钮保留 40px 圆形与拇指图标，按压时呈果冻形变，点赞后气泡和星光独立向上散开；取消点赞以较轻回弹及退色收尾。按压为 55ms，点赞回弹为 240ms，取消回弹为 180ms，颜色和图标填充过渡为 100ms；气泡持续 360–440ms，错峰最多 30ms。中途再次按压从当前形态衔接，拖出、取消指针操作或失焦会收尾；保留键盘操作和焦点提示，系统启用减少动态时停止装饰动画与形变。
+
+点赞、取消点赞立即显示目标按钮状态并标示处理中，动效不延迟请求；写入期间禁用重复操作，人数在写入确认前保留原值。写入成功后更新当前 Skill、当前查看者的缓存状态与计数，即可再次操作，摘要及已打开的名单在后台刷新；新写入开始和成功确认时取消过期摘要读取，避免迟到响应覆盖后续状态。写入失败恢复服务端缓存状态并显示错误；已有摘要的后台刷新失败时保留缓存与按钮可操作性，不将整个点赞区域替换为加载错误。
 
 单个头像复用已安装的 `@semi-intl/avatar`，悬停或键盘聚焦打开资料卡，鼠标可以移入卡片阅读，Escape 关闭。头像悬停无背景底色，保留键盘焦点提示；缺图由头像组件回退展示。中、英、韩、俄文案与现有主题配套。
 
@@ -34,6 +38,6 @@
 - `server/skillhub-app/src/main/java/com/iflytek/skillhub/controller/portal/SkillLikeController.java`、`server/skillhub-app/src/main/java/com/iflytek/skillhub/service/SkillLikeAppService.java`：接口、可信身份、可见性与状态校验。
 - `server/skillhub-app/src/main/java/com/iflytek/skillhub/repository/JpaSkillLikeQueryRepository.java`、`SkillPublisherProfileQueryRepository.java`：分页及批量目录资料投影。
 - `server/skillhub-infra/src/main/java/com/iflytek/skillhub/infra/jpa/JpaSkillLikeRepository.java`：幂等写入和本人撤回。
-- `web/src/features/social/skill-likes.tsx`、`web/src/features/social/use-skill-likes.ts`：布局、名单、资料卡、缓存及操作状态。
+- `web/src/features/social/skill-likes.tsx`、`web/src/features/social/skill-likes.css`、`web/src/features/social/use-skill-likes.ts`：布局、名单、资料卡、按压与气泡动效、缓存及操作状态。
 - `web/src/shared/lib/skill-directory-profile.ts`、`web/src/features/notification/notification-session.ts`：共用资料映射及会话隔离。
 - `server/skillhub-app/src/test/java/com/iflytek/skillhub/repository/SkillLikePostgresTest.java`、`server/skillhub-app/src/test/java/com/iflytek/skillhub/controller/SkillLikeControllerTest.java`、`web/src/features/social/skill-likes.test.tsx`：迁移、并发、权限、资料展示及交互验证。

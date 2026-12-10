@@ -1,5 +1,5 @@
 import { LoadingIndicator } from '@/shared/components/loading-indicator'
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { UserAvatar as ProfileAvatar } from '@semi-intl/avatar/avatar'
 import '@semi-intl/avatar/styles.css'
 import { useTranslation } from 'react-i18next'
@@ -14,11 +14,62 @@ import { cn } from '@/shared/lib/utils'
 import { Button } from '@/shared/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/shared/ui/dialog'
 import { useSetSkillLike, useSkillLikes, useSkillLikeUsers, type SkillLikeUser } from './use-skill-likes'
+import './skill-likes.css'
 
 interface SkillLikesProps {
   skillId: number
   canInteract: boolean
   onRequireLogin: () => void
+}
+
+// Fixed paths keep the one-shot feedback stable during request updates.
+const bubbles = [
+  [-42, -32], [-26, -60], [5, -78], [32, -56], [48, -24], [-50, -54],
+  [-15, -86], [20, -38], [40, -72], [-36, -22], [0, -48], [54, -44],
+].map(([x, y], index) => ({
+  '--bubble-start-x': `${x * 0.3}px`,
+  '--bubble-x': `${x}px`,
+  '--bubble-y': `${y}px`,
+  '--bubble-drift': `${x + (index % 2 ? 6 : -6)}px`,
+  '--bubble-size': `${index % 3 === 2 ? 10 : 8 + (index % 4) * 3}px`,
+  '--bubble-color': ['210 95% 65%', '259 90% 75%', '326 85% 73%', '177 65% 53%'][index % 4],
+  '--bubble-delay': `${(index % 4) * 10}ms`,
+  '--bubble-duration': `${360 + (index % 3) * 40}ms`,
+} as CSSProperties))
+
+function useLikeButtonMotion(skillId: number, userId?: string) {
+  const animation = useRef<Animation | null>(null)
+  const pressing = useRef(false)
+
+  useEffect(() => {
+    const preference = window.matchMedia('(prefers-reduced-motion: reduce)')
+    const cancel = () => { animation.current?.cancel(); pressing.current = false }
+    preference.addEventListener('change', cancel)
+    return () => { preference.removeEventListener('change', cancel); cancel() }
+  }, [skillId, userId])
+
+  function move(button: HTMLButtonElement, pressed: boolean, celebrating = false) {
+    pressing.current = pressed
+    if (!button.animate || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    // Sample before cancelling so interrupted presses continue from the visible shape.
+    const transform = getComputedStyle(button).transform
+    animation.current?.cancel()
+    animation.current = button.animate(pressed ? [
+      { transform }, { transform: 'scale(1.12, 0.78)' },
+    ] : [
+      { transform },
+      { transform: celebrating ? 'scale(1.1, 0.82)' : 'scale(1.04, 0.94)', offset: 0.16 },
+      { transform: celebrating ? 'translateY(-3px) scale(0.92, 1.1)' : 'scale(0.98, 1.03)', offset: 0.42 },
+      { transform: celebrating ? 'translateY(1px) scale(1.06, 0.94)' : 'scale(1.01, 0.99)', offset: 0.7 },
+      { transform: 'translateY(0) scale(1)' },
+    ], { duration: pressed ? 55 : celebrating ? 240 : 180, easing: 'ease-out', fill: pressed ? 'forwards' : 'none' })
+  }
+
+  return {
+    press: (button: HTMLButtonElement) => move(button, true),
+    release: (button: HTMLButtonElement, celebrating: boolean) => move(button, false, celebrating),
+    cancel: (button: HTMLButtonElement) => { if (pressing.current) move(button, false) },
+  }
 }
 
 function SkillLikeAvatar({ person, listOpen, onShowLikes }: {
@@ -64,23 +115,39 @@ export function SkillLikes({ skillId, canInteract, onRequireLogin }: SkillLikesP
   const mutation = useSetSkillLike(skillId, user?.userId)
   const [open, setOpen] = useState(false)
   const [page, setPage] = useState(0)
+  const [celebration, setCelebration] = useState<{ skillId: number; userId: string; sequence: number } | null>(null)
+  const celebrationSequence = useRef(0)
+  const [intent, setIntent] = useState<{ skillId: number; userId: string; liked: boolean } | null>(null)
+  const motion = useLikeButtonMotion(skillId, user?.userId)
   const listTrigger = useRef<HTMLButtonElement | null>(null)
   const users = useSkillLikeUsers(skillId, user?.userId, page, open && !authLoading)
   const total = summary.data?.total ?? 0
   const liked = summary.data?.liked ?? false
   const recent = (summary.data?.recentUsers ?? []).slice(0, 5)
   const listTotal = users.data?.total ?? total
+  const celebrate = celebration?.skillId === skillId && celebration.userId === user?.userId
+  // Immediate feedback for the pending intent; errors return to server state.
+  const displayedLiked = mutation.isPending && intent?.skillId === skillId && intent.userId === user?.userId
+    ? intent.liked : liked
 
-  function toggle() {
+  function toggle(button: HTMLButtonElement) {
+    motion.release(button, !!user && !liked)
     if (!user) { onRequireLogin(); return }
-    mutation.mutate(!liked)
+    const sequence = ++celebrationSequence.current
+    setIntent({ skillId, userId: user.userId, liked: !liked })
+    if (!liked) setCelebration({ skillId, userId: user.userId, sequence })
+    mutation.mutate(!liked, {
+      onError: () => {
+        setCelebration(current => current?.sequence === sequence ? null : current)
+      },
+    })
   }
 
   if (authLoading || summary.isPending) {
     return null
   }
 
-  if (summary.isError) {
+  if (summary.isError && !summary.data) {
     return <div className="space-y-2 py-8 text-center">
       <p role="alert" className="text-sm text-destructive">{t('skillLikes.loadFailed')}</p>
       <Button variant="outline" size="sm" onClick={() => void summary.refetch()}>{t('skillLikes.retry')}</Button>
@@ -89,19 +156,41 @@ export function SkillLikes({ skillId, canInteract, onRequireLogin }: SkillLikesP
 
   return (
     <section aria-label={t('skillLikes.section')} className="flex flex-col items-center gap-3 pt-2">
-      <Button
-        data-analytics-id={liked ? 'skill.like.remove' : 'skill.like.add'}
-        variant={liked ? 'default' : 'outline'}
-        size="icon"
-        className={cn('h-10 w-10 rounded-full border-primary', !liked && 'text-primary hover:text-primary')}
-        aria-label={liked ? t('skillLikes.unlike') : t('skillLikes.like')}
-        aria-pressed={liked}
-        aria-busy={mutation.isPending}
-        disabled={mutation.isPending || summary.isFetching || (!canInteract && !liked)}
-        onClick={toggle}
-      >
-        <ThumbsUp aria-hidden="true" className={cn('h-5 w-5', liked && 'fill-current')} />
-      </Button>
+      <div className="skill-like-control relative isolate" data-liked={displayedLiked}>
+        {celebrate && <span key={celebration.sequence} aria-hidden="true" className="skill-like-burst pointer-events-none absolute inset-0 z-10">
+          <span className="skill-like-halo absolute inset-0 rounded-full" />
+          {bubbles.map((style, index) => <span key={index} style={style} className="skill-like-particle absolute left-1/2 top-1/2">
+            <span className={index % 3 === 2 ? 'skill-like-sparkle' : 'skill-like-bubble'} />
+          </span>)}
+        </span>}
+        <Button
+          data-analytics-id={liked ? 'skill.like.remove' : 'skill.like.add'}
+          variant={displayedLiked ? 'default' : 'outline'}
+          size="icon"
+          className={cn(
+            'relative h-10 w-10 rounded-full border border-primary',
+            !displayedLiked && 'text-primary hover:text-primary',
+            mutation.isPending && 'disabled:opacity-100',
+          )}
+          aria-label={displayedLiked ? t('skillLikes.unlike') : t('skillLikes.like')}
+          aria-pressed={displayedLiked}
+          aria-busy={mutation.isPending}
+          disabled={mutation.isPending || (!canInteract && !liked)}
+          onPointerDown={event => { if (event.button === 0) motion.press(event.currentTarget) }}
+          onPointerLeave={event => motion.cancel(event.currentTarget)}
+          onPointerCancel={event => motion.cancel(event.currentTarget)}
+          onBlur={event => motion.cancel(event.currentTarget)}
+          onKeyDown={event => {
+            if (!event.repeat && (event.key === ' ' || event.key === 'Enter')) motion.press(event.currentTarget)
+          }}
+          onKeyUp={event => {
+            if (event.key === ' ' || event.key === 'Enter') motion.cancel(event.currentTarget)
+          }}
+          onClick={event => toggle(event.currentTarget)}
+        >
+          <ThumbsUp aria-hidden="true" className="skill-like-icon h-5 w-5" />
+        </Button>
+      </div>
       {mutation.isError && <p role="alert" className="text-sm text-destructive">{t('skillLikes.saveFailed')}</p>}
       {!canInteract && !liked && <p className="text-xs text-muted-foreground">{t('skillLikes.unavailable')}</p>}
       <Dialog open={open} onOpenChange={(value) => { setOpen(value); if (value) setPage(0) }}>

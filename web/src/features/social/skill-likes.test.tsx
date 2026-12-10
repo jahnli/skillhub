@@ -31,6 +31,7 @@ function mount(canInteract = true) {
 }
 
 beforeEach(() => {
+  vi.stubGlobal('matchMedia', vi.fn(() => ({ matches: false, addEventListener: vi.fn(), removeEventListener: vi.fn() })))
   client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } })
   mocks.user = { userId: 'user-a' }
   liked = false
@@ -45,7 +46,7 @@ beforeEach(() => {
     return { total: count, liked, recentUsers: people.slice(0, 5) }
   })
 })
-afterEach(() => { cleanup(); client.clear() })
+afterEach(() => { cleanup(); client.clear(); vi.unstubAllGlobals() })
 
 describe('skill likes', () => {
   it('opens an individual semi-intl profile on focus without loading the full list', async () => {
@@ -118,12 +119,103 @@ describe('skill likes', () => {
     expect(mocks.fetch).toHaveBeenCalledWith('/api/web/skills/10/like', expect.objectContaining({ method: 'DELETE' }))
   })
 
+  it('shows immediate feedback while a slow write is pending, without replaying on success', async () => {
+    let finishWrite: () => void = () => {}
+    const normal = mocks.fetch.getMockImplementation()!
+    mocks.fetch.mockImplementation((url, options) => options?.method
+      ? new Promise(resolve => { finishWrite = () => resolve(normal(url, options)) })
+      : normal(url, options))
+    const view = mount()
+    const button = await screen.findByRole('button', { name: 'Like' })
+    fireEvent.click(button)
+    await waitFor(() => expect(button.getAttribute('aria-busy')).toBe('true'))
+    expect(button.getAttribute('aria-pressed')).toBe('true')
+    const feedback = view.container.querySelector('.skill-like-burst')
+    expect(feedback).not.toBeNull()
+    expect(screen.getByText('+16')).toBeTruthy()
+    fireEvent.click(button)
+    expect(mocks.fetch.mock.calls.filter(([, options]) => options?.method)).toHaveLength(1)
+    await act(async () => finishWrite())
+    await waitFor(() => expect(button.getAttribute('aria-busy')).toBe('false'))
+    expect(screen.getByText('+17')).toBeTruthy()
+    expect(view.container.querySelector('.skill-like-burst')).toBe(feedback)
+  })
+
   it('prompts anonymous visitors to log in without sending a write', async () => {
     mocks.user = null
     mount()
     fireEvent.click(await screen.findByRole('button', { name: 'Like' }))
     expect(login).toHaveBeenCalledOnce()
     expect(mocks.fetch.mock.calls.every(([, options]) => !options?.method)).toBe(true)
+  })
+
+  it('allows reversing a confirmed like while refresh is slow and ignores the cancelled response', async () => {
+    const normal = mocks.fetch.getMockImplementation()!
+    let finishRefresh: (value: unknown) => void = () => {}
+    let refreshSignal: AbortSignal | undefined
+    let summaryReads = 0
+    mocks.fetch.mockImplementation((url, options) => {
+      if (!options?.method && !url.includes('/users?') && ++summaryReads === 2) {
+        refreshSignal = options?.signal
+        return new Promise(resolve => { finishRefresh = resolve })
+      }
+      return normal(url, options)
+    })
+    mount()
+    const button = await screen.findByRole('button', { name: 'Like' })
+    fireEvent.click(button)
+    await waitFor(() => expect(summaryReads).toBe(2))
+    await waitFor(() => expect(button.hasAttribute('disabled')).toBe(false))
+    expect(button.getAttribute('aria-pressed')).toBe('true')
+    expect(screen.getByText('+17')).toBeTruthy()
+    fireEvent.click(button)
+    await waitFor(() => expect(mocks.fetch).toHaveBeenCalledWith('/api/web/skills/10/like', expect.objectContaining({ method: 'DELETE' })))
+    await waitFor(() => expect(button.getAttribute('aria-busy')).toBe('false'))
+    expect(refreshSignal?.aborted).toBe(true)
+    await act(async () => finishRefresh({ liked: true, total: 999, recentUsers: people.slice(0, 5) }))
+    expect(button.getAttribute('aria-pressed')).toBe('false')
+    expect(screen.getByText('+16')).toBeTruthy()
+    expect(screen.queryByRole('alert')).toBeNull()
+  })
+
+  it('keeps a confirmed like usable if its background refresh fails', async () => {
+    const normal = mocks.fetch.getMockImplementation()!
+    let summaryReads = 0
+    mocks.fetch.mockImplementation((url, options) => {
+      if (!options?.method && !url.includes('/users?') && ++summaryReads > 1) return Promise.reject(new Error('offline'))
+      return normal(url, options)
+    })
+    mount()
+    const button = await screen.findByRole('button', { name: 'Like' })
+    fireEvent.click(button)
+    await waitFor(() => expect(client.getQueryState(['skill-likes', 10, 'user-a', 'summary'])?.status).toBe('error'))
+    await waitFor(() => expect(button.hasAttribute('disabled')).toBe(false))
+    expect(screen.getByRole('button', { name: 'Unlike' })).toBe(button)
+    expect(button.getAttribute('aria-pressed')).toBe('true')
+    expect(screen.getByText('+17')).toBeTruthy()
+  })
+
+  it.each([false, true])('immediately withdraws a like and restores the server state on failure=%s', async (fails) => {
+    liked = true
+    let finishWrite: () => void = () => {}
+    const normal = mocks.fetch.getMockImplementation()!
+    mocks.fetch.mockImplementation((url, options) => options?.method
+      ? new Promise((resolve, reject) => {
+        finishWrite = () => fails ? reject(new Error('offline')) : resolve(normal(url, options))
+      }) : normal(url, options))
+    mount()
+    const button = await screen.findByRole('button', { name: 'Unlike' })
+    fireEvent.click(button)
+    await waitFor(() => expect(button.getAttribute('aria-busy')).toBe('true'))
+    expect(button.getAttribute('aria-pressed')).toBe('false')
+    expect(screen.getByText('+16')).toBeTruthy()
+    fireEvent.click(button)
+    expect(mocks.fetch.mock.calls.filter(([, options]) => options?.method)).toHaveLength(1)
+    await act(async () => finishWrite())
+    await waitFor(() => expect(button.getAttribute('aria-busy')).toBe('false'))
+    expect(button.getAttribute('aria-pressed')).toBe(String(fails))
+    expect(screen.getByText(fails ? '+16' : '+15')).toBeTruthy()
+    expect(screen.queryByRole('alert') !== null).toBe(fails)
   })
 
   it('prevents duplicate clicks and shows failed writes without changing the count', async () => {
@@ -134,12 +226,14 @@ describe('skill likes', () => {
     const button = await screen.findByRole('button', { name: 'Like' })
     fireEvent.click(button)
     await waitFor(() => expect(button.hasAttribute('disabled')).toBe(true))
+    expect(button.getAttribute('aria-pressed')).toBe('true')
     fireEvent.click(button)
     expect(mocks.fetch.mock.calls.filter(([, options]) => options?.method)).toHaveLength(1)
     rejectWrite(new Error('offline'))
     expect((await screen.findByRole('alert')).textContent).toContain('Could not save')
     expect(screen.getByText('+16')).toBeTruthy()
     expect(button.getAttribute('aria-pressed')).toBe('false')
+    expect(document.querySelector('.skill-like-burst')).toBeNull()
   })
 
   it('opens the real dialog, paginates names and dates, and closes with Escape', async () => {
@@ -186,7 +280,8 @@ describe('skill likes', () => {
     view.rerender(<QueryClientProvider client={client}><SkillLikes skillId={10} canInteract onRequireLogin={login} /></QueryClientProvider>)
     await screen.findByRole('button', { name: 'Like' })
     finishPrevious({ liked: true, total: 999, recentUsers: [] })
-    await waitFor(() => expect(client.getQueryData(['skill-likes', 10, 'user-a', 'summary'])).toBeTruthy())
+    await act(async () => {})
+    expect(client.getQueryData(['skill-likes', 10, 'user-a', 'summary'])).toBeUndefined()
     expect(screen.queryByRole('button', { name: 'Likes (999)' })).toBeNull()
     expect(screen.getByRole('button', { name: 'Like' }).getAttribute('aria-pressed')).toBe('false')
   })

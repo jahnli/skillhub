@@ -1,0 +1,103 @@
+/* The button squashes on press, then rebounds as bubbles rise independently.
+   Neither animation delays the request or changes the surrounding layout. */
+.skill-like-control {
+  --like-halo-duration: 260ms;
+}
+
+.skill-like-control > button {
+  transition: background-color 100ms ease-out, border-color 100ms ease-out, color 100ms ease-out;
+}
+
+.skill-like-control > button:active:not(:disabled) {
+  transform: none;
+}
+
+.skill-like-control .skill-like-icon {
+  fill: currentColor;
+  fill-opacity: 0;
+  transition: fill-opacity 100ms ease-out;
+}
+
+.skill-like-control[data-liked='true'] .skill-like-icon {
+  fill-opacity: 1;
+}
+
+.skill-like-control .skill-like-burst {
+  opacity: 1;
+  transition: opacity 100ms ease-out;
+}
+
+.skill-like-control[data-liked='false'] .skill-like-burst {
+  opacity: 0;
+}
+
+.skill-like-control .skill-like-halo {
+  border: 2px solid hsl(var(--primary) / 0.3);
+  animation: skill-like-halo var(--like-halo-duration) ease-out both;
+}
+
+.skill-like-control .skill-like-particle {
+  width: var(--bubble-size);
+  height: var(--bubble-size);
+  margin: calc(var(--bubble-size) / -2);
+  color: hsl(var(--bubble-color));
+  animation: skill-like-rise var(--bubble-duration) ease-out var(--bubble-delay) both;
+}
+
+.skill-like-control .skill-like-bubble,
+.skill-like-control .skill-like-sparkle {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.skill-like-control .skill-like-bubble {
+  border: 1.5px solid currentColor;
+  border-radius: 50%;
+  background: radial-gradient(circle at 30% 25%, hsl(var(--bubble-color) / 0.35), hsl(var(--bubble-color) / 0.05) 65%);
+}
+
+.skill-like-control .skill-like-bubble::before {
+  content: '';
+  position: absolute;
+  top: 18%;
+  left: 22%;
+  width: 25%;
+  height: 25%;
+  border-radius: 50%;
+  background: currentColor;
+  opacity: 0.55;
+}
+
+.skill-like-control .skill-like-sparkle {
+  background: currentColor;
+  clip-path: polygon(50% 0, 62% 37%, 100% 50%, 62% 63%, 50% 100%, 38% 63%, 0 50%, 38% 37%);
+  animation: skill-like-twinkle var(--bubble-duration) ease-out var(--bubble-delay) both;
+}
+
+@keyframes skill-like-halo {
+  0% { transform: scale(0.9); opacity: 0.7; }
+  100% { transform: scale(1.65); opacity: 0; }
+}
+
+@keyframes skill-like-rise {
+  0% { transform: translate(var(--bubble-start-x), 5px) scale(0.2); opacity: 0; }
+  15% { opacity: 1; }
+  55% { transform: translate(var(--bubble-x), calc(var(--bubble-y) * 0.7)) scale(1); opacity: 0.95; }
+  100% { transform: translate(var(--bubble-drift), var(--bubble-y)) scale(1.15); opacity: 0; }
+}
+
+@keyframes skill-like-twinkle {
+  0% { transform: rotate(-20deg) scale(0.4); }
+  45% { transform: rotate(30deg) scale(1.15); }
+  100% { transform: rotate(65deg) scale(0.5); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skill-like-control .skill-like-burst { display: none; }
+  .skill-like-control .skill-like-burst * { animation: none; }
+  .skill-like-control .skill-like-icon { transition: none; }
+  .skill-like-control > button,
+  .skill-like-control > button:active:not(:disabled) { transform: none; transition: none; }
+}
