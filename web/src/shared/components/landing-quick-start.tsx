@@ -57,7 +57,7 @@ function AgentAccessPanel() {
               role="tab"
               aria-selected={activeView === id}
               onClick={() => setActiveView(id)}
-              className={`relative px-4 py-2.5 text-xs font-semibold transition-[color,background-color] duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 ${activeView === id ? 'bg-background/70 text-foreground' : 'text-muted-foreground hover:bg-background/40 hover:text-foreground'}`}
+              className={`relative px-4 py-2.5 text-xs font-semibold transition-[color,background-color] duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 ${activeView === id ? 'bg-secondary/70 text-foreground' : 'text-muted-foreground hover:bg-secondary/40 hover:text-foreground'}`}
             >
               {label}
               <span className={`absolute inset-x-0 -bottom-px h-0.5 origin-center bg-foreground transition-transform duration-200 ${activeView === id ? 'scale-x-100' : 'scale-x-0'}`} aria-hidden />
@@ -358,7 +358,7 @@ export function LandingQuickStartSection() {
   if (!activeMode) return null
 
   return (
-    <section id="quickstart" className="relative z-10 w-full overflow-hidden bg-secondary/70 py-16 md:py-20">
+    <section id="quickstart" className="relative z-10 w-full overflow-hidden bg-background py-16 md:py-20">
       <div className="absolute inset-0 bg-dots opacity-40" aria-hidden />
       <div className={`relative ${APP_FRAME_CLASS_NAME}`}>
         <div className="mb-12 max-w-3xl">
@@ -377,7 +377,7 @@ export function LandingQuickStartSection() {
                   type="button"
                   aria-pressed={active}
                   onClick={() => setActiveMode(mode.id)}
-                  className={`group relative flex w-full items-center gap-4 border-b border-border/70 px-2 py-5 text-left transition-[background-color,transform] duration-200 focus-visible:z-10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset ${active ? 'bg-background/65' : 'hover:bg-background/35 active:translate-x-px'}`}
+                  className={`group relative flex w-full items-center gap-4 border-b border-border/70 px-2 py-5 text-left transition-[background-color,transform] duration-200 focus-visible:z-10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset ${active ? 'bg-secondary/65' : 'hover:bg-secondary/35 active:translate-x-px'}`}
                 >
                   <span className={`absolute inset-y-3 left-0 w-0.5 origin-center bg-foreground transition-transform duration-200 ${active ? 'scale-y-100' : 'scale-y-0'}`} aria-hidden />
                   <span className={`font-mono text-[11px] font-semibold transition-colors duration-200 ${active ? 'text-foreground' : 'text-muted-foreground'}`}>{mode.number}</span>
