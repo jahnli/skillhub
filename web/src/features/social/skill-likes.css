@@ -94,7 +94,33 @@
   100% { transform: rotate(65deg) scale(0.5); }
 }
 
+.skill-like-avatars {
+  --avatar-layout-duration: 200ms;
+  position: relative;
+  width: 156px;
+  height: 0;
+  transition: height var(--avatar-layout-duration) cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.skill-like-avatars[data-visible='true'] {
+  height: 40px;
+}
+
+.skill-like-avatar {
+  position: absolute;
+  top: 12px;
+  left: 50%;
+  display: inline-flex;
+  width: 28px;
+  height: 28px;
+}
+
+.skill-like-avatar[inert] {
+  pointer-events: none;
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .skill-like-avatars { transition: none; }
   .skill-like-control .skill-like-burst { display: none; }
   .skill-like-control .skill-like-burst * { animation: none; }
   .skill-like-control .skill-like-icon { transition: none; }

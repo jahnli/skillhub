@@ -1,5 +1,5 @@
 import { LoadingIndicator } from '@/shared/components/loading-indicator'
-import { useEffect, useRef, useState, type CSSProperties } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { UserAvatar as ProfileAvatar } from '@semi-intl/avatar/avatar'
 import '@semi-intl/avatar/styles.css'
 import { useTranslation } from 'react-i18next'
@@ -12,7 +12,7 @@ import { getPortalContainer } from '@/shared/lib/portal-container'
 import { getSkillDirectoryProfile } from '@/shared/lib/skill-directory-profile'
 import { cn } from '@/shared/lib/utils'
 import { Button } from '@/shared/ui/button'
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/shared/ui/dialog'
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/shared/ui/dialog'
 import { useSetSkillLike, useSkillLikes, useSkillLikeUsers, type SkillLikeUser } from './use-skill-likes'
 import './skill-likes.css'
 
@@ -108,6 +108,90 @@ function SkillLikeAvatar({ person, listOpen, onShowLikes }: {
   />
 }
 
+interface AvatarEntry {
+  person: SkillLikeUser
+  position: number
+  exiting: boolean
+}
+
+function MovingLikeAvatar({ entry, onExited, children }: {
+  entry: AvatarEntry
+  onExited: (id: SkillLikeUser['id']) => void
+  children: ReactNode
+}) {
+  const element = useRef<HTMLSpanElement>(null)
+  const animation = useRef<Animation | null>(null)
+  const mounted = useRef(false)
+  const { position, exiting, person } = entry
+
+  useLayoutEffect(() => {
+    const node = element.current!
+    if (exiting && node.contains(document.activeElement)) {
+      node.closest('section')?.querySelector<HTMLButtonElement>('.skill-like-control > button')?.focus()
+    }
+    const preference = window.matchMedia('(prefers-reduced-motion: reduce)')
+    const current = getComputedStyle(node)
+    const from = mounted.current
+      ? { transform: current.transform, opacity: current.opacity }
+      : { transform: `translate(${position}px, 5px) scale(0.94)`, opacity: '0' }
+    mounted.current = true
+    animation.current?.cancel()
+    const transform = `translate(${position}px, ${exiting ? 4 : 0}px) scale(${exiting ? 0.96 : 1})`
+    node.style.transform = transform
+    node.style.opacity = exiting ? '0' : '1'
+    const settle = () => {
+      animation.current?.cancel()
+      animation.current = null
+      if (exiting) onExited(person.id)
+    }
+    if (!node.animate || preference.matches) settle()
+    else {
+      animation.current = node.animate([from, { transform, opacity: exiting ? '0' : '1' }], {
+        duration: exiting ? 160 : 200,
+        easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
+      })
+      animation.current.onfinish = settle
+    }
+    const reduceMotion = () => { if (preference.matches) settle() }
+    preference.addEventListener('change', reduceMotion)
+    return () => {
+      preference.removeEventListener('change', reduceMotion)
+      // Keep the visible frame until the next layout effect samples it.
+      if (animation.current) animation.current.onfinish = null
+    }
+  }, [position, exiting, person.id, onExited])
+
+  useEffect(() => () => { animation.current?.cancel() }, [])
+
+  return <span ref={element} className="skill-like-avatar" inert={exiting} aria-hidden={exiting || undefined}
+    onFocusCapture={() => { animation.current?.cancel(); animation.current = null }}>
+    {children}
+  </span>
+}
+
+function SkillLikeAvatars({ people, listOpen, onShowLikes }: {
+  people: SkillLikeUser[]
+  listOpen: boolean
+  onShowLikes: (trigger: HTMLButtonElement) => void
+}) {
+  const [snapshot, setSnapshot] = useState<{ source: SkillLikeUser[]; entries: AvatarEntry[] }>({ source: [], entries: [] })
+  if (snapshot.source !== people) {
+    const entries = people.map((person, index) => ({ person, position: (index - (people.length - 1) / 2) * 32 - 14, exiting: false }))
+    const ids = new Set(people.map(person => person.id))
+    entries.push(...snapshot.entries.filter(entry => !ids.has(entry.person.id)).map(entry => ({ ...entry, exiting: true })))
+    setSnapshot({ source: people, entries })
+  }
+  const removeExited = useCallback((id: SkillLikeUser['id']) => {
+    setSnapshot(current => ({ ...current, entries: current.entries.filter(entry => entry.person.id !== id || !entry.exiting) }))
+  }, [])
+
+  return <div className="skill-like-avatars" data-visible={people.length > 0}>
+    {snapshot.entries.map(entry => <MovingLikeAvatar key={entry.person.id} entry={entry} onExited={removeExited}>
+      <SkillLikeAvatar person={entry.person} listOpen={listOpen || entry.exiting} onShowLikes={onShowLikes} />
+    </MovingLikeAvatar>)}
+  </div>
+}
+
 export function SkillLikes({ skillId, canInteract, onRequireLogin }: SkillLikesProps) {
   const { t, i18n } = useTranslation()
   const { user, isLoading: authLoading } = useAuth()
@@ -123,7 +207,7 @@ export function SkillLikes({ skillId, canInteract, onRequireLogin }: SkillLikesP
   const users = useSkillLikeUsers(skillId, user?.userId, page, open && !authLoading)
   const total = summary.data?.total ?? 0
   const liked = summary.data?.liked ?? false
-  const recent = (summary.data?.recentUsers ?? []).slice(0, 5)
+  const recent = useMemo(() => total > 0 ? (summary.data?.recentUsers ?? []).slice(0, 5) : [], [summary.data?.recentUsers, total])
   const listTotal = users.data?.total ?? total
   const celebrate = celebration?.skillId === skillId && celebration.userId === user?.userId
   // Immediate feedback for the pending intent; errors return to server state.
@@ -155,7 +239,7 @@ export function SkillLikes({ skillId, canInteract, onRequireLogin }: SkillLikesP
   }
 
   return (
-    <section aria-label={t('skillLikes.section')} className="flex flex-col items-center gap-3 pt-2">
+    <section aria-label={t('skillLikes.section')} className="flex flex-col items-center pt-2">
       <div className="skill-like-control relative isolate" data-liked={displayedLiked}>
         {celebrate && <span key={celebration.sequence} aria-hidden="true" className="skill-like-burst pointer-events-none absolute inset-0 z-10">
           <span className="skill-like-halo absolute inset-0 rounded-full" />
@@ -191,21 +275,14 @@ export function SkillLikes({ skillId, canInteract, onRequireLogin }: SkillLikesP
           <ThumbsUp aria-hidden="true" className="skill-like-icon h-5 w-5" />
         </Button>
       </div>
-      {mutation.isError && <p role="alert" className="text-sm text-destructive">{t('skillLikes.saveFailed')}</p>}
-      {!canInteract && !liked && <p className="text-xs text-muted-foreground">{t('skillLikes.unavailable')}</p>}
+      {mutation.isError && <p role="alert" className="mt-3 text-sm text-destructive">{t('skillLikes.saveFailed')}</p>}
+      {!canInteract && !liked && <p className="mt-3 text-xs text-muted-foreground">{t('skillLikes.unavailable')}</p>}
       <Dialog open={open} onOpenChange={(value) => { setOpen(value); if (value) setPage(0) }}>
-        {total > 0 && <div className="flex items-center gap-1">
-          {recent.map(person => <SkillLikeAvatar key={person.id} person={person} listOpen={open} onShowLikes={trigger => {
-            listTrigger.current = trigger
-            setPage(0)
-            setOpen(true)
-          }} />)}
-          {total > recent.length && <DialogTrigger asChild>
-            <Button data-analytics-id="skill.likes.open" variant="ghost" className="h-7 min-w-7 rounded-full bg-muted px-1.5 text-xs tabular-nums text-muted-foreground" aria-label={t('skillLikes.details', { count: total })} onClick={() => { listTrigger.current = null }}>
-              +{total - recent.length}
-            </Button>
-          </DialogTrigger>}
-        </div>}
+        <SkillLikeAvatars key={`${skillId}:${user?.userId ?? 'anonymous'}`} people={recent} listOpen={open} onShowLikes={trigger => {
+          listTrigger.current = trigger
+          setPage(0)
+          setOpen(true)
+        }} />
         <DialogContent closeAnalyticsId="skill.likes.close" onCloseAutoFocus={event => {
           if (listTrigger.current) {
             event.preventDefault()
