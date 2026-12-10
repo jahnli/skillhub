@@ -708,10 +708,3 @@
 .container-tray .item-idle:hover {
   background: hsl(var(--accent));
 }
-
-.si-identity.skill-publisher-identity {
-  gap: 6px;
-  --si-text: hsl(var(--muted-foreground));
-  --si-muted: hsl(var(--muted-foreground));
-  --si-accent: hsl(var(--primary));
-}
