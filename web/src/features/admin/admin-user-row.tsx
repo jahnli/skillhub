@@ -1,9 +1,11 @@
-import { CalendarDays, History, MoreHorizontal, Pencil, Shield, UserPlus } from 'lucide-react'
+import { UserActivityTime, UserEmploymentOverview } from '@semi-intl/avatar/user-cells'
+import '@semi-intl/avatar/styles.css'
+import { MoreHorizontal, Pencil, Shield } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import type { AdminUser } from '@/features/admin/use-admin-users'
 import { UserIdentity } from '@/shared/components/user-identity'
 import { getUserIdentityProfile } from '@/shared/lib/user-identity-profile'
-import { formatLocalDateTime } from '@/shared/lib/date-time'
+import { parseServerDateTime } from '@/shared/lib/date-time'
 import { Button } from '@/shared/ui/button'
 import {
   DropdownMenu,
@@ -32,6 +34,10 @@ type Props = {
   onReset: () => void
 }
 
+function toUnixSeconds(value?: string | null) {
+  return value ? parseServerDateTime(value).getTime() / 1000 : null
+}
+
 export function AdminUserRow({ user, approving, onApprove, onEdit, onToggle, onReset }: Props) {
   const { t, i18n } = useTranslation()
   const pending = user.status === 'PENDING'
@@ -45,43 +51,26 @@ export function AdminUserRow({ user, approving, onApprove, onEdit, onToggle, onR
     'inline-flex max-w-full items-center gap-1 rounded-md border border-border/60 px-1.5 py-0.5 text-xs'
   return (
     <TableRow className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-2 gap-y-1 p-3 md:table-row md:p-0 [&>td]:max-md:p-0">
-      <TableCell className="col-start-1 row-start-1 md:w-[17rem] md:max-w-[17rem] md:sticky md:left-0 md:z-[1] md:bg-card">
+      <TableCell className="col-start-1 row-start-1 md:sticky md:left-0 md:z-[1] md:bg-card">
         <UserIdentity profile={getUserIdentityProfile({ ...user, name: user.username })} />
       </TableCell>
-      <TableCell className="col-span-2 row-start-3 md:w-[26%]">
-        <div className="whitespace-pre-wrap [overflow-wrap:anywhere]">
-          {user.department}
-        </div>
-        {(user.jobLevel || user.hireDate) && (
-          <div className="mt-1 flex flex-wrap gap-1.5 text-muted-foreground">
-            {user.jobLevel && <span className={chip}>{user.jobLevel}</span>}
-            {user.hireDate && (
-              <Tooltip text={t('adminUsers.hireDate')}>
-                <span className={chip} tabIndex={0}>
-                  <CalendarDays size={12} />
-                  <span className="sr-only">{t('adminUsers.hireDate')} </span>
-                  {user.hireDate}
-                </span>
-              </Tooltip>
-            )}
-          </div>
-        )}
+      <TableCell className="col-span-2 row-start-3 min-w-0">
+        <UserEmploymentOverview
+          locale={i18n.language}
+          department={user.department}
+          jobLevel={user.jobLevel}
+          hireDate={user.hireDate}
+        />
       </TableCell>
-      <TableCell className="col-span-2 row-start-4 whitespace-nowrap text-xs tabular-nums text-muted-foreground">
-        <div className="grid gap-1">
-          {[
-            { label: t('adminUsers.registeredAt'), value: user.createdAt, Icon: UserPlus },
-            { label: t('adminUsers.updatedAt'), value: user.updatedAt, Icon: History },
-          ].map(({ label, value, Icon }) => (
-            <Tooltip key={label} text={label}>
-              <span className="inline-flex w-fit cursor-help items-center gap-2" tabIndex={0}>
-                <Icon size={16} aria-hidden="true" />
-                <span className="sr-only">{label} </span>
-                {value ? <time dateTime={value}>{formatLocalDateTime(value, i18n.language)}</time> : '—'}
-              </span>
-            </Tooltip>
-          ))}
-        </div>
+      <TableCell className="col-span-2 row-start-4">
+        <UserActivityTime
+          locale={i18n.language}
+          createdAt={toUnixSeconds(user.createdAt)}
+          updatedAt={toUnixSeconds(user.updatedAt)}
+          formatTimestamp={(seconds) => new Date(seconds * 1000).toLocaleString(i18n.language, {
+            dateStyle: 'medium', timeStyle: 'short',
+          })}
+        />
       </TableCell>
       <TableCell className="col-start-1 row-start-2">
         <div className="flex flex-wrap gap-1">

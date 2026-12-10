@@ -252,27 +252,21 @@ export function AdminUsersPage() {
                 {t('adminUsers.actionFailed')}
               </p>
             )}
-            <Table className="block md:table md:min-w-[54rem]">
+            <Table className="block md:table md:min-w-[54rem] md:table-fixed">
               <TableHeader className="sr-only bg-muted/40 md:not-sr-only md:table-header-group">
                 <TableRow>
                   {[
-                    'colUsername',
-                    'employment',
-                    'time',
-                    'colRole',
-                    'colStatus',
-                    'colActions',
-                  ].map((column, index) => (
+                    ['colUsername', 'md:w-[23%] md:sticky md:left-0 md:z-[1] md:bg-card'],
+                    ['employment', 'md:w-[26%]'],
+                    ['time', 'md:w-[20%]'],
+                    ['colRole', ''],
+                    ['colStatus', ''],
+                    ['colActions', 'text-right'],
+                  ].map(([column, className]) => (
                     <TableHead
                       key={column}
                       scope="col"
-                      className={
-                        index === 0
-                          ? 'md:sticky md:left-0 md:z-[1] md:bg-card'
-                          : column === 'colActions'
-                            ? 'text-right'
-                            : undefined
-                      }
+                      className={className}
                     >
                       {t(`adminUsers.${column}`)}
                     </TableHead>
