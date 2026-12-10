@@ -51,10 +51,10 @@ export function AdminUserRow({ user, approving, onApprove, onEdit, onToggle, onR
     'inline-flex max-w-full items-center gap-1 rounded-md border border-border/60 px-1.5 py-0.5 text-xs'
   return (
     <TableRow className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-2 gap-y-1 p-3 md:table-row md:p-0 [&>td]:max-md:p-0">
-      <TableCell className="col-start-1 row-start-1 md:sticky md:left-0 md:z-[1] md:bg-card">
+      <TableCell className="col-start-1 row-start-1 md:w-[17rem] md:max-w-[17rem] md:sticky md:left-0 md:z-[1] md:bg-card">
         <UserIdentity profile={getUserIdentityProfile({ ...user, name: user.username })} />
       </TableCell>
-      <TableCell className="col-span-2 row-start-3 min-w-0">
+      <TableCell className="col-span-2 row-start-3 md:w-[26%]">
         <UserEmploymentOverview
           locale={i18n.language}
           department={user.department}
