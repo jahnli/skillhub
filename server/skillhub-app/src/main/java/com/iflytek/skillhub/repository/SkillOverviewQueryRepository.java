@@ -1,6 +1,7 @@
 package com.iflytek.skillhub.repository;
 
 import com.iflytek.skillhub.dto.SkillOverview.DailyDownload;
+import com.iflytek.skillhub.dto.SkillOverview.HistoricalDownload;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Isolation;
@@ -19,7 +20,8 @@ public class SkillOverviewQueryRepository {
     public record Submitter(String id, String name, String openId, long submissions, long pending,
                             LocalDate lastSubmission, LocalDate oldestPending) {}
     public record Asset(String id, String name, String openId, long lifetimeDownloads, LocalDate firstPublished) {}
-    public record Facts(List<Submitter> submitters, List<Asset> assets, LocalDate downloadsAvailableFrom, List<DailyDownload> dailyDownloads) {}
+    public record Facts(List<Submitter> submitters, List<Asset> assets, LocalDate downloadsAvailableFrom, List<DailyDownload> dailyDownloads,
+                        List<HistoricalDownload> historicalDownloads) {}
 
     @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
     public Facts read(LocalDate start, LocalDate end) {
@@ -53,6 +55,12 @@ public class SkillOverviewQueryRepository {
             FROM skill_download_tracking WHERE singleton
             """)
                 .query(LocalDate.class).single();
-        return new Facts(submitters, assets, availableFrom, daily);
+        var history = start.isBefore(availableFrom) ? db.sql("""
+            SELECT h.skill_id::text AS skill_id, h.earliest_day, h.latest_day, h.downloads FROM skill_download_history h
+            JOIN skill s ON s.id = h.skill_id AND s.status = 'ACTIVE'
+            JOIN skill_version v ON v.id = s.latest_version_id AND v.status = 'PUBLISHED'
+            WHERE h.latest_day >= :start AND h.earliest_day <= :end
+            """).param("start", start).param("end", end).query(HistoricalDownload.class).list() : List.<HistoricalDownload>of();
+        return new Facts(submitters, assets, availableFrom, daily, history);
     }
 }
