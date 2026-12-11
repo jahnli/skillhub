@@ -144,8 +144,9 @@ const NotificationSettingsPage = createLazyRouteComponent(
   () => import('@/pages/settings/notification-settings'),
   'NotificationSettingsPage',
 )
-const SkillOverviewPage = createRoleProtectedRouteComponent(
-  () => import('@/pages/admin/skill-overview'), 'SkillOverviewPage', ['AUDITOR', 'SUPER_ADMIN'],
+const SkillOverviewPage = createLazyRouteComponent(
+  () => import('@/pages/admin/skill-overview'),
+  'SkillOverviewPage',
 )
 const AdminUsersPage = createRoleProtectedRouteComponent(
   () => import('@/pages/admin/users'),

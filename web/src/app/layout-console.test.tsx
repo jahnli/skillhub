@@ -50,14 +50,17 @@ beforeEach(() => { presentationSettings = undefined; pathname = '/dashboard'; re
 afterEach(cleanup)
 
 describe('shared console layout composition', () => {
-  it.each([['AUDITOR', true], ['SUPER_ADMIN', true], ['USER', false]] as const)(
-    'shows department overview navigation for the appropriate role (%s)', (role, visible) => {
-      roles = [role]
-      render(<Layout />)
-      const link = screen.queryByRole('link', { name: 'skillOverview.title' })
-      expect(link?.getAttribute('href') ?? null).toBe(visible ? '/overview' : null)
-    },
-  )
+  it.each(['USER', 'AUDITOR', 'SUPER_ADMIN'])('links to the overview from favorites for %s', (role) => {
+    roles = [role]
+    pathname = resolvedPathname = '/dashboard/stars'
+    render(<Layout />)
+    const link = { name: 'skillOverview.title' }
+    expect(within(screen.getByRole('banner')).getByRole('link', link).getAttribute('href')).toBe('/overview')
+    const sidebar = within(screen.getByRole('complementary'))
+    expect(sidebar.getByRole('link', link).getAttribute('href')).toBe('/overview')
+    fireEvent.click(sidebar.getByRole('button', { name: /dashboard.navigation/ }))
+    expect(sidebar.getAllByRole('link', link).map(item => item.getAttribute('href'))).toEqual(['/overview', '/overview'])
+  })
 
   it('keeps a single market entry in desktop and expanded mobile navigation', () => {
     pathname = '/search'

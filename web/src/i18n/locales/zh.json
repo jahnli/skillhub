@@ -1,5 +1,6 @@
 {
   "skillOverview": {
+    "accessRequired": "查看各部门的统计和贡献人明细需要审计员或超级管理员权限。",
     "expand": "展开下级部门",
     "noDepartments": "未找到匹配的部门",
     "title": "数据总览",

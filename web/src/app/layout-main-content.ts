@@ -45,7 +45,7 @@ export function getAppMainContentLayout(pathname: string): AppMainContentLayout 
   }
 
   if (pathname !== '/dashboard/publish' && (
-    pathname === '/dashboard' || pathname.startsWith('/dashboard/') || pathname.startsWith('/settings/') || pathname.startsWith('/admin/')
+    pathname === '/overview' || pathname === '/dashboard' || pathname.startsWith('/dashboard/') || pathname.startsWith('/settings/') || pathname.startsWith('/admin/')
   )) {
     return {
       mainClassName: CONSOLE_MAIN_CLASS_NAME,

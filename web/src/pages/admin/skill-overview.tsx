@@ -5,6 +5,8 @@ import { Boxes, Download, Upload, Users, Clock, Send, ClipboardList } from 'luci
 import { useAuth } from '@/features/auth/use-auth'
 import { fetchJson } from '@/api/client'
 import { DashboardPageHeader } from '@/shared/components/dashboard-page-header'
+import { LoadingIndicator } from '@/shared/components/loading-indicator'
+import { canAccessRoute } from '@/shared/lib/role-guard'
 import { Pagination } from '@/shared/components/pagination'
 import { Button } from '@/shared/ui/button'
 import { Card, CardHeader, CardTitle, CardContent } from '@/shared/ui/card'
@@ -217,13 +219,23 @@ function Results({
 
 export function SkillOverviewPage() {
   const { t } = useTranslation()
-  const { user } = useAuth()
+  const { user, isLoading } = useAuth()
+  if (isLoading) return <LoadingIndicator />
+  if (!user) return null
+  if (!canAccessRoute(user.platformRoles, ['AUDITOR', 'SUPER_ADMIN'])) {
+    return <DashboardPageHeader title={t('skillOverview.title')} subtitle={t('skillOverview.accessRequired')} />
+  }
+  return <DepartmentStatistics userId={user.userId} />
+}
+
+function DepartmentStatistics({ userId }: { userId: string }) {
+  const { t } = useTranslation()
   const [period, setPeriod] = useState(() => preset('week'))
   const [draft, setDraft] = useState(period)
   const [scope, setScope] = useState(ALL)
   const [draftScope, setDraftScope] = useState(ALL)
   const query = useQuery({
-    queryKey: ['admin', 'skill-overview', user?.userId, period],
+    queryKey: ['admin', 'skill-overview', userId, period],
     queryFn: ({ signal }) =>
       fetchJson<Overview>(`/api/v1/admin/skill-overview?${new URLSearchParams(period)}`, { signal }),
     staleTime: 60_000,

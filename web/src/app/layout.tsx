@@ -102,7 +102,7 @@ export function Layout() {
     { label: t('nav.publish'), to: '/dashboard/publish', analyticsId: 'skill.publish.open', auth: true },
     { label: t('nav.marketplace'), to: '/search', analyticsId: 'navigation.skills.open' },
     { label: t('nav.suites'), to: '/suites', analyticsId: 'navigation.suites.open' },
-    ...(isAuditor ? [{ label: t('skillOverview.title'), to: '/overview' }] : []),
+    { label: t('skillOverview.title'), to: '/overview', auth: true },
     { label: t('nav.dashboard'), to: '/dashboard', analyticsId: 'navigation.dashboard.open', auth: true },
   ]
 
