@@ -48,12 +48,29 @@ describe('Casdoor entry', () => {
     expect(authApi.getMe).toHaveBeenCalledTimes(2)
   })
 
-  it('resumes checks on the next reload after explicit logout', async () => {
-    window.location.search = '?signedOut=1&tab=files'
+  it.each(['/skills', '/skills/'])('starts normal authorization at the home page %s', async (path) => {
+    window.location.href = window.location.origin + path + '?tab=recent#featured'
+    const href = await getCasdoorSignInUrl()
+    expect(href).toBeDefined()
+    const entry = new URL(href!, window.location.origin)
+    expect(entry.pathname).toBe('/skills/oauth2/authorization/oidc')
+    expect(entry.searchParams.has('silent')).toBe(false)
+    expect(entry.searchParams.get('returnTo')).toBe('/?tab=recent&skillhubSsoChecked=1#featured')
+
+    window.location.href = window.location.origin + '/skills' + entry.searchParams.get('returnTo')
     expect(await getCasdoorSignInUrl()).toBeUndefined()
-    expect(window.location.search).toBe('?tab=files')
+    expect(window.location.href).toBe('https://example.com/skills/?tab=recent#featured')
+    expect(authApi.getMe).toHaveBeenCalledOnce()
+  })
+
+  it('stays on the home page after explicit logout and starts normal authorization on reload', async () => {
+    window.location.href = 'https://example.com/skills/?signedOut=1&tab=recent'
+    expect(await getCasdoorSignInUrl()).toBeUndefined()
+    expect(window.location.search).toBe('?tab=recent')
     expect(authApi.getProviders).not.toHaveBeenCalled()
-    expect(await getCasdoorSignInUrl()).toBeDefined()
+    const href = await getCasdoorSignInUrl()
+    expect(href).toBeDefined()
+    expect(new URL(href!, window.location.origin).searchParams.has('silent')).toBe(false)
   })
 
   it.each([

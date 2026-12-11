@@ -25,7 +25,9 @@ export async function getCasdoorSignInUrl(): Promise<string | undefined> {
 
     page.searchParams.set(checkComplete, '1')
     const returnTo = toRouterPath(page.pathname, page.search, page.hash)
-    const params = new URLSearchParams({ silent: 'true', returnTo })
+    const params = new URLSearchParams({ returnTo })
+    // The home page starts normal sign-in. Public deep links only probe for an existing session.
+    if (route !== '/') params.set('silent', 'true')
     return withBasePath(casdoor.authorizationUrl + '?' + params)
   } catch {
     // Anonymous pages and manual sign-in remain usable when the probe fails.
