@@ -162,6 +162,9 @@ function Results({
   const missing = data.downloadsAvailableFrom
     ? t('skillOverview.incompletePeriod', { start: period.start, end: period.end })
     : tr('historyMissing')
+  const dailyNote = stats.dailyComplete ? tr('daily') : data.downloadsAvailableFrom
+    ? t('skillOverview.historyFrom', { date: data.downloadsAvailableFrom })
+    : tr('noDailyData')
   const partial = !!data.downloadsAvailableFrom && !stats.available
   const noDownloads = (
     <p className="ov-empty">{partial ? tr('noObservedDownloads') : stats.available ? tr('noDownloads') : missing}</p>
@@ -232,7 +235,7 @@ function Results({
             centerContent
             icon={PieChart}
           >
-            {data.downloadsAvailableFrom && m.downloads ? (
+            {m.downloads > 0 ? (
               <Donut title={tr('periodShare')} rows={branches.map((r) => ({ ...r, value: r.v.downloads }))} />
             ) : (
               noDownloads
@@ -293,8 +296,8 @@ function Results({
       <section className="ov-panel">
         <SectionHeading icon={LineChart} title={tr('usage')} />
         <div className="ov-pair">
-          <Chart title={tr('periodRank')} icon={BarChartHorizontal} note={partial ? tr('topFive') : tr('topFive')}>
-            {data.downloadsAvailableFrom && stats.top.length ? (
+          <Chart title={tr('periodRank')} icon={BarChartHorizontal} note={tr('topFive')}>
+            {stats.top.length > 0 ? (
               <Bars
                 title={tr('periodRank')}
                 rows={stats.top.map((r) => ({ key: r.id, label: r.name, value: r.count }))}
@@ -303,12 +306,8 @@ function Results({
               noDownloads
             )}
           </Chart>
-          <Chart title={tr('trend')} icon={LineChart} note={stats.dailyComplete ? tr('daily') : missing}>
-            {stats.trend.length ? (
-              <Trend title={tr('trend')} days={stats.trend} />
-            ) : (
-              <p className="ov-empty">{tr('noDailyData')}</p>
-            )}
+          <Chart title={tr('trend')} icon={LineChart} note={dailyNote}>
+            <Trend title={tr('trend')} days={stats.trend} />
           </Chart>
         </div>
       </section>
