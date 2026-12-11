@@ -16959,6 +16959,13 @@ export interface components {
             /** Format: date */
             oldestPending?: string;
         };
+        DailyDownload: {
+            skillId?: string;
+            /** Format: date */
+            day?: string;
+            /** Format: int64 */
+            downloads?: number;
+        };
         Department: {
             id?: string;
             parentId?: string;
@@ -16977,6 +16984,9 @@ export interface components {
             departments?: components["schemas"]["Department"][];
             contributors?: components["schemas"]["Contributor"][];
             skills?: components["schemas"]["InventorySkill"][];
+            /** Format: date */
+            downloadsAvailableFrom?: string;
+            dailyDownloads?: components["schemas"]["DailyDownload"][];
         };
         ApiResponsePageResponseProfileReviewSummaryResponse: {
             /** Format: int32 */

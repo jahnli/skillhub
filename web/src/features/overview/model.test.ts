@@ -19,6 +19,8 @@ const data: Overview = {
     { id: 'u2', department: 'b', submissions: 0, pending: 1, oldestPending: '2026-12-02' },
     { id: 'u3', department: 'unassigned', submissions: 1, pending: 0, lastSubmission: '2026-12-09' },
   ],
+  downloadsAvailableFrom: '2026-12-01',
+  dailyDownloads: [{ skillId: 's', day: period.end, downloads: 2 }],
   skills: [{ id: 's', department: 'b', name: 'S', lifetimeDownloads: 7, firstPublished: period.start }],
 }
 
@@ -33,8 +35,15 @@ describe('department overview', () => {
       ['b', 0, 7],
     ])
     expect(division.people.map((p) => p.id)).toEqual(['u1'])
+    expect(division.total).toMatchObject({ downloads: 2, covered: 1, lifetime: 7 })
+    expect(division.trend.map((r) => r.value)).toEqual([0, 0, 0, 0, 2])
     expect(division.age).toBe(9)
-    expect(division.top).toEqual([{ id: 's', name: 'S', count: 7 }])
+    expect(division.top).toEqual([{ id: 's', name: 'S', count: 2 }])
+  })
+  it('keeps dates before daily collection distinct from zero activity', () => {
+    const stats = summarize({ ...data, downloadsAvailableFrom: period.end }, ALL, period)
+    expect(stats.available).toBe(false)
+    expect(stats.trend).toEqual([{ day: period.end, value: 2 }])
   })
   it('uses Monday through Sunday across the year boundary', () => {
     expect(preset('lastWeek', '2026-01-05')).toEqual({ start: '2025-12-29', end: '2026-01-04' })

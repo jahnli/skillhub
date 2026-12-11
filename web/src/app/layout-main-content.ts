@@ -39,13 +39,17 @@ export function getAppMainContentLayout(pathname: string): AppMainContentLayout 
     return { mainClassName: SPLIT_AUTH_MAIN_CLASS_NAME, contentClassName: '' }
   }
 
+  if (pathname === '/overview') {
+    return { mainClassName: DEFAULT_MAIN_CLASS_NAME, contentClassName: 'w-full bg-background' }
+  }
+
   // The market uses wider desktop content with its own responsive gutters.
   if (pathname === '/search') {
     return { mainClassName: DEFAULT_MAIN_CLASS_NAME, contentClassName: MARKET_CONTENT_CLASS_NAME }
   }
 
   if (pathname !== '/dashboard/publish' && (
-    pathname === '/overview' || pathname === '/dashboard' || pathname.startsWith('/dashboard/') || pathname.startsWith('/settings/') || pathname.startsWith('/admin/')
+    pathname === '/dashboard' || pathname.startsWith('/dashboard/') || pathname.startsWith('/settings/') || pathname.startsWith('/admin/')
   )) {
     return {
       mainClassName: CONSOLE_MAIN_CLASS_NAME,
