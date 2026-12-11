@@ -1,5 +1,6 @@
 package com.iflytek.skillhub.service.directory;
 
+import com.iflytek.skillhub.dto.SkillOverview.Department;
 import com.fasterxml.jackson.core.JsonParser;
 import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.JsonNode;
@@ -95,6 +96,59 @@ public class FeishuDirectoryClient {
             throw new Failure("SCOPE_CHANGED");
         }
         return new Snapshot(group.name(), before.fingerprint(), members);
+    }
+
+    public record OrgMember(String name, String department) {}
+    public record Organization(List<Department> departments, Map<String, OrgMember> members) {}
+
+    public Organization organization(String appId, String appSecret, Set<String> openIds) {
+        if (appId.isBlank() || appSecret.isBlank()) throw new Failure("CONFIGURATION");
+        long deadline = System.nanoTime() + Duration.ofSeconds(90).toNanos();
+        String token = token(appId, appSecret, deadline);
+        var departments = new TreeMap<String, Department>();
+        pages(token, CONTACTS_PATH + "/departments/0/children", uri -> uri.queryParam("fetch_child", true)
+                .queryParam("department_id_type", "open_department_id"), data -> {
+            for (var item : requireArray(data.path("items"))) {
+                var department = new Department(identifier(item.path("open_department_id")),
+                        identifier(item.path("parent_department_id")), requiredText(item, "name", 256));
+                departments.put(department.id(), department);
+            }
+        }, deadline);
+        var ids = openIds.stream().filter(id -> id.startsWith("ou_") && ID.matcher(id).matches()).sorted().toList();
+        var members = new TreeMap<String, OrgMember>();
+        for (int offset = 0; offset < ids.size(); offset += PAGE_SIZE) {
+            var batch = ids.subList(offset, Math.min(offset + PAGE_SIZE, ids.size()));
+            collectOrgMembers(token, batch, departments, members, deadline);
+        }
+        return new Organization(List.copyOf(departments.values()), Map.copyOf(members));
+    }
+
+    private void collectOrgMembers(String token, List<String> batch, Map<String, Department> departments,
+                                   Map<String, OrgMember> members, long deadline) {
+        JsonNode data;
+        try {
+            data = get(token, CONTACTS_PATH + "/users/batch", uri -> uri.queryParam("user_id_type", "open_id")
+                    .queryParam("department_id_type", "open_department_id").queryParam("user_ids", batch), deadline);
+        } catch (Failure failure) {
+            // One stale open_id makes Feishu reject the entire batch. Isolate it without dropping valid peers.
+            if (!"UNKNOWN_OPEN_ID".equals(failure.code())) throw failure;
+            if (batch.size() > 1) {
+                int middle = batch.size() / 2;
+                collectOrgMembers(token, batch.subList(0, middle), departments, members, deadline);
+                collectOrgMembers(token, batch.subList(middle, batch.size()), departments, members, deadline);
+            }
+            return;
+        }
+        for (var user : requireArray(data.path("items"))) {
+            String department = null;
+            for (var order : user.path("orders")) {
+                if (order.path("is_primary_dept").asBoolean()) department = order.path("department_id").asText();
+            }
+            var affiliations = user.path("department_ids");
+            if (department == null && affiliations.size() == 1) department = affiliations.get(0).asText();
+            members.put(identifier(user.path("open_id")), new OrgMember(requiredText(user, "name", 256),
+                    "0".equals(department) || (department != null && departments.containsKey(department)) ? department : "unassigned"));
+        }
     }
 
     private String token(String appId, String appSecret, long deadline) {
@@ -255,6 +309,18 @@ public class FeishuDirectoryClient {
                     return response.bodyToMono(byte[].class);
                 }
                 int status = response.statusCode().value();
+                if (status == 400) {
+                    return response.bodyToMono(byte[].class).flatMap(errorBody -> {
+                        try {
+                            if (json.readTree(errorBody).path("code").asInt() == 99992351) {
+                                return Mono.error(new Failure("UNKNOWN_OPEN_ID"));
+                            }
+                        } catch (IOException ignored) {
+                            // Keep malformed upstream errors in the transport failure category.
+                        }
+                        return Mono.error(new Failure("UPSTREAM_HTTP"));
+                    });
+                }
                 return Mono.error(new Failure(status == 401 || status == 403 ? "SCOPE" : "UPSTREAM_HTTP"));
             }).block(Duration.ofNanos(Math.min(remaining, REQUEST_TIMEOUT.toNanos())));
         } catch (Failure failure) {

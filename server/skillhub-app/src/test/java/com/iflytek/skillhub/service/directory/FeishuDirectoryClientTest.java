@@ -50,6 +50,24 @@ class FeishuDirectoryClientTest {
     }
 
     @Test
+    void overviewPreservesPrimaryDepartmentWhenAnotherAccountHasAStaleOpenId() {
+        enqueueToken();
+        ok(API + "/departments/0/children", """
+                {"items":[{"open_department_id":"dept","parent_department_id":"0","name":"Engineering"}],"has_more":false}
+                """);
+        add(PROFILES, 400, "{\"code\":99992351}");
+        ok(PROFILES, """
+                {"items":[{"open_id":"ou_a","name":"Member","department_ids":["other","dept"],
+                  "orders":[{"is_primary_dept":true,"department_id":"dept"}]}]}
+                """);
+        add(PROFILES, 400, "{\"code\":99992351}");
+        var directory = client.organization("app", SECRET, java.util.Set.of("ou_a", "ou_stale"));
+        assertThat(directory.members()).containsOnlyKeys("ou_a");
+        assertThat(directory.members().get("ou_a").department()).isEqualTo("dept");
+        assertThat(directory.departments()).hasSize(1);
+    }
+
+    @Test
     void readsCompleteScopeAndMembershipBeforeReturningDeterministicSnapshot() throws Exception {
         enqueueToken();
         ok(SCOPE, """
