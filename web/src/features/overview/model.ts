@@ -74,7 +74,7 @@ export function summarize(data: Overview, scope: string, period: Period, today =
   const counts = new Map<string, number>()
   const daily = new Map<string, number>()
   for (const row of data.dailyDownloads ?? []) {
-    if (!row.day || !row.skillId || !skillIds.has(row.skillId)) continue
+    if (!row.day || row.day < period.start || row.day > period.end || !row.skillId || !skillIds.has(row.skillId)) continue
     const count = row.downloads ?? 0
     counts.set(row.skillId, (counts.get(row.skillId) ?? 0) + count)
     daily.set(row.day, (daily.get(row.day) ?? 0) + count)
@@ -92,11 +92,8 @@ export function summarize(data: Overview, scope: string, period: Period, today =
     }
   }
   const trend = []
-  if (data.downloadsAvailableFrom) {
-    const first = period.start > data.downloadsAvailableFrom ? period.start : data.downloadsAvailableFrom
-    for (let day = first; day <= period.end; day = shift(day, 1)) {
-      trend.push({ day, value: daily.get(day) ?? 0 })
-    }
+  for (let day = period.start; day <= period.end; day = shift(day, 1)) {
+    trend.push({ day, value: daily.get(day) ?? 0 })
   }
   return {
     total,

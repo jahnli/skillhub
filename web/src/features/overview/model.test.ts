@@ -40,10 +40,28 @@ describe('department overview', () => {
     expect(division.age).toBe(9)
     expect(division.top).toEqual([{ id: 's', name: 'S', count: 2 }])
   })
-  it('keeps dates before daily collection distinct from zero activity', () => {
-    const stats = summarize({ ...data, downloadsAvailableFrom: period.end }, ALL, period)
+  it('includes every selected date and zero-fills gaps before and after recorded downloads', () => {
+    const stats = summarize({ ...data, downloadsAvailableFrom: '2026-12-12', dailyDownloads: [
+      { skillId: 's', day: '2026-12-08', downloads: 3 },
+      { skillId: 's', day: '2026-12-12', downloads: 4 },
+    ] }, ALL, period)
+    expect(stats.trend).toEqual([
+      { day: '2026-12-07', value: 0 },
+      { day: '2026-12-08', value: 3 },
+      { day: '2026-12-09', value: 0 },
+      { day: '2026-12-10', value: 0 },
+      { day: '2026-12-11', value: 0 },
+    ])
     expect(stats.available).toBe(false)
-    expect(stats.trend).toEqual([{ day: period.end, value: 2 }])
+    expect(stats.top).toEqual([{ id: 's', name: 'S', count: 3 }])
+    expect(stats.rows.find(([id]) => id === 'a')?.[1].downloads).toBe(3)
+  })
+  it('draws a zero trend for an empty range even without a collection start date', () => {
+    const empty = { ...data, downloadsAvailableFrom: undefined, dailyDownloads: [] }
+    expect(summarize(empty, ALL, period).trend.map(r => r.value)).toEqual([0, 0, 0, 0, 0])
+    expect(summarize(empty, ALL, { start: period.end, end: period.end }).trend).toEqual([
+      { day: period.end, value: 0 },
+    ])
   })
   it('uses Monday through Sunday across the year boundary', () => {
     expect(preset('lastWeek', '2026-01-05')).toEqual({ start: '2025-12-29', end: '2026-01-04' })

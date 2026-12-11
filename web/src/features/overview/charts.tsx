@@ -7,42 +7,40 @@ export function Bars({ rows, title }: { rows: ChartRow[]; title: string }) {
   const unit = Math.max(1, Math.ceil(rows.reduce((max, row) => Math.max(max, row.value), 0) / 4))
   const height = Math.max(160, rows.length * 27 + 28)
   return (
-    <div className="ov-plot-scroll">
-      <svg
-        className="ov-plot"
-        style={{ minHeight: rows.length > 8 ? height : undefined }}
-        viewBox={`0 0 486 ${height}`}
-        role="img"
-        aria-label={title}
-      >
-        {[0, 1, 2, 3, 4].map((i) => (
-          <g key={i}>
-            <path d={`M${108 + i * 83} 4v${height - 28}`} className="ov-gridline" />
-            <text x={108 + i * 83} y={height - 4} textAnchor="middle">
-              {(i * unit).toLocaleString()}
+    <svg
+      className="ov-plot"
+      style={{ minHeight: height }}
+      viewBox={`0 0 486 ${height}`}
+      role="img"
+      aria-label={title}
+    >
+      {[0, 1, 2, 3, 4].map((i) => (
+        <g key={i}>
+          <path d={`M${108 + i * 83} 4v${height - 28}`} className="ov-gridline" />
+          <text x={108 + i * 83} y={height - 4} textAnchor="middle">
+            {(i * unit).toLocaleString()}
+          </text>
+        </g>
+      ))}
+      {rows.map((r, i) => {
+        const y = ((height - 28) * (i + 0.5)) / rows.length
+        const width = (r.value / unit) * 83
+        return (
+          <g key={r.key}>
+            <title>
+              {r.label} · {r.value.toLocaleString()}
+            </title>
+            <text x="99" y={y + 5} textAnchor="end">
+              {r.label.length > 12 ? `${r.label.slice(0, 11)}…` : r.label}
+            </text>
+            <rect x="108" y={y - 7} rx="3" width={width} height="15" fill="#5387e9" />
+            <text x={114 + width} y={y + 5}>
+              {r.value.toLocaleString()}
             </text>
           </g>
-        ))}
-        {rows.map((r, i) => {
-          const y = ((height - 28) * (i + 0.5)) / rows.length
-          const width = (r.value / unit) * 83
-          return (
-            <g key={r.key}>
-              <title>
-                {r.label} · {r.value.toLocaleString()}
-              </title>
-              <text x="99" y={y + 5} textAnchor="end">
-                {r.label.length > 12 ? `${r.label.slice(0, 11)}…` : r.label}
-              </text>
-              <rect x="108" y={y - 7} rx="3" width={width} height="15" fill="#5387e9" />
-              <text x={114 + width} y={y + 5}>
-                {r.value.toLocaleString()}
-              </text>
-            </g>
-          )
-        })}
-      </svg>
-    </div>
+        )
+      })}
+    </svg>
   )
 }
 
@@ -96,6 +94,10 @@ export function Trend({ days, title }: { days: { day: string; value: number }[];
   const max = Math.max(1, ...days.map((r) => r.value))
   const x = (i: number) => 48 + (387 * i) / Math.max(1, days.length - 1)
   const y = (v: number) => 155 - (125 * v) / max
+  const labelCount = Math.min(days.length, 6)
+  const labelIndices = new Set(Array.from({ length: labelCount }, (_, i) =>
+    Math.round(i * (days.length - 1) / Math.max(1, labelCount - 1)),
+  ))
   const ticks = [...new Set([0, Math.round(max / 2), max])]
   return (
     <svg className="ov-plot" viewBox="0 0 475 185" role="img" aria-label={title}>
@@ -120,7 +122,7 @@ export function Trend({ days, title }: { days: { day: string; value: number }[];
               {r.day} · {r.value}
             </title>
           </circle>
-          {i % Math.ceil(days.length / 6) === 0 && (
+          {labelIndices.has(i) && (
             <text x={x(i)} y="177" textAnchor="middle">
               {r.day.slice(5)}
             </text>

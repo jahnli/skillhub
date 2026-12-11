@@ -17,7 +17,6 @@ import {
   LineChart,
   CalendarDays,
   ChevronDown,
-  Search,
   type LucideIcon,
 } from 'lucide-react'
 import { useAuth } from '@/features/auth/use-auth'
@@ -66,15 +65,17 @@ function Chart({
   icon: Icon,
   title,
   note,
+  centerContent = false,
   children,
 }: {
   icon: LucideIcon
   title: string
   note?: string
+  centerContent?: boolean
   children: ReactNode
 }) {
   return (
-    <div className="ov-chart">
+    <div className={centerContent ? 'ov-chart ov-chart-centered' : 'ov-chart'}>
       <div className="ov-chart-head">
         <Icon size={16} />
         <h3>{title}</h3>
@@ -159,9 +160,12 @@ function Results({
   const pages = Math.ceil(stats.people.length / 5)
   const current = Math.min(page, Math.max(pages - 1, 0))
   const missing = data.downloadsAvailableFrom
-    ? t('skillOverview.historyFrom', { date: data.downloadsAvailableFrom })
+    ? t('skillOverview.incompletePeriod', { start: period.start, end: period.end })
     : tr('historyMissing')
-  const noDownloads = <p className="ov-empty">{stats.available ? tr('noDownloads') : missing}</p>
+  const partial = !!data.downloadsAvailableFrom && !stats.available
+  const noDownloads = (
+    <p className="ov-empty">{partial ? tr('noObservedDownloads') : stats.available ? tr('noDownloads') : missing}</p>
+  )
   return (
     <>
       <div className="ov-scope">
@@ -225,10 +229,10 @@ function Results({
           </Chart>
           <Chart
             title={tr('periodShare')}
+            centerContent
             icon={PieChart}
-            note={stats.available ? t('skillOverview.downloadTotal', { count: m.downloads }) : undefined}
           >
-            {stats.available && m.downloads ? (
+            {data.downloadsAvailableFrom && m.downloads ? (
               <Donut title={tr('periodShare')} rows={branches.map((r) => ({ ...r, value: r.v.downloads }))} />
             ) : (
               noDownloads
@@ -289,8 +293,8 @@ function Results({
       <section className="ov-panel">
         <SectionHeading icon={LineChart} title={tr('usage')} />
         <div className="ov-pair">
-          <Chart title={tr('periodRank')} icon={BarChartHorizontal} note={tr('topFive')}>
-            {stats.available && stats.top.length ? (
+          <Chart title={tr('periodRank')} icon={BarChartHorizontal} note={partial ? tr('topFive') : tr('topFive')}>
+            {data.downloadsAvailableFrom && stats.top.length ? (
               <Bars
                 title={tr('periodRank')}
                 rows={stats.top.map((r) => ({ key: r.id, label: r.name, value: r.count }))}
@@ -300,7 +304,7 @@ function Results({
             )}
           </Chart>
           <Chart title={tr('trend')} icon={LineChart} note={tr('daily')}>
-            {stats.trend.length ? <Trend title={tr('trend')} days={stats.trend} /> : noDownloads}
+            <Trend title={tr('trend')} days={stats.trend} />
           </Chart>
         </div>
       </section>
@@ -325,51 +329,35 @@ export function SkillOverviewPage() {
 function DepartmentStatistics({ userId, viewerRoles }: { userId: string; viewerRoles: string[] }) {
   const { t } = useTranslation()
   const [period, setPeriod] = useState(() => preset('week'))
-  const [draft, setDraft] = useState(period)
   const [scope, setScope] = useState(ALL)
-  const [draftScope, setDraftScope] = useState(ALL)
   const [dateOpen, setDateOpen] = useState(false)
+  const today = todayInShanghai()
+  const anniversary = new Date(period.start || today)
+  anniversary.setUTCFullYear(anniversary.getUTCFullYear() + 1)
+  if (period.start.endsWith('-02-29')) anniversary.setUTCDate(0)
+  const valid =
+    period.start >= '2000-01-01' &&
+    period.start <= period.end &&
+    period.end <= today &&
+    Date.parse(period.end) <= anniversary.getTime()
   const query = useQuery({
     queryKey: ['admin', 'skill-overview', userId, viewerRoles, period],
     queryFn: ({ signal }) =>
       fetchJson<Overview>(`/api/v1/admin/skill-overview?${new URLSearchParams(period)}`, { signal }),
+    enabled: valid,
     staleTime: 60_000,
     retry: false,
   })
-  const applyScope = (id: string) => {
-    setScope(id)
-    setDraftScope(id)
-  }
-  const today = todayInShanghai()
-  const anniversary = new Date(draft.start || today)
-  anniversary.setUTCFullYear(anniversary.getUTCFullYear() + 1)
-  if (draft.start.endsWith('-02-29')) anniversary.setUTCDate(0)
-  const valid =
-    draft.start >= '2000-01-01' &&
-    draft.start <= draft.end &&
-    draft.end <= today &&
-    Date.parse(draft.end) <= anniversary.getTime()
-  const dirty = draftScope !== scope || draft.start !== period.start || draft.end !== period.end
   return (
     <section className="ov-frame">
-      <form
-        className="ov-toolbar"
-        onSubmit={(e) => {
-          e.preventDefault()
-          if (!valid) return
-          setDateOpen(false)
-          applyScope(draftScope)
-          setPeriod(draft)
-          if (!dirty) void query.refetch()
-        }}
-      >
+      <div className="ov-toolbar">
         <h1>{t('skillOverview.title')}</h1>
-        <DepartmentPicker data={query.data} value={draftScope} onChange={setDraftScope} />
+        <DepartmentPicker data={query.data} value={scope} onChange={setScope} />
         <Popover.Root open={dateOpen} onOpenChange={setDateOpen}>
           <Popover.Trigger asChild>
             <Button className="ov-date" type="button" variant="outline">
               <CalendarDays size={16} />
-              {draft.start.replaceAll('-', '/')} — {draft.end.replaceAll('-', '/')}
+              {period.start.replaceAll('-', '/')} — {period.end.replaceAll('-', '/')}
               <ChevronDown size={14} />
             </Button>
           </Popover.Trigger>
@@ -387,10 +375,10 @@ function DepartmentStatistics({ userId, viewerRoles }: { userId: string; viewerR
                   <Input
                     type="date"
                     required
-                    min={k === 'end' ? draft.start : '2000-01-01'}
+                    min={k === 'end' ? period.start : '2000-01-01'}
                     max={today}
-                    value={draft[k]}
-                    onChange={(e) => setDraft({ ...draft, [k]: e.target.value })}
+                    value={period[k]}
+                    onChange={(e) => setPeriod({ ...period, [k]: e.target.value })}
                   />
                 </label>
               ))}
@@ -399,7 +387,7 @@ function DepartmentStatistics({ userId, viewerRoles }: { userId: string; viewerR
                   key={k}
                   variant="ghost"
                   onClick={() => {
-                    setDraft(preset(k))
+                    setPeriod(preset(k))
                     setDateOpen(false)
                   }}
                 >
@@ -409,14 +397,10 @@ function DepartmentStatistics({ userId, viewerRoles }: { userId: string; viewerR
             </Popover.Content>
           </Popover.Portal>
         </Popover.Root>
-        <Button type="submit" className="ov-query" disabled={!valid || query.isFetching}>
-          <Search size={16} />
-          {t('skillOverview.apply')}
-        </Button>
-      </form>
-      {dirty ? (
+      </div>
+      {!valid ? (
         <p className="ov-pending" role="status">
-          {t(valid ? 'skillOverview.runQuery' : 'skillOverview.invalid')}
+          {t('skillOverview.invalid')}
         </p>
       ) : query.isError ? (
         <div className="ov-pending" role="alert">
@@ -431,7 +415,7 @@ function DepartmentStatistics({ userId, viewerRoles }: { userId: string; viewerR
           data={query.data}
           period={period}
           scope={scope}
-          changeScope={applyScope}
+          changeScope={setScope}
         />
       ) : (
         <LoadingIndicator />
