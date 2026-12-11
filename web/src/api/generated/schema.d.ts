@@ -28797,6 +28797,7 @@ export interface operations {
             query?: {
                 q?: string;
                 namespace?: string;
+                publicOnly?: boolean;
                 /** @description Skill origin; omitted means all sources */
                 source?: "all" | "platform" | "github";
                 label?: string[];

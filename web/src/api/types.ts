@@ -1,4 +1,4 @@
-import type { components } from './generated/schema'
+import type { components, operations } from './generated/schema'
 
 export type User = Omit<components['schemas']['AuthMeResponse'], 'userId' | 'displayName' | 'platformRoles'> & {
   userId: string
@@ -514,7 +514,9 @@ export interface SkillTag {
 }
 
 // Search and pagination
-export interface SearchParams {
+type SkillSearchQuery = NonNullable<operations['search']['parameters']['query']>
+
+export interface SearchParams extends Pick<SkillSearchQuery, 'publicOnly'> {
   source?: SkillSource
   q?: string
   namespace?: string

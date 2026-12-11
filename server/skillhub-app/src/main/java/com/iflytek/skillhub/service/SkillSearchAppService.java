@@ -152,9 +152,16 @@ public class SkillSearchAppService {
             String keyword, String namespaceSlug, String sortBy, int page, int size,
             List<String> labelSlugs, String userId, Map<Long, NamespaceRole> userNsRoles,
             SkillSearchSource source) {
+        return search(keyword, namespaceSlug, sortBy, page, size, labelSlugs, userId, userNsRoles, source, false);
+    }
+
+    public SearchResponse search(
+            String keyword, String namespaceSlug, String sortBy, int page, int size,
+            List<String> labelSlugs, String userId, Map<Long, NamespaceRole> userNsRoles,
+            SkillSearchSource source, boolean publicOnly) {
         Long namespaceId = resolveNamespaceId(namespaceSlug, userId, userNsRoles);
         SearchVisibilityScope scope = buildVisibilityScope(userId, userNsRoles);
-        return searchVisibleSkills(keyword, namespaceId, sortBy != null ? sortBy : "newest", page, size, labelSlugs, scope, false, source);
+        return searchVisibleSkills(keyword, namespaceId, sortBy != null ? sortBy : "newest", page, size, labelSlugs, scope, false, source, publicOnly);
     }
 
     public SearchResponse searchInstallableLatest(
@@ -167,7 +174,7 @@ public class SkillSearchAppService {
             Map<Long, NamespaceRole> userNsRoles) {
         Long namespaceId = resolveNamespaceId(namespaceSlug, userId, userNsRoles);
         SearchVisibilityScope scope = buildVisibilityScope(userId, userNsRoles);
-        return searchVisibleSkills(keyword, namespaceId, sortBy != null ? sortBy : "newest", page, size, List.of(), scope, true, SkillSearchSource.ALL);
+        return searchVisibleSkills(keyword, namespaceId, sortBy != null ? sortBy : "newest", page, size, List.of(), scope, true, SkillSearchSource.ALL, false);
     }
 
     private Long resolveNamespaceId(String namespaceSlug, String userId, Map<Long, NamespaceRole> userNsRoles) {
@@ -217,7 +224,8 @@ public class SkillSearchAppService {
             List<String> labelSlugs,
             SearchVisibilityScope scope,
             boolean requireInstallableLatest,
-            SkillSearchSource source) {
+            SkillSearchSource source,
+            boolean publicOnly) {
         SearchResult result = searchQueryService.search(new SearchQuery(
                 keyword,
                 namespaceId,
@@ -227,7 +235,8 @@ public class SkillSearchAppService {
                 size,
                 normalizeLabelSlugs(labelSlugs),
                 requireInstallableLatest,
-                source
+                source,
+                publicOnly
         ));
         List<SkillSummaryResponse> pageItems = mapVisibleSkillSummaries(result.skillIds(), scope.userId());
         if (suiteMembershipProjection != null) {

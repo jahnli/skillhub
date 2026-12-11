@@ -426,6 +426,9 @@
   },
   "search": {
     "market": {
+      "scope": "Filter scope",
+      "public": "Public",
+      "retryNamespaces": "Could not load namespaces. Retry",
       "appendFailed": "Could not load more. Your current results are kept.",
       "loadingMore": "Loading more skills…",
       "loadMore": "Load more",

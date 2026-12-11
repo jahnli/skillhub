@@ -426,6 +426,9 @@
   },
   "search": {
     "market": {
+      "scope": "筛选范围",
+      "public": "公开",
+      "retryNamespaces": "命名空间加载失败，点击重试",
       "appendFailed": "加载失败，已显示的 Skills 会保留。",
       "loadingMore": "正在加载更多 Skills…",
       "loadMore": "继续加载",

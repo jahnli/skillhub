@@ -416,6 +416,9 @@
   },
   "search": {
     "market": {
+      "scope": "필터 범위",
+      "public": "공개",
+      "retryNamespaces": "네임스페이스를 불러오지 못했습니다. 다시 시도",
       "appendFailed": "추가 로드에 실패했습니다. 기존 목록은 유지됩니다.",
       "loadingMore": "스킬을 추가로 불러오는 중…",
       "loadMore": "더 불러오기",
