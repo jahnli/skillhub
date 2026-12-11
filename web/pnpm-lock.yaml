@@ -58,8 +58,8 @@ importers:
         specifier: ^1.4.1
         version: 1.4.1(@types/react-dom@19.2.3(@types/react@19.2.14))(@types/react@19.2.14)(react-dom@19.2.4(react@19.2.4))(react@19.2.4)
       '@semi-intl/avatar':
-        specifier: 0.5.1
-        version: 0.5.1(@date-fns/tz@1.5.0)(@types/react@19.2.14)(date-fns@4.4.0)(react-dom@19.2.4(react@19.2.4))(react@19.2.4)
+        specifier: 0.5.2
+        version: 0.5.2(@date-fns/tz@1.5.0)(@types/react@19.2.14)(date-fns@4.4.0)(react-dom@19.2.4(react@19.2.4))(react@19.2.4)
       '@tanstack/react-query':
         specifier: ^5.64.0
         version: 5.90.21(react@19.2.4)
@@ -1654,8 +1654,8 @@ packages:
     cpu: [x64]
     os: [win32]
 
-  '@semi-intl/avatar@0.5.1':
-    resolution: {integrity: sha512-qjLigHxsibR70BziMWAfh3OezKs/1Dp+io8jbKYmXM3wLGS2z5topibeSnPu1A6wf9chRngExaja1SzukRRFXg==}
+  '@semi-intl/avatar@0.5.2':
+    resolution: {integrity: sha512-fa6HqGSjFr4XeZbdb/sRdOPFyXHFCQcB//bgmzLDLLEyOj6D2ryU1i6Ib0LIMKiBHBaWmZ2skxRVVrDDnJYUcw==}
     engines: {node: ^22.18.0 || ^24.11.0 || >=26.0.0}
     peerDependencies:
       react: ^18.3.0 || ^19.0.0
@@ -5213,7 +5213,7 @@ snapshots:
   '@rollup/rollup-win32-x64-msvc@4.59.0':
     optional: true
 
-  '@semi-intl/avatar@0.5.1(@date-fns/tz@1.5.0)(@types/react@19.2.14)(date-fns@4.4.0)(react-dom@19.2.4(react@19.2.4))(react@19.2.4)':
+  '@semi-intl/avatar@0.5.2(@date-fns/tz@1.5.0)(@types/react@19.2.14)(date-fns@4.4.0)(react-dom@19.2.4(react@19.2.4))(react@19.2.4)':
     dependencies:
       '@base-ui/react': 1.9.0(@date-fns/tz@1.5.0)(@types/react@19.2.14)(date-fns@4.4.0)(react-dom@19.2.4(react@19.2.4))(react@19.2.4)
       '@hugeicons/core-free-icons': 4.3.0

@@ -63,7 +63,7 @@ test.beforeEach(async ({ page }) => {
   })
 })
 
-test('shows employment, account times and the user ID beneath the name', async ({ page }) => {
+test('shows employment and the user ID beneath the name', async ({ page }) => {
   await expect(page.getByRole('columnheader')).toHaveText([
     'Username', 'Employment overview', 'Time', 'Role', 'Status', 'Actions',
   ])
@@ -88,18 +88,28 @@ test('shows employment, account times and the user ID beneath the name', async (
     ),
   ).toBe(true)
   await expect(employment).toContainText('2024-02-01')
-  const times = row.getByRole('cell').nth(2)
-  const tooltip = page.getByRole('tooltip')
-  for (const [label, timestamp] of [['Registered', user.createdAt], ['Updated', user.updatedAt]]) {
-    const entry = times.locator('[tabindex="0"]').filter({ hasText: label })
-    await expect(entry.locator('svg')).toBeVisible()
-    await expect(entry.locator('time')).toHaveAttribute('datetime', timestamp)
-    await expect(entry.locator('time')).toBeVisible()
-    await entry.hover()
-    await expect(tooltip).toHaveText(label)
-    await page.keyboard.press('Escape')
-    await expect(tooltip).toHaveCount(0)
-  }
+})
+
+test.describe('shared account times', () => {
+  test.use({ timezoneId: 'Asia/Shanghai' })
+
+  test('renders local seconds and the shared icon tooltips', async ({ page }) => {
+    const times = page.getByRole('row').filter({ hasText: 'Alex Lee' }).locator('[data-comp$="/UserActivityTime"]')
+    const entries = [
+      ['Last Login', user.updatedAt, '2025-04-02 19:00:00'],
+      ['Created', user.createdAt, '2024-03-01 18:00:00'],
+    ]
+    for (const [index, [label, timestamp, display]] of entries.entries()) {
+      const trigger = times.locator('[tabindex="0"]').filter({ hasText: label })
+      const time = times.locator('time').nth(index)
+      await expect(time).toHaveAttribute('datetime', new Date(timestamp).toISOString())
+      await expect(time).toHaveText(display)
+      await trigger.focus()
+      await expect(page.locator('.si-profile-tooltip')).toHaveText(label)
+      await page.keyboard.press('Escape')
+      await expect(page.locator('.si-profile-tooltip')).toHaveCount(0)
+    }
+  })
 })
 
 test('uses server-side paging, debounced search and status filters', async ({ page }) => {

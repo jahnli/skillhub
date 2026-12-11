@@ -65,11 +65,8 @@ export function AdminUserRow({ user, approving, onApprove, onEdit, onToggle, onR
       <TableCell className="col-span-2 row-start-4">
         <UserActivityTime
           locale={i18n.language}
+          lastLoginAt={toUnixSeconds(user.updatedAt)}
           createdAt={toUnixSeconds(user.createdAt)}
-          updatedAt={toUnixSeconds(user.updatedAt)}
-          formatTimestamp={(seconds) => new Date(seconds * 1000).toLocaleString(i18n.language, {
-            dateStyle: 'medium', timeStyle: 'short',
-          })}
         />
       </TableCell>
       <TableCell className="col-start-1 row-start-2">
