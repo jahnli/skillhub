@@ -30,7 +30,7 @@ class SkillOverviewServiceTest {
         when(repository.read(day, day)).thenReturn(new SkillOverviewQueryRepository.Facts(List.of(
                 new SkillOverviewQueryRepository.Submitter("staff", "Staff", null, 1, 0, day, null),
                 new SkillOverviewQueryRepository.Submitter("pending", "Other", null, 0, 1, null, day)),
-                List.of(), null, List.of()));
+                List.of(), null, List.of(), List.of()));
         when(directory.organization("", "", Set.of())).thenReturn(new FeishuDirectoryClient.Organization(List.of(), Map.of()));
         when(accounts.findByIdIn(List.of("staff"))).thenReturn(List.of(user));
 

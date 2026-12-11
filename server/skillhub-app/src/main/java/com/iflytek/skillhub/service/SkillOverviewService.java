@@ -76,7 +76,7 @@ public class SkillOverviewService {
             return new SkillOverview.InventorySkill(asset.id(), asset.name(), member == null ? "unassigned" : member.department(),
                     asset.lifetimeDownloads(), asset.firstPublished());
         }).toList();
-        return new SkillOverview(directory.departments(), people, skills, facts.downloadsAvailableFrom(), facts.dailyDownloads());
+        return new SkillOverview(directory.departments(), people, skills, facts.downloadsAvailableFrom(), facts.dailyDownloads(), facts.historicalDownloads());
     }
 
     private synchronized Organization directory(Set<String> ids) {

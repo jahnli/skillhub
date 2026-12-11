@@ -69,15 +69,23 @@ export function summarize(data: Overview, scope: string, period: Period, today =
       m.pending += p.pending!
       if (p.oldestPending && (!m.oldest || p.oldestPending < m.oldest)) m.oldest = p.oldestPending
     }
-  const available = !!data.downloadsAvailableFrom && period.start >= data.downloadsAvailableFrom
+  const dailyComplete = !!data.downloadsAvailableFrom && period.start >= data.downloadsAvailableFrom
+  const available = dailyComplete || Array.isArray(data.historicalDownloads)
   const skillIds = new Set(skills.map((s) => s.id))
   const counts = new Map<string, number>()
   const daily = new Map<string, number>()
   for (const row of data.dailyDownloads ?? []) {
-    if (!row.day || row.day < period.start || row.day > period.end || !row.skillId || !skillIds.has(row.skillId)) continue
+    if (!row.day || !row.skillId || !skillIds.has(row.skillId)) continue
+    if (row.day < period.start || row.day > period.end) continue
     const count = row.downloads ?? 0
     counts.set(row.skillId, (counts.get(row.skillId) ?? 0) + count)
     daily.set(row.day, (daily.get(row.day) ?? 0) + count)
+  }
+  for (const { skillId, earliestDay, latestDay, downloads } of data.historicalDownloads ?? []) {
+    if (!skillId || !skillIds.has(skillId) || !earliestDay || !latestDay || !downloads) continue
+    // Count a historical download only when its entire possible date range is in the period.
+    if (earliestDay < period.start || latestDay > period.end) continue
+    counts.set(skillId, (counts.get(skillId) ?? 0) + downloads)
   }
   for (const s of skills) {
     const count = counts.get(s.id!) ?? 0
@@ -98,6 +106,7 @@ export function summarize(data: Overview, scope: string, period: Period, today =
   return {
     total,
     available,
+    dailyComplete,
     trend,
     rows: [...rows].sort(
       (a, b) =>

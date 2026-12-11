@@ -16974,6 +16974,15 @@ export interface components {
             parentId?: string;
             name?: string;
         };
+        HistoricalDownload: {
+            skillId?: string;
+            /** Format: date */
+            earliestDay?: string;
+            /** Format: date */
+            latestDay?: string;
+            /** Format: int64 */
+            downloads?: number;
+        };
         InventorySkill: {
             id?: string;
             name?: string;
@@ -16990,6 +16999,7 @@ export interface components {
             /** Format: date */
             downloadsAvailableFrom?: string;
             dailyDownloads?: components["schemas"]["DailyDownload"][];
+            historicalDownloads?: components["schemas"]["HistoricalDownload"][];
         };
         ApiResponsePageResponseProfileReviewSummaryResponse: {
             /** Format: int32 */
