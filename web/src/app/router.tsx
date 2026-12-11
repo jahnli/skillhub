@@ -144,6 +144,9 @@ const NotificationSettingsPage = createLazyRouteComponent(
   () => import('@/pages/settings/notification-settings'),
   'NotificationSettingsPage',
 )
+const SkillOverviewPage = createRoleProtectedRouteComponent(
+  () => import('@/pages/admin/skill-overview'), 'SkillOverviewPage', ['AUDITOR', 'SUPER_ADMIN'],
+)
 const AdminUsersPage = createRoleProtectedRouteComponent(
   () => import('@/pages/admin/users'),
   'AdminUsersPage',
@@ -780,6 +783,13 @@ const settingsAccountsRoute = createRoute({
   },
 })
 
+const skillOverviewRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: 'overview',
+  beforeLoad: requireAuth,
+  component: SkillOverviewPage,
+})
+
 const adminUsersRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: 'admin/users',
@@ -882,6 +892,7 @@ const routeTree = rootRoute.addChildren([
   settingsProfileRoute,
   settingsNotificationsRoute,
   settingsAccountsRoute,
+  skillOverviewRoute,
   adminUsersRoute,
   adminAuditLogRoute,
   adminLabelsRoute,

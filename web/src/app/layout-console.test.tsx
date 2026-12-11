@@ -30,6 +30,7 @@ vi.mock('@/shared/hooks/use-namespace-queries', () => ({ useMyNamespaces: () => 
 vi.mock('@/features/auth/use-auth', () => ({ useAuth: () => ({ user: { userId: 'test-reader', displayName: 'Reader', platformRoles: roles, canChangePassword }, isLoading: false }) }))
 vi.mock('@/shared/components/language-switcher', () => ({ LanguageSwitcher: () => null }))
 vi.mock('@/shared/components/theme-toggle', () => ({ ThemeToggle: () => null }))
+vi.mock('@semi-intl/avatar/avatar', () => ({ UserAvatar: () => null }))
 vi.mock('@/shared/components/user-menu', () => ({ UserMenu: () => null }))
 vi.mock('@/features/notification/notification-bell', () => ({ NotificationBell: () => null }))
 
@@ -49,6 +50,15 @@ beforeEach(() => { presentationSettings = undefined; pathname = '/dashboard'; re
 afterEach(cleanup)
 
 describe('shared console layout composition', () => {
+  it.each([['AUDITOR', true], ['SUPER_ADMIN', true], ['USER', false]] as const)(
+    'shows department overview navigation for the appropriate role (%s)', (role, visible) => {
+      roles = [role]
+      render(<Layout />)
+      const link = screen.queryByRole('link', { name: 'skillOverview.title' })
+      expect(link?.getAttribute('href') ?? null).toBe(visible ? '/overview' : null)
+    },
+  )
+
   it('keeps a single market entry in desktop and expanded mobile navigation', () => {
     pathname = '/search'
     resolvedPathname = pathname
