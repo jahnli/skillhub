@@ -131,6 +131,7 @@ export function Layout() {
 
       {/* Header */}
       <header
+        data-overview={contentLayoutPathname === '/overview' || undefined}
         className={isSplitAuthRoute ? 'absolute right-5 top-4 z-50 flex items-center sm:right-10' : `${getAppHeaderClassName(isHeaderElevated)} shrink-0`}
         style={isSplitAuthRoute ? undefined : { borderColor: 'hsl(var(--border))' }}
       >

@@ -1,5 +1,6 @@
 package com.iflytek.skillhub.repository;
 
+import com.iflytek.skillhub.dto.SkillOverview.DailyDownload;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Isolation;
@@ -18,7 +19,7 @@ public class SkillOverviewQueryRepository {
     public record Submitter(String id, String name, String openId, long submissions, long pending,
                             LocalDate lastSubmission, LocalDate oldestPending) {}
     public record Asset(String id, String name, String openId, long lifetimeDownloads, LocalDate firstPublished) {}
-    public record Facts(List<Submitter> submitters, List<Asset> assets) {}
+    public record Facts(List<Submitter> submitters, List<Asset> assets, LocalDate downloadsAvailableFrom, List<DailyDownload> dailyDownloads) {}
 
     @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
     public Facts read(LocalDate start, LocalDate end) {
@@ -40,6 +41,18 @@ public class SkillOverviewQueryRepository {
             FROM skill s JOIN skill_version latest ON latest.id=s.latest_version_id AND latest.status='PUBLISHED'
             LEFT JOIN user_account u ON u.id=s.owner_id WHERE s.status='ACTIVE'
             """).query(Asset.class).list();
-        return new Facts(submitters, assets);
+        var daily = db.sql("""
+            SELECT d.skill_id::text AS skill_id, d.download_day AS day, d.downloads FROM skill_download_day d
+            JOIN skill s ON s.id = d.skill_id AND s.status = 'ACTIVE'
+            JOIN skill_version v ON v.id = s.latest_version_id AND v.status = 'PUBLISHED'
+            WHERE d.download_day BETWEEN :start AND :end
+            """).param("start", start).param("end", end).query(DailyDownload.class).list();
+        var availableFrom = db.sql("""
+            SELECT (started_at AT TIME ZONE 'Asia/Shanghai')::date
+                 + CASE WHEN (started_at AT TIME ZONE 'Asia/Shanghai')::time = TIME '00:00' THEN 0 ELSE 1 END
+            FROM skill_download_tracking WHERE singleton
+            """)
+                .query(LocalDate.class).single();
+        return new Facts(submitters, assets, availableFrom, daily);
     }
 }
