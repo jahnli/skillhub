@@ -1,5 +1,6 @@
 {
   "skillOverview": {
+    "accessRequired": "Viewing department statistics and contributor details requires the Auditor or Super Admin role.",
     "expand": "Browse subdepartments",
     "noDepartments": "No matching departments",
     "title": "Data overview",

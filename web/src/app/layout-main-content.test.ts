@@ -41,7 +41,7 @@ describe('getAppMainContentLayout', () => {
   })
 
   it.each([
-    '/dashboard', '/dashboard/skills', '/dashboard/tokens', '/dashboard/stars',
+    '/overview', '/dashboard', '/dashboard/skills', '/dashboard/tokens', '/dashboard/stars',
     '/dashboard/namespaces', '/dashboard/suites', '/dashboard/reviews', '/dashboard/governance',
     '/settings/profile', '/settings/security', '/settings/notifications', '/settings/accounts',
     '/dashboard/reviews/42', '/dashboard/namespaces/team/reviews/42',
