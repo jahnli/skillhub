@@ -48,6 +48,7 @@ public class SkillSearchController extends BaseApiController {
     public ApiResponse<SkillSearchAppService.SearchResponse> search(
             @RequestParam(required = false) String q,
             @RequestParam(required = false) String namespace,
+            @RequestParam(defaultValue = "false") boolean publicOnly,
             @Parameter(description = "Skill origin; omitted means all sources",
                     schema = @Schema(allowableValues = {"all", "platform", "github"}, defaultValue = "all"))
             @RequestParam(required = false) String source,
@@ -73,7 +74,8 @@ public class SkillSearchController extends BaseApiController {
                 labels,
                 userId,
                 userNsRoles,
-                parseSource(source)
+                parseSource(source),
+                publicOnly
         );
 
         return ok("response.success.read", includeLabels ? withLabels(response) : response);

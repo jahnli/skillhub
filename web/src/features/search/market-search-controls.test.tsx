@@ -1,8 +1,11 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { namespaceApi } from '@/api/client'
 import { MarketSearchControls } from './market-search-controls'
 
+vi.mock('@/api/client', () => ({ namespaceApi: { listVisible: vi.fn() } }))
 vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key: string) => key }) }))
 
 class ResizeObserverStub {
@@ -14,12 +17,15 @@ class ResizeObserverStub {
 function setup(labelCount = 8) {
   vi.stubGlobal('ResizeObserver', ResizeObserverStub)
   const props = {
-    query: '', onQueryChange: vi.fn(), onSearch: vi.fn(), source: 'platform' as const, onSourceChange: vi.fn(),
+    viewer: 'viewer', onScopeChange: vi.fn(), query: '', onQueryChange: vi.fn(), onSearch: vi.fn(), source: 'platform' as const, onSourceChange: vi.fn(),
     labels: ['Office', 'Development', 'Learning', 'Writing', 'Research', 'Security', 'Design', 'Archive'].slice(0, labelCount).map(displayName => ({ slug: displayName.toLowerCase(), displayName, type: 'RECOMMENDED' })),
     selectedLabel: 'office', onLabelChange: vi.fn(), starredOnly: false, onStarredToggle: vi.fn(),
     sort: 'newest', onSortChange: vi.fn(), namespace: '', onNamespaceClear: vi.fn(), resultCount: 26, isUpdating: false,
   }
-  const view = render(<MarketSearchControls {...props} />)
+  const client = new QueryClient()
+  const view = render(<MarketSearchControls {...props} />, {
+    wrapper: ({ children }) => <QueryClientProvider client={client}>{children}</QueryClientProvider>,
+  })
   return { ...props, updateFavorites: (starredOnly: boolean) => view.rerender(<MarketSearchControls {...props} starredOnly={starredOnly} />), updateQuery: (query: string) => view.rerender(<MarketSearchControls {...props} query={query} />) }
 }
 
@@ -45,6 +51,31 @@ describe('market search controls', () => {
     expect(screen.queryByText('search.market.labels')).toBeNull()
     expect(screen.queryByRole('combobox')).toBeNull()
     expect(screen.queryByText('search.results')).toBeNull()
+  })
+
+  it('lists All and Public before individual namespaces and keeps the label selection', async () => {
+    const list = vi.spyOn(namespaceApi, 'listVisible').mockResolvedValue([
+      { slug: 'public', displayName: 'Shared team' }, { slug: 'design', displayName: 'Design team' },
+    ])
+    Object.defineProperty(HTMLElement.prototype, 'scrollIntoView', { configurable: true, value: vi.fn() })
+    try {
+      const props = setup()
+      const open = () => fireEvent.keyDown(screen.getByRole('combobox', { name: 'search.market.scope' }), { key: 'ArrowDown' })
+      open()
+      const team = await screen.findByRole('option', { name: 'Shared team (@public)' })
+      expect(screen.getAllByRole('option').map(item => item.textContent)).toEqual([
+        'search.market.all', 'search.market.public', 'Shared team (@public)', 'Design team (@design)',
+      ])
+      fireEvent.click(team)
+      expect(props.onScopeChange).toHaveBeenCalledWith('public', undefined)
+      open()
+      fireEvent.click(await screen.findByRole('option', { name: 'search.market.public' }))
+      expect(props.onScopeChange).toHaveBeenCalledWith('', true)
+      expect(props.onLabelChange).not.toHaveBeenCalled()
+    } finally {
+      list.mockRestore()
+      delete (HTMLElement.prototype as Partial<HTMLElement>).scrollIntoView
+    }
   })
 
   it('keeps search explicit and routes source and favorite selection to the page', () => {

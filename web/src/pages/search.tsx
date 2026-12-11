@@ -22,15 +22,15 @@ import { cn } from '@/shared/lib/utils'
 import '@/features/github-sync/github-catalog.css'
 
 const PAGE_SIZE = 12
-interface MarketFilters { q: string; namespace: string; source: SkillSource; label: string; sort: string; starredOnly: boolean }
+interface MarketFilters { publicOnly?: true; q: string; namespace: string; source: SkillSource; label: string; sort: string; starredOnly: boolean }
 
-function filterStarredSkills(skills: SkillSummary[], query: string, namespace: string): SkillSummary[] {
+function filterStarredSkills(skills: SkillSummary[], query: string, namespace: string, publicOnly?: boolean): SkillSummary[] {
   const normalizedQuery = query.trim().toLowerCase()
   const normalizedNamespace = namespace.trim().toLowerCase()
 
   return skills.filter((skill) => {
     const matchesNamespace = !normalizedNamespace || skill.namespace.toLowerCase() === normalizedNamespace
-    if (!matchesNamespace) {
+    if (!matchesNamespace || (publicOnly && skill.visibility !== 'PUBLIC')) {
       return false
     }
     if (!normalizedQuery) {
@@ -62,13 +62,14 @@ export function SearchPage() {
   const q = normalizeSearchQuery(searchParams.q || '')
   const namespace = (searchParams.namespace || '').replace(/^@/, '')
   const source = searchParams.source ?? (namespace ? 'all' : 'platform')
+  const publicOnly = searchParams.publicOnly
   const selectedLabel = searchParams.label || ''
   const sort = searchParams.sort || 'newest'
   const starredOnly = searchParams.starredOnly ?? false
   const repositoryView = source === 'github' && !starredOnly && searchParams.view === 'repositories'
   const language = i18n.resolvedLanguage || i18n.language || 'en'
   const viewer = user?.userId ?? null
-  const params: MarketSearchParams = { q, namespace: namespace || undefined, source, label: selectedLabel || undefined, sort, size: PAGE_SIZE,
+  const params: MarketSearchParams = { q, namespace: namespace || undefined, publicOnly, source, label: selectedLabel || undefined, sort, size: PAGE_SIZE,
     ...(!repositoryView && !starredOnly && searchParams.page > 0 ? { page: searchParams.page } : {}) }
   const queryKey = getMarketSkillsKey(params, viewer, language)
   const scrollKey = JSON.stringify([queryKey, starredOnly, repositoryView])
@@ -80,7 +81,7 @@ export function SearchPage() {
   const query = useMarketSkills(params, viewer, language, !starredOnly && !isAuthLoading && !repositoryView)
   const { data: labels } = useVisibleLabels()
   const favorites = useMyStars(starredOnly && isAuthenticated)
-  const filteredFavorites = starredOnly ? sortStarredSkills(filterStarredSkills(favorites.data ?? [], q, namespace), sort) : []
+  const filteredFavorites = starredOnly ? sortStarredSkills(filterStarredSkills(favorites.data ?? [], q, namespace, publicOnly), sort) : []
   const favoritesVisible = favoriteWindow.key === scrollKey ? favoriteWindow.count : PAGE_SIZE
   const displayItems = starredOnly ? filteredFavorites.slice(0, favoritesVisible) : flattenMarketSkills(query.data?.pages)
   const resultCount = starredOnly ? filteredFavorites.length : query.data?.pages[0]?.total ?? 0
@@ -94,7 +95,7 @@ export function SearchPage() {
   const restoring = useMarketScroll(scrollKey, !repositoryView && !isPageLoading && displayItems.length > 0)
 
   const applyFilters = (next: MarketFilters, replace = false) => {
-    const nextParams: MarketSearchParams = { q: next.q, namespace: next.namespace || undefined, source: next.source, label: next.label || undefined, sort: next.sort, size: PAGE_SIZE }
+    const nextParams: MarketSearchParams = { q: next.q, namespace: next.namespace || undefined, publicOnly: next.publicOnly, source: next.source, label: next.label || undefined, sort: next.sort, size: PAGE_SIZE }
     const nextKey = getMarketSkillsKey(nextParams, viewer, language)
     const nextScrollKey = JSON.stringify([nextKey, next.starredOnly, false])
     clearMarketScroll(nextScrollKey)
@@ -104,7 +105,7 @@ export function SearchPage() {
     if (typeof window !== 'undefined') window.scrollTo({ top: 0, behavior: 'auto' })
     navigate({ to: '/search', search: { ...next, page: 0 }, ...(replace ? { replace: true } : {}) })
   }
-  const current: MarketFilters = { q, namespace, source, label: selectedLabel, sort, starredOnly }
+  const current: MarketFilters = { q, namespace, publicOnly, source, label: selectedLabel, sort, starredOnly }
   const handleSearch = (text: string) => {
     if (repositoryView) {
       setQueryInput(text)
@@ -113,7 +114,7 @@ export function SearchPage() {
     }
     const parsed = parseNamespaceSearchInput(text)
     setQueryInput(text)
-    startTransition(() => applyFilters({ ...current, q: parsed.query, namespace: parsed.namespace, source: searchParams.source ?? (parsed.namespace ? 'all' : 'platform') }, true))
+    startTransition(() => applyFilters({ ...current, q: parsed.query, namespace: parsed.namespace, publicOnly: parsed.namespace ? undefined : publicOnly, source: searchParams.source ?? (parsed.namespace ? 'all' : 'platform') }, true))
   }
   const handleSourceChange = (value: SkillSource) => applyFilters({ ...current, source: value })
   const handleStarredToggle = () => {
@@ -164,7 +165,9 @@ export function SearchPage() {
         source={source} onSourceChange={handleSourceChange} labels={labels ?? []} selectedLabel={selectedLabel}
         onLabelChange={label => applyFilters({ ...current, label: label === selectedLabel ? '' : label })}
         starredOnly={starredOnly} onStarredToggle={handleStarredToggle} sort={sort} onSortChange={value => applyFilters({ ...current, sort: value })}
-        namespace={namespace} onNamespaceClear={() => applyFilters({ ...current, namespace: '', source: searchParams.source ?? 'platform' })}
+        viewer={viewer} publicOnly={publicOnly} namespace={namespace}
+        onScopeChange={(namespace, publicOnly) => applyFilters({ ...current, namespace, publicOnly })}
+        onNamespaceClear={() => applyFilters({ ...current, namespace: '', source: searchParams.source ?? 'platform' })}
         resultCount={resultCount} isUpdating={!repositoryView && isUpdatingResults} repositoryView={repositoryView} browseNavigation={browseNavigation} />
       {!repositoryView && !starredOnly && searchParams.page > 0 && <Button variant="ghost" size="sm" onClick={() => applyFilters(current)}>{t('pagination.firstPage')}</Button>}
       {repositoryView ? <GithubRepositoryResults q={q} sort={sort} page={searchParams.page} size={PAGE_SIZE}
@@ -195,9 +198,9 @@ export function SearchPage() {
               : <span role="status" className="inline-flex items-center gap-2"><Check aria-hidden="true" className="h-4 w-4" />{t('search.market.allLoaded', { count: displayItems.length })}</span>}
           </div>
         </>
-      ) : <EmptyState title={starredOnly ? t('search.noStarredResults') : source === 'github' && !q && !namespace && !selectedLabel ? t('search.market.githubEmpty') : t('search.noResults')}
+      ) : <EmptyState title={starredOnly ? t('search.noStarredResults') : source === 'github' && !q && !namespace && !publicOnly && !selectedLabel ? t('search.market.githubEmpty') : t('search.noResults')}
         description={starredOnly ? (q ? t('search.noStarredResultsFor', { q }) : t('search.noStarredSkills')) : q ? t('search.noResultsFor', { q }) : undefined}
-        action={q || namespace || selectedLabel ? <Button onClick={() => { setQueryInput(''); applyFilters({ ...current, q: '', namespace: '', label: '' }) }}>{t('search.market.reset')}</Button>
+        action={q || namespace || publicOnly || selectedLabel ? <Button onClick={() => { setQueryInput(''); applyFilters({ ...current, q: '', namespace: '', publicOnly: undefined, label: '' }) }}>{t('search.market.reset')}</Button>
           : !starredOnly && source === 'github' ? <Button onClick={() => handleSourceChange('platform')}>{t('search.market.viewPlatform')}</Button> : undefined} />}
     </div>
   )

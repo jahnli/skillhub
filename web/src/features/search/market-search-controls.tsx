@@ -10,9 +10,10 @@ import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle, Dia
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/shared/ui/select'
 import { getPortalContainer } from '@/shared/lib/portal-container'
 import { cn } from '@/shared/lib/utils'
+import { MarketScopeSelect, type MarketScopeProps } from './market-scope-select'
 import { SearchBar } from './search-bar'
 
-interface MarketSearchControlsProps {
+interface MarketSearchControlsProps extends MarketScopeProps {
   query: string
   onQueryChange: (value: string) => void
   onSearch: (value: string) => void
@@ -25,7 +26,6 @@ interface MarketSearchControlsProps {
   onStarredToggle: () => void
   sort: string
   onSortChange: (value: string) => void
-  namespace: string
   onNamespaceClear: () => void
   resultCount: number
   isUpdating: boolean
@@ -129,7 +129,7 @@ export function MarketSearchControls(props: MarketSearchControlsProps) {
             {favoritesToggle(true)}
           </div>
           <div className="flex min-w-0 flex-wrap items-center gap-2">
-            <Button size="sm" variant={!props.selectedLabel ? 'soft' : 'outline'} aria-pressed={!props.selectedLabel} disabled={props.starredOnly} onClick={() => props.onLabelChange('')}>{t('search.market.all')}</Button>
+            <MarketScopeSelect viewer={props.viewer} namespace={props.namespace} publicOnly={props.publicOnly} onScopeChange={props.onScopeChange} />
             {!props.starredOnly && props.labels.slice(0, 6).map((label, index) => (
               <Tooltip key={label.slug} text={label.displayName}>
                 <Button size="sm" variant={props.selectedLabel === label.slug ? 'soft' : 'outline'}

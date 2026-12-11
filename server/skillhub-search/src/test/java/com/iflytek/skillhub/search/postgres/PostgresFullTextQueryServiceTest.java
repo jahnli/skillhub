@@ -57,6 +57,27 @@ class PostgresFullTextQueryServiceTest {
     }
 
     @Test
+    void publicFilterExcludesMemberOnlySkillsFromBothRowsAndTotal() {
+        EntityManager entityManager = mock(EntityManager.class);
+        Query rows = mock(Query.class);
+        Query count = mock(Query.class);
+        when(entityManager.createNativeQuery(anyString())).thenReturn(rows, count);
+        when(rows.getResultList()).thenReturn(List.of());
+        when(count.getSingleResult()).thenReturn(0L);
+
+        var scope = new SearchVisibilityScope("viewer", Set.of(7L), Set.of());
+        new PostgresFullTextQueryService(entityManager).search(new SearchQuery(
+                null, null, scope, "newest", 1, 12, List.of("design"), false, SkillSearchSource.PLATFORM, true));
+
+        var sql = ArgumentCaptor.forClass(String.class);
+        verify(entityManager, org.mockito.Mockito.times(2)).createNativeQuery(sql.capture());
+        for (String statement : sql.getAllValues()) {
+            assertThat(statement).contains("s.visibility = 'PUBLIC'", ":labelSlugs", "s.github_sync_managed = FALSE",
+                    "n.status <> 'ARCHIVED' OR s.namespace_id IN :memberNamespaceIds").doesNotContain("NAMESPACE_ONLY");
+        }
+    }
+
+    @Test
     void existingQueryConstructorsKeepAllSources() {
         assertThat(new SearchQuery(null, null, SearchVisibilityScope.anonymous(),
                 "newest", 0, 20).source()).isEqualTo(SkillSearchSource.ALL);

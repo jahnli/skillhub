@@ -54,7 +54,7 @@ class SkillSearchControllerTest {
                 eq(20),
                 eq(null),
                 any(),
-                any(), eq(SkillSearchSource.ALL)))
+                any(), eq(SkillSearchSource.ALL), eq(false)))
                 .thenReturn(new SkillSearchAppService.SearchResponse(List.of(), 0, 0, 20));
 
         mockMvc.perform(get("/api/web/skills")
@@ -78,7 +78,7 @@ class SkillSearchControllerTest {
                 eq(12),
                 eq(null),
                 any(),
-                any(), eq(SkillSearchSource.ALL)))
+                any(), eq(SkillSearchSource.ALL), eq(false)))
                 .thenReturn(new SkillSearchAppService.SearchResponse(List.of(), 0, 0, 12));
 
         mockMvc.perform(get("/api/web/skills")
@@ -100,7 +100,7 @@ class SkillSearchControllerTest {
                 eq(20),
                 eq(List.of("code-generation", "official")),
                 any(),
-                any(), eq(SkillSearchSource.ALL)))
+                any(), eq(SkillSearchSource.ALL), eq(false)))
                 .thenReturn(new SkillSearchAppService.SearchResponse(List.of(), 0, 0, 20));
 
         mockMvc.perform(get("/api/web/skills")
@@ -121,7 +121,7 @@ class SkillSearchControllerTest {
                 eq(20),
                 eq(null),
                 any(),
-                any(), eq(SkillSearchSource.ALL)))
+                any(), eq(SkillSearchSource.ALL), eq(false)))
                 .thenReturn(new SkillSearchAppService.SearchResponse(List.of(), 0, 0, 20));
 
         mockMvc.perform(get("/api/web/skills")
@@ -143,7 +143,7 @@ class SkillSearchControllerTest {
                 eq(20),
                 eq(null),
                 any(),
-                any(), eq(SkillSearchSource.ALL)))
+                any(), eq(SkillSearchSource.ALL), eq(false)))
                 .thenReturn(new SkillSearchAppService.SearchResponse(List.of(), 0, 0, 20));
 
         mockMvc.perform(get("/api/web/skills")
@@ -157,7 +157,7 @@ class SkillSearchControllerTest {
     @Test
     void searchShouldOmitLabelsUnlessRequested() throws Exception {
         when(skillSearchAppService.search(
-                eq(null), eq(null), eq("newest"), eq(0), eq(20), eq(null), any(), any(), eq(SkillSearchSource.ALL)))
+                eq(null), eq(null), eq("newest"), eq(0), eq(20), eq(null), any(), any(), eq(SkillSearchSource.ALL), eq(false)))
                 .thenReturn(new SkillSearchAppService.SearchResponse(List.of(summary(7L)), 1, 0, 20));
 
         mockMvc.perform(get("/api/web/skills"))
@@ -171,7 +171,7 @@ class SkillSearchControllerTest {
     @Test
     void searchShouldReturnLabelsWhenRequested() throws Exception {
         when(skillSearchAppService.search(
-                eq(null), eq(null), eq("newest"), eq(0), eq(20), eq(null), any(), any(), eq(SkillSearchSource.ALL)))
+                eq(null), eq(null), eq("newest"), eq(0), eq(20), eq(null), any(), any(), eq(SkillSearchSource.ALL), eq(false)))
                 .thenReturn(new SkillSearchAppService.SearchResponse(List.of(summary(7L)), 1, 0, 20));
         when(skillLabelProjectionService.labelsBySkillIds(List.of(7L)))
                 .thenReturn(Map.of(7L, List.of(new SkillLabelDto("automation", "TOPIC", "Automation"))));
@@ -186,7 +186,7 @@ class SkillSearchControllerTest {
     @Test
     void searchShouldReturnEmptyLabelArrayForSkillsWithoutLabels() throws Exception {
         when(skillSearchAppService.search(
-                eq(null), eq(null), eq("newest"), eq(0), eq(20), eq(null), any(), any(), eq(SkillSearchSource.ALL)))
+                eq(null), eq(null), eq("newest"), eq(0), eq(20), eq(null), any(), any(), eq(SkillSearchSource.ALL), eq(false)))
                 .thenReturn(new SkillSearchAppService.SearchResponse(List.of(summary(7L)), 1, 0, 20));
         when(skillLabelProjectionService.labelsBySkillIds(List.of(7L))).thenReturn(Map.of());
 
@@ -209,11 +209,11 @@ class SkillSearchControllerTest {
     @ValueSource(strings = {"all", "platform", "github"})
     void searchShouldPassSourceAndRetainProjection(String source) throws Exception {
         when(skillSearchAppService.search(eq(null), eq(null), eq("newest"), eq(0), eq(20),
-                eq(null), any(), any(), eq(SkillSearchSource.valueOf(source.toUpperCase(java.util.Locale.ROOT)))))
+                eq(null), any(), any(), eq(SkillSearchSource.valueOf(source.toUpperCase(java.util.Locale.ROOT))), eq(true)))
                 .thenReturn(new SkillSearchAppService.SearchResponse(
                         List.of(summary(7L).withSource(source).withVisibleSuites(true)), 1, 0, 20));
         when(skillLabelProjectionService.labelsBySkillIds(List.of(7L))).thenReturn(Map.of());
-        mockMvc.perform(get("/api/web/skills").param("source", source).param("include", "labels"))
+        mockMvc.perform(get("/api/web/skills").param("source", source).param("publicOnly", "true").param("include", "labels"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.items[0].source").value(source))
                 .andExpect(jsonPath("$.data.items[0].hasVisibleSuites").value(true));

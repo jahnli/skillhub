@@ -12,6 +12,7 @@ export interface RepositorySearch {
 
 export interface MarketSearch extends RepositorySearch {
   q: string
+  publicOnly?: true
   namespace?: string
   label?: string
   source?: SkillSource
@@ -34,9 +35,12 @@ export function validateMarketSearch(search: Record<string, unknown>): MarketSea
   const source = search.source === 'platform' || search.source === 'github' || search.source === 'all' ? search.source : undefined
   const starredOnly = search.starredOnly === true || search.starredOnly === 'true'
   const repositories = source === 'github' && !starredOnly && search.view === 'repositories'
+  const namespace = typeof search.namespace === 'string' ? search.namespace.replace(/^@/, '') || undefined : undefined
+  const publicOnly = !namespace && (search.publicOnly === true || search.publicOnly === 'true')
   return {
     q: normalizeSearchQuery(typeof search.q === 'string' ? search.q : ''),
-    namespace: typeof search.namespace === 'string' && search.namespace ? search.namespace.replace(/^@/, '') : undefined,
+    namespace,
+    publicOnly: publicOnly || undefined,
     label: typeof search.label === 'string' && search.label ? search.label : undefined,
     source,
     sort: typeof search.sort === 'string' && search.sort ? search.sort : 'newest',

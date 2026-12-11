@@ -1966,6 +1966,18 @@ export const organizationNamespaceEntitlementApi = {
 }
 
 export const namespaceApi = {
+  async listVisible(signal: AbortSignal): Promise<Pick<Namespace, 'slug' | 'displayName'>[]> {
+    const namespaces = new Map<string, Pick<Namespace, 'slug' | 'displayName'>>()
+    for (let page = 0; ; page++) {
+      const result = await fetchJson<PagedResponse<Namespace>>(
+        `${WEB_API_PREFIX}/namespaces?page=${page}&size=100&sort=slug,asc`, { signal },
+      )
+      for (const { slug, displayName } of result.items) namespaces.set(slug, { slug, displayName })
+      if (!result.items.length || (page + 1) * result.size >= result.total) break
+    }
+    return [...namespaces.values()]
+  },
+
   async invitationHistory(slug: string, page = 0, size = 10): Promise<NamespaceInvitationHistoryPage> {
     const params = new URLSearchParams({ page: String(page), size: String(size) })
     return fetchJson<NamespaceInvitationHistoryPage>(`${WEB_API_PREFIX}/namespaces/${normalizeNamespaceSlug(slug)}/invitations/history?${params}`)

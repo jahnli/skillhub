@@ -15,6 +15,10 @@ export function buildSkillSearchUrl(params: SearchParams) {
     queryParams.append('namespace', cleanNamespace)
   }
 
+  if (params.publicOnly) {
+    queryParams.append('publicOnly', 'true')
+  }
+
   if (params.label) {
     queryParams.append('label', params.label)
   }

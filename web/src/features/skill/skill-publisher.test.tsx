@@ -55,7 +55,7 @@ describe('publisher directory card', () => {
     vi.useFakeTimers()
     try {
       const name = screen.getByText('Alice')
-      const identity = name.closest<HTMLElement>('.skill-publisher-identity')!
+      const identity = name.closest<HTMLElement>('[data-comp$="/UserAvatar"]')!
       fireEvent.mouseOver(identity)
       fireEvent.mouseEnter(identity)
       fireEvent.mouseOver(name)

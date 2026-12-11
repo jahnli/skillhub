@@ -118,6 +118,6 @@ describe.each(['market', 'default'] as const)('%s publisher preview', variant =>
     expect(screen.getByText('skillCard.builtinPublisher')).toBeDefined()
     expect(screen.queryByText('Unlocalized system name')).toBeNull()
     view.rerender(<SkillCard variant={variant} skill={{ ...skill, ownerDisplayName: '  ' }} />)
-    expect(view.container.querySelector('.skill-publisher-identity')).toBeNull()
+    expect(view.container.querySelector('[data-comp$="/UserAvatar"]')).toBeNull()
   })
 })

@@ -19,10 +19,8 @@ type PublisherProps = {
 
 export { getPublisherProfile }
 
-function PublisherAvatar({ name, avatarUrl, card, builtin, size = 20 }: Omit<PublisherProps, 'skill'> & {
+function PublisherAvatar({ name, avatarUrl, card }: Omit<PublisherProps, 'skill'> & {
   card?: UserAvatarProfile
-  size?: number
-  builtin: boolean
 }) {
   const { t, i18n } = useTranslation()
   return (
@@ -32,9 +30,7 @@ function PublisherAvatar({ name, avatarUrl, card, builtin, size = 20 }: Omit<Pub
     }}>
       <UserAvatar
         user={{ name, avatarUrl, userId: '' }}
-        size={size}
-        className="skill-publisher-identity"
-        avatarClassName={builtin ? '!bg-primary !text-primary-foreground [&>span]:block [&>span]:leading-none [&>span]:-translate-y-px' : undefined}
+        nameClassName="text-foreground"
         locale={i18n.resolvedLanguage || i18n.language}
         profile={{ ...card, name: card?.name || name, avatarUrl: card?.avatarUrl || avatarUrl }}
         preview={{ container: getPortalContainer(), label: t('skillCard.publisherProfile', { name }), side: 'bottom' }}
@@ -49,7 +45,7 @@ export function SkillPublisher(props: PublisherProps) {
   const builtin = props.skill.ownerId === BUILTIN_SKILL_PUBLISHER_ID
   const profile = user && !builtin ? props.skill.publisherProfile : undefined
   return <PublisherAvatar key={JSON.stringify([user?.userId, props.skill.id, props.skill.ownerId])}
-    builtin={builtin} name={props.name} avatarUrl={props.avatarUrl}
+    name={props.name} avatarUrl={props.avatarUrl}
     card={profile ? getPublisherProfile(profile) : undefined} />
 }
 
@@ -74,9 +70,9 @@ export function SkillDetailPublisher({ skill, className }: {
   const profile = canLoadProfile && data ? getPublisherProfile(data) : undefined
 
   return (
-    <div role="group" aria-label={t('skillDetail.authorLabel', { name })} className={cn('flex min-w-0 text-base text-muted-foreground', className)}>
+    <div role="group" aria-label={t('skillDetail.authorLabel', { name })} className={cn('flex min-w-0', className)}>
       <PublisherAvatar key={JSON.stringify([user?.userId, id, ownerId])}
-        name={name} avatarUrl={profile?.avatarUrl ?? undefined} builtin={builtin} card={profile} size={24} />
+        name={name} avatarUrl={profile?.avatarUrl ?? undefined} card={profile} />
     </div>
   )
 }
