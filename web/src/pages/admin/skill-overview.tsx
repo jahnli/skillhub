@@ -303,8 +303,12 @@ function Results({
               noDownloads
             )}
           </Chart>
-          <Chart title={tr('trend')} icon={LineChart} note={tr('daily')}>
-            <Trend title={tr('trend')} days={stats.trend} />
+          <Chart title={tr('trend')} icon={LineChart} note={stats.dailyComplete ? tr('daily') : missing}>
+            {stats.trend.length ? (
+              <Trend title={tr('trend')} days={stats.trend} />
+            ) : (
+              <p className="ov-empty">{tr('noDailyData')}</p>
+            )}
           </Chart>
         </div>
       </section>

@@ -23,6 +23,8 @@
     "noObservedDownloads": "No download records are available for this department and period.",
     "noDownloads": "No downloads this period",
     "incompletePeriod": "Download records for {{start}} through {{end}} are incomplete. The total for this period is unknown.",
+    "historyFrom": "Complete daily records begin on {{date}}.",
+    "noDailyData": "Complete daily records are unavailable for this period.",
     "historyMissing": "Daily download data is unavailable on this server.",
     "dates": "Date range",
     "hints": {

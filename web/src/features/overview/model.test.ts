@@ -63,6 +63,37 @@ describe('department overview', () => {
       { day: period.end, value: 0 },
     ])
   })
+  it('combines historical windows and tracked downloads and deduplicates covered skills by department', () => {
+    const mixed: Overview = {
+      ...data,
+      downloadsAvailableFrom: '2026-12-12',
+      skills: [...data.skills!, { id: 'other', department: 'unassigned', lifetimeDownloads: 1 }],
+      historicalDownloads: [
+        { skillId: 's', earliestDay: '2026-12-05', latestDay: period.start, downloads: 1 },
+        { skillId: 's', earliestDay: period.start, latestDay: period.start, downloads: 1 },
+        { skillId: 's', earliestDay: period.start, latestDay: '2026-12-09', downloads: 2 },
+        { skillId: 's', earliestDay: '2026-11-01', latestDay: '2026-11-02', downloads: 1 },
+        { skillId: 'other', earliestDay: '2026-12-02', latestDay: '2026-12-08', downloads: 1 },
+      ],
+    }
+    const division = summarize(mixed, 'a', period)
+    expect(division.available).toBe(true)
+    expect(division.total).toMatchObject({ downloads: 5, covered: 1, inventory: 1 })
+    const all = summarize(mixed, ALL, period)
+    expect(all.total).toMatchObject({ downloads: 5, covered: 1, inventory: 2 })
+    expect(all.rows.map(([id, row]) => [id, row.downloads, row.covered])).toEqual([
+      ['a', 5, 1],
+      ['unassigned', 0, 0],
+    ])
+    expect(all.top).toEqual([{ id: 's', name: 'S', count: 5 }])
+    const full = summarize(mixed, ALL, { start: '2026-11-01', end: period.end })
+    expect(full.total).toMatchObject({ downloads: 8, covered: 2 })
+  })
+  it('shows known zeros before collection when the historical snapshot has no matching downloads', () => {
+    const empty = summarize({ ...data, downloadsAvailableFrom: '2026-12-12', historicalDownloads: [], dailyDownloads: [] }, ALL, period)
+    expect(empty.available).toBe(true)
+    expect(empty.total).toMatchObject({ downloads: 0, covered: 0, inventory: 1 })
+  })
   it('uses Monday through Sunday across the year boundary', () => {
     expect(preset('lastWeek', '2026-01-05')).toEqual({ start: '2025-12-29', end: '2026-01-04' })
   })

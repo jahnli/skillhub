@@ -23,6 +23,8 @@
     "noObservedDownloads": "所选部门和时段暂无可用的下载记录。",
     "noDownloads": "本期暂无下载",
     "incompletePeriod": "{{start}} 至 {{end}} 的下载记录不完整，无法确定这段时间的下载总量。",
+    "historyFrom": "完整的逐日统计自 {{date}} 起提供。",
+    "noDailyData": "该时段暂无完整的逐日统计",
     "historyMissing": "当前服务尚未提供按日下载统计。",
     "dates": "日期范围",
     "hints": {
