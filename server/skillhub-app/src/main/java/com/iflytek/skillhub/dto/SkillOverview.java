@@ -8,6 +8,7 @@ public record SkillOverview(List<Department> departments, List<Contributor> cont
     public record DailyDownload(String skillId, LocalDate day, long downloads) {}
     public record Department(String id, String parentId, String name) {}
     public record Contributor(String id, String name, String department, long submissions, long pending,
-                              LocalDate lastSubmission, LocalDate oldestPending) {}
+                              LocalDate lastSubmission, LocalDate oldestPending, String avatarUrl, String email,
+                              MemberResponse.MemberProfileCard card) {}
     public record InventorySkill(String id, String name, String department, long lifetimeDownloads, LocalDate firstPublished) {}
 }

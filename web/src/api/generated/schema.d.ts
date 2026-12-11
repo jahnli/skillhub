@@ -16958,6 +16958,9 @@ export interface components {
             lastSubmission?: string;
             /** Format: date */
             oldestPending?: string;
+            avatarUrl?: string;
+            email?: string;
+            card?: components["schemas"]["MemberProfileCard"];
         };
         DailyDownload: {
             skillId?: string;

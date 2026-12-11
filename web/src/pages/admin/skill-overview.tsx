@@ -24,6 +24,8 @@ import { useAuth } from '@/features/auth/use-auth'
 import { fetchJson } from '@/api/client'
 import { DashboardPageHeader } from '@/shared/components/dashboard-page-header'
 import { LoadingIndicator } from '@/shared/components/loading-indicator'
+import { UserIdentity } from '@/shared/components/user-identity'
+import { getUserIdentityProfile } from '@/shared/lib/user-identity-profile'
 import { canAccessRoute } from '@/shared/lib/role-guard'
 import { Button } from '@/shared/ui/button'
 import { Input } from '@/shared/ui/input'
@@ -249,7 +251,19 @@ function Results({
                 .slice(current * 5, current * 5 + 5)
                 .map((p) => ({
                   key: p.id!,
-                  cells: [p.name, label(p.department!), count(p.submissions!), p.lastSubmission],
+                  cells: [
+                    <UserIdentity profile={getUserIdentityProfile({
+                      ...p.card,
+                      userId: p.id!,
+                      name: p.name || p.id!,
+                      avatarUrl: p.avatarUrl,
+                      email: p.email,
+                      department: p.card?.department || tree.items.get(p.department!)?.name,
+                    })} />,
+                    label(p.department!),
+                    count(p.submissions!),
+                    p.lastSubmission,
+                  ],
                 }))}
             />
             <div className="ov-pager">
@@ -305,10 +319,10 @@ export function SkillOverviewPage() {
         <DashboardPageHeader title={t('skillOverview.title')} subtitle={t('skillOverview.accessRequired')} />
       </div>
     )
-  return <DepartmentStatistics key={user.userId} userId={user.userId} />
+  return <DepartmentStatistics key={user.userId} userId={user.userId} viewerRoles={user.platformRoles} />
 }
 
-function DepartmentStatistics({ userId }: { userId: string }) {
+function DepartmentStatistics({ userId, viewerRoles }: { userId: string; viewerRoles: string[] }) {
   const { t } = useTranslation()
   const [period, setPeriod] = useState(() => preset('week'))
   const [draft, setDraft] = useState(period)
@@ -316,7 +330,7 @@ function DepartmentStatistics({ userId }: { userId: string }) {
   const [draftScope, setDraftScope] = useState(ALL)
   const [dateOpen, setDateOpen] = useState(false)
   const query = useQuery({
-    queryKey: ['admin', 'skill-overview', userId, period],
+    queryKey: ['admin', 'skill-overview', userId, viewerRoles, period],
     queryFn: ({ signal }) =>
       fetchJson<Overview>(`/api/v1/admin/skill-overview?${new URLSearchParams(period)}`, { signal }),
     staleTime: 60_000,
