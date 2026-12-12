@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 260 128" fill="none">
+  <defs>
+    <linearGradient id="glass" x2=".8" y2="1">
+      <stop stop-color="#c5faff"/><stop offset=".5" stop-color="#85c8ff"/><stop offset="1" stop-color="#3870ff"/>
+    </linearGradient>
+    <linearGradient id="surface" x1=".1" x2=".95" y2=".75">
+      <stop stop-color="#75e7ff"/><stop offset=".4" stop-color="#499eff"/><stop offset="1" stop-color="#234bfa"/>
+    </linearGradient>
+    <linearGradient id="edge">
+      <stop stop-color="#4384ff"/><stop offset=".45" stop-color="#1f58ee"/><stop offset=".5" stop-color="#80c5ff"/>
+      <stop offset=".52" stop-color="#2552de"/><stop offset="1" stop-color="#183bc2"/>
+    </linearGradient>
+    <radialGradient id="shadow">
+      <stop stop-color="#285aff" stop-opacity=".55"/><stop offset="1" stop-color="#4076ff" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="grid" width="44" height="22" patternUnits="userSpaceOnUse">
+      <path d="M0 0l44 22M0 22L44 0" stroke="#669af8" stroke-width=".7" opacity=".31"/>
+    </pattern>
+    <path id="plate" d="M-48-4-6-25Q0-28 6-25L48-4Q56 0 48 4L6 25Q0 28-6 25L-48 4Q-56 0-48-4Z"/>
+    <path id="rim" d="M-52 0v7q0 2 4 4l42 21q6 3 12 0l42-21q4-2 4-4V0Z" fill="url(#edge)"/>
+  </defs>
+  <path fill="url(#grid)" d="M0 0h260v128H0z"/>
+  <g stroke="#619fff" stroke-linejoin="round">
+    <path d="M8 71l42-21 88 44 93-47 29 15M40 132l90-45 80 40 60-30M68 4l90 45 92-46"/>
+    <path d="M28 84l66 33 144-72M59 14l156 78 46-23" stroke-dasharray="3 4"/>
+    <g fill="#e5fbff" stroke-width="1.5">
+      <circle cx="50" cy="50" r="2.5"/><circle cx="231" cy="47" r="2.5"/><circle cx="68" cy="118" r="2.5"/>
+    </g>
+  </g>
+  <ellipse cx="144" cy="93" rx="91" ry="34" fill="url(#shadow)"/>
+  <g transform="translate(144 83)" stroke="#e9faff" stroke-width="1.2">
+    <use href="#plate" transform="translate(0 8) scale(1.4)" stroke="#689cff"/>
+    <g opacity=".68"><use href="#rim"/><use href="#plate" fill="url(#glass)"/></g>
+    <g transform="translate(0 -21)"><use href="#rim"/><use href="#plate" fill="url(#glass)"/></g>
+    <g transform="translate(0 -43)">
+      <use href="#rim"/><use href="#plate" fill="url(#surface)"/>
+      <use href="#plate" transform="scale(.86)" stroke-opacity=".42"/>
+      <path d="M0-14C3-5 7-3 25 0 7 3 3 5 0 14-3 5-7 3-25 0-7-3-3-5 0-14Z" fill="white"/>
+      <path d="M19-13v7m-6-3.5h12" stroke-width="2" stroke-linecap="round"/>
+    </g>
+  </g>
+  <g fill="url(#surface)" stroke="#dcf4ff">
+    <path d="M59 82l9-5 9 5v10l-9 5-9-5Z"/><path d="M59 82l9 5 9-5m-9 5v10"/>
+    <path d="M209 23l6-3 6 3v7l-6 3-6-3Z"/><path d="M209 23l6 3 6-3m-6 3v7"/>
+  </g>
+</svg>

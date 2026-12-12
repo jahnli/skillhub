@@ -1,13 +1,12 @@
-import { useId, useRef, useState } from 'react'
 import { UserActivityTime, UserEmploymentOverview } from '@semi-intl/avatar/user-cells'
 import '@semi-intl/avatar/styles.css'
-import { ChevronDown, ChevronRight, MoreHorizontal, Pencil, Shield } from 'lucide-react'
+import { MoreHorizontal, Pencil, Shield } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import type { AdminUser } from '@/features/admin/use-admin-users'
-import { AdminUserLastPublished, AdminUserStatistics } from './admin-user-statistics'
 import { UserIdentity } from '@/shared/components/user-identity'
 import { getUserIdentityProfile } from '@/shared/lib/user-identity-profile'
 import { parseServerDateTime } from '@/shared/lib/date-time'
+import { AdminUserStatistics } from './admin-user-statistics'
 import { Button } from '@/shared/ui/button'
 import {
   DropdownMenu,
@@ -42,11 +41,11 @@ function toUnixSeconds(value?: string | null) {
 
 export function AdminUserRow({ user, approving, onApprove, onEdit, onToggle, onReset }: Props) {
   const { t, i18n } = useTranslation()
-  const [statisticsOpen, setStatisticsOpen] = useState(false)
-  const statisticsId = useId()
-  const statisticsTrigger = useRef<HTMLButtonElement>(null)
   const formatCount = (value?: number) => value == null ? '—' : new Intl.NumberFormat(i18n.language).format(value)
-  const closeStatistics = () => { setStatisticsOpen(false); statisticsTrigger.current?.focus() }
+  const counts = [
+    ['receivedLikeCount', user.statistics?.receivedLikeCount],
+    ['downloadCount', user.statistics?.downloadCount],
+  ] as const
   const profile = getUserIdentityProfile({ ...user, name: user.username })
   const pending = user.status === 'PENDING'
   const active = user.status === 'ACTIVE'
@@ -58,12 +57,19 @@ export function AdminUserRow({ user, approving, onApprove, onEdit, onToggle, onR
   const chip =
     'inline-flex max-w-full items-center gap-1 rounded-md border border-border/60 px-1.5 py-0.5 text-xs'
   return (
-    <>
-    <TableRow className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-2 gap-y-1 p-3 md:table-row md:p-0 [&>td]:max-md:p-0">
-      <TableCell className="col-start-1 row-start-1 md:w-[13rem] md:max-w-[13rem] md:sticky md:left-0 md:z-[1] md:bg-card">
+    <TableRow>
+      <TableCell className="w-36 min-w-36 max-w-52 [&>*]:w-max [&>*]:max-w-48 md:sticky md:left-0 md:z-[1] md:bg-card">
         <UserIdentity profile={profile} />
       </TableCell>
-      <TableCell className="col-span-2 row-start-3 md:w-[38%]">
+      <TableCell className="relative w-36 whitespace-nowrap text-right tabular-nums">
+        <AdminUserStatistics user={user} profile={profile} />
+      </TableCell>
+      {counts.map(([key, value]) => (
+        <TableCell key={key} className="min-w-[5rem] whitespace-nowrap text-right tabular-nums">
+          {formatCount(value)}
+        </TableCell>
+      ))}
+      <TableCell className="w-[20rem] min-w-[18rem] max-w-[22rem] pl-[calc(var(--table-cell-padding)+1.5rem)]">
         <UserEmploymentOverview
           maxWidth="100%"
           locale={i18n.language}
@@ -72,39 +78,14 @@ export function AdminUserRow({ user, approving, onApprove, onEdit, onToggle, onR
           hireDate={user.hireDate}
         />
       </TableCell>
-      <TableCell className="col-span-2 row-start-4 whitespace-nowrap tabular-nums md:w-[6rem] md:text-right">
-        <div className="flex items-center justify-between gap-2 md:block">
-          <span className="text-muted-foreground md:hidden">{t('adminUsers.skillCount')}</span>
-          <div>
-            <Button ref={statisticsTrigger} variant="link" size="xs" className="px-0 tabular-nums"
-              data-analytics-id="admin.user.statistics"
-              aria-label={t('adminUsers.stats.view', { username: user.username })}
-              aria-expanded={statisticsOpen} aria-controls={statisticsOpen ? statisticsId : undefined}
-              onClick={() => setStatisticsOpen(open => !open)}>
-              {formatCount(user.skillCount)} / {formatCount(user.statistics?.publishedSkillCount)}
-              {statisticsOpen ? <ChevronDown size={13} aria-hidden="true" /> : <ChevronRight size={13} aria-hidden="true" />}
-            </Button>
-            <div className="text-xs text-muted-foreground">{t('adminUsers.stats.totalPublished')}</div>
-          </div>
-        </div>
-      </TableCell>
-      <TableCell className="col-start-1 row-start-5 whitespace-nowrap tabular-nums md:w-[5rem] md:text-right">
-        <span className="mr-2 text-muted-foreground md:hidden">{t('adminUsers.receivedLikeCount')}</span>
-        {formatCount(user.statistics?.receivedLikeCount)}
-      </TableCell>
-      <TableCell className="col-start-2 row-start-5 whitespace-nowrap text-right tabular-nums md:w-[7rem]">
-        <span className="mr-2 text-muted-foreground md:hidden">{t('adminUsers.downloadCount')}</span>
-        {formatCount(user.statistics?.downloadCount)}
-      </TableCell>
-      <TableCell className="col-span-2 row-start-6 md:w-[12rem]">
+      <TableCell className="w-[12rem] whitespace-nowrap">
         <UserActivityTime
           locale={i18n.language}
           updatedAt={toUnixSeconds(user.updatedAt)}
           createdAt={toUnixSeconds(user.createdAt)}
         />
-        <AdminUserLastPublished value={user.statistics?.lastPublishedAt} />
       </TableCell>
-      <TableCell className="col-start-1 row-start-2">
+      <TableCell className="w-36 min-w-32">
         <div className="flex flex-wrap gap-1">
           {user.platformRoles.map((role) => {
             const option = platformRoleOptions[role]
@@ -118,7 +99,7 @@ export function AdminUserRow({ user, approving, onApprove, onEdit, onToggle, onR
           })}
         </div>
       </TableCell>
-      <TableCell className="col-start-2 row-start-2 text-right md:text-left">
+      <TableCell>
         <span
           className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2 py-0.5 text-xs ${statusColor}`}
         >
@@ -128,7 +109,7 @@ export function AdminUserRow({ user, approving, onApprove, onEdit, onToggle, onR
           {statusLabels[user.status] ? t(statusLabels[user.status]) : user.status}
         </span>
       </TableCell>
-      <TableCell className="col-start-2 row-start-1">
+      <TableCell>
         <div className="flex items-center justify-end gap-1">
           {pending ? (
             <Button
@@ -185,13 +166,5 @@ export function AdminUserRow({ user, approving, onApprove, onEdit, onToggle, onR
         </div>
       </TableCell>
     </TableRow>
-    {statisticsOpen && (
-      <TableRow className="block bg-muted/20 md:table-row">
-        <TableCell colSpan={9} className="block p-0 md:table-cell">
-          <AdminUserStatistics user={user} id={statisticsId} onClose={closeStatistics} />
-        </TableCell>
-      </TableRow>
-    )}
-    </>
   )
 }

@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { createInstance } from 'i18next'
 import { I18nextProvider, initReactI18next } from 'react-i18next'
 import { afterEach, beforeAll, expect, it, vi } from 'vitest'
@@ -28,42 +28,43 @@ function renderRow(value: AdminUser) {
   </tbody></table></I18nextProvider>)
 }
 
-it('expands all statistics from the list snapshot and returns focus on Escape without requests', () => {
+it('keeps core counts in the table and opens all statistics without requests', async () => {
   const fetch = vi.fn()
   vi.stubGlobal('fetch', fetch)
   renderRow(user)
-  const trigger = screen.getByRole('button', { name: 'View statistics for Alice' })
-  expect(trigger.textContent).toBe('1,234 / 23')
-  expect(trigger.getAttribute('aria-expanded')).toBe('false')
+  const cells = screen.getAllByRole('cell')
+  expect(cells).toHaveLength(9)
+  expect(cells.slice(1, 4).map(cell => cell.textContent)).toEqual(['23 / 1,234', '67', '4,567'])
+  expect(screen.getAllByRole('row')).toHaveLength(1)
+  expect(screen.queryByRole('dialog')).toBeNull()
+  const trigger = within(cells[1]).getByRole('button', { name: 'View statistics for Alice, 23 published, 1,234 total Skills' })
+  expect(within(cells[8]).queryByRole('button', { name: /View statistics/ })).toBeNull()
   fireEvent.click(trigger)
-  const details = screen.getByRole('region', { name: 'View statistics for Alice' })
-  expect(trigger.getAttribute('aria-controls')).toBe(details.id)
+  const dialog = screen.getByRole('dialog', { name: 'User statistics' })
+  expect(within(dialog).getAllByRole('term').slice(0, 2).map(term => term.textContent)).toEqual(['Total Skills', 'Published Skills'])
   for (const [label, value] of [
     ['Total Skills', '1,234'], ['Published Skills', '23'], ['Likes received', '67'], ['Downloads', '4,567'],
     ['Bookmarks received', '8'], ['Subscriptions received', '9'], ['Versions submitted in 30 days', '10'],
     ['Suites created', '11'], ['Pending requests', '12'],
   ]) {
-    expect(within(details).getByText(label, { exact: true }).nextElementSibling?.textContent).toBe(value)
+    expect(within(dialog).getByText(label, { exact: true }).nextElementSibling?.textContent).toBe(value)
   }
-  expect(details.textContent).toContain('including private, hidden and archived Skills')
-  expect(details.textContent).toContain('draft and other Skill versions')
   expect(document.querySelector('time[datetime="2026-12-10T03:04:05.000Z"]')).not.toBeNull()
-  fireEvent.keyDown(within(details).getByRole('button', { name: 'Collapse statistics' }), { key: 'Escape' })
-  expect(screen.queryByRole('region', { name: 'View statistics for Alice' })).toBeNull()
-  expect(document.activeElement).toBe(trigger)
+  fireEvent.keyDown(dialog, { key: 'Escape' })
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+  await waitFor(() => expect(document.activeElement).toBe(trigger))
   expect(fetch).not.toHaveBeenCalled()
 })
 
-it('keeps missing statistics distinct from a real zero and allows collapsing the details', () => {
+it('keeps missing statistics distinct from a real zero', () => {
   const view = renderRow({ ...user, skillCount: 0, statistics: undefined })
-  fireEvent.click(screen.getByRole('button', { name: 'View statistics for Alice' }))
-  const details = screen.getByRole('region', { name: 'View statistics for Alice' })
-  expect(within(details).getByText('Total Skills').nextElementSibling?.textContent).toBe('0')
-  expect(within(details).getByText('Published Skills').nextElementSibling?.textContent).toBe('—')
-  expect(within(details).getByText('Last published').nextElementSibling?.textContent).toBe('—')
-  fireEvent.click(within(details).getByRole('button', { name: 'Collapse statistics' }))
-  expect(screen.queryByRole('region', { name: 'View statistics for Alice' })).toBeNull()
+  expect(screen.getAllByRole('cell').slice(1, 4).map(cell => cell.textContent)).toEqual(['— / 0', '—', '—'])
+  fireEvent.click(screen.getByRole('button', { name: /View statistics for Alice/ }))
+  const dialog = screen.getByRole('dialog')
+  expect(within(dialog).getByText('Total Skills').nextElementSibling?.textContent).toBe('0')
+  expect(within(dialog).getByText('Published Skills').nextElementSibling?.textContent).toBe('—')
+  expect(within(dialog).getByText('Last published').nextElementSibling?.textContent).toBe('—')
   view.unmount()
   renderRow({ ...user, statistics: { ...user.statistics, publishedSkillCount: 0, receivedLikeCount: 0 } })
-  expect(screen.getByRole('button', { name: 'View statistics for Alice' }).textContent).toBe('1,234 / 0')
+  expect(screen.getAllByRole('cell').slice(1, 4).map(cell => cell.textContent)).toEqual(['0 / 1,234', '0', '4,567'])
 })

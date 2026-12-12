@@ -1,7 +1,8 @@
-import { TooltipProvider } from '@/shared/ui/tooltip'
-import { useEffect, useState } from 'react'
+import { Tooltip, TooltipProvider } from '@/shared/ui/tooltip'
+import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Search } from 'lucide-react'
+import { cn } from '@/shared/lib/utils'
 import { Pagination } from '@/shared/components/pagination'
 import { AdminUserRow, platformRoleOptions } from '@/features/admin/admin-user-row'
 import { Card } from '@/shared/ui/card'
@@ -28,12 +29,15 @@ import {
 } from '@/features/admin/use-admin-users'
 import type { AdminUser } from '@/features/admin/use-admin-users'
 
+const PAGE_SIZE = 10
+
 /**
  * Admin user management page that combines search, status filtering, approval,
  * activation control, and role changes in one route-level container.
  */
 export function AdminUsersPage() {
   const { t } = useTranslation()
+  const tableRef = useRef<HTMLTableElement>(null)
   const roleOptions = Object.entries(platformRoleOptions).map(([value, option]) => ({ value, label: t(option.label) }))
   const [actionError, setActionError] = useState(false)
   const [search, setSearch] = useState('')
@@ -52,7 +56,7 @@ export function AdminUsersPage() {
     role: roleFilter || undefined,
     status: statusFilter || undefined,
     page,
-    size: 20,
+    size: PAGE_SIZE,
   })
 
   const updateRoleMutation = useUpdateUserRole()
@@ -71,7 +75,12 @@ export function AdminUsersPage() {
     return () => clearTimeout(timer)
   }, [searchInput, search])
 
-  const totalPages = Math.ceil((data?.total ?? 0) / 20)
+  const totalPages = Math.ceil((data?.total ?? 0) / PAGE_SIZE)
+  useEffect(() => {
+    // Return each page/filter result to its first row, including cached pages.
+    if (tableRef.current?.parentElement) tableRef.current.parentElement.scrollTop = 0
+  }, [page, search, statusFilter, roleFilter])
+
   useEffect(() => {
     if (data && page > 0 && page >= totalPages) setPage(Math.max(0, totalPages - 1))
   }, [data, page, totalPages])
@@ -138,11 +147,11 @@ export function AdminUsersPage() {
   }
 
   return (
-    <div className="min-w-0 space-y-3" data-density="compact">
-      <h1 className="text-lg font-semibold tracking-tight">{t('adminUsers.title')}</h1>
+    <div className="flex h-full min-h-0 min-w-0 flex-col gap-3" data-density="compact">
+      <h1 className="shrink-0 text-lg font-semibold tracking-tight">{t('adminUsers.title')}</h1>
       <form
         data-analytics-id="admin.user.search"
-        className="flex flex-wrap items-center gap-2"
+        className="flex shrink-0 flex-wrap items-center gap-2"
         onSubmit={(event) => {
           event.preventDefault()
           setSearch(searchInput.trim())
@@ -221,7 +230,7 @@ export function AdminUsersPage() {
         )}
       </form>
 
-      <Card className="min-w-0 shadow-none">
+      <Card className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden shadow-none">
         {isLoading ? (
           <div role="status" className="space-y-2 p-3">
             <span className="sr-only">{t('common.loading')}</span>
@@ -248,43 +257,44 @@ export function AdminUsersPage() {
         ) : (
           <TooltipProvider delayDuration={400}>
             {approveUserMutation.isError && (
-              <p role="alert" className="p-2 text-sm text-destructive">
+              <p role="alert" className="shrink-0 p-2 text-sm text-destructive">
                 {t('adminUsers.actionFailed')}
               </p>
             )}
-            <Table className="block md:table md:min-w-[70rem]">
-              <TableHeader className="sr-only bg-muted/40 md:not-sr-only md:table-header-group">
+            <Table ref={tableRef} className="min-w-[84rem]" containerClassName="min-h-0 flex-1 overscroll-contain">
+              <TableHeader className="sticky top-0 z-[2] bg-secondary">
                 <TableRow>
                   {[
                     'colUsername',
+                    'stats.publishedTotal',
+                    'stats.receivedLikeCount',
+                    'stats.downloadCount',
                     'employment',
-                    'skillCount',
-                    'receivedLikeCount',
-                    'downloadCount',
                     'time',
                     'colRole',
                     'colStatus',
                     'colActions',
-                  ].map((column, index) => (
+                  ].map(column => (
                     <TableHead
                       key={column}
                       scope="col"
-                      className={
-                        index === 0
-                          ? 'md:sticky md:left-0 md:z-[1] md:bg-card'
-                          : ['skillCount', 'receivedLikeCount', 'downloadCount'].includes(column)
-                            ? 'whitespace-nowrap text-right'
-                            : column === 'colActions'
-                              ? 'text-right'
-                              : undefined
-                      }
+                      className={cn(
+                        'whitespace-nowrap',
+                        column === 'colUsername' && 'md:sticky md:left-0 md:z-[3] md:bg-secondary',
+                        (column.startsWith('stats.') || column === 'colActions') && 'text-right',
+                        column === 'employment' && 'pl-[calc(var(--table-cell-padding)+1.5rem)]',
+                      )}
                     >
-                      {t(`adminUsers.${column}`)}
+                      {column.startsWith('stats.') ? (
+                        <Tooltip text={t('adminUsers.stats.assetsHint')}>
+                          <span>{t(`adminUsers.${column}`)}</span>
+                        </Tooltip>
+                      ) : t(`adminUsers.${column}`)}
                     </TableHead>
                   ))}
                 </TableRow>
               </TableHeader>
-              <TableBody className="block md:table-row-group">
+              <TableBody>
                 {data.items.map((user) => (
                   <AdminUserRow
                     key={user.userId}
@@ -298,7 +308,7 @@ export function AdminUsersPage() {
                 ))}
               </TableBody>
             </Table>
-            <footer className="flex flex-wrap items-center justify-between gap-2 border-t px-3 py-1.5">
+            <footer className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-t px-3 py-1.5">
               <span className="text-xs text-muted-foreground">
                 {t('adminUsers.totalRecords', { total: data.total, page: page + 1 })}
               </span>
