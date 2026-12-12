@@ -24,7 +24,8 @@ afterEach(() => { cleanup(); vi.clearAllMocks(); state.settings = null })
 describe('configurable original homepage and market boundary', () => {
   it('preserves the original introduction and live sections by default', () => {
     render(<LandingPage />)
-    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('landing.experience.heroTitle')
+    const heading = screen.getByRole('heading', { level: 1, name: 'landing.experience.heroTitle' })
+    expect(heading.querySelector('[aria-hidden="true"]')?.textContent).toBe('landing.experience.heroTitle')
     expect(screen.getByText('landing-quick-start')).toBeTruthy()
     expect(screen.getByText('home.popularTitle')).toBeTruthy()
     expect(screen.getByText('home.latestTitle')).toBeTruthy()
@@ -69,7 +70,8 @@ describe('configurable original homepage and market boundary', () => {
     for (const id of ['popular', 'latest', 'quickStart'] as const) settings.sections[id].enabled = false
     state.settings = settings
     render(<LandingPage />)
-    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('<b>团队技能</b>')
+    const heading = screen.getByRole('heading', { level: 1, name: '<b>团队技能</b>' })
+    expect(heading.querySelector('[aria-hidden="true"]')?.textContent).toBe('<b>团队技能</b>')
     expect(screen.getByText('Fallback description')).toBeTruthy()
     expect(document.querySelector('h1 b')).toBeNull()
     expect(screen.queryByText('landing-quick-start')).toBeNull()

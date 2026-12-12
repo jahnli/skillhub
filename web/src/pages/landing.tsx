@@ -20,6 +20,7 @@ import { SkeletonList } from '@/shared/components/skeleton-loader'
 import { useSearchSkills } from '@/shared/hooks/use-skill-queries'
 import { useInView } from '@/shared/hooks/use-in-view'
 import { Button } from '@/shared/ui/button'
+import { FoldText } from '@/shared/ui/fold-text'
 import { useSitePresentation, presentationText } from '@/shared/hooks/use-site-presentation'
 import { presentationItemVisible } from '@/shared/lib/presentation-content'
 import { LANDING_FRAME_CLASS_NAME } from '@/shared/lib/layout-frame'
@@ -271,7 +272,7 @@ function LandingIntroduction() {
             </div>
 
             <h1 className="mb-5 max-w-2xl whitespace-pre-wrap [overflow-wrap:anywhere] text-3xl font-medium leading-[1.12] tracking-tight text-foreground sm:text-4xl md:text-5xl">
-              {text('hero', 'title')}
+              <FoldText text={text('hero', 'title')} className="text-balance" />
             </h1>
 
             <p className="mb-8 max-w-xl whitespace-pre-wrap [overflow-wrap:anywhere] text-lg leading-relaxed text-muted-foreground">
