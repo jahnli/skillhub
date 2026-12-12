@@ -2072,7 +2072,9 @@
     "nextPage": "Вперёд"
   },
   "profile": {
-    "workDetails": "Работа и контакты",
+    "preferredLanguage": "Предпочитаемый язык",
+    "personalDetails": "Личные данные",
+    "workDetails": "Сведения о работе",
     "loadError": "Не удалось загрузить профиль.",
     "noDetails": "Данные о работе и контакты пока не указаны.",
     "company": "Компания",

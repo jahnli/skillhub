@@ -53,11 +53,91 @@ describe('ProfileSettingsPage', () => {
     }
   })
 
+  it('keeps the contact details but omits empty groups for accounts without directory data', () => {
+    const html = renderToStaticMarkup(React.createElement(ProfileSettingsPage))
+    expect(html).toContain('@test-account')
+    expect(html).toContain('test@test.com')
+    expect(html).not.toContain('profile.personalDetails')
+    expect(html).not.toContain('profile.workDetails')
+  })
+
+  it('shows job level and hire date without an empty department when the directory is incomplete', () => {
+    cachedProfile.data = { casdoorProfile: { jobLevel: 'P5', hireDate: '2021-03-04' } }
+    try {
+      const html = renderToStaticMarkup(React.createElement(ProfileSettingsPage))
+      for (const text of ['profile.workDetails', 'profile.casdoor.jobLevel', 'P5', 'profile.casdoor.hireDate', '2021-03-04']) {
+        expect(html).toContain(text)
+      }
+      expect(html).not.toContain('profile.department')
+      expect(html).not.toContain('Department:')
+    } finally {
+      cachedProfile.data = null
+    }
+  })
+
+  it.each([
+    ['https://example.test/portfolio', true],
+    ['https://example.test/portfolio and more', false],
+    ['https://not-a-link:invalid', false],
+    ['javascript:void(0)', false],
+  ])('renders a link only for a standalone web address in the bio (%s)', (bio, isLink) => {
+    cachedProfile.data = { casdoorProfile: { bio } }
+    try {
+      const html = renderToStaticMarkup(React.createElement(ProfileSettingsPage))
+      expect(html).toContain(bio)
+      expect(html.includes(`href="${bio}"`)).toBe(isLink)
+      if (isLink) expect(html).toContain('rel="noopener noreferrer"')
+    } finally {
+      cachedProfile.data = null
+    }
+  })
+
   it('shows employee fields from the self-profile response', () => {
     cachedProfile.data = { company: 'Example', department: 'Operations', employeeNumber: '00123', jobTitle: 'Engineer', phone: '+86-123' }
     try {
       const html = renderToStaticMarkup(React.createElement(ProfileSettingsPage))
       for (const value of Object.values(cachedProfile.data)) expect(html).toContain(String(value))
+    } finally {
+      cachedProfile.data = null
+    }
+  })
+
+  it('keeps the badge and labeled profile details without rendering the saved cover', () => {
+    cachedProfile.data = {
+      preferredLanguage: 'zh-CN',
+      casdoorProfile: {
+        gender: 'Female', birthday: '1990-05-06', ethnicity: 'Example ethnicity', location: 'Hangzhou',
+        coverUrl: 'https://example.test/cover.png', jobDescription: 'Research team\nPlatform development',
+        id: 'private-oidc-id',
+      },
+    }
+    try {
+      const html = renderToStaticMarkup(React.createElement(ProfileSettingsPage))
+      expect(html).not.toContain('https://example.test/cover.png')
+      expect(html).toContain('/AvatarCard3D"')
+      expect(html).toMatch(/<dt[^>]*><svg[^>]*aria-hidden="true"[^>]*>.*?<\/svg><span[^>]*>profile.casdoor.birthday<\/span><\/dt>/)
+      for (const text of ['profile.casdoor.genderFemale', '1990-05-06', 'Example ethnicity', 'Hangzhou', 'zh-CN',
+        'Research team\nPlatform development']) {
+        expect(html).toContain(text)
+      }
+      expect(html).not.toContain('private-oidc-id')
+    } finally {
+      cachedProfile.data = null
+    }
+  })
+
+  it('omits missing directory values and preserves unrecognized gender text', () => {
+    cachedProfile.data = {
+      preferredLanguage: null,
+      casdoorProfile: { gender: 'Other', ethnicity: ' ', birthday: null, jobDescription: {}, coverUrl: '   ' },
+    }
+    try {
+      const html = renderToStaticMarkup(React.createElement(ProfileSettingsPage))
+      expect(html).toContain('Other')
+      for (const key of ['preferredLanguage', 'casdoor.birthday', 'casdoor.ethnicity', 'casdoor.jobDescription']) {
+        expect(html).not.toContain(`profile.${key}`)
+      }
+      expect(html).not.toContain('[object Object]')
     } finally {
       cachedProfile.data = null
     }

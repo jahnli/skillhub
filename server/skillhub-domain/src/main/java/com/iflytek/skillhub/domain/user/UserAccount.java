@@ -41,6 +41,9 @@ public class UserAccount {
     @Column(name = "employee_phone", columnDefinition = "text")
     private String phone;
 
+    @Column(name = "preferred_language", columnDefinition = "text", insertable = false, updatable = false)
+    private String preferredLanguage;
+
     @Embedded
     private CasdoorEmployeeProfile casdoorProfile;
 
@@ -116,6 +119,8 @@ public class UserAccount {
     public String getHireDate() { return casdoorProfile == null ? null : casdoorProfile.hireDate(); }
     public String getJobTitle() { return jobTitle; }
     public String getPhone() { return phone; }
+    @JsonIgnore
+    public String getPreferredLanguage() { return preferredLanguage; }
     public void updateEmployeeProfile(String company, String department, String employeeNumber,
                                       String jobTitle, String phone) {
         if (company != null) this.company = company;

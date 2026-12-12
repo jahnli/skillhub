@@ -33,7 +33,7 @@ for (const path of ['/dashboard', '/settings/profile']) {
     await page.route('**/api/v1/user/profile', route => {
       profileRequests++
       return route.fulfill({ json: { code: 0, data: {
-        displayName: user.displayName, email: user.email, company: 'Example Co', employeeNumber: '007',
+        displayName: user.displayName, email: user.email, company: 'Example Co', employeeNumber: '007', preferredLanguage: 'zh-CN',
         jobTitle: 'Engineer', phone: '555-0100', casdoorProfile: {
           departmentValue: [{ name: 'Platform', department_path_infos: [{ name: 'Engineering' }] }],
           jobLevel: 'L3', hireDate: '2024-06-01', jobDescription: 'Platform development', bio: 'Research lead',
@@ -57,7 +57,13 @@ for (const path of ['/dashboard', '/settings/profile']) {
     const avatar = sidebar.locator('.si-identity-avatar')
     await expect(avatar).toHaveText('A')
     if (path === '/settings/profile') {
-      await expect(page.getByText('007', { exact: true })).toBeVisible()
+      for (const heading of [user.displayName, 'Personal details', 'Employment details']) {
+        await expect(page.getByRole('heading', { name: heading, exact: true })).toBeVisible()
+      }
+      for (const field of ['007', 'Female', '1990-05-06', 'Example ethnicity', 'Hangzhou', 'zh-CN', 'Platform development']) {
+        await expect(page.getByText(field, { exact: true })).toBeVisible()
+      }
+      await expect(page.getByText('private-provider-id')).toHaveCount(0)
     } else {
       expect(profileRequests).toBe(0)
     }

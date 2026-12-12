@@ -2005,7 +2005,9 @@
     "nextPage": "Next"
   },
   "profile": {
-    "workDetails": "Work and contact details",
+    "preferredLanguage": "Preferred language",
+    "personalDetails": "Personal details",
+    "workDetails": "Employment details",
     "loadError": "Could not load your profile.",
     "noDetails": "No work or contact details available.",
     "company": "Company",

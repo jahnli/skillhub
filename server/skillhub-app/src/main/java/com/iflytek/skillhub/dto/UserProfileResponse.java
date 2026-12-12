@@ -24,6 +24,7 @@ public record UserProfileResponse(
         @Schema(nullable = true) String employeeNumber,
         @Schema(nullable = true) String jobTitle,
         @Schema(nullable = true) String phone,
+        @Schema(nullable = true) String preferredLanguage,
         Map<String, Object> casdoorProfile,
         PendingChangesResponse pendingChanges,
         Map<String, FieldPolicyResponse> fieldPolicies

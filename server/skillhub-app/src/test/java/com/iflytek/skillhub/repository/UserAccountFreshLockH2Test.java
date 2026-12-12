@@ -32,6 +32,8 @@ class UserAccountFreshLockH2Test {
         users.save(new UserAccount(id, "H2", "a@example.test", null));
         em.flush();
         em.clear();
+        em.createNativeQuery("UPDATE user_account SET preferred_language = 'zh-CN' WHERE id = :id")
+                .setParameter("id", id).executeUpdate();
         UserAccount locked = users.findLockedFreshById(id).orElseThrow();
         assertThat(locked.getEmailRevision()).isZero();
         locked.setEmail("b@example.test");
@@ -45,6 +47,7 @@ class UserAccountFreshLockH2Test {
         UserAccount reloaded = users.findLockedFreshById(id).orElseThrow();
         assertThat(reloaded.getEmail()).isEqualTo("b@example.test");
         assertThat(reloaded.getEmployeeNumber()).isEqualTo("00123");
+        assertThat(reloaded.getPreferredLanguage()).isEqualTo("zh-CN");
         assertThat(reloaded.getDepartment()).isEqualTo("Research");
         assertThat(reloaded.getEmailRevision()).isEqualTo(1);
         Object[] columns = (Object[]) em.createNativeQuery("""

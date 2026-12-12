@@ -15741,6 +15741,7 @@ export interface components {
             employeeNumber?: string | null;
             jobTitle?: string | null;
             phone?: string | null;
+            preferredLanguage?: string | null;
             casdoorProfile?: {
                 [key: string]: unknown;
             };

@@ -2000,7 +2000,9 @@
     "nextPage": "下一页"
   },
   "profile": {
-    "workDetails": "任职与联系方式",
+    "preferredLanguage": "偏好语言",
+    "personalDetails": "基本信息",
+    "workDetails": "任职信息",
     "loadError": "个人资料加载失败。",
     "noDetails": "暂无任职或联系信息。",
     "company": "公司",
