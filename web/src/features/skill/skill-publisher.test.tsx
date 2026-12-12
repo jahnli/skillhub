@@ -5,12 +5,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { SkillPublisherProfile, SkillSummary, User } from '@/api/types'
 import { getPublisherProfile, SkillDetailPublisher, SkillPublisher } from './skill-publisher'
 
-const mocks = vi.hoisted(() => ({ getProfile: vi.fn(), user: null as User | null }))
+const mocks = vi.hoisted(() => ({ getProfile: vi.fn(), user: null as User | null, authLoading: false }))
 vi.mock('@/api/client', () => ({
   buildApiUrl: (url: string) => `/registry${url}`,
   skillPublisherApi: { getProfile: mocks.getProfile },
 }))
-vi.mock('@/features/auth/use-auth', () => ({ useAuth: () => ({ user: mocks.user }) }))
+vi.mock('@/features/auth/use-auth', () => ({ useAuth: () => ({ user: mocks.user, isLoading: mocks.authLoading }) }))
 vi.mock('react-i18next', async original => ({
   ...await original<typeof import('react-i18next')>(),
   useTranslation: () => ({ t: (key: string) => key, i18n: { language: 'zh-CN' } }),
@@ -43,6 +43,7 @@ async function focusPublisher(name = 'Alice') {
 
 beforeEach(() => {
   mocks.getProfile.mockReset()
+  mocks.authLoading = false
   mocks.user = { userId: 'viewer', displayName: 'Viewer', platformRoles: ['USER'] }
 })
 afterEach(cleanup)
@@ -174,6 +175,33 @@ describe('skill detail publisher', () => {
   }
 
   afterEach(() => client.clear())
+
+  it('reserves the avatar without showing initials while authentication and the photo URL are pending', async () => {
+    mocks.user = null
+    mocks.authLoading = true
+    const view = render(renderPublisher())
+    expect(screen.getByText('Alice')).toBeDefined()
+    expect(screen.getByText('A').closest('.invisible')).not.toBeNull()
+    expect(mocks.getProfile).not.toHaveBeenCalled()
+
+    mocks.authLoading = false
+    mocks.user = { userId: 'viewer', displayName: 'Viewer', platformRoles: ['USER'] }
+    mocks.getProfile.mockResolvedValueOnce(full)
+    view.rerender(renderPublisher())
+    expect(screen.getByText('A').closest('.invisible')).not.toBeNull()
+    const photo = await screen.findByAltText('Alice')
+    expect(photo.getAttribute('src')).toBe('/registry/alice.png')
+    expect(photo.closest('.invisible')).toBeNull()
+    expect(screen.queryByText('A')).toBeNull()
+  })
+
+  it.each(['missing', 'failed'])('shows initials after a %s publisher photo lookup', async mode => {
+    if (mode === 'failed') mocks.getProfile.mockRejectedValueOnce(new Error('unavailable'))
+    else mocks.getProfile.mockResolvedValueOnce({ displayName: 'Alice' })
+    render(renderPublisher())
+    await waitFor(() => expect(screen.getByText('A').closest('.invisible')).toBeNull())
+    expect(mocks.getProfile).toHaveBeenCalledTimes(1)
+  })
 
   it('uses the profile avatar and isolates an in-flight response when the viewer changes', async () => {
     let finishPreviousRequest: (profile: SkillPublisherProfile) => void = () => {}

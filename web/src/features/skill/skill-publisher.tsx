@@ -19,8 +19,9 @@ type PublisherProps = {
 
 export { getPublisherProfile }
 
-function PublisherAvatar({ name, avatarUrl, card }: Omit<PublisherProps, 'skill'> & {
+function PublisherAvatar({ name, avatarUrl, card, avatarPending }: Omit<PublisherProps, 'skill'> & {
   card?: UserAvatarProfile
+  avatarPending?: boolean
 }) {
   const { t, i18n } = useTranslation()
   return (
@@ -31,7 +32,8 @@ function PublisherAvatar({ name, avatarUrl, card }: Omit<PublisherProps, 'skill'
       <UserAvatar
         user={{ name, avatarUrl, userId: '' }}
         locale={i18n.resolvedLanguage || i18n.language}
-        profile={{ ...card, name: card?.name || name, avatarUrl: card?.avatarUrl || avatarUrl }}
+        avatarClassName={avatarPending ? 'invisible' : undefined}
+        profile={avatarPending ? undefined : { ...card, name: card?.name || name, avatarUrl: card?.avatarUrl || avatarUrl }}
         preview={{ container: getPortalContainer(), label: t('skillCard.publisherProfile', { name }), side: 'bottom' }}
       />
     </div>
@@ -53,12 +55,12 @@ export function SkillDetailPublisher({ skill, className }: {
   className?: string
 }) {
   const { t } = useTranslation()
-  const { user } = useAuth()
+  const { user, isLoading: authLoading } = useAuth()
   const { id, namespace, slug, ownerId, ownerDisplayName } = skill
   const builtin = ownerId === BUILTIN_SKILL_PUBLISHER_ID
   const name = builtin ? t('skillCard.builtinPublisher') : ownerDisplayName?.trim()
   const canLoadProfile = Boolean(user?.userId && ownerId && name && !builtin)
-  const { data } = useQuery({
+  const { data, isPending } = useQuery({
     queryKey: ['skills', 'publisher', user?.userId, namespace, slug, id, ownerId],
     queryFn: ({ signal }) => skillPublisherApi.getProfile(namespace, slug, id, signal),
     enabled: canLoadProfile,
@@ -67,11 +69,13 @@ export function SkillDetailPublisher({ skill, className }: {
   })
   if (!name) return null
   const profile = canLoadProfile && data ? getPublisherProfile(data) : undefined
+  // An unresolved directory lookup does not mean the publisher has no photo.
+  const avatarPending = Boolean(ownerId && !builtin && (authLoading || (canLoadProfile && isPending)))
 
   return (
     <div role="group" aria-label={t('skillDetail.authorLabel', { name })} className={cn('flex min-w-0', className)}>
       <PublisherAvatar key={JSON.stringify([user?.userId, id, ownerId])}
-        name={name} avatarUrl={profile?.avatarUrl ?? undefined} card={profile} />
+        name={name} avatarUrl={profile?.avatarUrl ?? undefined} card={profile} avatarPending={avatarPending} />
     </div>
   )
 }
