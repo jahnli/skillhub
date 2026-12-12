@@ -44,7 +44,7 @@ function AgentAccessPanel() {
   const instruction = t('landing.experience.quickStart.agent.instruction', { url: `${registryUrl}/registry/skill.md` })
 
   return (
-    <div className="min-h-[340px]">
+    <div>
       <div className="flex flex-col gap-4 border-b border-border/70 pb-5 sm:flex-row sm:items-center sm:justify-between">
         <div className="inline-flex w-fit items-center gap-1 border-b border-border/70" role="tablist" aria-label={t('landing.experience.quickStart.agent.tablist')}>
           {([
@@ -71,7 +71,7 @@ function AgentAccessPanel() {
       </div>
 
       {activeView === 'registry' ? (
-        <div className="animate-fade-up py-9">
+        <div className="animate-fade-up pt-9">
           <p className="mb-5 text-xs text-muted-foreground">{t('landing.experience.quickStart.agent.instructionLead')}</p>
           <div className="flex flex-col gap-5 border-y border-border/70 py-5 sm:flex-row sm:items-start">
             <span className="mt-1 hidden h-12 w-1 flex-shrink-0 bg-foreground sm:block" aria-hidden />
@@ -105,7 +105,7 @@ function AgentAccessPanel() {
           </div>
         </div>
       ) : (
-        <div className="animate-fade-up py-8">
+        <div className="animate-fade-up pt-8">
           <div className="mb-7 flex justify-end">
             <span className="border-b border-foreground pb-2 text-sm text-foreground">{t('landing.experience.quickStart.agent.prompt')}</span>
           </div>
@@ -358,7 +358,7 @@ export function LandingQuickStartSection() {
   if (!activeMode) return null
 
   return (
-    <section id="quickstart" className="relative z-10 w-full overflow-hidden bg-background py-16 md:py-20">
+    <section id="quickstart" className="relative z-10 w-full overflow-hidden bg-background py-8 md:py-10">
       <div className="absolute inset-0 bg-dots opacity-40" aria-hidden />
       <div className={`relative ${APP_FRAME_CLASS_NAME}`}>
         <div className="mb-12 max-w-3xl">
