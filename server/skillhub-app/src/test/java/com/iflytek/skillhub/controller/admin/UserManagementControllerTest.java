@@ -84,7 +84,7 @@ class UserManagementControllerTest {
                                 Instant.parse("2026-03-13T09:00:00Z"),
                                 Instant.parse("2026-04-01T10:00:00Z"), "Engineering", "P4", "2025-02-01",
                                 new com.iflytek.skillhub.dto.AdminUserProfileResponse("Example Co", List.of("Engineering"),
-                                        "001", null, null, null, null, null, null, null, "/covers/alice.png", "Hangzhou"))),
+                                        "001", null, null, null, null, null, null, null, "/covers/alice.png", "Hangzhou"), 7L, new com.iflytek.skillhub.dto.AdminUserStatisticsResponse(3, 5, 120, Instant.parse("2026-12-01T10:00:00Z"), 2, 4, 6, 8, 1))),
                         1,
                         0,
                         20));
@@ -94,6 +94,16 @@ class UserManagementControllerTest {
             .andExpect(jsonPath("$.code").value(0))
             .andExpect(jsonPath("$.data.items").isArray())
             .andExpect(jsonPath("$.data.total").value(1))
+            .andExpect(jsonPath("$.data.items[0].skillCount").value(7))
+            .andExpect(jsonPath("$.data.items[0].statistics.publishedSkillCount").value(3))
+            .andExpect(jsonPath("$.data.items[0].statistics.receivedLikeCount").value(5))
+            .andExpect(jsonPath("$.data.items[0].statistics.downloadCount").value(120))
+            .andExpect(jsonPath("$.data.items[0].statistics.receivedStarCount").value(2))
+            .andExpect(jsonPath("$.data.items[0].statistics.receivedSubscriptionCount").value(4))
+            .andExpect(jsonPath("$.data.items[0].statistics.recentVersionCount").value(6))
+            .andExpect(jsonPath("$.data.items[0].statistics.createdSuiteCount").value(8))
+            .andExpect(jsonPath("$.data.items[0].statistics.pendingReviewCount").value(1))
+            .andExpect(jsonPath("$.data.items[0].statistics.lastPublishedAt").value("2026-12-01T10:00:00Z"))
             .andExpect(jsonPath("$.data.items[0].id").value("user-1"))
             .andExpect(jsonPath("$.data.items[0].email").value("alice@example.com"))
             .andExpect(jsonPath("$.data.items[0].avatarUrl").value("/avatars/alice.png"))

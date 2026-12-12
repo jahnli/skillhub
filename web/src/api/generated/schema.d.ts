@@ -16807,6 +16807,53 @@ export interface components {
             protocol: "OIDC" | "CAS";
             platformAccountName?: string;
         };
+        AdminUserStatisticsResponse: {
+            /**
+             * Format: int64
+             * @description Currently owned skills with at least one PUBLISHED version, counted once per skill.
+             */
+            publishedSkillCount?: number;
+            /**
+             * Format: int64
+             * @description Current likes received by currently owned skills; distinct from bookmarks.
+             */
+            receivedLikeCount?: number;
+            /**
+             * Format: int64
+             * @description Cumulative recorded download count of currently owned skills, not unique users or executions.
+             */
+            downloadCount?: number;
+            /**
+             * Format: date-time
+             * @description Most recent non-null publishedAt among surviving Skill versions created by this user, including subsequently yanked versions.
+             */
+            lastPublishedAt?: string | null;
+            /**
+             * Format: int64
+             * @description Current bookmarks received by currently owned skills.
+             */
+            receivedStarCount?: number;
+            /**
+             * Format: int64
+             * @description Current subscriptions to currently owned skills.
+             */
+            receivedSubscriptionCount?: number;
+            /**
+             * Format: int64
+             * @description Surviving Skill versions created by this user in the rolling last 30 days, all statuses, including drafts. Does not count edits or suite versions.
+             */
+            recentVersionCount?: number;
+            /**
+             * Format: int64
+             * @description Surviving suites created by this user. Suites are namespace-owned.
+             */
+            createdSuiteCount?: number;
+            /**
+             * Format: int64
+             * @description PENDING review tasks plus PENDING promotion requests submitted by this user, including Skill, metadata and suite reviews.
+             */
+            pendingReviewCount?: number;
+        };
         AdminUserSummaryResponse: {
             id?: string;
             username?: string;
@@ -16822,6 +16869,12 @@ export interface components {
             jobLevel?: string;
             hireDate?: string;
             profile?: components["schemas"]["AdminUserProfileResponse"];
+            /**
+             * Format: int64
+             * @description Number of currently owned skills across all statuses and visibilities; excludes namespace-owned skills and counts each skill once.
+             */
+            skillCount?: number;
+            statistics?: components["schemas"]["AdminUserStatisticsResponse"];
         };
         ApiResponsePageResponseAdminUserSummaryResponse: {
             /** Format: int32 */

@@ -4,6 +4,12 @@ import com.iflytek.skillhub.auth.entity.Role;
 import com.iflytek.skillhub.auth.entity.UserRoleBinding;
 import com.iflytek.skillhub.domain.user.UserAccount;
 import com.iflytek.skillhub.domain.user.UserStatus;
+import com.iflytek.skillhub.domain.namespace.Namespace;
+import com.iflytek.skillhub.domain.skill.Skill;
+import com.iflytek.skillhub.domain.skill.SkillStatus;
+import com.iflytek.skillhub.domain.skill.SkillVersion;
+import com.iflytek.skillhub.domain.skill.SkillVisibility;
+import java.util.List;
 import jakarta.persistence.EntityManager;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -41,6 +47,39 @@ class AdminUserSearchRepositoryTest {
         assertThat(users.search("filter-", UserStatus.ACTIVE, "AUDITOR", PageRequest.of(0, 10)))
                 .extracting(UserAccount::getId).containsExactlyInAnyOrder("filter-multi", "filter-auditor");
         assertThat(users.search("filter-", UserStatus.DISABLED, "AUDITOR", PageRequest.of(0, 10))).isEmpty();
+    }
+
+    @Test
+    void countsCurrentOwnershipOnceAcrossStatusesAndVisibilityForRequestedUsersOnly() {
+        account("owner-a");
+        account("owner-b");
+        account("owner-empty");
+        var namespace = new Namespace("count-skills", "Count skills", "owner-a");
+        entities.persist(namespace);
+        var publicSkill = new Skill(namespace.getId(), "public", "owner-a", SkillVisibility.PUBLIC);
+        entities.persist(publicSkill);
+        entities.persist(new SkillVersion(publicSkill.getId(), "1.0.0", "owner-a"));
+        entities.persist(new SkillVersion(publicSkill.getId(), "2.0.0", "owner-a"));
+        var privateSkill = new Skill(namespace.getId(), "private", "owner-a", SkillVisibility.PRIVATE);
+        privateSkill.setStatus(SkillStatus.ARCHIVED);
+        privateSkill.setHidden(true);
+        entities.persist(privateSkill);
+        var converted = new Skill(namespace.getId(), "converted", "owner-a", SkillVisibility.PUBLIC);
+        converted.convertToNamespaceOwned("owner-a");
+        entities.persist(converted);
+        var otherOwner = new Skill(namespace.getId(), "other-owner", "owner-b", SkillVisibility.PUBLIC);
+        entities.persist(otherOwner);
+        var deleted = new Skill(namespace.getId(), "deleted", "owner-a", SkillVisibility.PUBLIC);
+        entities.persist(deleted);
+        entities.remove(deleted);
+        entities.flush();
+        entities.clear();
+
+        assertThat(users.countSkillsByOwnerId(List.of("owner-a", "owner-empty")))
+                .containsExactlyEntriesOf(java.util.Map.of("owner-a", 2L));
+        assertThat(users.countSkillsByOwnerId(List.of("owner-b")))
+                .containsExactlyEntriesOf(java.util.Map.of("owner-b", 1L));
+        assertThat(users.countSkillsByOwnerId(List.of())).isEmpty();
     }
 
     private Role role(String code) {
