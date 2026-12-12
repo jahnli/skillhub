@@ -476,7 +476,6 @@
     "noStarredResults": "Избранные скиллы не найдены",
     "noStarredResultsFor": "Нет избранных скиллов по запросу «{{q}}»",
     "noStarredSkills": "У вас пока нет избранных скиллов",
-    "namespaceFilter": "@{{namespace}}",
     "enterKeyword": "Введите ключевое слово для поиска",
     "results_one": "Найден {{count}} навык",
     "results_few": "Найдено {{count}} навыка",

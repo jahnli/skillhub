@@ -483,7 +483,6 @@
     "noStarredResults": "未找到已收藏的 Skills",
     "noStarredResultsFor": "已收藏 Skill 中没有与 \"{{q}}\" 相关的结果",
     "noStarredSkills": "你还没有收藏任何 Skills",
-    "namespaceFilter": "@{{namespace}}",
     "enterKeyword": "请输入搜索关键词",
     "results_other": "找到 {{count}} 个 Skill",
     "resultCount": "找到 <1>{{count}}</1> 个结果",

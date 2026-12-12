@@ -484,7 +484,6 @@
     "noStarredResults": "No starred skills found",
     "noStarredResultsFor": "No starred skills match \"{{q}}\"",
     "noStarredSkills": "You have not starred any skills yet",
-    "namespaceFilter": "@{{namespace}}",
     "enterKeyword": "Please enter a search keyword",
     "results_one": "{{count}} skill found",
     "results_other": "{{count}} skills found",
