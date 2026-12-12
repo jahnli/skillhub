@@ -1,3 +1,4 @@
+import { UserSummary } from '@/shared/components/user-summary'
 import { formatSkillCoordinate } from '@/shared/lib/skill-coordinate'
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -43,7 +44,7 @@ export function ReviewTaskHeader({ review, detail, title, hasBaseline, submitted
     { label: t('reviewWorkbench.request'), value: t(`reviewWorkbench.kind.${kind}`) },
     ...(version ? [{ label: t(review.requestedVisibility ? 'reviewWorkbench.boundVersion' : 'review.version'), value: version }] : []),
     ...(visibility ? [{ label: t('skillVisibility.title'), value: visibility }] : []),
-    { label: t('review.submitter'), value: review.submittedByName || review.submittedBy },
+    { label: t('review.submitter'), value: <UserSummary name={review.submittedByName || review.submittedBy} inline /> },
     { label: t('review.submitTime'), value: submittedAt },
   ]
   return (

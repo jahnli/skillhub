@@ -1,3 +1,6 @@
+import { UserIdentity } from '@/shared/components/user-identity'
+import { getUserIdentityProfile } from '@/shared/lib/user-identity-profile'
+import { UserSummary } from '@/shared/components/user-summary'
 import { KeyboardEvent, useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { AdminNamespace, NamespaceMember, NamespaceRole } from '@/api/types'
@@ -590,8 +593,8 @@ export function AdminNamespacesPage() {
                       className="w-full rounded-md px-3 py-2 text-left text-sm hover:bg-secondary"
                       onClick={() => setAddMemberDialog((current) => ({ ...current, userId: candidate.userId }))}
                     >
-                      <div className="font-medium">{candidate.displayName || candidate.userId}</div>
-                      <div className="text-xs text-muted-foreground">{candidate.email || candidate.userId}</div>
+                      <UserSummary name={candidate.displayName || candidate.userId} account={candidate.userId} />
+                      {candidate.email && <div className="text-xs text-muted-foreground">{candidate.email}</div>}
                     </button>
                   ))}
                 </div>
@@ -827,8 +830,7 @@ function MembersTable({
           return (
             <TableRow key={member.id}>
               <TableCell>
-                <div className="font-medium">{member.displayName || member.userId}</div>
-                <div className="text-xs text-muted-foreground">{member.email || member.userId}</div>
+                <UserIdentity profile={getUserIdentityProfile({ ...member, ...member.card, name: member.displayName || member.userId })} />
               </TableCell>
               <TableCell>
                 {canManageMembers && !isOwner ? (

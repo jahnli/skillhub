@@ -1,6 +1,6 @@
 # 只读个人资料、3D 工牌与活动统计
 
-日期：2026-12-09
+日期：2026-12-12
 
 ## 桌面侧栏的本人资料卡
 
@@ -16,7 +16,7 @@
 
 ## 工牌与活动入口
 
-头像区域使用 `@semi-intl/avatar` 的 `AvatarCard3D`，按需加载本地 Three.js 挂绳渲染器。工牌进场摆动，可拖拽后松手回摆，短按可翻转；启用减少动态效果的系统偏好时，渲染器停用进场摆动和微风效果。工牌沿用姓名、用户 ID、头像和岗位信息，拖拽与翻转不修改资料。
+头像区域使用 `@semi-intl/avatar` 的 `AvatarCard3D` 默认渲染器，不再复制本地 Three.js 渲染实现或覆盖组件内部样式。工牌沿用姓名、用户 ID、头像和岗位信息；动态交互由公共库负责，系统启用减少动态效果时显示公共静态卡片。页面姓名与账号使用公共身份组件，部门、职级和入职日期使用 `UserEmploymentOverview`；其余直接展开的资料字段保留原布局，公共 API 缺口见[检查清单](../../docs/shared-user-components-audit.md)。
 
 我的 Skill、收藏和订阅分别链接 `/dashboard/skills`、`/dashboard/stars`、`/dashboard/subscriptions`。数量取现有分页接口的 `total`，仅请求各列表第一页一条记录，不以当前页条数估算；按界面语言格式化数字，零值显示 `0`，尚未取得总数时显示 `—`。
 
@@ -34,7 +34,7 @@
 
 - `server/skillhub-auth/src/main/java/com/iflytek/skillhub/auth/oauth/CasdoorProfileClaims.java`、`server/skillhub-domain/src/main/java/com/iflytek/skillhub/domain/user/CasdoorEmployeeProfile.java`：Casdoor 登录同步、员工扩展资料的持久化映射与返回字段。
 - `web/src/pages/settings/profile.tsx`、`web/src/pages/settings/profile.test.ts`、`web/e2e/settings-pages.spec.ts`：只读页面及相关断言。
-- `web/src/pages/settings/profile-lanyard/Lanyard.tsx`、`web/src/pages/settings/profile-lanyard/profile-lanyard.css`、`web/src/pages/settings/profile-lanyard/Lanyard.LICENSE`：工牌渲染、拖拽及翻转、动效偏好与来源许可。
+- `web/src/shared/components/user-summary.tsx`：不包含视觉样式的公共身份组件数据适配。
 - `web/src/shared/hooks/use-user-queries.ts`：活动总数复用的个人 Skill、收藏和订阅分页查询。
 - `server/skillhub-app/src/main/java/com/iflytek/skillhub/controller/UserProfileController.java`、`server/skillhub-app/src/main/java/com/iflytek/skillhub/dto/UserProfileResponse.java`：保留查询与历史审核提示，返回只读字段策略。
 - `server/skillhub-app/src/main/java/com/iflytek/skillhub/dto/UpdateProfileRequest.java`、`UpdateProfileResponse.java`、`ProfileUpdateStatus.java`：移除的更新契约文件。

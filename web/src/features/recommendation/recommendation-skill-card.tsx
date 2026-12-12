@@ -1,5 +1,6 @@
+import { UserSummary } from '@/shared/components/user-summary'
 import { useTranslation } from 'react-i18next'
-import { ArrowUpRight, Bookmark, Download, User } from 'lucide-react'
+import { ArrowUpRight, Bookmark, Download } from 'lucide-react'
 import type { RecommendedSkill } from '@/api/recommendations'
 import { SkillAvatar } from '@/features/skill/skill-avatar'
 import { formatCompactCount } from '@/shared/lib/number-format'
@@ -18,7 +19,7 @@ export function RecommendationSkillCard({ skill, onClick }: { skill: Recommended
     <div className="recommendation-skill-identity"><SkillAvatar name={skill.displayName} url={skill.avatarUrl} seed={`${skill.namespace}/${skill.slug}`} size="h-11 w-11 text-xl" /><div><h3>{skill.displayName}</h3><span>{skill.namespace} / {skill.slug}</span></div><ArrowUpRight aria-hidden="true" className="h-4 w-4 shrink-0" /></div>
     <div className="recommendation-skill-body"><p className="recommendation-skill-summary">{skill.summary}</p>{skill.labels?.length ? <ul className="recommendation-skill-tags">{skill.labels.map(label => <li key={label.slug}>{label.displayName}</li>)}</ul> : null}
       <div className="recommendation-skill-meta">{version && <span className="font-mono">v{version.version}</span>}<span aria-label={t('skillCard.downloads', { value: formatCompactCount(skill.downloadCount) })}><Download aria-hidden="true" />{formatCompactCount(skill.downloadCount)}</span><span aria-label={t('skillCard.stars', { count: skill.starCount })}><Bookmark aria-hidden="true" />{formatCompactCount(skill.starCount)}</span></div>
-      {skill.ownerDisplayName && <div className="recommendation-skill-owner"><User aria-hidden="true" />{skill.ownerDisplayName}</div>}
+      {skill.ownerDisplayName && <div><UserSummary name={skill.ownerDisplayName} inline /></div>}
     </div>
   </article>
 }

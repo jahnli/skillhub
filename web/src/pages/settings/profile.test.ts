@@ -90,7 +90,7 @@ describe('ProfileSettingsPage', () => {
       const html = renderToStaticMarkup(React.createElement(ProfileSettingsPage))
       expect(html.match(/Operations \/ Training/g)).toHaveLength(1)
       expect(html).toContain('Operations / Training\nServices / Support')
-      expect(html).toContain('profile.department')
+      expect(html).toContain('Department:')
       expect(html).not.toContain('profile.casdoor.departmentValue')
       for (const text of ['I work in training.', 'Shanghai', 'profile.casdoor.location', 'L2']) {
         expect(html).toContain(text)

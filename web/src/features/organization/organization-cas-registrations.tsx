@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next'
 import { organizationCasRegistrationApi } from '@/api/client'
 import { ConfirmDialog } from '@/shared/components/confirm-dialog'
 import { Pagination } from '@/shared/components/pagination'
+import { UserSummary } from '@/shared/components/user-summary'
 import { Button } from '@/shared/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '@/shared/ui/dialog'
 import { Input } from '@/shared/ui/input'
@@ -75,7 +76,7 @@ export function OrganizationCasRegistrations({ organizationId, connectionId, vie
           {list.data.items.map(({ id, displayName, membershipId, subject, status }) => (
             <li key={id} className="flex flex-wrap items-center justify-between gap-2 py-2">
               <div className="min-w-0 text-sm">
-                <p className="break-words font-medium">{displayName || membershipId || t('organizationDirectoryEmployees.unnamed')}</p>
+                <UserSummary name={displayName || membershipId || t('organizationDirectoryEmployees.unnamed')} inline />
                 {subject ? <p dir="auto" className="whitespace-pre-wrap break-all font-mono text-xs text-muted-foreground">{subject}</p> : null}
                 {status ? <p className="text-xs text-muted-foreground">{t(`organizationLdapRegistration.status.${status}`)}</p> : null}
               </div>

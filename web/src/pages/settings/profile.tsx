@@ -1,8 +1,8 @@
+import { UserSummary } from '@/shared/components/user-summary'
 import { LoadingIndicator } from '@/shared/components/loading-indicator'
-import { lazy } from 'react'
-import { AvatarCard3D, type AvatarCard3DRendererProps } from '@semi-intl/avatar'
+import { AvatarCard3D } from '@semi-intl/avatar'
+import { UserEmploymentOverview } from '@semi-intl/avatar/user-cells'
 import '@semi-intl/avatar/styles.css'
-import './profile-lanyard/profile-lanyard.css'
 import { Link } from '@tanstack/react-router'
 import { ArrowUpRight, Heart, Package, Star } from 'lucide-react'
 import { useMySkills, useMyStarsPage, useMySubscriptionsPage } from '@/shared/hooks/use-user-queries'
@@ -11,12 +11,6 @@ import { getSelfIdentityProfile, useSelfProfile } from '@/features/auth/self-pro
 import { useAuth } from '@/features/auth/use-auth'
 import { Card, CardContent } from '@/shared/ui/card'
 import { DashboardPageHeader } from '@/shared/components/dashboard-page-header'
-
-const Lanyard = lazy(() => import('./profile-lanyard/Lanyard'))
-
-function ProfileCardRenderer(props: AvatarCard3DRendererProps) {
-  return <Lanyard {...props} size={0.72} strapLength={0.12} />
-}
 
 function ProfileActivity() {
   const { t, i18n } = useTranslation()
@@ -48,20 +42,18 @@ function ProfileActivity() {
 }
 
 export function ProfileSettingsPage() {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const { user } = useAuth()
 
   const { data: profileData, isLoading, isError } = useSelfProfile(user?.userId)
   const pendingChanges = profileData?.pendingChanges
   const profile = getSelfIdentityProfile(user, profileData)
+  const hasEmployment = [profile.department, profile.jobLevel, profile.hireDate].some(value => value?.trim())
   const fields = [
     ['profile.company', profile.company],
-    ['profile.department', profile.department],
     ['profile.casdoor.location', profile.hometown],
     ['profile.jobTitle', profile.jobTitle],
     ['profile.employeeNumber', profile.employeeNumber],
-    ['profile.casdoor.jobLevel', profile.jobLevel],
-    ['profile.casdoor.hireDate', profile.hireDate],
     ['profile.email', profile.email],
     ['profile.phone', profile.phone],
   ].filter((entry): entry is [string, string] => typeof entry[1] === 'string' && Boolean(entry[1].trim()))
@@ -75,8 +67,6 @@ export function ProfileSettingsPage() {
             <AvatarCard3D
               user={{ name: profile.name, userId: user.userId, avatarUrl: profile.avatarUrl, role: profileData?.jobTitle ?? undefined }}
               height={340}
-              renderer={ProfileCardRenderer}
-              className="profile-lanyard"
               strapColor="#2979ff"
               cardColor="#f8fafc"
               finish="matte"
@@ -85,8 +75,7 @@ export function ProfileSettingsPage() {
         </div>
         <div className="flex min-w-0 flex-col justify-center gap-6 p-5 sm:p-8">
           <header className="space-y-1 [overflow-wrap:anywhere]">
-            <h2 className="text-3xl font-semibold tracking-tight">{profile.name}</h2>
-            {user?.userId && <p className="text-sm text-muted-foreground">@{user.userId}</p>}
+            <UserSummary name={profile.name} account={user?.userId} avatarUrl={profile.avatarUrl} />
             {profile.description?.trim() && (
               <p className="whitespace-pre-line pt-2 text-sm">{profile.description}</p>
             )}
@@ -97,6 +86,14 @@ export function ProfileSettingsPage() {
       <Card>
         <CardContent className="space-y-4 pt-[var(--card-padding)]">
           <h2 className="text-lg font-semibold">{t('profile.workDetails')}</h2>
+          {hasEmployment && (
+            <UserEmploymentOverview
+              department={profile.department}
+              jobLevel={profile.jobLevel}
+              hireDate={profile.hireDate}
+              locale={i18n.resolvedLanguage || i18n.language}
+            />
+          )}
           {fields.length > 0 && (
             <dl className="grid gap-x-8 sm:grid-cols-2">
               {fields.map(([label, value]) => (
@@ -109,7 +106,7 @@ export function ProfileSettingsPage() {
           )}
           {isLoading && <p className="text-sm text-muted-foreground"><LoadingIndicator label={t('common.loading')} /></p>}
           {isError && <p role="alert" className="text-sm text-muted-foreground">{t('profile.loadError')}</p>}
-          {!isLoading && !isError && fields.length === 0 && (
+          {!isLoading && !isError && !hasEmployment && fields.length === 0 && (
             <p className="text-sm text-muted-foreground">{t('profile.noDetails')}</p>
           )}
           {/* Review status banner */}

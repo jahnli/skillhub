@@ -252,12 +252,15 @@ export function AdminUsersPage() {
                 {t('adminUsers.actionFailed')}
               </p>
             )}
-            <Table className="block md:table md:min-w-[54rem]">
+            <Table className="block md:table md:min-w-[70rem]">
               <TableHeader className="sr-only bg-muted/40 md:not-sr-only md:table-header-group">
                 <TableRow>
                   {[
                     'colUsername',
                     'employment',
+                    'skillCount',
+                    'receivedLikeCount',
+                    'downloadCount',
                     'time',
                     'colRole',
                     'colStatus',
@@ -269,9 +272,11 @@ export function AdminUsersPage() {
                       className={
                         index === 0
                           ? 'md:sticky md:left-0 md:z-[1] md:bg-card'
-                          : column === 'colActions'
-                            ? 'text-right'
-                            : undefined
+                          : ['skillCount', 'receivedLikeCount', 'downloadCount'].includes(column)
+                            ? 'whitespace-nowrap text-right'
+                            : column === 'colActions'
+                              ? 'text-right'
+                              : undefined
                       }
                     >
                       {t(`adminUsers.${column}`)}

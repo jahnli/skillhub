@@ -1,3 +1,4 @@
+import { UserSummary } from '@/shared/components/user-summary'
 import { useState } from 'react'
 import { Clock3, ShieldAlert } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
@@ -258,12 +259,7 @@ export function ProfileReviewTable() {
             {items.map((item) => (
               <TableRow key={item.id} className="transition-colors hover:bg-muted/20">
                 <TableCell className="align-top">
-                  <div className="space-y-1">
-                    <p className="font-semibold text-foreground">{item.username || item.userId}</p>
-                    <p className="text-xs text-muted-foreground">
-                      {t('profileReview.userId')}: {item.userId}
-                    </p>
-                  </div>
+                  <UserSummary name={item.username || item.userId} account={item.userId} />
                 </TableCell>
                 <TableCell className="align-top">
                   <span className="text-sm text-muted-foreground">{item.currentDisplayName || '—'}</span>
@@ -292,9 +288,10 @@ export function ProfileReviewTable() {
                     </div>
                   ) : (
                     <div className="space-y-1.5 text-sm">
-                      <p className="font-medium text-foreground">
-                        {t('profileReview.reviewer')}: {item.reviewerName || item.reviewerId || '—'}
-                      </p>
+                      <div>
+                        <span>{t('profileReview.reviewer')}: </span>
+                        <UserSummary name={item.reviewerName || item.reviewerId || '—'} inline />
+                      </div>
                       <p className="text-muted-foreground">
                         {item.reviewedAt ? formatDate(item.reviewedAt) : '—'}
                       </p>

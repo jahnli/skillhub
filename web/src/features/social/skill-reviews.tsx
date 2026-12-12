@@ -1,3 +1,4 @@
+import { UserSummary } from '@/shared/components/user-summary'
 import { useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Loader2, MessageSquare, ShieldAlert } from 'lucide-react'
@@ -123,7 +124,7 @@ function ReviewRow({ skillId, review, canModerate }: {
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="min-w-0 max-w-full flex flex-wrap items-center gap-2">
-              <span className="min-w-0 max-w-full break-words font-medium text-foreground [overflow-wrap:anywhere]">{review.displayName}</span>
+              <UserSummary name={review.displayName} inline />
               {hidden ? (
                 <span className="rounded-full bg-destructive/10 px-2 py-0.5 text-xs text-destructive">
                   {t('skillReviews.hiddenStatus')}

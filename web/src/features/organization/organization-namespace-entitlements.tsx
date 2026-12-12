@@ -1,3 +1,4 @@
+import { UserSummary } from '@/shared/components/user-summary'
 import { LoadingIndicator } from '@/shared/components/loading-indicator'
 import { History, Pause, Play, Plus, RefreshCw, ShieldCheck, Trash2 } from 'lucide-react'
 import { onboardingOverviewKey } from './organization-onboarding-overview-key'
@@ -753,7 +754,7 @@ function EntitlementChanges({ changes }: { changes: ChangeView[] }) {
               <td className="px-3 py-2">{t(change.membershipId && !change.userId && change.action === 'REMOVE'
                 ? 'namespaceEntitlements.cancelFirstLoginApproval' : `namespaceEntitlements.change.${change.action}`)}</td>
               <td className="max-w-64 break-words px-3 py-2">
-                {change.displayName || change.userId || change.membershipId}
+                <UserSummary name={change.displayName || change.userId || change.membershipId || '—'} account={change.userId} />
                 {change.membershipId && !change.userId && change.action !== 'REMOVE' ? (
                   <span className="block text-xs text-muted-foreground">{t('namespaceEntitlements.pendingFirstLogin')}</span>
                 ) : null}

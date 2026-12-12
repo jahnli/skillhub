@@ -1,3 +1,4 @@
+import { UserSummary } from '@/shared/components/user-summary'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { useId, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -375,8 +376,7 @@ function BackfillPreviewItems({ items, policy, replacing, renderAction }: {
           <li key={userId} className="min-w-0 divide-y rounded-lg border text-sm">
             <div className="flex flex-wrap items-start justify-between gap-x-4 bg-muted/50 px-3 py-2">
               <div className="min-w-0 flex-1 basis-32 break-words">
-                <p className="font-semibold">{username || userId}</p>
-                {username && userId && username !== userId ? <p className="text-xs text-muted-foreground">{userId}</p> : null}
+                <UserSummary name={username || userId} account={userId} />
               </div>
               {reapproval ? renderAction(reapproval) : null}
             </div>
@@ -417,8 +417,7 @@ export function BackfillItems({ items, policy, renderAction }: {
         return (
           <li key={item.userId + ':' + item.namespaceId} className="grid gap-1 px-3 py-2.5 text-sm sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] sm:gap-x-4">
             <div className="min-w-0 break-words">
-              <p className="font-medium">{item.username || item.userId}</p>
-              {item.username && item.userId && item.username !== item.userId ? <p className="text-xs text-muted-foreground">{item.userId}</p> : null}
+              <UserSummary name={item.username || item.userId} account={item.userId} />
               <p>{target?.displayName || target?.slug || t('namespaceEnrollment.targetId', { id: item.namespaceId })}</p>
             </div>
             <div className="min-w-0">

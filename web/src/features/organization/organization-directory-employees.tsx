@@ -1,3 +1,4 @@
+import { UserSummary } from '@/shared/components/user-summary'
 import { LoadingIndicator } from '@/shared/components/loading-indicator'
 import { Link, useNavigate } from '@tanstack/react-router'
 import { ArrowLeft, ArrowRight, Search } from 'lucide-react'
@@ -111,7 +112,7 @@ function DirectoryEmployeeList({ viewerId, organizationId, search, canPreauthori
                 <Link to={route} params={{ organizationId }}
                   search={{ ...search, section: 'employees', membershipId: employee.membershipId, fromList: true }}
                   className="grid min-h-14 items-center gap-x-3 gap-y-1 px-4 py-3 hover:bg-accent focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring sm:grid-cols-[minmax(0,1fr)_auto_auto]">
-                  <span className="min-w-0 break-words text-sm font-medium">{employee.displayName || t(`${labels}.unnamed`)}</span>
+                  <UserSummary name={employee.displayName || t(`${labels}.unnamed`)} inline />
                   <span className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
                     {t(`${labels}.sources.${employee.source}`, { defaultValue: t(`${labels}.unknown`) })}
                     <span className="rounded-md border border-border px-2 py-0.5 text-foreground">
@@ -169,7 +170,7 @@ function DirectoryEmployee({ viewerId, organizationId, membershipId, canPreautho
         </div> : null}
         {employee ? (
           <div className="mt-3 flex flex-col gap-4">
-            <p className="break-words font-medium">{name}</p>
+            <UserSummary name={name} />
             <dl className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-x-4 gap-y-2 text-sm">
               <dt className="text-muted-foreground">{t(`${labels}.source`)}</dt>
               <dd className="break-words">{t(`${labels}.sources.${employee.source}`, { defaultValue: t(`${labels}.unknown`) })}</dd>

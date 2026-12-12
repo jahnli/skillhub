@@ -30,7 +30,6 @@ function PublisherAvatar({ name, avatarUrl, card }: Omit<PublisherProps, 'skill'
     }}>
       <UserAvatar
         user={{ name, avatarUrl, userId: '' }}
-        nameClassName="text-foreground"
         locale={i18n.resolvedLanguage || i18n.language}
         profile={{ ...card, name: card?.name || name, avatarUrl: card?.avatarUrl || avatarUrl }}
         preview={{ container: getPortalContainer(), label: t('skillCard.publisherProfile', { name }), side: 'bottom' }}

@@ -129,7 +129,7 @@ describe('skill reviews', () => {
     expect(mocks.requestedPages[mocks.requestedPages.length - 1]).toBe(0)
   })
 
-  it('wraps long reviewer names and review text', () => {
+  it('preserves long reviewer names and wraps review text', () => {
     const reviewer = 'review_author_1788284593_353294'
     const reviewText = 'x'.repeat(200)
     mocks.pages.set(0, {
@@ -149,7 +149,7 @@ describe('skill reviews', () => {
 
     render(<SkillReviews skillId={10} canInteract onRequireLogin={vi.fn()} />)
 
-    expect(screen.getByText(reviewer).className).toContain('[overflow-wrap:anywhere]')
+    expect(screen.getByText(reviewer)).toBeDefined()
     expect(screen.getByText(reviewText).className).toContain('[overflow-wrap:anywhere]')
   })
 

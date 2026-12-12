@@ -84,6 +84,7 @@ export default defineConfig(({ mode }) => {
       },
     },
     test: {
+      setupFiles: ['./src/test/browser-apis.ts'],
       exclude: ['**/node_modules/**', '**/e2e/**'],
       testTimeout: 30000,
       hookTimeout: 30000,

@@ -1,3 +1,4 @@
+import { UserSummary } from '@/shared/components/user-summary'
 import { formatSkillCoordinate } from '@/shared/lib/skill-coordinate'
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -377,8 +378,8 @@ function PromotionHistoryTable({
                   </div>
                 </TableCell>
                 <TableCell>{t('promotions.versionTag', { version: item.sourceVersion })}</TableCell>
-                <TableCell>{formatUserName(item.submittedByName, item.submittedBy, t('promotions.emptyValue'))}</TableCell>
-                <TableCell>{formatUserName(item.reviewedByName, item.reviewedBy, t('promotions.emptyValue'))}</TableCell>
+                <TableCell><UserSummary name={formatUserName(item.submittedByName, item.submittedBy, t('promotions.emptyValue'))} inline /></TableCell>
+                <TableCell><UserSummary name={formatUserName(item.reviewedByName, item.reviewedBy, t('promotions.emptyValue'))} inline /></TableCell>
                 <TableCell>{item.reviewedAt ? formatLocalDateTime(item.reviewedAt, i18n.language) : t('promotions.emptyValue')}</TableCell>
                 <TableCell className="max-w-[18rem]">
                   {item.reviewComment ? (
