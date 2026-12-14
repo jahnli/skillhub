@@ -23,7 +23,7 @@ public class BuiltinSkillPublicationService {
     @Transactional
     public SkillPublishService.PublishResult publishFromEntries(String namespace, List<PackageEntry> entries,
             String actor, SkillVisibility visibility, Set<String> roles, boolean confirm) {
-        var result = publish.publishFromEntries(namespace, entries, actor, visibility, roles, confirm);
+        var result = publish.publishBuiltinFromEntries(namespace, entries, actor, visibility, roles, confirm);
         String label = defaultLabel(result.slug());
         if (result.newSkill() && label != null && definitions.findBySlug(label)
                 .filter(d -> d.getType() == LabelType.RECOMMENDED).isPresent()) {

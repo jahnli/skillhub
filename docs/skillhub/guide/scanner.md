@@ -57,7 +57,7 @@
 
 | 配置项 | 应用默认与部署覆盖 | 影响 | 说明 |
 | --- | --- | --- | --- |
-| `SKILLHUB_SECURITY_SCANNER_ENABLED` | 应用、release Compose、Kustomize、Helm 为 `true`；运行脚本 `--no-scanner` 为 `false` | 关闭后拒绝普通新非私有上传 | 生效需重建或滚动。 |
+| `SKILLHUB_SECURITY_SCANNER_ENABLED` | 应用、release Compose、Kustomize、Helm 为 `true`；运行脚本 `--no-scanner` 为 `false` | 关闭后拒绝 GitHub 同步等要求扫描的发布请求 | 生效需重建或滚动。 |
 | `SKILLHUB_SECURITY_SCANNER_URL` | 应用 `http://localhost:8000`；Compose `http://skill-scanner:8000`；Kustomize `http://skillhub-scanner:8000`；Helm 按 release 生成 | 注册中心访问 Scanner 的地址 | 生效需重建或滚动。 |
 | `SKILLHUB_SECURITY_SCANNER_MODE` | 应用 `local`；Compose、Kustomize、Helm 覆盖为 `upload` | `local` 需双方共享相同目录路径；`upload` 传包 | 生效需重建或滚动。 |
 | `SKILLHUB_SCANNER_POLICY_PRESET` | `balanced`；可选 `strict`、`permissive` | 传给 Scanner 的分析策略 | 显式透传并重建后生效。 |
@@ -68,7 +68,7 @@
 
 策略选项依据[装配代码](https://github.com/iflytek/skillhub/blob/main/server/skillhub-app/src/main/java/com/iflytek/skillhub/config/SkillScannerConfig.java)与[扫描选项](https://github.com/iflytek/skillhub/blob/main/server/skillhub-infra/src/main/java/com/iflytek/skillhub/infra/scanner/ScanOptions.java)。LLM 分析可能向配置的外部服务发送内容并产生费用；启用前由部署方核对数据范围与服务条款，不公开密钥或完整环境输出。
 
-扫描关闭时，普通公开（`PUBLIC`）和空间成员可见（`NAMESPACE_ONLY`）新上传返回 `error.security.scanner.required`。私有（`PRIVATE`）仍可上传，但停留在 `UPLOADED`，须另行确认发布。已发布私有技能扩大范围时，最新版本已有可复用报告（`taskId`、`scannedAt` 非空，`failureReason=null`、`isSafe=true`）可继续审核；否则扫描关闭时拒绝。依据[发布前置](https://github.com/iflytek/skillhub/blob/main/server/skillhub-domain/src/main/java/com/iflytek/skillhub/domain/skill/service/SkillPublishService.java)、[可见范围变更](https://github.com/iflytek/skillhub/blob/main/server/skillhub-domain/src/main/java/com/iflytek/skillhub/domain/skill/service/SkillVisibilityService.java)与[私有发布确认](https://github.com/iflytek/skillhub/blob/main/server/skillhub-domain/src/main/java/com/iflytek/skillhub/domain/skill/service/SkillReviewSubmitService.java)。
+普通单包上传不依赖扫描器。扫描关闭时，GitHub 同步、共享版本重新发布等需要扫描的操作返回 `error.security.scanner.required`。已发布私有技能扩大范围时，最新版本已有可复用报告（`taskId`、`scannedAt` 非空，`failureReason=null`、`isSafe=true`）可继续审核；否则扫描关闭时拒绝。依据[发布前置](https://github.com/iflytek/skillhub/blob/main/server/skillhub-domain/src/main/java/com/iflytek/skillhub/domain/skill/service/SkillPublishService.java)、[可见范围变更](https://github.com/iflytek/skillhub/blob/main/server/skillhub-domain/src/main/java/com/iflytek/skillhub/domain/skill/service/SkillVisibilityService.java)与[私有发布确认](https://github.com/iflytek/skillhub/blob/main/server/skillhub-domain/src/main/java/com/iflytek/skillhub/domain/skill/service/SkillReviewSubmitService.java)。
 
 ## 诊断连接与任务
 
@@ -168,7 +168,7 @@ Kustomize：
 
 | 现象 | 最可能原因 | 定位手段 | 处置 |
 | --- | --- | --- | --- |
-| 非私有上传返回 `error.security.scanner.required` | 扫描关闭 | 探测显示 `enabled=false` | 恢复服务与开关；不要修改数据库状态绕过检查。 |
+| GitHub 同步等要求扫描的操作返回 `error.security.scanner.required` | 扫描关闭 | 探测显示 `enabled=false` | 恢复服务与开关；不要修改数据库状态绕过检查。 |
 | 标准部署显示 `local` 或 `localhost` | 透传缺失或覆盖不正确 | 对照本页配置表与容器输出 | 修正配置并重建；不要将容器 localhost 当作宿主机。 |
 | `health_exit` 非零 | 服务未就绪或网络/地址错误 | Compose 执行 `docker compose --env-file .env.release -f compose.release.yml ps skill-scanner`；Kustomize 执行 `kubectl -n skillhub get pods -l app.kubernetes.io/name=skillhub-scanner` | 恢复连接后跟踪原任务；不要删除数据库或持久卷。 |
 | 健康可达但版本仍扫描或失败 | 执行错误、超时或恢复重试超限 | 本版本 `failureReason` 与上述日志 | 仅在页面提供重试且有权限时重试；不要重复上传制造新版本。 |

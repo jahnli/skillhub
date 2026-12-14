@@ -2611,13 +2611,13 @@
       "notApplicable": "不适用",
       "grant": "授权",
       "revoke": "撤销",
-      "scopeHint": "团队内自动发布适用于该成员在本空间的网页提交，以及其所有具备提交能力的 API Token。仅覆盖新 Skill 首次发布为团队内可见、以及已为团队内可见的 Skill 提交新版本，并且必须在当前安全扫描明确安全后才由系统自动批准。可见范围变更、公开发布和全局提升仍走原有审核流程。仅本空间的所有者或管理员可以授权或撤销。",
+      "scopeHint": "普通上传无需授权即可直接发布共享版本。此授权仅用于重新发布团队内可见的历史版本，当前扫描结果为安全时系统可自动批准。仅本空间的所有者或管理员可以授权或撤销。",
       "grantConfirmTitle": "授权团队内自动发布",
-      "grantConfirmDescription": "授权后，{{userId}} 通过网页或任意具备提交能力的 API Token 新提交的团队内发布，会在当前安全扫描明确安全后由系统自动批准。已在审核中的提交不受影响，成员的角色和其他权限不变。",
+      "grantConfirmDescription": "授权后，{{userId}} 通过网页或有提交权限的 API Token 重新发布团队内可见版本时，扫描安全后可由系统自动批准。已有审核任务和成员角色不变。",
       "revokeConfirmTitle": "撤销团队内自动发布",
       "revokeConfirmDescription": "撤销后，{{userId}} 尚未完成自动批准的待审提交将转入普通审核流程；正在进行的扫描会继续完成；已发布的版本不会被下架。之后重新授权也不会恢复这些提交的自动批准资格。",
       "grantSuccessTitle": "已授权团队内自动发布",
-      "grantSuccessDescription": "{{userId}} 新的团队内提交在扫描安全后可由系统自动批准。",
+      "grantSuccessDescription": "{{userId}} 重新发布团队内可见版本时，扫描安全后可由系统自动批准。",
       "revokeSuccessTitle": "已撤销团队内自动发布",
       "revokeSuccessDescription": "{{userId}} 的待审提交已转为普通审核流程。",
       "errorTitle": "更新团队内自动发布失败"
@@ -2920,7 +2920,7 @@
     "copied": "已复制",
     "presetDescriptions": {
       "readonly": "浏览、下载有权访问的 Skills",
-      "candidate": "上传并提交候选，等待审核",
+      "candidate": "上传 Skill，公开和空间内可见版本直接发布",
       "private": "额外允许 PRIVATE 确认发布",
       "custom": "分别选择需要的能力"
     },
@@ -2928,7 +2928,7 @@
       "namespaceRead": "查看所属团队的成员列表。",
       "namespaceManage": "搜索、添加、移除团队成员及修改角色，包含成员查看权限。",
       "read": "访问当前账号有权读取的 Skill",
-      "submit": "上传 Skill 并提交候选版本",
+      "submit": "上传 Skill、提交审核或重新发版。普通上传的公开和空间内可见版本直接发布。",
       "publishPrivate": "仅用于私有 Skill 的确认发布",
       "manage": "在现有权限内管理 Skill",
       "delete": "执行允许的 Skill 删除操作",
@@ -3108,12 +3108,12 @@
     "title": "发布 Skill",
     "subtitle": "上传 Skill 包到 AI Asset",
     "reviewNotice": {
-      "title": "发布审核说明",
-      "description": "提交后的处理取决于可见性和安全扫描策略。请以本次提交回执及版本状态为准。"
+      "title": "发布说明",
+      "description": "公开或空间内可见的 Skill 通过校验后直接发布，无需安全扫描或人工审核。私有版本请查看提交结果。"
     },
     "resubmitNotice": {
       "title": "重新提交 {{skill}} v{{version}}",
-      "description": "上传修正后的 Skill 包，并保持相同的 Skill 名称和版本；提交后会重新进入正常审核流程。"
+      "description": "上传修正后的同名 Skill 包。校验通过后，系统会按所选可见范围处理。"
     },
     "namespace": "命名空间",
     "selectNamespace": "选择命名空间",
@@ -3130,7 +3130,7 @@
     "publishing": "发布中...",
     "confirm": "确认发布",
     "success": "发布成功",
-    "successDescription": "{{skill}} 已提交审核，等待管理员批准后即可使用",
+    "successDescription": "{{skill}} 已提交，请查看版本状态。",
     "publishedTitle": "发布成功",
     "publishedDescription": "{{skill}} 已发布，现在可以下载使用",
     "pendingReviewTitle": "已提交审核",
@@ -3163,7 +3163,7 @@
     "cardPreview": "使用者卡片预览",
     "confirmDetails": "确认提交信息",
     "confirmHint": "核对版本、可见范围与简介后提交。",
-    "confirmProcessing": "提交后将按可见性和安全扫描策略处理，请在版本详情查看进度。",
+    "confirmProcessing": "公开或空间内可见的版本将在校验通过后立即发布，请确认可见范围。",
     "backToEdit": "返回编辑",
     "readingOverview": "正在读取包内说明…",
     "overviewPreviewUnavailable": "无法预览包内说明。可以编辑概述或重新选择 Skill 包；提交仍由服务端校验。",
@@ -4210,7 +4210,7 @@
     "removedNotice": "头像移除请求已提交，可在“我的 Skills → 更新”查看审核状态。",
     "detailHelp": "头像随本次申请审核。如需修改、申诉或重试，请在“我的 Skills”选择“更新”。",
     "optionalTitle": "Skill 头像（选填）",
-    "stagedHelp": "选择 2 MB 以下的 PNG 或 JPEG，裁剪并上传。提交后，头像与 Skill 包使用同一次审核结果。",
+    "stagedHelp": "选择不超过 2 MB 的 PNG 或 JPEG，裁剪并上传。头像单独审核，不影响 Skill 包发布。",
     "cropUpload": "上传裁剪图片",
     "uploadRetry": "重试上传",
     "discardChange": "取消头像修改",

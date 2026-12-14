@@ -487,7 +487,7 @@ Token 有效权限 = 账号／空间权限 ∩ Token 有效能力 ∩ 资源状�
 | 能力 | 用途 |
 |---|---|
 | `skill:read` | 读取／下载、我的空间与角色、订阅；不授予资源访问权 |
-| `skill:submit` | 上传候选、预检、送审、重新发版 |
+| `skill:submit` | 上传、预检、送审、重新发版。普通上传的公开和空间内可见版本校验通过后直接发布 |
 | `skill:publish-private` | 显式确认 PRIVATE 候选发布 |
 | `skill:manage` | 可见范围、归档、yank、撤回审核、标签、扫描重试等技能管理 |
 | `skill:delete` | 删除技能／版本；与标签删除、取消订阅的能力不同 |
@@ -553,7 +553,7 @@ Bundle 在创建操作时持久化发起方式和能力快照；恢复与重试�
 
 | 操作 | 所需权限 | 判定逻辑 |
 |------|---------|---------|
-| 发布技能包 | 账号发布权限；Token 另需 `skill:submit` | 普通用户要求目标空间成员；SUPER_ADMIN Token 不直发 |
+| 发布技能包 | 账号发布权限，Token 另需 `skill:submit` | 普通用户须为目标空间成员。共享版本普通上传直接发布，`SUPER_ADMIN` Token 上传私有版本仍需确认 |
 | 提交已有版本进入审核 | `review:submit` | owner 本人，或 namespace `ADMIN` / `OWNER`，或 `SKILL_ADMIN` / `SUPER_ADMIN` |
 | 管理技能（归档/版本管理） | `skill:manage` | namespace ADMIN 以上，或 owner 本人 |
 | 提升到全局 | `skill:promote` | namespace ADMIN 以上，或 owner 本人 |
@@ -804,4 +804,4 @@ Spring Security 先加载 Web Session 身份，共享 API token 过滤器随后�
 | `GET /api/v1/search` | 可选（匿名限 PUBLIC） | `SearchVisibilityScope` |
 | `GET /api/v1/resolve` | 可选（匿名仅限 `PUBLIC`、`ACTIVE`、非 hidden、命名空间未归档且目标版本可安装） | visibility + namespace status + `SkillInstallability` |
 | `GET /api/v1/download/{slug}/{version}` | 可选（匿名仅限 `PUBLIC`、`ACTIVE`、非 hidden、命名空间未归档且目标版本可安装） | visibility + namespace status + `SkillInstallability` |
-| `POST /api/v1/publish` | Bearer Token + `skill:submit` | 仍检查空间权限；改变现有可见性另需 manage；不因 Token 管理员直发 |
+| `POST /api/v1/publish` | Bearer Token + `skill:submit` | 检查空间权限，改变现有可见性另需 `skill:manage`。共享版本直接发布，私有候选保留确认流程 |

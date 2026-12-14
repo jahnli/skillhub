@@ -15,7 +15,7 @@ class BuiltinSkillPublicationServiceTest {
     private final BuiltinSkillPublicationService service = new BuiltinSkillPublicationService(publish, labels, definitions);
     @Test void newBuiltinGetsOneOrdinaryLabel() {
         var result = new SkillPublishService.PublishResult(12L, "documentation-writer", null, true);
-        when(publish.publishFromEntries(anyString(), anyList(), anyString(), any(), anySet(), anyBoolean())).thenReturn(result);
+        when(publish.publishBuiltinFromEntries(anyString(), anyList(), anyString(), any(), anySet(), anyBoolean())).thenReturn(result);
         var definition = mock(LabelDefinition.class);
         when(definition.getType()).thenReturn(LabelType.RECOMMENDED);
         when(definitions.findBySlug("development")).thenReturn(Optional.of(definition));
@@ -23,13 +23,13 @@ class BuiltinSkillPublicationServiceTest {
         verify(labels).attachLabel(12L, "development", "builtin-skill-publisher", Map.of(), Set.of("SUPER_ADMIN"));
     }
     @Test void versionUpgradeNeverRestoresManuallyRemovedLabel() {
-        when(publish.publishFromEntries(anyString(), anyList(), anyString(), any(), anySet(), anyBoolean()))
+        when(publish.publishBuiltinFromEntries(anyString(), anyList(), anyString(), any(), anySet(), anyBoolean()))
                 .thenReturn(new SkillPublishService.PublishResult(12L, "documentation-writer", null, false));
         service.publishFromEntries("semi", List.of(), "builtin-skill-publisher", SkillVisibility.PUBLIC, Set.of("SUPER_ADMIN"), true);
         verifyNoInteractions(labels, definitions);
     }
     @Test void existingPrivilegedDefinitionIsNotRepurposed() {
-        when(publish.publishFromEntries(anyString(), anyList(), anyString(), any(), anySet(), anyBoolean()))
+        when(publish.publishBuiltinFromEntries(anyString(), anyList(), anyString(), any(), anySet(), anyBoolean()))
                 .thenReturn(new SkillPublishService.PublishResult(12L, "documentation-writer", null, true));
         var definition = mock(LabelDefinition.class);
         when(definition.getType()).thenReturn(LabelType.PRIVILEGED);

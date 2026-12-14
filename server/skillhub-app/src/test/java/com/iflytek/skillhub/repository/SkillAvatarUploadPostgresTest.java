@@ -8,6 +8,7 @@ import com.iflytek.skillhub.domain.shared.exception.DomainBadRequestException;
 import com.iflytek.skillhub.domain.shared.exception.DomainForbiddenException;
 import com.iflytek.skillhub.domain.skill.*;
 import com.iflytek.skillhub.domain.skill.metadata.SkillMetadataParser;
+import com.iflytek.skillhub.domain.review.ReviewTask;
 import com.iflytek.skillhub.domain.skill.service.SkillPublishService;
 import com.iflytek.skillhub.domain.skill.service.SkillQueryService;
 import com.iflytek.skillhub.domain.skill.service.SkillStorageDeletionCompensationService;
@@ -356,18 +357,40 @@ class SkillAvatarUploadPostgresTest {
     private String upload() { return uploads.upload("owner", UUID.randomUUID().toString().getBytes(StandardCharsets.UTF_8)).uploadId(); }
     private Long namespaceId() { return namespaces.findBySlug(namespace).orElseThrow().getId(); }
     private Skill read(Long id) { return ((SkillRepository) skills).findById(id).orElseThrow(); }
+    // Existing combined reviews must remain actionable after new uploads start publishing directly.
+    private SkillPublishService.PublishResult pendingPackage(String version, SkillPublishAppService.AvatarAction action,
+                                                             String uploadId) {
+        return new TransactionTemplate(transactions).execute(status -> {
+            var existing = skills.findByNamespaceIdAndSlug(namespaceId(), "skill");
+            Skill skill = existing.stream().findFirst().orElseGet(() -> skills.saveAndFlush(
+                    new Skill(namespaceId(), "skill", "owner", SkillVisibility.PUBLIC)));
+            SkillVersion pending = new SkillVersion(skill.getId(), version, "owner");
+            pending.setRequestedVisibility(SkillVisibility.PUBLIC);
+            pending.setStatus(SkillVersionStatus.PENDING_REVIEW);
+            versions.saveAndFlush(pending);
+            ReviewTask task = new ReviewTask(pending.getId(), skill.getId(), namespaceId(), version, "owner");
+            task.captureOwnershipRevision(skill.getOwnershipRevision());
+            reviewRows.saveAndFlush(task);
+            switch (action) {
+                case REPLACE -> uploads.submitForReview(namespace, "skill", "owner", uploadId,
+                        SkillVisibility.PUBLIC, context, task);
+                case REMOVE -> avatars.prepareRemoval(task, namespace, "skill", "owner");
+                case KEEP -> avatars.attachScopeToReview(skill.getId(), SkillVisibility.PUBLIC, task, "owner", context);
+            }
+            return new SkillPublishService.PublishResult(skill.getId(), skill.getSlug(), pending, existing.isEmpty());
+        });
+    }
+
     @Test void consumedReferenceCannotAttachToAnotherPackageTaskAndPublicationRollsBack() {
         String uploadId = upload();
-        var first = publications.publish(namespace, entries("1.0.0"), "owner", SkillVisibility.PUBLIC, Set.of(),
-                true, SkillPublishAppService.AvatarAction.REPLACE, uploadId, "skill", context);
+        var first = pendingPackage("1.0.0", SkillPublishAppService.AvatarAction.REPLACE, uploadId);
         var originalTask = reviewRows.findBySkillVersionIdAndStatus(first.version().getId(),
                 com.iflytek.skillhub.domain.review.ReviewTaskStatus.PENDING).orElseThrow();
         Long candidateId = originalTask.getAvatarCandidateId();
         assertThat(uploads.submit(namespace, "skill", "owner", uploadId, context).candidateId()).isEqualTo(candidateId);
         assertThat(uploads.submitForReview(namespace, "skill", "owner", uploadId, SkillVisibility.PUBLIC,
                 context, originalTask).candidateId()).isEqualTo(candidateId);
-        assertThatThrownBy(() -> publications.publish(namespace, entries("1.0.1"), "owner", SkillVisibility.PUBLIC, Set.of(),
-                true, SkillPublishAppService.AvatarAction.REPLACE, uploadId, "skill", context))
+        assertThatThrownBy(() -> pendingPackage("1.0.1", SkillPublishAppService.AvatarAction.REPLACE, uploadId))
                 .isInstanceOf(com.iflytek.skillhub.domain.shared.exception.DomainConflictException.class);
         assertThat(versions.findBySkillId(first.skillId()))
                 .singleElement().extracting(SkillVersion::getId).isEqualTo(first.version().getId());
@@ -402,8 +425,7 @@ class SkillAvatarUploadPostgresTest {
         when(settings.current()).thenReturn(new AvatarReviewSettingsResponse(true, false, 1, null));
         when(gateway.requireConfiguredProvider()).thenReturn("xfyun");
         when(gateway.moderate(eq("xfyun"), any())).thenReturn(AvatarModerationProvider.Verdict.PASS);
-        var result = publications.publish(namespace, entries("1.0.0"), "owner", SkillVisibility.PUBLIC, Set.of(),
-                true, SkillPublishAppService.AvatarAction.REPLACE, upload(), "skill", context);
+        var result = pendingPackage("1.0.0", SkillPublishAppService.AvatarAction.REPLACE, upload());
         var task = reviewRows.findBySkillVersionIdAndStatus(result.version().getId(),
                 com.iflytek.skillhub.domain.review.ReviewTaskStatus.PENDING).orElseThrow();
         assertThatThrownBy(() -> reviews.approveReview(task.getId(), "stranger", "approved", java.util.Map.of(), Set.of("SKILL_ADMIN")))
@@ -418,15 +440,13 @@ class SkillAvatarUploadPostgresTest {
         when(settings.current()).thenReturn(new AvatarReviewSettingsResponse(false, false, 1, null));
         var first = publish("1.0.0", SkillPublishAppService.AvatarAction.REPLACE, upload(), "skill");
         Long active = read(first.skillId()).getActiveAvatarId();
-        var removal = publications.publish(namespace, entries("1.0.1"), "owner", SkillVisibility.PUBLIC, Set.of(),
-                true, SkillPublishAppService.AvatarAction.REMOVE, null, "skill", context);
+        var removal = pendingPackage("1.0.1", SkillPublishAppService.AvatarAction.REMOVE, null);
         var task = reviewRows.findBySkillVersionIdAndStatus(removal.version().getId(),
                 com.iflytek.skillhub.domain.review.ReviewTaskStatus.PENDING).orElseThrow();
         assertThat(read(first.skillId()).getActiveAvatarId()).isEqualTo(active);
         reviews.rejectReview(task.getId(), "stranger", "keep", java.util.Map.of(), Set.of("SKILL_ADMIN"));
         assertThat(read(first.skillId()).getActiveAvatarId()).isEqualTo(active);
-        var secondRemoval = publications.publish(namespace, entries("1.0.2"), "owner", SkillVisibility.PUBLIC, Set.of(),
-                true, SkillPublishAppService.AvatarAction.REMOVE, null, "skill", context);
+        var secondRemoval = pendingPackage("1.0.2", SkillPublishAppService.AvatarAction.REMOVE, null);
         var staleTask = reviewRows.findBySkillVersionIdAndStatus(secondRemoval.version().getId(),
                 com.iflytek.skillhub.domain.review.ReviewTaskStatus.PENDING).orElseThrow();
         uploads.submit(namespace, "skill", "owner", upload(), context);
@@ -440,8 +460,7 @@ class SkillAvatarUploadPostgresTest {
     @Test void keepWhenAudienceExpandsIsPartOfSameTask() {
         var first = publications.publish(namespace, entries("1.0.0"), "owner", SkillVisibility.PRIVATE, Set.of("SUPER_ADMIN"),
                 true, SkillPublishAppService.AvatarAction.REPLACE, upload(), "skill", context);
-        var expanded = publications.publish(namespace, entries("1.0.1"), "owner", SkillVisibility.PUBLIC, Set.of(),
-                true, SkillPublishAppService.AvatarAction.KEEP, null, "skill", context);
+        var expanded = pendingPackage("1.0.1", SkillPublishAppService.AvatarAction.KEEP, null);
         var task = reviewRows.findBySkillVersionIdAndStatus(expanded.version().getId(),
                 com.iflytek.skillhub.domain.review.ReviewTaskStatus.PENDING).orElseThrow();
         assertThat(task.getAvatarCandidateId()).isNotNull();
@@ -451,14 +470,14 @@ class SkillAvatarUploadPostgresTest {
         assertThat(read(first.skillId()).getActiveAvatarAudience()).isEqualTo(SkillVisibility.PUBLIC);
     }
 
-    @Test void packageAndAvatarHaveOneTaskAndBecomePublishedTogether() {
+    @Test void directUploadPublishesPackageWhileAvatarWaitsForIndependentReview() {
         var result = publications.publish(namespace, entries("1.0.0"), "owner", SkillVisibility.PUBLIC, Set.of(),
                 true, SkillPublishAppService.AvatarAction.REPLACE, upload(), "skill", context);
-        var task = reviewRows.findBySkillVersionIdAndStatus(result.version().getId(),
-                com.iflytek.skillhub.domain.review.ReviewTaskStatus.PENDING).orElseThrow();
-        assertThat(task.getAvatarCandidateId()).isEqualTo(read(result.skillId()).getPendingAvatarId());
-        assertThat(reviewRows.findByAvatarCandidateIdAndStatus(task.getAvatarCandidateId(),
-                com.iflytek.skillhub.domain.review.ReviewTaskStatus.PENDING)).hasSize(1);
+        assertThat(result.version().getStatus()).isEqualTo(SkillVersionStatus.PUBLISHED);
+        assertThat(reviewRows.findBySkillVersionIdAndStatus(result.version().getId(),
+                com.iflytek.skillhub.domain.review.ReviewTaskStatus.PENDING)).isEmpty();
+        var task = reviewRows.findByAvatarCandidateIdAndStatus(read(result.skillId()).getPendingAvatarId(),
+                com.iflytek.skillhub.domain.review.ReviewTaskStatus.PENDING).getFirst();
         assertThat(read(result.skillId()).getActiveAvatarId()).isNull();
         reviews.approveReview(task.getId(), "owner", "approved",
                 java.util.Map.of(namespaceId(), com.iflytek.skillhub.domain.namespace.NamespaceRole.OWNER), Set.of());
@@ -485,8 +504,7 @@ class SkillAvatarUploadPostgresTest {
     }
 
     @Test void supersededBundleCannotPublishPackageWithoutPromisedAvatar() {
-        var result = publications.publish(namespace, entries("1.0.0"), "owner", SkillVisibility.PUBLIC, Set.of(),
-                true, SkillPublishAppService.AvatarAction.REPLACE, upload(), "skill", context);
+        var result = pendingPackage("1.0.0", SkillPublishAppService.AvatarAction.REPLACE, upload());
         var task = reviewRows.findBySkillVersionIdAndStatus(result.version().getId(),
                 com.iflytek.skillhub.domain.review.ReviewTaskStatus.PENDING).orElseThrow();
         uploads.submit(namespace, "skill", "owner", upload(), context);

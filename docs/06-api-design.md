@@ -375,10 +375,9 @@ Token 写入需 `skill:manage`，仍需维护权限。扩大范围走统一审�
 发布状态约束：
 
 - Web 发布接口及其 `/api/v1/skills/{namespace}/publish` 别名只允许 `SUPER_ADMIN` 提交 `PRIVATE`，其他用户提交该值返回 HTTP 403。
-- 普通用户通过 CLI 或兼容接口上传 PRIVATE 候选：启用扫描时先进入 `SCANNING`，扫描完成后进入 `UPLOADED`；关闭扫描时直接进入 `UPLOADED`。
-- 普通用户上传 PUBLIC / NAMESPACE_ONLY 技能必须启用扫描，先进入 `SCANNING`，扫描完成后进入 `PENDING_REVIEW`。扫描执行失败与扫描发现风险是不同结果，不能把进入待审等同于通过安全验收。
-- `SUPER_ADMIN` 会话保留免人工审核直发行为，不绕过扫描和安装门禁；
-  Token 上传 PRIVATE 不直发，需显式确认且具备 `skill:publish-private`。
+- Web、CLI 和兼容接口普通上传不触发安全扫描。`PUBLIC` / `NAMESPACE_ONLY` 校验通过后直接 `PUBLISHED`，不创建包审核任务。
+- 普通用户通过 CLI 或兼容接口上传 `PRIVATE` 候选返回 `UPLOADED`。`SUPER_ADMIN` 会话保留私有直发能力，Token 确认私有发布仍需 `skill:publish-private`。
+- GitHub 同步要求扫描器启用，版本进入 `SCANNING`，扫描完成后回到 `PENDING_REVIEW`，等待审核。
 - 撤回审核保留版本记录，将 `PENDING_REVIEW → UPLOADED`；`DRAFT` 是兼容状态，不是当前撤回目标。
 - 确认私有发布、提交审核、扫描重试及安装门禁见 [生命周期文档](./14-skill-lifecycle.md)，不要只根据发布响应的 `status` 判断可安装性。
 
@@ -412,7 +411,7 @@ Token 写入需 `skill:manage`，仍需维护权限。扩大范围走统一审�
 | 方法 | 路径 | 说明 |
 |------|------|------|
 | GET | `/api/cli/v1/auth/whoami` | 当前 Bearer Token 对应的用户信息 |
-| POST | `/api/cli/v1/skills/{namespace}/publish` | 上传技能包（结果受可见性、扫描和发布权限影响，见发布状态约束） |
+| POST | `/api/cli/v1/skills/{namespace}/publish` | 上传技能包（结果受可见性和发布权限影响，见发布状态约束） |
 | POST | `/api/cli/v1/skills/{namespace}/publish/validate` | 只校验技能包（multipart），不创建版本；返回 `valid`、错误/警告与解析出的 slug/version |
 | GET | `/api/cli/v1/skills/{namespace}/{slug}/resolve` | 解析版本 |
 | GET | `/api/cli/v1/skills/{namespace}/{slug}/download` | 下载技能包 |

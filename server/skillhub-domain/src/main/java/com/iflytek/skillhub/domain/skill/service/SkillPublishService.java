@@ -262,9 +262,6 @@ public class SkillPublishService {
                 errors.add("Publisher is not a member of namespace: " + namespaceSlug);
             }
         }
-        if (requiresSecurityScanner(visibility) && !securityScanService.isEnabled()) {
-            errors.add("error.security.scanner.required");
-        }
 
         // 3. Package validation
         ValidationResult packageValidation = skillPackageValidator.validate(entries);
@@ -353,8 +350,7 @@ public class SkillPublishService {
     /**
      * Publishes an extracted package into the target namespace.
      *
-     * <p>Super administrators may auto-publish, while regular publishers
-     * usually create a pending-review version.
+     * <p>Direct uploads publish shared versions immediately and retain private confirmation rules.
      */
     @Transactional
     public PublishResult publishFromEntries(
@@ -374,7 +370,17 @@ public class SkillPublishService {
             SkillVisibility visibility,
             java.util.Set<String> platformRoles,
             boolean confirmWarnings) {
-        return publishFromEntriesInternal(namespaceSlug, entries, publisherId, visibility, platformRoles, confirmWarnings, false, false);
+        return publishFromEntriesInternal(namespaceSlug, entries, publisherId, visibility, platformRoles,
+                confirmWarnings, PublicationSource.UPLOAD, null, null, null);
+    }
+
+    /** Keeps system-provided packages on the scanned publication path. */
+    @Transactional
+    public PublishResult publishBuiltinFromEntries(
+            String namespaceSlug, List<PackageEntry> entries, String publisherId,
+            SkillVisibility visibility, Set<String> platformRoles, boolean confirmWarnings) {
+        return publishFromEntriesInternal(namespaceSlug, entries, publisherId, visibility, platformRoles,
+                confirmWarnings, PublicationSource.BUILTIN, null, null, null);
     }
 
     @Transactional
@@ -392,7 +398,7 @@ public class SkillPublishService {
             SkillVisibility visibility, Set<String> platformRoles, boolean confirmWarnings,
             String displayName, String shortDescription, String overview, boolean resetPresentation) {
         return publishFromEntriesInternal(namespaceSlug, entries, publisherId, visibility, platformRoles,
-                confirmWarnings, false, false, null, null, displayName, shortDescription, overview, resetPresentation);
+                confirmWarnings, PublicationSource.UPLOAD, null, null, displayName, shortDescription, overview, resetPresentation);
     }
 
 
@@ -410,8 +416,8 @@ public class SkillPublishService {
             String displayName, String shortDescription, String overview, boolean resetPresentation,
             Long requestedSkillId) {
         return publishFromEntriesInternal(namespaceSlug, entries, publisherId, visibility, platformRoles,
-                confirmWarnings, false, false, null, null, displayName, shortDescription, overview,
-                resetPresentation, null, false, requestedSkillId);
+                confirmWarnings, PublicationSource.UPLOAD, null, null, displayName, shortDescription, overview,
+                resetPresentation, null, requestedSkillId);
     }
 
     /** Publishes with a server-allocated version and an author-declared compatibility change. */
@@ -424,8 +430,8 @@ public class SkillPublishService {
             throw new DomainBadRequestException("error.skill.access.denied", "skillId");
         }
         return publishFromEntriesInternal(namespaceSlug, entries, publisherId, visibility, platformRoles,
-                confirmWarnings, false, false, null, null, displayName, shortDescription, overview,
-                resetPresentation, tokenCapabilities, false, requestedSkillId, versionBump);
+                confirmWarnings, PublicationSource.UPLOAD, null, null, displayName, shortDescription, overview,
+                resetPresentation, tokenCapabilities, requestedSkillId, versionBump);
     }
 
     /** Publishes a request carrying an explicit Token capability ceiling. */
@@ -436,7 +442,7 @@ public class SkillPublishService {
             String displayName, String shortDescription, String overview, boolean resetPresentation,
             Set<String> tokenCapabilities) {
         return publishFromEntriesInternal(namespaceSlug, entries, publisherId, visibility, platformRoles,
-                confirmWarnings, false, false, null, null, displayName, shortDescription, overview,
+                confirmWarnings, PublicationSource.UPLOAD, null, null, displayName, shortDescription, overview,
                 resetPresentation, tokenCapabilities);
     }
 
@@ -452,7 +458,7 @@ public class SkillPublishService {
             throw new IllegalArgumentException("GitHub sync requires a reviewable visibility");
         }
         PublishResult result = publishFromEntriesInternal(namespaceSlug, entries, "github-sync-publisher", visibility,
-                Set.of(), true, false, true, null,
+                Set.of(), true, PublicationSource.GITHUB_SYNC, null,
                 new GithubSyncPublicationTarget(expectedSkillId, ingestionId, contentSha256), null);
         // The publication repository assigns the revision with JDBC in the same transaction.
         // Flush pending JPA updates (including SCANNING) first so they cannot overwrite it.
@@ -500,7 +506,7 @@ public class SkillPublishService {
         return publishFromEntriesInternal(
                 namespaceSlug, entries, publisherId, visibility,
                 platformRoles == null ? Set.of() : platformRoles,
-                confirmWarnings, false, false, target, null, null, null, null, false, tokenCapabilities);
+                confirmWarnings, PublicationSource.BUNDLE, target, null, null, null, null, false, tokenCapabilities);
     }
 
     /**
@@ -569,18 +575,15 @@ public class SkillPublishService {
 
         List<PackageEntry> entries = rebuildEntriesForRerelease(skillId, publishedVersion.getId(), targetVersion);
 
-        // Rerelease follows the same visibility-based workflow as normal publish:
-        // - PRIVATE skills go to UPLOADED status
-        // - PUBLIC/NAMESPACE_ONLY skills go to PENDING_REVIEW (or UPLOADED after scan)
+        // Rereleases retain the scan and review rules for the locked visibility.
         return publishFromEntriesInternal(
                 resolveNamespaceSlug(skill.getNamespaceId()),
                 entries,
                 publisherId,
                 skill.getVisibility(),
                 Set.of(),
-                confirmWarnings,  // confirmWarnings: honour caller's choice for rerelease
-                false,  // forceAutoPublish=false: respect visibility rules
-                true,
+                confirmWarnings,
+                PublicationSource.RERELEASE,
                 null,
                 null,
                 displayNameOverrideForRerelease(publishedVersion),
@@ -588,7 +591,7 @@ public class SkillPublishService {
                 presentationOverrideForRerelease(publishedVersion, "overviewOverride"),
                 presentationOverrideForRerelease(publishedVersion, "shortDescriptionOverride") == null
                         && presentationOverrideForRerelease(publishedVersion, "overviewOverride") == null,
-                tokenCapabilities, true, skillId, versionBump
+                tokenCapabilities, skillId, versionBump
         );
     }
 
@@ -621,86 +624,62 @@ public class SkillPublishService {
         }
     }
 
-    private PublishResult publishFromEntriesInternal(
-            String namespaceSlug,
-            List<PackageEntry> entries,
-            String publisherId,
-            SkillVisibility visibility,
-            Set<String> platformRoles,
-            boolean confirmWarnings,
-            boolean forceAutoPublish,
-            boolean bypassMembershipCheck) {
-        return publishFromEntriesInternal(
-                namespaceSlug, entries, publisherId, visibility, platformRoles,
-                confirmWarnings, forceAutoPublish, bypassMembershipCheck, null);
-    }
-
-    private PublishResult publishFromEntriesInternal(
-            String namespaceSlug,
-            List<PackageEntry> entries,
-            String publisherId,
-            SkillVisibility visibility,
-            Set<String> platformRoles,
-            boolean confirmWarnings,
-            boolean forceAutoPublish,
-            boolean bypassMembershipCheck,
-            BundlePublicationTarget bundleTarget) {
-        return publishFromEntriesInternal(namespaceSlug, entries, publisherId, visibility, platformRoles,
-                confirmWarnings, forceAutoPublish, bypassMembershipCheck, bundleTarget, null, null);
+    private enum PublicationSource {
+        UPLOAD, GITHUB_SYNC, BUILTIN, BUNDLE, RERELEASE
     }
 
     private PublishResult publishFromEntriesInternal(
             String namespaceSlug, List<PackageEntry> entries, String publisherId,
             SkillVisibility visibility, Set<String> platformRoles, boolean confirmWarnings,
-            boolean forceAutoPublish, boolean bypassMembershipCheck,
+            PublicationSource source,
             BundlePublicationTarget bundleTarget, GithubSyncPublicationTarget syncTarget, String displayName) {
         return publishFromEntriesInternal(namespaceSlug, entries, publisherId, visibility, platformRoles,
-                confirmWarnings, forceAutoPublish, bypassMembershipCheck, bundleTarget, syncTarget, displayName,
+                confirmWarnings, source, bundleTarget, syncTarget, displayName,
                 null, null, false);
     }
 
     private PublishResult publishFromEntriesInternal(
             String namespaceSlug, List<PackageEntry> entries, String publisherId,
             SkillVisibility visibility, Set<String> platformRoles, boolean confirmWarnings,
-            boolean forceAutoPublish, boolean bypassMembershipCheck,
+            PublicationSource source,
             BundlePublicationTarget bundleTarget, GithubSyncPublicationTarget syncTarget, String displayName,
             String shortDescription, String overview, boolean resetPresentation) {
         return publishFromEntriesInternal(namespaceSlug, entries, publisherId, visibility, platformRoles,
-                confirmWarnings, forceAutoPublish, bypassMembershipCheck, bundleTarget, syncTarget,
+                confirmWarnings, source, bundleTarget, syncTarget,
                 displayName, shortDescription, overview, resetPresentation, null);
     }
 
     private PublishResult publishFromEntriesInternal(
             String namespaceSlug, List<PackageEntry> entries, String publisherId,
             SkillVisibility visibility, Set<String> platformRoles, boolean confirmWarnings,
-            boolean forceAutoPublish, boolean bypassMembershipCheck,
+            PublicationSource source,
             BundlePublicationTarget bundleTarget, GithubSyncPublicationTarget syncTarget, String displayName,
             String shortDescription, String overview, boolean resetPresentation, Set<String> tokenCapabilities) {
         return publishFromEntriesInternal(namespaceSlug, entries, publisherId, visibility, platformRoles,
-                confirmWarnings, forceAutoPublish, bypassMembershipCheck, bundleTarget, syncTarget,
-                displayName, shortDescription, overview, resetPresentation, tokenCapabilities, false, null);
+                confirmWarnings, source, bundleTarget, syncTarget,
+                displayName, shortDescription, overview, resetPresentation, tokenCapabilities, null);
     }
 
     private PublishResult publishFromEntriesInternal(
             String namespaceSlug, List<PackageEntry> entries, String publisherId,
             SkillVisibility visibility, Set<String> platformRoles, boolean confirmWarnings,
-            boolean forceAutoPublish, boolean bypassMembershipCheck,
+            PublicationSource source,
             BundlePublicationTarget bundleTarget, GithubSyncPublicationTarget syncTarget, String displayName,
             String shortDescription, String overview, boolean resetPresentation,
-            Set<String> tokenCapabilities, boolean rerelease, Long requestedSkillId) {
+            Set<String> tokenCapabilities, Long requestedSkillId) {
         return publishFromEntriesInternal(namespaceSlug, entries, publisherId, visibility, platformRoles,
-                confirmWarnings, forceAutoPublish, bypassMembershipCheck, bundleTarget, syncTarget,
-                displayName, shortDescription, overview, resetPresentation, tokenCapabilities, rerelease,
+                confirmWarnings, source, bundleTarget, syncTarget,
+                displayName, shortDescription, overview, resetPresentation, tokenCapabilities,
                 requestedSkillId, SkillVersionBump.PATCH);
     }
 
     private PublishResult publishFromEntriesInternal(
             String namespaceSlug, List<PackageEntry> entries, String publisherId,
             SkillVisibility visibility, Set<String> platformRoles, boolean confirmWarnings,
-            boolean forceAutoPublish, boolean bypassMembershipCheck,
+            PublicationSource source,
             BundlePublicationTarget bundleTarget, GithubSyncPublicationTarget syncTarget, String displayName,
             String shortDescription, String overview, boolean resetPresentation,
-            Set<String> tokenCapabilities, boolean rerelease, Long requestedSkillId, SkillVersionBump versionBump) {
+            Set<String> tokenCapabilities, Long requestedSkillId, SkillVersionBump versionBump) {
 
         // 1. Find namespace by slug
         Namespace namespace = namespaceRepository.findBySlug(namespaceSlug)
@@ -720,8 +699,9 @@ public class SkillPublishService {
 
         boolean isSuperAdmin = platformRoles.contains("SUPER_ADMIN");
 
-        // 2. Check publisher is member unless SUPER_ADMIN short-circuits permission checks
-        if (!isSuperAdmin && !bypassMembershipCheck) {
+        // 2. GitHub sync uses its system publisher. Rerelease already checked lifecycle permissions.
+        boolean rerelease = source == PublicationSource.RERELEASE;
+        if (!isSuperAdmin && source != PublicationSource.GITHUB_SYNC && !rerelease) {
             if (!namespaceAccessService.isMember(namespace.getId(), publisherId)) {
                 throw new DomainBadRequestException(
                         "error.skill.publish.publisher.notMember", namespaceSlug);
@@ -781,7 +761,13 @@ public class SkillPublishService {
                     "error.skill.publish.precheck.confirmRequired",
                     formatValidationMessages(publishWarnings));
         }
-        if (!rerelease && requiresSecurityScanner(visibility) && !securityScanService.isEnabled()) {
+        // Rereleases check the locked visibility below. Only direct uploads skip scanning.
+        boolean directUpload = source == PublicationSource.UPLOAD;
+        boolean publishOnUpload = directUpload && isSharedVisibility(visibility);
+        if (publishOnUpload) {
+            SkillTokenCapabilityPolicy.require(tokenCapabilities, SkillTokenCapabilityPolicy.SUBMIT);
+        }
+        if (!directUpload && !rerelease && isSharedVisibility(visibility) && !securityScanService.isEnabled()) {
             throw new DomainBadRequestException("error.security.scanner.required");
         }
 
@@ -935,7 +921,7 @@ public class SkillPublishService {
             if (rerelease && locked != null) {
                 // Rerelease carries current visibility; it never requests a visibility change.
                 visibility = locked.getVisibility();
-                if (requiresSecurityScanner(visibility) && !securityScanService.isEnabled()) {
+                if (isSharedVisibility(visibility) && !securityScanService.isEnabled()) {
                     throw new DomainBadRequestException("error.security.scanner.required");
                 }
             }
@@ -1016,7 +1002,7 @@ public class SkillPublishService {
         if (syncTarget != null) {
             version.setGithubSyncIngestionId(syncTarget.ingestionId());
         }
-        boolean autoPublish = tokenCapabilities == null && (forceAutoPublish || isSuperAdmin);
+        boolean autoPublish = publishOnUpload || (tokenCapabilities == null && isSuperAdmin);
         if (autoPublish) {
             version.setStatus(SkillVersionStatus.PUBLISHED);
             version.setPublishedAt(currentTime());
@@ -1170,12 +1156,10 @@ public class SkillPublishService {
                             namespace.getId(), version.getVersion(), publisherId,
                             syncTarget.ingestionId());
             reviewTask.captureOwnershipRevision(skill.getOwnershipRevision());
-            // Only ordinary single-Skill submissions may capture team-only automatic eligibility.
-            // Privileged direct publish, GitHub sync and Bundle orchestration keep their own rules.
+            // Only rereleases can still qualify for scan-based team auto-publication.
             boolean maySubmit = tokenCapabilities == null
                     || tokenCapabilities.contains(SkillTokenCapabilityPolicy.SUBMIT);
-            Optional<UUID> autoPublicationGrant = syncTarget == null && bundleTarget == null
-                    && teamAutoPublicationPolicy != null
+            Optional<UUID> autoPublicationGrant = rerelease && teamAutoPublicationPolicy != null
                     ? teamAutoPublicationPolicy.grantForSubmission(
                             namespace, skill, newSkill, visibility, publisherId, maySubmit)
                     : Optional.empty();
@@ -1193,8 +1177,7 @@ public class SkillPublishService {
             }
         }
 
-        // Trigger security scan for all versions (including auto-publish)
-        if (securityScanService.isEnabled()) {
+        if (!directUpload && securityScanService.isEnabled()) {
             securityScanService.triggerScan(version.getId(), entries, publisherId);
         }
 
@@ -1218,7 +1201,7 @@ public class SkillPublishService {
         if (autoPublish) {
             eventPublisher.publishEvent(new SkillPublishedEvent(skill.getId(), version.getId(), publisherId,
                     BusinessEventSnapshot.capture(skill, publisherId,
-                            forceAutoPublish ? "system" : "user", "auto_publish")));
+                            "user", "auto_publish")));
         }
 
         // 13. Return identifiers for the created version
@@ -1306,7 +1289,7 @@ public class SkillPublishService {
         skillVersionRepository.flush();
     }
 
-    private boolean requiresSecurityScanner(SkillVisibility visibility) {
+    private boolean isSharedVisibility(SkillVisibility visibility) {
         return visibility == SkillVisibility.PUBLIC || visibility == SkillVisibility.NAMESPACE_ONLY;
     }
 

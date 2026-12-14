@@ -2618,13 +2618,13 @@
       "notApplicable": "Not applicable",
       "grant": "Grant",
       "revoke": "Revoke",
-      "scopeHint": "Team-only automatic publication covers this member's browser submissions in this namespace and every API token they hold with submit capability. It applies only to new team-only Skills and new versions of Skills that are already team-only, and only after the current security scan is explicitly safe. Visibility changes, public publishing and global promotion still follow normal review. Only the namespace owner or admins can grant or revoke it.",
+      "scopeHint": "Direct uploads of shared versions do not need this grant. It allows automatic approval of namespace-only rereleases after a safe scan. Only namespace owners and admins can grant or revoke it.",
       "grantConfirmTitle": "Grant team-only automatic publication",
-      "grantConfirmDescription": "After the grant, new team-only submissions by {{userId}} from the browser or any API token with submit capability are approved by the system once the current security scan is safe. Existing pending submissions are not affected, and the member's role and permissions do not change.",
+      "grantConfirmDescription": "Allow automatic approval after a safe scan when {{userId}} rereleases a namespace-only version via the web or an API token with submission access. Existing reviews and member roles stay unchanged.",
       "revokeConfirmTitle": "Revoke team-only automatic publication",
       "revokeConfirmDescription": "After revocation, pending submissions by {{userId}} that were waiting for automatic approval move to normal review. Scans in progress continue. Already published versions remain published. Granting again later does not restore automatic approval for those submissions.",
       "grantSuccessTitle": "Automatic publication granted",
-      "grantSuccessDescription": "New team-only submissions by {{userId}} can be approved by the system after a safe scan.",
+      "grantSuccessDescription": "Namespace-only rereleases by {{userId}} can now be approved automatically after a safe scan.",
       "revokeSuccessTitle": "Automatic publication revoked",
       "revokeSuccessDescription": "Pending submissions by {{userId}} now follow normal review.",
       "errorTitle": "Failed to update team-only automatic publication"
@@ -2928,7 +2928,7 @@
     "copied": "Copied",
     "presetDescriptions": {
       "readonly": "Browse and download accessible skills",
-      "candidate": "Upload and submit candidates for review",
+      "candidate": "Upload Skills and publish public and namespace-only versions immediately",
       "private": "Also allow PRIVATE confirmation and publication",
       "custom": "Select each required capability"
     },
@@ -2936,7 +2936,7 @@
       "namespaceRead": "View the roster of a team you belong to.",
       "namespaceManage": "Search for users, add or remove team members and change their roles. Includes roster access.",
       "read": "Read skills accessible to your account",
-      "submit": "Upload skills and submit candidate versions",
+      "submit": "Upload Skills, submit for review, or rerelease. Direct uploads of public and namespace-only versions publish immediately.",
       "publishPrivate": "Confirm publication of private skills only",
       "manage": "Manage skills within existing permissions",
       "delete": "Perform permitted skill deletion operations",
@@ -3116,12 +3116,12 @@
     "title": "Publish Skill",
     "subtitle": "Upload skill package to AI Asset",
     "reviewNotice": {
-      "title": "Review Notice",
-      "description": "Processing depends on visibility and the security scanning policy. Check the submission receipt and version status for the next step."
+      "title": "Publication details",
+      "description": "Public and namespace-only Skills are published as soon as validation succeeds, without a security scan or manual review. Check the receipt for private versions."
     },
     "resubmitNotice": {
       "title": "Resubmit {{skill}} v{{version}}",
-      "description": "Upload a corrected package that keeps the same skill name and version. It will enter the normal review flow again."
+      "description": "Upload a corrected package with the same Skill name. The selected visibility applies after validation."
     },
     "namespace": "Namespace",
     "selectNamespace": "Select namespace",
@@ -3138,7 +3138,7 @@
     "publishing": "Publishing...",
     "confirm": "Confirm Publish",
     "success": "Published Successfully",
-    "successDescription": "{{skill}} has been submitted for review and will be available after admin approval",
+    "successDescription": "{{skill}} has been submitted. Check the version status.",
     "publishedTitle": "Published Successfully",
     "publishedDescription": "{{skill}} is now live and available for download",
     "pendingReviewTitle": "Submitted for Review",
@@ -3171,7 +3171,7 @@
     "cardPreview": "Skill card preview",
     "confirmDetails": "Confirm submission",
     "confirmHint": "Review the version, visibility and summary before submitting.",
-    "confirmProcessing": "Processing follows visibility and security scanning policies. Track progress in the version details.",
+    "confirmProcessing": "Check the visibility. Public and namespace-only versions go live as soon as validation succeeds.",
     "backToEdit": "Back to editing",
     "readingOverview": "Reading package introduction…",
     "overviewPreviewUnavailable": "Package introduction cannot be previewed. Edit the overview or choose the package again; the server still validates submissions.",
@@ -4221,7 +4221,7 @@
     "removedNotice": "Avatar removal submitted. View the review status under My skills → Update.",
     "detailHelp": "The avatar shares this application’s review. To change, appeal or retry, select Update in My skills.",
     "optionalTitle": "Skill avatar (optional)",
-    "stagedHelp": "Choose a PNG or JPEG under 2 MB, crop and upload it. After submission, the avatar and skill package share one review decision.",
+    "stagedHelp": "Crop and upload a PNG or JPEG up to 2 MB. Avatar review is separate and does not delay Skill publication.",
     "cropUpload": "Upload cropped image",
     "uploadRetry": "Retry upload",
     "discardChange": "Cancel avatar change",

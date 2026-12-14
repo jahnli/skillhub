@@ -53,6 +53,7 @@ import com.iflytek.skillhub.infra.jpa.SkillVersionJpaRepository;
 import com.iflytek.skillhub.infra.jpa.UserAccountJpaRepository;
 import com.iflytek.skillhub.storage.ObjectStorageService;
 import com.iflytek.skillhub.support.PostgresTestImage;
+import java.io.ByteArrayInputStream;
 import java.nio.charset.StandardCharsets;
 import java.time.Clock;
 import java.util.List;
@@ -89,7 +90,9 @@ import org.testcontainers.junit.jupiter.Testcontainers;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.anyList;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.when;
 
 /**
@@ -252,7 +255,7 @@ class TeamAutoPublicationPostgresTest {
 
     @ParameterizedTest
     @CsvSource({"SESSION,true", "SUBMIT,true", "READ_ONLY,false", "EMPTY,false"})
-    void acceptedSubmissionCapturesActualCapabilityCeiling(String source, boolean maySubmit) {
+    void directUploadRespectsTokenCapabilities(String source, boolean maySubmit) {
         grant();
         Set<String> capabilities = switch (source) {
             case "SESSION" -> null;
@@ -260,30 +263,28 @@ class TeamAutoPublicationPostgresTest {
             case "READ_ONLY" -> Set.of("skill:read");
             default -> Set.of();
         };
-        // Missing-capability cases deliberately bypass transport to test the persisted domain ceiling.
-        Submitted submitted = new TransactionTemplate(transactions).execute(status -> {
-            var result = publishing.publishCandidateFromEntries(slug, entries(skillMd("1.0.0")), publisher,
-                    SkillVisibility.NAMESPACE_ONLY, Set.of(), true, null, null, null, false, capabilities);
-            ReviewTask task = reviews.findBySkillVersionIdAndStatus(result.version().getId(), ReviewTaskStatus.PENDING)
-                    .orElseThrow();
-            SecurityAudit audit = audits.findLatestActiveByVersionIdAndScannerType(
-                    result.version().getId(), ScannerType.SKILL_SCANNER).orElseThrow();
-            return new Submitted(result.skillId(), result.version().getId(), task.getId(), audit.getTaskId());
-        });
-        ReviewTask task = reviews.findById(submitted.reviewId()).orElseThrow();
-        assertThat(task.isSubmissionMaySubmit()).isEqualTo(maySubmit);
-        assertThat(task.getAutoPublicationGrantId() != null).isEqualTo(maySubmit);
-        complete(submitted, SecurityVerdict.SAFE);
-        assertThat(version(submitted.versionId()).getStatus()).isEqualTo(maySubmit
-                ? SkillVersionStatus.PUBLISHED : SkillVersionStatus.PENDING_REVIEW);
-        assertThat(recorder.count(SkillPublishedEvent.class)).isEqualTo(maySubmit ? 1 : 0);
-        assertThat(recorder.count(ReviewSubmittedEvent.class)).isEqualTo(maySubmit ? 0 : 1);
+        if (!maySubmit) {
+            assertThatThrownBy(() -> publishing.publishCandidateFromEntries(slug, entries(skillMd("1.0.0")), publisher,
+                    SkillVisibility.NAMESPACE_ONLY, Set.of(), true, null, null, null, false, capabilities))
+                    .isInstanceOf(com.iflytek.skillhub.domain.shared.exception.DomainForbiddenException.class);
+            assertThat(skills.findByNamespaceIdAndSlug(namespaceId, "auto-sample")).isEmpty();
+            return;
+        }
+        var result = publishing.publishCandidateFromEntries(slug, entries(skillMd("1.0.0")), publisher,
+                SkillVisibility.NAMESPACE_ONLY, Set.of(), true, null, null, null, false, capabilities);
+        Long versionId = result.version().getId();
+        assertThat(version(versionId).getStatus()).isEqualTo(SkillVersionStatus.PUBLISHED);
+        assertThat(skills.findById(result.skillId()).orElseThrow().getLatestVersionId()).isEqualTo(versionId);
+        assertThat(reviews.findBySkillVersionIdAndStatus(versionId, ReviewTaskStatus.PENDING)).isEmpty();
+        assertThat(audits.findLatestActiveByVersionIdAndScannerType(versionId, ScannerType.SKILL_SCANNER)).isEmpty();
+        assertThat(recorder.count(SkillPublishedEvent.class)).isEqualTo(1);
+        assertThat(recorder.count(ReviewSubmittedEvent.class)).isZero();
     }
 
     @Test
     void safeCurrentRoundPublishesOnceAsSystemAndReplayChangesNothing() {
         grant();
-        Submitted first = submit("1.0.0");
+        Submitted first = submitRerelease();
         assertThat(version(first.versionId()).getStatus()).isEqualTo(SkillVersionStatus.SCANNING);
         assertThat(recorder.count(ReviewSubmittedEvent.class)).isZero();
 
@@ -312,7 +313,7 @@ class TeamAutoPublicationPostgresTest {
         assertThat(recorder.count(ReviewApprovedEvent.class)).isEqualTo(1);
         assertThat(version(first.versionId()).getStatus()).isEqualTo(SkillVersionStatus.PUBLISHED);
 
-        Submitted update = submit("1.1.0");
+        Submitted update = submitRerelease();
         complete(update, SecurityVerdict.SAFE);
         assertThat(version(update.versionId()).getStatus()).isEqualTo(SkillVersionStatus.PUBLISHED);
         assertThat(skills.findById(first.skillId()).orElseThrow().getLatestVersionId()).isEqualTo(update.versionId());
@@ -321,7 +322,7 @@ class TeamAutoPublicationPostgresTest {
     @Test
     void unsafeOrFailedScansNeverPublishAndHandOffToReviewersOnce() {
         grant();
-        Submitted unsafe = submit("1.0.0");
+        Submitted unsafe = submitRerelease();
         complete(unsafe, SecurityVerdict.DANGEROUS);
 
         assertThat(version(unsafe.versionId()).getStatus()).isEqualTo(SkillVersionStatus.PENDING_REVIEW);
@@ -336,7 +337,7 @@ class TeamAutoPublicationPostgresTest {
                 .extracting(ReviewTask::getId).contains(unsafe.reviewId());
 
         recorder.events.clear();
-        Submitted failed = submit("1.0.1");
+        Submitted failed = submitRerelease();
         scanning.processScanFailure(failed.scanTaskId(), failed.versionId(), ScannerType.SKILL_SCANNER, "timeout");
         scanning.processScanFailure(failed.scanTaskId(), failed.versionId(), ScannerType.SKILL_SCANNER, "timeout");
 
@@ -349,7 +350,7 @@ class TeamAutoPublicationPostgresTest {
     @Test
     void revokeDuringScanFallsBackAndRegrantDoesNotReviveOldTask() {
         grant();
-        Submitted submitted = submit("1.0.0");
+        Submitted submitted = submitRerelease();
         UUID original = reviews.findById(submitted.reviewId()).orElseThrow().getAutoPublicationGrantId();
 
         memberService.setTeamAutoPublication(namespaceId, publisher, false, owner);
@@ -376,7 +377,7 @@ class TeamAutoPublicationPostgresTest {
 
     @Test
     void grantAfterSubmissionDoesNotAffectEarlierTask() {
-        Submitted submitted = submit("1.0.0");
+        Submitted submitted = submitRerelease();
         assertThat(reviews.findById(submitted.reviewId()).orElseThrow().getAutoPublicationGrantId()).isNull();
         assertThat(recorder.count(ReviewSubmittedEvent.class)).isEqualTo(1);
         grant();
@@ -390,9 +391,9 @@ class TeamAutoPublicationPostgresTest {
     @Test
     void removalDuringScanBlocksApprovalAndRevocationDoesNotWithdrawPublishedVersion() {
         grant();
-        Submitted published = submit("1.0.0");
+        Submitted published = submitRerelease();
         complete(published, SecurityVerdict.SAFE);
-        Submitted pending = submit("1.1.0");
+        Submitted pending = submitRerelease();
 
         memberService.removeMember(namespaceId, publisher, owner);
         complete(pending, SecurityVerdict.SAFE);
@@ -404,24 +405,22 @@ class TeamAutoPublicationPostgresTest {
     }
 
     @Test
-    void privateSkillUploadedAsTeamOnlyNeverAutoApproves() {
+    void privateSkillUploadedAsTeamOnlyPublishesImmediately() {
         grant();
         String content = skillMd("1.0.0");
         new TransactionTemplate(transactions).executeWithoutResult(status -> publishing.publishFromEntries(
                 slug, entries(content), publisher, SkillVisibility.PRIVATE, Set.of()));
-        Submitted expansion = submit("1.1.0");
-        assertThat(reviews.findById(expansion.reviewId()).orElseThrow().getAutoPublicationGrantId()).isNull();
-
-        complete(expansion, SecurityVerdict.SAFE);
-
-        assertThat(version(expansion.versionId()).getStatus()).isEqualTo(SkillVersionStatus.PENDING_REVIEW);
-        assertThat(skills.findById(expansion.skillId()).orElseThrow().getVisibility()).isEqualTo(SkillVisibility.PRIVATE);
+        var expansion = publishing.publishFromEntries(slug, entries(skillMd("1.1.0")), publisher,
+                SkillVisibility.NAMESPACE_ONLY, Set.of());
+        assertThat(version(expansion.version().getId()).getStatus()).isEqualTo(SkillVersionStatus.PUBLISHED);
+        assertThat(reviews.findBySkillVersionIdAndStatus(expansion.version().getId(), ReviewTaskStatus.PENDING)).isEmpty();
+        assertThat(skills.findById(expansion.skillId()).orElseThrow().getVisibility()).isEqualTo(SkillVisibility.NAMESPACE_ONLY);
     }
 
     @Test
     void humanApprovalRacingScanCompletionPublishesExactlyOnce() throws Exception {
         grant();
-        Submitted submitted = submit("1.0.0");
+        Submitted submitted = submitRerelease();
         CountDownLatch start = new CountDownLatch(1);
         try (var pool = Executors.newFixedThreadPool(2)) {
             var human = pool.submit(() -> {
@@ -457,7 +456,7 @@ class TeamAutoPublicationPostgresTest {
     @Test
     void revocationRacingSafeCompletionEitherPublishesFirstOrFallsBack() throws Exception {
         grant();
-        Submitted submitted = submit("1.0.0");
+        Submitted submitted = submitRerelease();
         CountDownLatch start = new CountDownLatch(1);
         try (var pool = Executors.newFixedThreadPool(2)) {
             var revoke = pool.submit(() -> {
@@ -492,7 +491,7 @@ class TeamAutoPublicationPostgresTest {
     @Test
     void withdrawalRacingSafeCompletionPublishesOnceAndNeverDeletesTheDecidedTask() throws Exception {
         grant();
-        Submitted submitted = submit("1.0.0");
+        Submitted submitted = submitRerelease();
         CountDownLatch start = new CountDownLatch(1);
         try (var pool = Executors.newFixedThreadPool(2)) {
             var withdraw = pool.submit(() -> {
@@ -528,21 +527,21 @@ class TeamAutoPublicationPostgresTest {
     @Test
     void supersedingUploadPreventsOlderSafeRoundFromMovingLatest() {
         grant();
-        Submitted older = submit("1.0.0");
-        Submitted newer = submit("1.1.0");
+        Submitted older = submitRerelease();
+        var newer = publishing.publishFromEntries(slug, entries(skillMd("1.1.0")), publisher,
+                SkillVisibility.NAMESPACE_ONLY, Set.of());
 
         complete(older, SecurityVerdict.SAFE);
 
         assertThat(version(older.versionId()).getStatus()).isNotEqualTo(SkillVersionStatus.PUBLISHED);
-        assertThat(skills.findById(older.skillId()).orElseThrow().getLatestVersionId()).isNull();
-        complete(newer, SecurityVerdict.SAFE);
-        assertThat(skills.findById(older.skillId()).orElseThrow().getLatestVersionId()).isEqualTo(newer.versionId());
+        assertThat(version(newer.version().getId()).getStatus()).isEqualTo(SkillVersionStatus.PUBLISHED);
+        assertThat(skills.findById(older.skillId()).orElseThrow().getLatestVersionId()).isEqualTo(newer.version().getId());
     }
 
     @Test
     void platformAdminRoleRoundTripRevokesAndNeverRevivesInFlightTask() {
         grant();
-        Submitted submitted = submit("1.0.0");
+        Submitted submitted = submitRerelease();
         var admin = adminConsole();
 
         new TransactionTemplate(transactions).executeWithoutResult(status -> admin.updateMemberRole(slug, publisher,
@@ -565,7 +564,7 @@ class TeamAutoPublicationPostgresTest {
     @Test
     void platformAdminRemovalRevokesAndHandsOffInFlightTask() {
         grant();
-        Submitted submitted = submit("1.0.0");
+        Submitted submitted = submitRerelease();
 
         new TransactionTemplate(transactions).executeWithoutResult(status ->
                 adminConsole().removeMember(slug, publisher, platformAdmin));
@@ -579,7 +578,7 @@ class TeamAutoPublicationPostgresTest {
     @Test
     void platformAdminOwnershipTransferRevokesNewOwnersGrant() {
         grant();
-        Submitted submitted = submit("1.0.0");
+        Submitted submitted = submitRerelease();
 
         new TransactionTemplate(transactions).executeWithoutResult(status ->
                 adminConsole().transferOwnership(slug, publisher, platformAdmin));
@@ -595,7 +594,7 @@ class TeamAutoPublicationPostgresTest {
     @Test
     void permanentScanDispatchFailureHandsOffAndRetryNeverAutoApproves() {
         grant();
-        Submitted submitted = submit("1.0.0");
+        Submitted submitted = submitRerelease();
         org.mockito.Mockito.doThrow(new RuntimeException("broker down")).when(scanTaskProducer).publishScanTask(any());
         var dispatcher = new com.iflytek.skillhub.task.ScanTaskOutboxDispatcher(
                 outboxes, scanTaskProducer, versions, Clock.systemUTC(), 50, 1,
@@ -656,10 +655,21 @@ class TeamAutoPublicationPostgresTest {
         recorder.events.clear();
     }
 
-    private Submitted submit(String version) {
-        return new TransactionTemplate(transactions).execute(status -> {
-            var result = publishing.publishFromEntries(slug, entries(skillMd(version)), publisher,
+    private SkillPublishService.PublishResult source;
+
+    // Rereleases still exercise the grant, scan, handoff and concurrent review paths.
+    private Submitted submitRerelease() {
+        if (source == null) {
+            String content = skillMd("1.0.0");
+            source = publishing.publishFromEntries(slug, entries(content), publisher,
                     SkillVisibility.NAMESPACE_ONLY, Set.of());
+            when(storage.getObject(anyString())).thenAnswer(call ->
+                    new ByteArrayInputStream(content.getBytes(StandardCharsets.UTF_8)));
+            recorder.events.clear();
+        }
+        return new TransactionTemplate(transactions).execute(status -> {
+            var result = publishing.rereleasePublishedVersion(source.skillId(), source.version().getVersion(),
+                    null, publisher, Map.of(namespaceId, NamespaceRole.MEMBER), true);
             Long versionId = result.version().getId();
             ReviewTask task = reviews.findBySkillVersionIdAndStatus(versionId, ReviewTaskStatus.PENDING).orElseThrow();
             SecurityAudit audit = audits.findLatestActiveByVersionIdAndScannerType(versionId, ScannerType.SKILL_SCANNER)

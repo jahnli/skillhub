@@ -61,7 +61,7 @@ Status: contract reference with documented implementation exception
 
 - 公共 `latest`、搜索、兼容接口和默认公开分发必须解析到已发布版本，不能把未发布内容作为公开 latest。
 - 审核通过及自动发布时，`Skill.latestVersionId` 指向发布版本；无已发布版本时允许为空。
-- **已知实现例外：** PRIVATE 上传/重发会将原始 `latestVersionId` 指向新建 `UPLOADED` 版本；启用扫描后该版本可能处于 `SCANNING`。发布测试明确覆盖此指针更新，不能把这个字段单独当作已发布证明。
+- **已知实现例外：** PRIVATE 上传/重发会将原始 `latestVersionId` 指向新建 `UPLOADED` 版本。仅重新发布时才可能因启用扫描进入 `SCANNING`。发布测试明确覆盖此指针更新，不能把这个字段单独当作已发布证明。
 - 详情和 owner summary 的 projection 检查指针目标是否 `PUBLISHED`，否则查找已发布版本；批量公开摘要只检查原始指针目标是否可安装，不执行该回退。不能假设各读模型都以相同方式修复指针；`latest` 标签和消费者也不能无条件沿用原始指针。
 - 是否将 PRIVATE 持久化指针也统一为仅指向已发布版本，需要单独设计并检查消费者、历史数据及测试。本次只记录例外，不改变该行为，也不放宽公共 published 约束。
 
@@ -84,13 +84,16 @@ Status: contract reference with documented implementation exception
 
 ## 4. 代码实际链路
 
-### 4.1 首次上传
+### 4.1 按来源发布
 
 | 上传路径 | 扫描与后续状态 | 审核任务 / latest |
 |---|---|---|
-| 普通 `PUBLIC` / `NAMESPACE_ONLY` | 要求扫描启用；创建待审版本，触发扫描进入 `SCANNING`，当前扫描完成后回到 `PENDING_REVIEW` | 创建 `PENDING` review task；不移动 published 指针 |
-| CLI 或兼容接口的普通 `PRIVATE` 候选 | 启用扫描时 `SCANNING -> UPLOADED`；未启用时直接 `UPLOADED` | 不自动创建审核任务；原始指针例外见 3.1 |
-| 特权自动发布 | 直接 `PUBLISHED`；启用扫描时仍扫描，但不降为 `SCANNING` | 不创建审核任务；更新发布指针 |
+| Web、CLI、兼容接口普通上传 `PUBLIC` / `NAMESPACE_ONLY` | 无需扫描，直接 `PUBLISHED` | 不创建包审核任务，更新发布指针并发出发布事件 |
+| CLI 或兼容接口的普通 `PRIVATE` 候选 | 无需扫描，直接 `UPLOADED` | 不创建审核任务，原始指针例外见 3.1 |
+| `SUPER_ADMIN` 会话普通上传 `PRIVATE` | 无需扫描，直接 `PUBLISHED` | 不创建审核任务，更新发布指针 |
+| GitHub 同步 | 要求扫描器启用，初始 `PENDING_REVIEW`，触发扫描进入 `SCANNING`，扫描完成后回到 `PENDING_REVIEW` | 创建来源为 `GITHUB_SYNC` 的待审任务，批准前不更新发布指针 |
+| Bundle 成员和历史版本重新发布 | 共享版本要求扫描器启用，通常先扫描再待审。私有候选按扫描配置进入 `SCANNING` 或 `UPLOADED` | 共享版本创建审核任务，Bundle 保留特权直发例外 |
+| 内置初始化 | 共享版本要求扫描器启用，系统账号直接发布并扫描 | 不创建审核任务，更新发布指针 |
 
 - Web 发布表单及 `/api/web/skills/{namespace}/publish`（含 `/api/v1/skills/{namespace}/publish` 别名）仅允许 `SUPER_ADMIN` 提交 `PRIVATE`。
 - 扫描执行失败可进入 `SCAN_FAILED`。扫描完成不代表无风险，风险发现、警告确认和审核门槛是独立检查；过期扫描结果不能完成新一轮扫描。
@@ -103,7 +106,7 @@ Status: contract reference with documented implementation exception
 - review task 标记为 `APPROVED`
 - `Skill.latestVersionId` 指向该版本
 - review task 记录结构化决定方式 `decision_method`：人工审核为 `HUMAN` 并记录实际审核人；团队内自动发布为 `SYSTEM_AUTOMATIC`，记录依据的 `decision_scan_task_id`，`reviewed_by` 为空
-- 团队内自动发布：仅普通 `NAMESPACE_ONLY` 首发及同可见范围更新在提交时记录成员当前授权标识（`auto_publication_grant_id`）；当前一轮扫描完成且为 `SAFE`、授权标识仍等于成员当前有效授权时，由系统走本节同一迁移。资格丢失时任务不可逆地转入普通审核（`auto_publication_cancelled`），并只发一次待审通知（`manual_review_notified`）。不复用 4.1 的特权直发分支，扫描结束前不会发布。详见[使用指南](./skillhub/guide/team-auto-publication.md)
+- 团队内自动发布：普通上传无需授权。符合条件的 `NAMESPACE_ONLY` 历史版本重新发布仍记录成员当前授权标识（`auto_publication_grant_id`）；当前一轮扫描完成且为 `SAFE`、授权标识仍等于成员当前有效授权时，由系统走本节同一迁移。资格丢失时任务不可逆地转入普通审核（`auto_publication_cancelled`），并只发一次待审通知（`manual_review_notified`）。既有待审任务继续按原资格判断。详见[使用指南](./skillhub/guide/team-auto-publication.md)
 - skill 展示元数据从发布版本刷新，摘要采用该版本有效 `short-description`（自定义覆盖优先，其次包内值，再退回 `description`）；`overview` 仅在选中版本详情展示。提交时的自定义继承冻结在版本快照，审核期间不随其他版本发布而变化。
 
 ### 4.3 审核拒绝
@@ -128,7 +131,7 @@ Status: contract reference with documented implementation exception
 ### 4.6 已发布版本重发
 
 - rerelease 当前本质上是从已发布版本复制并重新走发布流程
-- 入口先检查生命周期管理权限，要求来源版本为 `PUBLISHED`、目标版本号未占用；内部传空平台角色集且 `forceAutoPublish=false`，不沿用平台特权直发
+- 入口先检查生命周期管理权限，要求来源版本为 `PUBLISHED`、目标版本号未占用；内部使用 `RERELEASE` 来源及空平台角色集，不沿用平台特权直发
 - 新版本按原 skill 的可见性及扫描配置进入 4.1 对应的上传、扫描或待审路径；内部绕过重复成员校验不等于绕过审核
 - 该能力是复制内容重新发布，不是生命周期展示态
 
@@ -221,7 +224,7 @@ API Token 权限是账号／空间权限、Token 能力、资源状态与治理�
 通过 CLI 或兼容接口，read + submit 可以上传 PRIVATE 候选、送审、查询状态，不能确认发布、管理或删除。Web 发布接口另有 §4.1 的角色要求。
 确认 PRIVATE 发布需 publish-private；改变已有技能可见性（包括上传组合操作）需 manage，
 在任何版本或技能写入前拒绝。PRIVATE rerelease 保持 `UPLOADED`，不因管理员身份直接发布。
-SUPER_ADMIN Token 上传不触发自动发布，旧 publish 别名可以显式确认；会话直发不变。
+`SUPER_ADMIN` Token 上传 `PRIVATE` 候选时仍需显式确认，旧 publish 别名兼容该能力。普通上传共享版本时，具备 `skill:submit` 且通过权限和包校验即可直接发布。
 完整 scope 名称与兼容策略见[认证文档](./03-authentication-design.md#51-token-能力上限与兼容)。
 
 Bundle 操作持久化发起方式与能力快照，恢复／重试不从 worker 或当前调用者继承权限。
