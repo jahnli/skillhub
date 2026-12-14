@@ -14,7 +14,6 @@ export function UserIdentity({ profile, onHoverOpen }: UserIdentityProps) {
   return (
     <UserAvatar
       user={{ name, userId, avatarUrl: avatarUrl ?? undefined }}
-      nameClassName="text-foreground"
       profile={profile}
       onHoverOpen={onHoverOpen}
       locale={i18n.resolvedLanguage || i18n.language}

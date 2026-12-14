@@ -8,6 +8,12 @@ const user = {
   avatarUrl: '/fixtures/admin-avatar.gif',
   email: 'alex@example.test',
   status: 'PENDING',
+  skillCount: 1234,
+  statistics: {
+    publishedSkillCount: 23, receivedLikeCount: 67, downloadCount: 4567,
+    lastPublishedAt: '2026-12-10T03:04:05Z', receivedStarCount: 8,
+    receivedSubscriptionCount: 9, recentVersionCount: 10, createdSuiteCount: 11, pendingReviewCount: 12,
+  },
   platformRoles: ['AUDITOR'],
   department: 'Technology and Product Development / Platform Engineering / Knowledge Systems Research',
   jobLevel: 'L3',
@@ -49,12 +55,12 @@ test.beforeEach(async ({ page }) => {
   await page.route('**/api/v1/admin/users?*', (route) => {
     const params = new URL(route.request().url()).searchParams
     const pageNumber = Number(params.get('page'))
-    const active = { ...user, id: 'second', username: 'Samantha Richardson', status: 'ACTIVE', department: null, platformRoles: ['USER_ADMIN'] }
+    const active = { ...user, id: 'second', skillCount: 0, statistics: { ...user.statistics, publishedSkillCount: 0 }, username: 'Samantha Richardson', status: 'ACTIVE', department: null, profile: { ...user.profile, departmentPaths: [] }, platformRoles: ['USER_ADMIN'] }
     const role = params.get('role')
     const items = role ? [user, active].filter((item) => item.platformRoles.includes(role) &&
       (!params.get('status') || item.status === params.get('status'))) : params.get('status') === 'ACTIVE' || pageNumber ? [active] : [user]
     return route.fulfill({
-      json: { code: 0, data: { items, total: role || params.get('status') ? items.length : 21, page: pageNumber, size: 20 } },
+      json: { code: 0, data: { items, total: role || params.get('status') ? items.length : 11, page: pageNumber, size: 10 } },
     })
   })
   await page.goto('/admin/users')
@@ -64,29 +70,38 @@ test.beforeEach(async ({ page }) => {
 })
 
 test('shows employment and the user ID beneath the name', async ({ page }) => {
+  await page.setViewportSize({ width: 2048, height: 1000 })
   await expect(page.getByRole('columnheader')).toHaveText([
-    'Username', 'Employment overview', 'Time', 'Role', 'Status', 'Actions',
+    'Username', 'Published / Total Skills', 'Likes received', 'Downloads', 'Employment overview', 'Time', 'Role', 'Status', 'Actions',
   ])
   const row = page.getByRole('row').filter({ hasText: 'Alex Lee' })
-  await expect(row.getByRole('cell')).toHaveCount(6)
+  await expect(row.getByRole('cell')).toHaveCount(9)
+  for (const [index, value] of ['23 / 1,234', '67', '4,567'].entries()) {
+    await expect(row.getByRole('cell').nth(index + 1)).toHaveText(value)
+  }
+  const skillCounts = row.getByRole('cell').nth(1)
+  const trigger = skillCounts.getByRole('button', { name: /View statistics for Alex Lee/ })
+  await expect(trigger).toHaveText('23 / 1,234')
+  await expect(row.getByRole('cell').last()).not.toContainText('More statistics')
+  await skillCounts.click({ position: { x: 8, y: 8 } })
+  const dialog = page.getByRole('dialog', { name: 'User statistics' })
+  await expect(dialog).toBeVisible()
+  await expect(dialog.locator('time')).toHaveAttribute('datetime', '2026-12-10T03:04:05.000Z')
+  await page.keyboard.press('Escape')
+  await expect(trigger).toBeFocused()
   await expect(row).not.toContainText(user.email)
   const identity = row.getByRole('cell').first()
   const avatar = identity.locator('[data-comp^="semi-intl/avatar/"][data-comp$="/UserAvatar"]')
   await expect(avatar.getByText(user.username, { exact: true })).toBeVisible()
   await expect(avatar.getByText(id, { exact: true })).toBeVisible()
   await expect(identity.getByRole('button', { name: /copy/i })).toHaveCount(0)
-  const employment = row.getByRole('cell').nth(1)
-  const tableWidth = await page.getByRole('table').evaluate(table => table.clientWidth)
+  const employment = row.getByRole('cell').nth(4)
   const employmentWidth = await employment.evaluate(cell => cell.clientWidth)
-  expect(employmentWidth / tableWidth).toBeCloseTo(0.26, 2)
-  const department = employment.getByText(user.department, { exact: true })
+  expect(employmentWidth).toBeGreaterThanOrEqual(288)
+  expect(employmentWidth).toBeLessThanOrEqual(352)
+  const department = employment.getByText(user.profile.departmentPaths[0], { exact: true })
   await expect(department).toBeVisible()
-  expect(
-    await department.evaluate(
-      (el) =>
-        el.clientHeight > parseFloat(getComputedStyle(el).lineHeight) && el.scrollWidth <= el.clientWidth,
-    ),
-  ).toBe(true)
+  await expect(employment).not.toContainText(user.department)
   await expect(employment).toContainText('2024-02-01')
 })
 
@@ -96,8 +111,8 @@ test.describe('shared account times', () => {
   test('renders local seconds and the shared icon tooltips', async ({ page }) => {
     const times = page.getByRole('row').filter({ hasText: 'Alex Lee' }).locator('[data-comp$="/UserActivityTime"]')
     const entries = [
-      ['Last Login', user.updatedAt, '2025-04-02 19:00:00'],
       ['Created', user.createdAt, '2024-03-01 18:00:00'],
+      ['Updated', user.updatedAt, '2025-04-02 19:00:00'],
     ]
     for (const [index, [label, timestamp, display]] of entries.entries()) {
       const trigger = times.locator('[tabindex="0"]').filter({ hasText: label })
@@ -113,12 +128,22 @@ test.describe('shared account times', () => {
 })
 
 test('uses server-side paging, debounced search and status filters', async ({ page }) => {
+  const secondPage = page.waitForRequest((request) => {
+    const url = new URL(request.url())
+    return url.pathname === '/api/v1/admin/users' && url.searchParams.get('page') === '1'
+  })
   await page.getByRole('button', { name: 'Next', exact: true }).click()
+  expect(new URL((await secondPage).url()).searchParams.get('size')).toBe('10')
   const name = page.getByRole('cell').getByText('Samantha Richardson', { exact: true })
   await expect(name).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Next', exact: true })).toBeDisabled()
+  const cells = page.getByRole('row').filter({ hasText: 'Samantha Richardson' }).getByRole('cell')
+  await expect(cells.nth(1)).toHaveText('0 / 0')
+  await expect(cells.nth(2)).toHaveText('67')
   expect(await name.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true)
-  const employment = page.getByRole('row').filter({ hasText: 'Sam' }).getByRole('cell').nth(1)
-  await expect(employment.locator('div').first()).toBeEmpty()
+  const employment = page.getByRole('row').filter({ hasText: 'Sam' }).getByRole('cell').nth(4)
+  await expect(employment).not.toContainText(user.department)
+  await expect(employment).not.toContainText(user.profile.departmentPaths[0])
   await expect(employment).toContainText(user.jobLevel)
   const response = page.waitForResponse(
     (res) => res.url().includes('search=employee') && res.url().includes('page=0'),
@@ -127,7 +152,7 @@ test('uses server-side paging, debounced search and status filters', async ({ pa
   await response
   await page.getByRole('combobox', { name: 'Status filter' }).click()
   await page.getByRole('option', { name: 'Active', exact: true }).click()
-  await expect(page.getByRole('button', { name: 'More actions for Sam' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'More actions for Samantha Richardson' })).toBeVisible()
   await page.getByRole('button', { name: 'Reset filters' }).click()
   await expect(page.getByRole('button', { name: 'Approve', exact: true })).toBeVisible()
 })
@@ -160,7 +185,7 @@ for (const decision of ['Cancel', 'Confirm'] as const) {
     let disableRequests = 0
     const account = { ...user, id: 'target', username: 'Sam' }
     await page.route('**/api/v1/admin/users?*', (route) => route.fulfill({
-      json: { code: 0, data: { items: [{ ...account, status }], total: 1, page: 0, size: 20 } },
+      json: { code: 0, data: { items: [{ ...account, status }], total: 1, page: 0, size: 10 } },
     }))
     await page.route('**/api/v1/admin/users/target/disable', (route) => {
       disableRequests++
@@ -185,16 +210,55 @@ for (const decision of ['Cancel', 'Confirm'] as const) {
   })
 }
 
-test('mobile cards keep the identity, approval and confirmation menu accessible', async ({ page }) => {
+test('mobile table scrolls internally to all statistics and account actions', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
+  const cells = page.getByRole('row').filter({ hasText: 'Alex Lee' }).getByRole('cell')
+  await expect(cells.nth(1)).toHaveText('23 / 1,234')
+  await expect(cells).toHaveCount(9)
   await expect(page.getByRole('cell').getByText(id, { exact: true })).toBeInViewport()
-  await expect(page.getByRole('button', { name: 'Approve', exact: true })).toBeInViewport()
+  await cells.nth(3).scrollIntoViewIfNeeded()
+  await expect(cells.nth(3)).toBeInViewport()
+  await expect(cells.nth(3)).toHaveText('4,567')
+  const approve = page.getByRole('button', { name: 'Approve', exact: true })
+  await approve.scrollIntoViewIfNeeded()
+  await expect(approve).toBeInViewport()
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
   await page.getByRole('button', { name: 'More actions for Alex Lee' }).click()
   await page.getByRole('menuitem', { name: 'Reset Password' }).click()
   await expect(page.getByRole('dialog')).toContainText('Alex Lee')
   await page.keyboard.press('Escape')
   await expect(page.getByRole('dialog')).toHaveCount(0)
+})
+
+test('previews the user from statistics and dismisses the profile before the dialog', async ({ page }) => {
+  const trigger = page.getByRole('button', { name: /View statistics for Alex Lee/ })
+  await trigger.click()
+  const dialog = page.getByRole('dialog', { name: 'User statistics', exact: true })
+  const profile = dialog.getByRole('dialog', { name: 'View profile for Alex Lee' })
+  await expect(dialog.getByRole('heading', { name: 'User statistics' })).toBeFocused()
+  await expect(profile).toHaveCount(0)
+  const name = dialog.getByText(user.username, { exact: true }).first()
+  const originalColor = await name.evaluate(element => getComputedStyle(element).color)
+  await name.hover()
+  await expect(name).toHaveCSS('color', originalColor)
+  await profile.hover()
+  await expect(name).toHaveCSS('color', originalColor)
+  await expect(profile.getByText(user.email)).toBeVisible()
+  await expect(profile.getByText(`@${id}`)).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(profile).toHaveCount(0)
+  await expect(dialog).toBeVisible()
+  await dialog.getByRole('img', { name: user.username }).hover()
+  await expect(profile).toBeVisible()
+  await dialog.getByRole('heading', { name: 'User statistics' }).hover()
+  await expect(profile).toHaveCount(0)
+  await page.keyboard.press('Tab')
+  await expect(profile).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(profile).toHaveCount(0)
+  await expect(dialog.locator('details')).toHaveCount(0)
+  await page.keyboard.press('Escape')
+  await expect(trigger).toBeFocused()
 })
 
 test('opens the avatar profile on hover and keeps it visible while reading', async ({ page }) => {
@@ -282,7 +346,7 @@ test('lets a super admin read personal fields without an account section', async
           ],
           total: 1,
           page: 0,
-          size: 20,
+          size: 10,
         },
       },
     }),
@@ -302,7 +366,7 @@ test('omits missing employment and personal fields from the avatar card', async 
     data: {
       items: [{ ...user, jobLevel: ' ', hireDate: null, email: '', department: 'Platform',
         profile: { departmentPaths: ['  '], employeeNumber: '', jobTitle: '  ', company: ' ' } }],
-      total: 1, page: 0, size: 20,
+      total: 1, page: 0, size: 10,
     },
   } }))
   await page.reload()

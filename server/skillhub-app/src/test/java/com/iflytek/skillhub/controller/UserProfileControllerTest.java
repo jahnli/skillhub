@@ -142,6 +142,7 @@ class UserProfileControllerTest {
         assertThat(profile.has("patch")).isFalse();
         var schemas = document.path("components").path("schemas");
         assertThat(schemas.at("/UserProfileResponse/properties/casdoorProfile/additionalProperties").asBoolean()).isTrue();
+        assertThat(schemas.at("/UserProfileResponse/properties/preferredLanguage/type").asText()).isEqualTo("string");
         for (String name : List.of("UpdateProfileRequest", "UpdateProfileResponse", "ProfileUpdateStatus")) {
             assertThat(schemas.has(name)).as(name).isFalse();
         }
@@ -172,6 +173,7 @@ class UserProfileControllerTest {
         var principal = testPrincipal();
         var user = new UserAccount("user-1", "CurrentName", "user@example.com", "https://example.com/avatar.png");
 
+        org.springframework.test.util.ReflectionTestUtils.setField(user, "preferredLanguage", "zh-CN");
         user.updateEmployeeProfile("Example", "Research", "00123", "Engineer", "+86-123");
         user.updateCasdoorProfile(Map.of("location", "Beijing", "bio", "Example bio", "jobLevel", "L2", "departmentValue", List.of(Map.of("department_id", "dept"))));
         given(userAccountRepository.findById("user-1")).willReturn(Optional.of(user));
@@ -191,6 +193,7 @@ class UserProfileControllerTest {
                 .andExpect(jsonPath("$.data.employeeNumber").value("00123"))
                 .andExpect(jsonPath("$.data.jobTitle").value("Engineer"))
                 .andExpect(jsonPath("$.data.phone").value("+86-123"))
+                .andExpect(jsonPath("$.data.preferredLanguage").value("zh-CN"))
                 .andExpect(jsonPath("$.data.casdoorProfile.location").value("Beijing"))
                 .andExpect(jsonPath("$.data.casdoorProfile.bio").value("Example bio"))
                 .andExpect(jsonPath("$.data.casdoorProfile.jobLevel").value("L2"))

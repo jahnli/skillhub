@@ -1,3 +1,4 @@
+import { UserSummary } from '@/shared/components/user-summary'
 import { LoadingIndicator } from '@/shared/components/loading-indicator'
 import { Link, useNavigate, useParams, useRouteContext, useSearch } from '@tanstack/react-router'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
@@ -469,17 +470,13 @@ function OrganizationMembers({ viewerId, organizationId, organization, page }: O
           <ul className="divide-y divide-border/60">
             {memberPage.items.map((member) => {
               const name = member.displayName || member.userId || t('organizations.unnamedMember')
-              const secondaryLabel = member.userId
               const targetUserId = member.userId
               const roles = member.roles ?? []
               const availableRoles = DELEGABLE_ROLES.filter((item) => !roles.some((binding) => binding.role === item))
               return (
                 <li key={member.id} className={`grid items-center gap-2.5 px-4 py-3 sm:px-5 lg:gap-4 ${canViewRoles ? 'lg:grid-cols-[minmax(0,1fr)_minmax(0,1.35fr)_auto]' : 'lg:grid-cols-[minmax(0,1fr)_auto]'}`}>
                   <div className="min-w-0">
-                    <p className="break-words text-sm font-medium">{name}</p>
-                    {secondaryLabel && secondaryLabel !== name ? (
-                      <p className="mt-0.5 break-words text-xs text-muted-foreground">{secondaryLabel}</p>
-                    ) : null}
+                    <UserSummary name={name} account={member.userId} />
                     {member.status && member.status !== 'ACTIVE' ? (
                       <p className="mt-0.5 text-xs text-muted-foreground">{t(`organizations.memberStatus.${member.status}`, { defaultValue: member.status })}</p>
                     ) : null}

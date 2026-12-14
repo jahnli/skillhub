@@ -121,9 +121,8 @@
 .recommendation-skill-tags { display:flex; flex-wrap:wrap; gap:6px; }
 .recommendation-skill-tags>li { border:1px solid var(--recommendation-line); background:var(--recommendation-tint); color:var(--recommendation-ink); padding:2px 8px; border-radius:var(--control-radius); font-size:12px; line-height:18px; overflow-wrap:anywhere; }
 .recommendation-skill-meta { margin-top:auto; display:flex; flex-wrap:wrap; align-items:center; gap:14px; font-size:12px; color:hsl(var(--muted-foreground)); }
-.recommendation-skill-meta>span,.recommendation-skill-owner { display:flex; align-items:center; gap:5px; }
-.recommendation-skill-meta svg,.recommendation-skill-owner svg { width:14px; height:14px; flex:none; }
-.recommendation-skill-owner { border-top:1px solid hsl(var(--border)/.5); padding-top:12px; font-size:12px; color:hsl(var(--muted-foreground)); overflow-wrap:anywhere; }
+.recommendation-skill-meta>span { display:flex; align-items:center; gap:5px; }
+.recommendation-skill-meta svg { width:14px; height:14px; flex:none; }
 /* Bitmap content keeps its intrinsic size and ratio in cards and expanded windows. */
 .recommendation-cover[data-custom-image] { display:flex; align-items:center; justify-content:center; padding:12px; background:var(--art-bg); }
 .recommendation-cover[data-custom-image]>img { width:auto; height:auto; max-width:100%; max-height:100%; object-fit:contain; flex:none; }

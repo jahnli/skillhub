@@ -167,7 +167,6 @@ export function SearchPage() {
         starredOnly={starredOnly} onStarredToggle={handleStarredToggle} sort={sort} onSortChange={value => applyFilters({ ...current, sort: value })}
         viewer={viewer} publicOnly={publicOnly} namespace={namespace}
         onScopeChange={(namespace, publicOnly) => applyFilters({ ...current, namespace, publicOnly })}
-        onNamespaceClear={() => applyFilters({ ...current, namespace: '', source: searchParams.source ?? 'platform' })}
         resultCount={resultCount} isUpdating={!repositoryView && isUpdatingResults} repositoryView={repositoryView} browseNavigation={browseNavigation} />
       {!repositoryView && !starredOnly && searchParams.page > 0 && <Button variant="ghost" size="sm" onClick={() => applyFilters(current)}>{t('pagination.firstPage')}</Button>}
       {repositoryView ? <GithubRepositoryResults q={q} sort={sort} page={searchParams.page} size={PAGE_SIZE}

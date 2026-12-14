@@ -1,3 +1,4 @@
+import { UserSummary } from '@/shared/components/user-summary'
 import { LoadingIndicator } from '@/shared/components/loading-indicator'
 import { formatSkillCoordinate } from '@/shared/lib/skill-coordinate'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
@@ -356,7 +357,7 @@ function ReviewDetailScreen({
                   {t('review.decisionScanBasis', { scanTaskId: review.decisionScanTaskId })}
                 </p>
               )}
-              {review.reviewedBy && <p className="text-sm">{t('review.reviewer')}: {review.reviewedByName || review.reviewedBy}</p>}
+              {review.reviewedBy && <div className="text-sm"><span>{t('review.reviewer')}: </span><UserSummary name={review.reviewedByName || review.reviewedBy} inline /></div>}
               {review.reviewedAt && <p className="text-sm text-muted-foreground">{t('review.reviewTime')}: {formatDate(review.reviewedAt)}</p>}
               {review.reviewComment && <p className="whitespace-pre-wrap rounded-lg bg-muted/40 p-4 text-sm">{review.reviewComment}</p>}
             </Card>

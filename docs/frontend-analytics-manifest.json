@@ -3110,8 +3110,19 @@
       ]
     },
     {
+      "file": "web/src/features/search/market-scope-select.tsx",
+      "line": 37,
+      "host": "SelectItem",
+      "prop": "data-analytics-id",
+      "event": "radix-item-intent",
+      "ids": [
+        "search.namespace.clear"
+      ],
+      "conditional": true
+    },
+    {
       "file": "web/src/features/search/market-search-controls.tsx",
-      "line": 57,
+      "line": 56,
       "host": "Button",
       "prop": "data-analytics-id",
       "event": "click",
@@ -3121,7 +3132,7 @@
     },
     {
       "file": "web/src/features/search/market-search-controls.tsx",
-      "line": 99,
+      "line": 98,
       "host": "SearchBar",
       "prop": "analyticsId",
       "event": "submit",
@@ -3131,7 +3142,7 @@
     },
     {
       "file": "web/src/features/search/market-search-controls.tsx",
-      "line": 111,
+      "line": 110,
       "host": "Button",
       "prop": "data-analytics-id",
       "event": "click",
@@ -3141,7 +3152,7 @@
     },
     {
       "file": "web/src/features/search/market-search-controls.tsx",
-      "line": 135,
+      "line": 134,
       "host": "Button",
       "prop": "data-analytics-id",
       "event": "click",
@@ -3151,17 +3162,7 @@
     },
     {
       "file": "web/src/features/search/market-search-controls.tsx",
-      "line": 180,
-      "host": "Button",
-      "prop": "data-analytics-id",
-      "event": "click",
-      "ids": [
-        "search.namespace.clear"
-      ]
-    },
-    {
-      "file": "web/src/features/search/market-search-controls.tsx",
-      "line": 196,
+      "line": 194,
       "host": "SelectItem",
       "prop": "data-analytics-id",
       "event": "radix-item-intent",
@@ -3171,7 +3172,7 @@
     },
     {
       "file": "web/src/features/search/market-search-controls.tsx",
-      "line": 197,
+      "line": 195,
       "host": "SelectItem",
       "prop": "data-analytics-id",
       "event": "radix-item-intent",
@@ -3181,7 +3182,7 @@
     },
     {
       "file": "web/src/features/search/market-search-controls.tsx",
-      "line": 198,
+      "line": 196,
       "host": "SelectItem",
       "prop": "data-analytics-id",
       "event": "radix-item-intent",
@@ -8871,7 +8872,7 @@
     },
     {
       "file": "web/src/pages/search.tsx",
-      "line": 174,
+      "line": 176,
       "host": "Button",
       "prop": "data-analytics-id",
       "event": "click",
@@ -8881,7 +8882,7 @@
     },
     {
       "file": "web/src/pages/search.tsx",
-      "line": 185,
+      "line": 187,
       "host": "SkillCard",
       "prop": "analyticsId",
       "event": "click+keydown-enter-space",
@@ -8891,7 +8892,7 @@
     },
     {
       "file": "web/src/pages/search.tsx",
-      "line": 192,
+      "line": 194,
       "host": "Button",
       "prop": "data-analytics-id",
       "event": "click",
@@ -8901,7 +8902,7 @@
     },
     {
       "file": "web/src/pages/search.tsx",
-      "line": 193,
+      "line": 195,
       "host": "Button",
       "prop": "data-analytics-id",
       "event": "click",

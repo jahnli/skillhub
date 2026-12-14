@@ -34,6 +34,69 @@ function Get-LiveDevTabs {
     }
 }
 
+function Stop-DevProcessTree {
+    param([int]$ProcessId, [long]$StartTimeTicks)
+
+    $rootProcess = Get-Process -Id $ProcessId -ErrorAction SilentlyContinue
+    if ($null -eq $rootProcess -or $rootProcess.StartTime.ToUniversalTime().Ticks -ne $StartTimeTicks) {
+        return
+    }
+    if ($ProcessId -eq $PID) {
+        throw 'Refusing to stop the current launcher process.'
+    }
+
+    # Capture descendants before stopping parents, so go/bun/java children cannot be orphaned.
+    $processTree = [System.Collections.Generic.List[System.Diagnostics.Process]]::new()
+    $processTree.Add($rootProcess)
+    for ($index = 0; $index -lt $processTree.Count; $index++) {
+        $parent = $processTree[$index]
+        if ($parent.HasExited) { continue }
+        foreach ($child in @(Get-CimInstance Win32_Process -Filter "ParentProcessId=$($parent.Id)")) {
+            $childProcess = Get-Process -Id $child.ProcessId -ErrorAction SilentlyContinue
+            if ($null -ne $childProcess -and $childProcess.StartTime -ge $parent.StartTime) {
+                $processTree.Add($childProcess)
+            }
+        }
+    }
+
+    # Stop parents first: killing Maven first can let its shell advance to java -jar.
+    $knownProcesses = [System.Collections.Generic.HashSet[string]]::new()
+    foreach ($process in $processTree) {
+        $null = $process.Handle
+        $null = $knownProcesses.Add("$($process.Id):$($process.StartTime.ToUniversalTime().Ticks)")
+    }
+    for ($index = 0; $index -lt $processTree.Count; $index++) {
+        $process = $processTree[$index]
+        if (-not $process.HasExited) {
+            $owner = Get-CimInstance Win32_Process -Filter "ProcessId=$($process.Id)"
+            $current = Get-Process -Id $process.Id -ErrorAction SilentlyContinue
+            if ($null -ne $owner -and $null -ne $current -and
+                $current.StartTime.ToUniversalTime().Ticks -eq $process.StartTime.ToUniversalTime().Ticks) {
+                $result = Invoke-CimMethod -InputObject $owner -MethodName Terminate -Arguments @{ Reason = [uint32]0 }
+                if ($result.ReturnValue -ne 0 -and -not $process.HasExited) {
+                    throw "Could not stop development process $($process.Id) (code $($result.ReturnValue))."
+                }
+            }
+        }
+        if (-not $process.WaitForExit(10000)) {
+            throw "Timed out waiting for development process $($process.Id) to stop."
+        }
+
+        # Include children born after the first snapshot, but exclude a reused parent's PID.
+        foreach ($child in @(Get-CimInstance Win32_Process -Filter "ParentProcessId=$($process.Id)")) {
+            $childProcess = Get-Process -Id $child.ProcessId -ErrorAction SilentlyContinue
+            if ($null -eq $childProcess) { continue }
+            $childStart = $childProcess.StartTime.ToUniversalTime().Ticks
+            if ($childStart -ge $process.StartTime.ToUniversalTime().Ticks -and
+                $childStart -le $process.ExitTime.ToUniversalTime().Ticks -and
+                $knownProcesses.Add("$($childProcess.Id):$childStart")) {
+                $null = $childProcess.Handle
+                $processTree.Add($childProcess)
+            }
+        }
+    }
+}
+
 function Invoke-DevTerminal {
     param([string[]]$TerminalArguments)
 
@@ -60,6 +123,36 @@ try {
             throw 'Another development launcher is still busy. Try again shortly.'
         }
 
+        # A terminated shell can leave an exited pane behind under Terminal's default profile.
+        # Keep the close policy local to these development tabs.
+        $terminalProfile = '{c38eaa85-8243-5b4b-9c3e-a0812aac2057}'
+        $fragmentDirectory = Join-Path $env:LOCALAPPDATA 'Microsoft\Windows Terminal\Fragments\LocalDevTerminal'
+        $fragmentPath = Join-Path $fragmentDirectory 'local-dev.json'
+        $fragment = @{ profiles = @(@{
+            guid = $terminalProfile
+            name = 'Local Development'
+            commandline = $shell
+            closeOnExit = 'always'
+            hidden = $true
+        }) } | ConvertTo-Json -Depth 4
+        if (-not (Test-Path -LiteralPath $fragmentPath) -or
+            (Get-Content -LiteralPath $fragmentPath -Raw).Trim() -ne $fragment.Trim()) {
+            New-Item -ItemType Directory -Path $fragmentDirectory -Force | Out-Null
+            [IO.File]::WriteAllText($fragmentPath, $fragment, [Text.UTF8Encoding]::new($false))
+            # Terminal watches settings.json, not fragment files. Touch it to reload profiles.
+            foreach ($settingsFile in @(
+                'Packages\Microsoft.WindowsTerminal_8wekyb3d8bbwe\LocalState\settings.json',
+                'Packages\Microsoft.WindowsTerminalPreview_8wekyb3d8bbwe\LocalState\settings.json',
+                'Microsoft\Windows Terminal\settings.json'
+            )) {
+                $settingsPath = Join-Path $env:LOCALAPPDATA $settingsFile
+                if (Test-Path -LiteralPath $settingsPath) {
+                    [IO.File]::SetLastWriteTimeUtc($settingsPath, [DateTime]::UtcNow)
+                }
+            }
+            Start-Sleep -Seconds 1
+        }
+
         New-Item -ItemType Directory -Path $stateDirectory -Force | Out-Null
         $tabs = [System.Collections.Generic.List[object]]::new()
         if (Test-Path -LiteralPath $statePath) {
@@ -76,16 +169,26 @@ $portSetting = Select-String -LiteralPath '../.env.local.properties' -Pattern '^
 $backendPort = if ($portSetting) { [int]$portSetting.Matches[0].Groups[1].Value } else { 8080 }
 $listeners = @(Get-NetTCPConnection -State Listen -LocalPort $backendPort -ErrorAction SilentlyContinue)
 if ($listeners.Count -gt 0) {
-    foreach ($listener in $listeners) {
+    $backendProcesses = @()
+    foreach ($listener in @($listeners | Sort-Object OwningProcess -Unique)) {
+        $backendProcess = Get-Process -Id $listener.OwningProcess -ErrorAction Stop
         $owner = Get-CimInstance Win32_Process -Filter "ProcessId=$($listener.OwningProcess)"
         $jarArgument = '(?i)(?:^|\s)-jar\s+"?' + [regex]::Escape($expectedJar).Replace('\\', '[/\\]') + '"?(?=\s|$)'
         if ($owner.Name -ne 'java.exe' -or $owner.CommandLine -notmatch $jarArgument) {
             throw "Port $backendPort belongs to another process. Stop it explicitly or configure another backend port."
         }
+        $backendProcesses += $backendProcess
     }
-    $serviceReused = $true
-    Write-Host "AI Asset backend is already running on port $backendPort; using the existing instance. Stop it first if you need to rebuild."
-} else {
+    foreach ($backendProcess in $backendProcesses) {
+        Write-Host "Stopping the existing AI Asset backend on port $backendPort..."
+        Stop-DevProcessTree -ProcessId $backendProcess.Id -StartTimeTicks $backendProcess.StartTime.ToUniversalTime().Ticks
+    }
+    $deadline = [DateTime]::UtcNow.AddSeconds(10)
+    while (@(Get-NetTCPConnection -State Listen -LocalPort $backendPort -ErrorAction SilentlyContinue).Count -gt 0) {
+        if ([DateTime]::UtcNow -ge $deadline) { throw "Port $backendPort is still occupied after stopping the backend." }
+        Start-Sleep -Milliseconds 100
+    }
+}
 & .\mvnw.cmd -pl skillhub-app -am clean package '-DskipTests'
 if ($LASTEXITCODE -ne 0) { throw "Backend build failed with code $LASTEXITCODE." }
 $appJar = @(Get-ChildItem -LiteralPath 'skillhub-app/target' -Filter 'skillhub-app-*.jar' -File)
@@ -93,8 +196,8 @@ if ($appJar.Count -ne 1) { throw 'Expected one packaged skillhub-app jar under s
 $java = if ($env:JAVA_BIN) { $env:JAVA_BIN } else { 'java.exe' }
 & $java -jar $appJar[0].FullName '--spring.profiles.active=local' '--spring.config.additional-location=file:../.env.local.properties'
 if ($LASTEXITCODE -ne 0) { throw "Backend exited with code $LASTEXITCODE." }
-}
 '@
+        $backendCommand = "function Stop-DevProcessTree {`n" + ${function:Stop-DevProcessTree}.ToString() + "`n}`n" + $backendCommand
         $frontendCommand = @'
 $modulesPath = 'node_modules/.modules.yaml'
 if (-not (Test-Path -LiteralPath $modulesPath) -or
@@ -110,12 +213,27 @@ if ($LASTEXITCODE -ne 0) { throw "Frontend exited with code $LASTEXITCODE." }
             @{ Id = "$projectId-backend"; Title = "$projectTitle Backend"; Directory = (Join-Path $PSScriptRoot 'server'); Command = $backendCommand; Executable = 'java.exe' },
             @{ Id = "$projectId-frontend"; Title = "$projectTitle Frontend"; Directory = (Join-Path $PSScriptRoot 'web'); Command = $frontendCommand; Executable = 'pnpm.cmd' }
         )
-        $pendingServices = @($services | Where-Object { $_.Id -notin @($tabs | ForEach-Object { $_.Id }) })
+        $pendingServices = $services
         foreach ($service in $pendingServices) {
             Get-Command $service.Executable -CommandType Application -ErrorAction Stop | Out-Null
             if (-not (Test-Path -LiteralPath $service.Directory -PathType Container)) {
                 throw "Service directory missing: $($service.Directory)"
             }
+        }
+
+        $serviceIds = @($services | ForEach-Object { $_.Id })
+        $restartingTabs = @($tabs | Where-Object { $_.Id -in $serviceIds })
+        foreach ($tab in $restartingTabs) {
+            $registrationPath = Join-Path $stateDirectory ($tab.Token + '.json')
+            $registration = Get-Content -LiteralPath $registrationPath -Raw | ConvertFrom-Json
+            Write-Host "Restarting $($tab.Id)..."
+            Stop-DevProcessTree -ProcessId $registration.ProcessId -StartTimeTicks $registration.StartTimeTicks
+            $tabs.Remove($tab) | Out-Null
+            Remove-Item -LiteralPath $registrationPath -Force
+            @{ Tabs = @($tabs.ToArray()) } | ConvertTo-Json -Depth 4 | Set-Content -LiteralPath $statePath -Encoding UTF8
+        }
+        if ($restartingTabs.Count -gt 0) {
+            Start-Sleep -Milliseconds 300
         }
 
         $terminalArgs = [System.Collections.Generic.List[string]]::new()
@@ -137,21 +255,16 @@ if ($LASTEXITCODE -ne 0) { throw "Frontend exited with code $LASTEXITCODE." }
 @{ ProcessId = `$PID; StartTimeTicks = `$process.StartTime.ToUniversalTime().Ticks } |
     ConvertTo-Json | Set-Content -LiteralPath '$registrationPath' -Encoding UTF8
 try {
-    `$serviceReused = `$false
 $($service.Command)
 } catch {
     Write-Host `$_ -ForegroundColor Red
 }
-if (`$serviceReused) {
-    Write-Host 'The existing backend continues running independently. Closing this tab will not stop it.'
-} else {
-    Write-Host 'Close this tab and rerun start-dev.ps1 to restart this service.'
-}
+Write-Host 'Rerun start-dev.ps1 to restart this project.'
 "@
             # Encoding keeps quotes and command separators intact through wt.exe.
             $encodedCommand = [Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes($command))
             $terminalArgs.AddRange([string[]]@(
-                'new-tab', '--title', $service.Title, '--suppressApplicationTitle',
+                'new-tab', '--profile', $terminalProfile, '--title', $service.Title, '--suppressApplicationTitle',
                 '-d', $service.Directory,
                 $shell, '-NoLogo', '-NoProfile', '-NoExit', '-EncodedCommand', $encodedCommand,
                 ';'
@@ -175,37 +288,8 @@ if (`$serviceReused) {
             }
         }
 
-        # Keep other projects in their current order; place AI Asset's two tabs last.
-        $desiredTabs = @($tabs | Where-Object { $_.Id -notin @("$projectId-backend", "$projectId-frontend") }) +
-            @($tabs | Where-Object { $_.Id -eq "$projectId-backend" }) +
-            @($tabs | Where-Object { $_.Id -eq "$projectId-frontend" })
-        $currentIds = @($tabs | ForEach-Object { $_.Id }) -join ','
-        $desiredIds = @($desiredTabs | ForEach-Object { $_.Id }) -join ','
-        if ($currentIds -ne $desiredIds) {
-            $terminalArgs.Clear()
-            $terminalArgs.AddRange([string[]]@('-w', $windowName))
-            foreach ($tab in $desiredTabs) {
-                $index = $tabs.IndexOf($tab)
-                if ($index -eq $tabs.Count - 1) {
-                    continue
-                }
-
-                # Temporarily attach to the last tab, then detach into a new last tab.
-                # This preserves the running shell and works with either newTabPosition.
-                $terminalArgs.AddRange([string[]]@(
-                    'focus-tab', '-t', [string]$index, ';',
-                    'move-pane', '-t', [string]($tabs.Count - 1), ';',
-                    'move-pane', '-t', [string]$tabs.Count, ';'
-                ))
-                $tabs.RemoveAt($index)
-                $tabs.Add($tab)
-            }
-            $terminalArgs.AddRange([string[]]@('focus-tab', '-t', '0'))
-            Invoke-DevTerminal -TerminalArguments $terminalArgs.ToArray()
-        } elseif ($pendingTabs.Count -eq 0 -and $tabs.Count -gt 0) {
-            Invoke-DevTerminal -TerminalArguments @('-w', $windowName, 'focus-tab', '-t', '0')
-        }
-
+        # Keep each service in its own tab. Moving panes to sort tabs can leave
+        # tab titles and the saved process order referring to different services.
         @{ Tabs = @($tabs.ToArray()) } | ConvertTo-Json -Depth 4 | Set-Content -LiteralPath $statePath -Encoding UTF8
     } finally {
         if ($lockHeld) {

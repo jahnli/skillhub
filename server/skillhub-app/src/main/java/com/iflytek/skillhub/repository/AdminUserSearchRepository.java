@@ -19,6 +19,8 @@ import org.springframework.util.StringUtils;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
+import java.util.LinkedHashMap;
 
 /**
  * Custom query repository that builds pageable admin-user search results with
@@ -63,6 +65,25 @@ public class AdminUserSearchRepository {
         long total = entityManager.createQuery(countQuery).getSingleResult();
 
         return new PageImpl<>(users, pageable, total);
+    }
+
+    /** Counts current ownership for this page, including hidden/archived skills, without version joins. */
+    public Map<String, Long> countSkillsByOwnerId(List<String> userIds) {
+        if (userIds.isEmpty()) {
+            return Map.of();
+        }
+        Map<String, Long> counts = new LinkedHashMap<>();
+        for (Object[] row : entityManager.createQuery("""
+                SELECT s.ownerId, COUNT(s)
+                FROM Skill s
+                WHERE s.ownerId IN :userIds
+                GROUP BY s.ownerId
+                """, Object[].class)
+                .setParameter("userIds", userIds)
+                .getResultList()) {
+            counts.put((String) row[0], (Long) row[1]);
+        }
+        return counts;
     }
 
     private List<Predicate> buildPredicates(

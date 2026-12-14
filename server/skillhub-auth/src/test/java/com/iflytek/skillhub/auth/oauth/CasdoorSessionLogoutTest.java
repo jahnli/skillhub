@@ -25,6 +25,7 @@ import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.security.oauth2.core.OAuth2AuthenticationException;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.data.redis.core.ValueOperations;
@@ -117,13 +118,13 @@ class CasdoorSessionLogoutTest {
         session.setAttribute("platformPrincipal", new PlatformPrincipal("u", "User", null, null, currentProvider, Set.of()));
         callback.addParameter("state", matchingState ? authorization.getState() : "stale");
         callback.addParameter("error", error);
-        when(flow.consumeReturnTo(session)).thenReturn("/skills?skillhubSsoChecked=1");
+        when(flow.consumeReturnTo(session)).thenReturn("/skills?tab=files");
         var response = new MockHttpServletResponse();
         new OAuth2LoginFailureHandler(flow).onAuthenticationFailure(callback, response, new OAuth2AuthenticationException(error));
 
         assertThat(session.isInvalid()).isEqualTo(shouldInvalidate);
         if (matchingState) {
-            assertThat(response.getRedirectedUrl()).isEqualTo("/skills?skillhubSsoChecked=1");
+            assertThat(response.getRedirectedUrl()).isEqualTo("/skills?tab=files");
         }
     }
 
@@ -163,15 +164,17 @@ class CasdoorSessionLogoutTest {
                 .contains("post_logout_redirect_uri=http%3A%2F%2Flocalhost%3A3000%2Fapi%2Fv1%2Fauth%2Flogout%2Fcallback");
     }
 
-    @Test
-    void callbackAfterLogoutReturnsToHomeWhileAuthorizationResponsesContinueToSpring() throws Exception {
-        var request = new MockHttpServletRequest("GET", "/skills/api/v1/auth/logout/callback");
-        request.setContextPath("/skills");
+    @ParameterizedTest
+    @ValueSource(strings = {"", "/skills"})
+    void logoutCallbackRedirectsToLoginWhileAuthorizationResponsesContinueToSpring(String contextPath) throws Exception {
+        var request = new MockHttpServletRequest("GET", contextPath + "/api/v1/auth/logout/callback");
+        request.setContextPath(contextPath);
         request.setServletPath("/api/v1/auth/logout/callback");
         var response = new MockHttpServletResponse();
         var chain = new MockFilterChain();
         logout.filter().doFilter(request, response, chain);
-        assertThat(response.getRedirectedUrl()).isEqualTo("/skills/?signedOut=1");
+        assertThat(response.getStatus()).isEqualTo(302);
+        assertThat(response.getRedirectedUrl()).isEqualTo(contextPath + "/login");
         assertThat(chain.getRequest()).isNull();
         request.setServletPath("/api/v1/auth/login/callback");
         for (var parameter : List.of("code", "state", "error")) {

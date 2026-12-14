@@ -1,3 +1,4 @@
+import { UserSummary } from '@/shared/components/user-summary'
 import { LoadingIndicator } from '@/shared/components/loading-indicator'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useId, useRef, useState } from 'react'
@@ -56,8 +57,7 @@ export function OrganizationLoginBindings({ organizationId, connectionId, viewer
                   return (
                     <li key={bindingId} className="flex flex-wrap items-center justify-between gap-2 py-2">
                       <div className="min-w-0 text-sm">
-                        <p className="break-words font-medium">{name}</p>
-                        {userId && userId !== name ? <p className="break-all text-xs text-muted-foreground">{userId}</p> : null}
+                        <UserSummary name={name} account={userId} />
                         {status ? <p className="text-xs text-muted-foreground">{t(`organizationLdapBinding.status.${status}`, { defaultValue: status })}</p> : null}
                       </div>
                       {canManage && bindingId && status === 'ACTIVE' ? (

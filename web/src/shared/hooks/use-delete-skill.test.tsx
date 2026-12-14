@@ -69,16 +69,18 @@ describe('skill deletion feedback ownership', () => {
   })
 
 
-  it('keeps the existing login redirect and one notification when the session expires', async () => {
+  it('preserves the skill page on login redirect and shows one notification when the session expires', async () => {
     vi.spyOn(skillLifecycleApi, 'deleteSkill').mockRejectedValue(new ApiError('session expired', 401))
     render(<App />)
-    const location = { href: '' }
+    const location = { pathname: '/space/team/promoted', search: '?version=1', hash: '#files', replace: vi.fn() }
     // Override only location on a delegated window; React still sees the real DOM.
     const testWindow = Object.create(window)
     Object.defineProperty(testWindow, 'location', { value: location })
     vi.stubGlobal('window', testWindow)
     fireEvent.click(screen.getByRole('button', { name: 'Delete' }))
-    await waitFor(() => expect(location.href).toBe('/login'))
+    await waitFor(() => expect(location.replace).toHaveBeenCalledExactlyOnceWith(
+      `/login?returnTo=${encodeURIComponent('/space/team/promoted?version=1#files')}`,
+    ))
     expect(toast.error).toHaveBeenCalledTimes(1)
     expect(toast.success).not.toHaveBeenCalled()
   })

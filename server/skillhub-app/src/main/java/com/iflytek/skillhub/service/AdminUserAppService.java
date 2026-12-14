@@ -21,6 +21,9 @@ import com.iflytek.skillhub.notification.email.NotificationEmailPolicyProvider;
 import com.iflytek.skillhub.notification.email.delivery.NotificationEmailCancellation;
 import com.iflytek.skillhub.notification.domain.NotificationCategory;
 import com.iflytek.skillhub.repository.AdminUserSearchRepository;
+import com.iflytek.skillhub.repository.AdminUserStatisticsQueryRepository;
+import com.iflytek.skillhub.dto.AdminUserStatisticsResponse;
+import java.time.Instant;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -47,6 +50,7 @@ public class AdminUserAppService {
     private static final String USER_ROLE = "USER";
 
     private final AdminUserSearchRepository adminUserSearchRepository;
+    private final AdminUserStatisticsQueryRepository statisticsRepository;
     private final UserAccountRepository userAccountRepository;
     private final UserRoleBindingRepository userRoleBindingRepository;
     private final RoleRepository roleRepository;
@@ -58,6 +62,7 @@ public class AdminUserAppService {
 
     public AdminUserAppService(
             AdminUserSearchRepository adminUserSearchRepository,
+            AdminUserStatisticsQueryRepository statisticsRepository,
             UserAccountRepository userAccountRepository,
             UserRoleBindingRepository userRoleBindingRepository,
             RoleRepository roleRepository,
@@ -67,6 +72,7 @@ public class AdminUserAppService {
             com.iflytek.skillhub.notification.email.NotificationEmailAccountLifecycle emailLifecycle,
             SkillHandoverService handoverService) {
         this.adminUserSearchRepository = adminUserSearchRepository;
+        this.statisticsRepository = statisticsRepository;
         this.userAccountRepository = userAccountRepository;
         this.userRoleBindingRepository = userRoleBindingRepository;
         this.roleRepository = roleRepository;
@@ -86,8 +92,10 @@ public class AdminUserAppService {
                 StringUtils.hasText(role) ? normalizeRoleCode(role) : null,
                 pageable
         );
-        Map<String, List<String>> rolesByUserId = UserProfileRoles.load(userRoleBindingRepository,
-                result.getContent().stream().map(UserAccount::getId).toList());
+        List<String> userIds = result.getContent().stream().map(UserAccount::getId).toList();
+        Map<String, List<String>> rolesByUserId = UserProfileRoles.load(userRoleBindingRepository, userIds);
+        Map<String, Long> skillCounts = adminUserSearchRepository.countSkillsByOwnerId(userIds);
+        Map<String, AdminUserStatisticsResponse> statistics = statisticsRepository.summarize(userIds, Instant.now());
 
         List<AdminUserSummaryResponse> items = result.getContent().stream()
                 .map(user -> new AdminUserSummaryResponse(
@@ -102,7 +110,9 @@ public class AdminUserAppService {
                         user.getDepartment(),
                         user.getJobLevel(),
                         user.getHireDate(),
-                        AdminUserProfileResponse.from(user, viewerRoles)))
+                        AdminUserProfileResponse.from(user, viewerRoles),
+                        skillCounts.getOrDefault(user.getId(), 0L),
+                        statistics.getOrDefault(user.getId(), AdminUserStatisticsResponse.EMPTY)))
                 .toList();
 
         return new PageResponse<>(items, result.getTotalElements(), result.getNumber(), result.getSize());

@@ -26,7 +26,6 @@ interface MarketSearchControlsProps extends MarketScopeProps {
   onStarredToggle: () => void
   sort: string
   onSortChange: (value: string) => void
-  onNamespaceClear: () => void
   resultCount: number
   isUpdating: boolean
   repositoryView?: boolean
@@ -177,7 +176,6 @@ export function MarketSearchControls(props: MarketSearchControlsProps) {
           </div>
         </div>}
         {props.repositoryView && <p className="mt-3 text-xs text-muted-foreground">{t('githubCatalog.repositoryScopeHint')}</p>}
-        {!props.repositoryView && props.namespace && <Button size="sm" variant="soft" className="mt-3 max-w-full" data-analytics-id="search.namespace.clear" onClick={props.onNamespaceClear}><span className="truncate">{t('search.namespaceFilter', { namespace: props.namespace })}</span></Button>}
       </section>
 
       <div className="flex min-w-0 flex-wrap items-center justify-between gap-3">

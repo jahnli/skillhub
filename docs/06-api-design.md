@@ -168,7 +168,8 @@ Public API 的可见性规则：
 | GET | `/oauth2/authorization/github` | 发起 GitHub OAuth 登录（Spring Security 内置） |
 | GET | `/api/v1/auth/login/callback` | Casdoor 登录回调，交由 Spring Security 验证授权响应 |
 | POST | `/api/v1/auth/back-channel-logout` | 接收 Casdoor 的服务端登出通知，撤销匹配会话 |
-| GET | `/api/v1/auth/logout/callback` | Casdoor 退出后返回首页 |
+| POST | `/api/v1/auth/logout` | 普通退出重定向至 `/login`。`federated=true` 返回 204，前端按可选的 `X-SkillHub-Logout-Url` 发起联合退出，缺省进入 `/login` |
+| GET | `/api/v1/auth/logout/callback` | Casdoor 退出后重定向至当前部署下的 `/login` |
 | GET | `/login/oauth2/code/github` | GitHub OAuth 回调（Spring Security 内置） |
 | GET | `/api/v1/auth/me` | 当前用户信息（未登录返回 401） |
 | GET | `/api/v1/auth/providers` | 可用的 OAuth Provider 列表（前端渲染登录按钮用） |
@@ -263,6 +264,8 @@ Public API 的可见性规则：
 ## 7.3 Authenticated API（需登录）
 
 `GET /api/v1/user/profile` 返回当前用户的个人信息以及既有待审或被拒绝的资料变更记录。为兼容既有响应结构，保留 `fieldPolicies`，各字段的 `editable` 和 `requiresReview` 均为 `false`。个人设置页仅展示资料，不提供编辑；`PATCH /api/v1/user/profile` 已移除，已认证请求携带有效 CSRF 时返回 `405 Method Not Allowed`，不会修改资料、刷新会话或创建审核记录。匿名请求仍受认证保护。历史审核记录及审计日志保留。
+
+本人资料的 `preferredLanguage` 读取 `user_account.preferred_language`，允许为空，仅用于展示，不改变界面语言。个人资料页按部门路径展示组织信息，隐藏身份提供方内部标识和原始部门数据。
 
 `GET /api/web/skills/{namespace}/{slug}/publisher?skillId=...` 用于技能发布者悬停资料卡。
 仅已登录且通过该技能现有可见性检查的查看者可读取；匿名返回 401，技能不可见或不存在沿用技能详情的拒绝语义。

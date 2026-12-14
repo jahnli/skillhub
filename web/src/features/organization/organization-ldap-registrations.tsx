@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next'
 import { organizationLdapRegistrationApi } from '@/api/client'
 import { ConfirmDialog } from '@/shared/components/confirm-dialog'
 import { Pagination } from '@/shared/components/pagination'
+import { UserSummary } from '@/shared/components/user-summary'
 import { ApiError } from '@/shared/lib/api-error'
 import { Button } from '@/shared/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '@/shared/ui/dialog'
@@ -77,7 +78,7 @@ export function OrganizationLdapRegistrations({ organizationId, connectionId, vi
             return (
               <li key={id} className="flex flex-wrap items-center justify-between gap-2 py-2">
                 <div className="min-w-0 text-sm">
-                  <p className="break-words font-medium">{name}</p>
+                  <UserSummary name={name} inline />
                   {status ? <p className="text-xs text-muted-foreground">{t(`organizationLdapRegistration.status.${status}`)}</p> : null}
                 </div>
                 {id && status === 'PENDING' ? (

@@ -63,6 +63,7 @@ import type {
   SkillSuiteDraftInput,
 } from './types'
 import { ApiError } from '@/shared/lib/api-error'
+import { skipCasdoorLoginOnReturn, suppressCasdoorSilentLogin } from '@/shared/lib/casdoor-silent-preference'
 import i18n from '@/i18n/config'
 
 /**
@@ -775,7 +776,9 @@ function trimTrailingSlash(value: string): string {
   return value
 }
 
-export async function getCurrentUser(options?: Pick<RequestWithTimeout, 'timeoutMs'>): Promise<User | null> {
+export async function getCurrentUser({
+  rejectUnauthorized = false, ...options
+}: Pick<RequestWithTimeout, 'timeoutMs'> & { rejectUnauthorized?: boolean } = {}): Promise<User | null> {
   try {
     const user = await fetchJson<User>('/api/v1/auth/me', options)
     return {
@@ -785,7 +788,7 @@ export async function getCurrentUser(options?: Pick<RequestWithTimeout, 'timeout
       platformRoles: user.platformRoles ?? [],
     }
   } catch (error) {
-    if (error instanceof ApiError && error.status === 401) {
+    if (!rejectUnauthorized && error instanceof ApiError && error.status === 401) {
       return null
     }
     throw error
@@ -907,6 +910,7 @@ export const authApi = {
     if (response.status !== 200 && response.status !== 204) {
       throw new Error(`HTTP ${response.status}`)
     }
+    suppressCasdoorSilentLogin()
   },
 
   async logoutWithProvider(): Promise<string | null> {
@@ -917,7 +921,10 @@ export const authApi = {
     if (response.status !== 204) {
       throw new ApiError(`HTTP ${response.status}`, response.status)
     }
-    return response.headers.get('X-SkillHub-Logout-Url')
+    const destination = response.headers.get('X-SkillHub-Logout-Url') || null
+    if (destination) skipCasdoorLoginOnReturn('federated')
+    else suppressCasdoorSilentLogin()
+    return destination
   },
 
   async bootstrapSession(provider: string): Promise<User> {
@@ -2725,7 +2732,7 @@ export const meApi = {
 
 export const profileApi = {
   async getProfile(): Promise<Pick<components['schemas']['UserProfileResponse'],
-    'company' | 'department' | 'employeeNumber' | 'jobTitle' | 'phone' | 'casdoorProfile'> & {
+    'company' | 'department' | 'employeeNumber' | 'jobTitle' | 'phone' | 'preferredLanguage' | 'casdoorProfile'> & {
     displayName: string
     avatarUrl: string | null
     email: string | null

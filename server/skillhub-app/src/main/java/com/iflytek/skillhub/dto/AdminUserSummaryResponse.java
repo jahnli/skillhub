@@ -15,6 +15,9 @@ public record AdminUserSummaryResponse(
         String department,
         String jobLevel,
         String hireDate,
-        AdminUserProfileResponse profile
+        AdminUserProfileResponse profile,
+        @io.swagger.v3.oas.annotations.media.Schema(description = "Number of currently owned skills across all statuses and visibilities; excludes namespace-owned skills and counts each skill once.")
+        long skillCount,
+        AdminUserStatisticsResponse statistics
 ) {
 }

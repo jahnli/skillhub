@@ -1,3 +1,4 @@
+import { UserSummary } from '@/shared/components/user-summary'
 import { LoadingIndicator } from '@/shared/components/loading-indicator'
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { UserAvatar as ProfileAvatar } from '@semi-intl/avatar/avatar'
@@ -6,7 +7,6 @@ import { useTranslation } from 'react-i18next'
 import { ThumbsUp } from 'lucide-react'
 import { useAuth } from '@/features/auth/use-auth'
 import { buildApiUrl } from '@/api/client'
-import { UserAvatar } from '@/shared/components/user-avatar'
 import { formatLocalDateTime } from '@/shared/lib/date-time'
 import { getPortalContainer } from '@/shared/lib/portal-container'
 import { getSkillDirectoryProfile } from '@/shared/lib/skill-directory-profile'
@@ -88,7 +88,7 @@ function SkillLikeAvatar({ person, listOpen, onShowLikes }: {
   return <ProfileAvatar
     user={{ name, avatarUrl, userId: '' }}
     profile={{ ...profile, name: profile?.name || name, avatarUrl: profile?.avatarUrl || avatarUrl }}
-    size={24}
+    size="small"
     className="!gap-0 [&>.si-identity-text]:hidden"
     locale={i18n.resolvedLanguage || i18n.language}
     preview={{
@@ -306,9 +306,8 @@ export function SkillLikes({ skillId, canInteract, onRequireLogin }: SkillLikesP
                 : !(users.data?.items?.length) ? <p className="py-8 text-center text-sm text-muted-foreground">{t('skillLikes.empty')}</p>
                   : <ul className="space-y-4">
                     {users.data.items.map((person) => <li key={person.id} className="flex items-center gap-3">
-                      <UserAvatar name={person.displayName || t('skillLikes.unknownUser')} url={person.avatarUrl} size={32} />
                       <div className="flex min-w-0 flex-1 flex-col gap-1 sm:flex-row sm:items-center sm:gap-3">
-                        <span className="min-w-0 flex-1 break-words text-sm">{person.displayName || t('skillLikes.unknownUser')}</span>
+                        <UserSummary name={person.displayName || t('skillLikes.unknownUser')} avatarUrl={person.avatarUrl} inline />
                         <time dateTime={person.likedAt} className="shrink-0 text-xs tabular-nums text-muted-foreground">
                           {formatLocalDateTime(person.likedAt, i18n.language, { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' })}
                         </time>

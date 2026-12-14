@@ -6,6 +6,7 @@ import type { ClipboardEvent, DragEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { organizationConnectionApi, organizationOidcPreauthorizationApi as api, type OidcPreauthorizationCandidate } from '@/api/client'
 import { Pagination } from '@/shared/components/pagination'
+import { UserSummary } from '@/shared/components/user-summary'
 import { ApiError } from '@/shared/lib/api-error'
 import { Button } from '@/shared/ui/button'
 import { Card } from '@/shared/ui/card'
@@ -68,7 +69,7 @@ export function OrganizationOidcPreauthorizations(scope: Scope) {
           const candidate = { ...item, membershipId }
           return <li key={membershipId} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
             <div className="min-w-0 space-y-1 break-words">
-              <p className="text-sm font-medium">{employeeLabel(candidate)}</p>
+              <UserSummary name={candidate.displayName || candidate.userName || candidate.membershipId} account={candidate.userName} />
               <p className="text-sm text-muted-foreground">{item.claimId
                 ? t(`${labels}.registered`, { connection: item.loginConnectionId }) : t(`${labels}.unregistered`)}</p>
             </div>

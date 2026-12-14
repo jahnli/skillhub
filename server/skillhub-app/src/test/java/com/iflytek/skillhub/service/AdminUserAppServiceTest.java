@@ -12,6 +12,8 @@ import com.iflytek.skillhub.domain.user.UserAccountRepository;
 import com.iflytek.skillhub.domain.user.UserStatus;
 import com.iflytek.skillhub.dto.PageResponse;
 import com.iflytek.skillhub.repository.AdminUserSearchRepository;
+import com.iflytek.skillhub.repository.AdminUserStatisticsQueryRepository;
+import com.iflytek.skillhub.dto.AdminUserStatisticsResponse;
 import org.junit.jupiter.api.Test;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.PageImpl;
@@ -41,8 +43,10 @@ class AdminUserAppServiceTest {
     private final com.iflytek.skillhub.notification.email.delivery.NotificationEmailCancellation emailCancellation = mock(com.iflytek.skillhub.notification.email.delivery.NotificationEmailCancellation.class);
     private final com.iflytek.skillhub.domain.skill.handover.SkillHandoverService handoverService =
             mock(com.iflytek.skillhub.domain.skill.handover.SkillHandoverService.class);
+    private final AdminUserStatisticsQueryRepository statisticsRepository = mock(AdminUserStatisticsQueryRepository.class);
     private final AdminUserAppService service = new AdminUserAppService(
             adminUserSearchRepository,
+            statisticsRepository,
             userAccountRepository,
             userRoleBindingRepository,
             roleRepository,
@@ -110,6 +114,30 @@ class AdminUserAppServiceTest {
 
         assertThat(response.items().get(0)).extracting("platformRoles")
                 .isEqualTo(List.of("USER"));
+    }
+
+    @Test
+    void listUsers_batchesSkillCountsForThePageAndDefaultsMissingOwnersToZero() {
+        var page = PageRequest.of(1, 2, Sort.by(Sort.Direction.DESC, "createdAt"));
+        var alice = user("alice", "Alice", null, UserStatus.ACTIVE);
+        var bob = user("bob", "Bob", null, UserStatus.ACTIVE);
+        when(adminUserSearchRepository.search(null, null, null, page))
+                .thenReturn(new PageImpl<>(List.of(alice, bob), page, 4));
+        when(adminUserSearchRepository.countSkillsByOwnerId(List.of("alice", "bob")))
+                .thenReturn(java.util.Map.of("alice", 12L));
+
+        var stats = new AdminUserStatisticsResponse(5, 7, 100, Instant.parse("2026-12-01T00:00:00Z"), 3, 4, 2, 1, 6);
+        when(statisticsRepository.summarize(eq(List.of("alice", "bob")), any(Instant.class)))
+                .thenReturn(java.util.Map.of("alice", stats));
+        var response = service.listUsers(null, null, null, 1, 2, Set.of("USER_ADMIN"));
+        assertThat(response.items().get(0).statistics()).isEqualTo(stats);
+        assertThat(response.items().get(1).statistics()).isEqualTo(AdminUserStatisticsResponse.EMPTY);
+        verify(statisticsRepository).summarize(eq(List.of("alice", "bob")), any(Instant.class));
+
+        assertThat(response.items()).extracting("skillCount").containsExactly(12L, 0L);
+        assertThat(response.total()).isEqualTo(4);
+        assertThat(response.page()).isEqualTo(1);
+        verify(adminUserSearchRepository).countSkillsByOwnerId(List.of("alice", "bob"));
     }
 
     @Test

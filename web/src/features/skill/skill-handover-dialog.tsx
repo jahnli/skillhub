@@ -1,8 +1,9 @@
+import { UserSummary } from '@/shared/components/user-summary'
 import { LoadingIndicator } from '@/shared/components/loading-indicator'
 import { useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from '@tanstack/react-router'
-import { Search, UserRound } from 'lucide-react'
+import { Search } from 'lucide-react'
 import { useDebounce } from '@/shared/hooks/use-debounce'
 import { useHandoverCapabilities, useHandoverRecipients, useStartHandover } from '@/shared/hooks/use-handover-queries'
 import { Button } from '@/shared/ui/button'
@@ -174,8 +175,7 @@ export function SkillHandoverDialog({
                           onClick={() => setSelected(option)}
                           className={`flex w-full items-center gap-2 px-3 py-2 text-left text-sm hover:bg-muted/60 ${active ? 'bg-muted' : ''}`}
                         >
-                          <UserRound aria-hidden="true" className="h-4 w-4 shrink-0 text-muted-foreground" />
-                          <span className="min-w-0 flex-1 truncate">{option.displayName || option.userId}</span>
+                          <UserSummary name={option.displayName || option.userId} inline />
                           <span className="shrink-0 text-xs text-muted-foreground">
                             {t(`members.role${option.role === 'OWNER' ? 'Owner' : option.role === 'ADMIN' ? 'Admin' : 'Member'}`)}
                           </span>

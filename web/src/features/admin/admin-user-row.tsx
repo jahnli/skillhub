@@ -6,6 +6,7 @@ import type { AdminUser } from '@/features/admin/use-admin-users'
 import { UserIdentity } from '@/shared/components/user-identity'
 import { getUserIdentityProfile } from '@/shared/lib/user-identity-profile'
 import { parseServerDateTime } from '@/shared/lib/date-time'
+import { AdminUserStatistics } from './admin-user-statistics'
 import { Button } from '@/shared/ui/button'
 import {
   DropdownMenu,
@@ -40,6 +41,12 @@ function toUnixSeconds(value?: string | null) {
 
 export function AdminUserRow({ user, approving, onApprove, onEdit, onToggle, onReset }: Props) {
   const { t, i18n } = useTranslation()
+  const formatCount = (value?: number) => value == null ? '—' : new Intl.NumberFormat(i18n.language).format(value)
+  const counts = [
+    ['receivedLikeCount', user.statistics?.receivedLikeCount],
+    ['downloadCount', user.statistics?.downloadCount],
+  ] as const
+  const profile = getUserIdentityProfile({ ...user, name: user.username })
   const pending = user.status === 'PENDING'
   const active = user.status === 'ACTIVE'
   const statusColor = pending
@@ -50,26 +57,35 @@ export function AdminUserRow({ user, approving, onApprove, onEdit, onToggle, onR
   const chip =
     'inline-flex max-w-full items-center gap-1 rounded-md border border-border/60 px-1.5 py-0.5 text-xs'
   return (
-    <TableRow className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-2 gap-y-1 p-3 md:table-row md:p-0 [&>td]:max-md:p-0">
-      <TableCell className="col-start-1 row-start-1 md:w-[17rem] md:max-w-[17rem] md:sticky md:left-0 md:z-[1] md:bg-card">
-        <UserIdentity profile={getUserIdentityProfile({ ...user, name: user.username })} />
+    <TableRow>
+      <TableCell className="w-36 min-w-36 max-w-52 [&>*]:w-max [&>*]:max-w-48 md:sticky md:left-0 md:z-[1] md:bg-card">
+        <UserIdentity profile={profile} />
       </TableCell>
-      <TableCell className="col-span-2 row-start-3 md:w-[26%]">
+      <TableCell className="relative w-36 whitespace-nowrap text-right tabular-nums">
+        <AdminUserStatistics user={user} profile={profile} />
+      </TableCell>
+      {counts.map(([key, value]) => (
+        <TableCell key={key} className="min-w-[5rem] whitespace-nowrap text-right tabular-nums">
+          {formatCount(value)}
+        </TableCell>
+      ))}
+      <TableCell className="w-[20rem] min-w-[18rem] max-w-[22rem] pl-[calc(var(--table-cell-padding)+1.5rem)]">
         <UserEmploymentOverview
+          maxWidth="100%"
           locale={i18n.language}
-          department={user.department}
+          department={profile.department}
           jobLevel={user.jobLevel}
           hireDate={user.hireDate}
         />
       </TableCell>
-      <TableCell className="col-span-2 row-start-4">
+      <TableCell className="w-[12rem] whitespace-nowrap">
         <UserActivityTime
           locale={i18n.language}
-          lastLoginAt={toUnixSeconds(user.updatedAt)}
+          updatedAt={toUnixSeconds(user.updatedAt)}
           createdAt={toUnixSeconds(user.createdAt)}
         />
       </TableCell>
-      <TableCell className="col-start-1 row-start-2">
+      <TableCell className="w-36 min-w-32">
         <div className="flex flex-wrap gap-1">
           {user.platformRoles.map((role) => {
             const option = platformRoleOptions[role]
@@ -83,7 +99,7 @@ export function AdminUserRow({ user, approving, onApprove, onEdit, onToggle, onR
           })}
         </div>
       </TableCell>
-      <TableCell className="col-start-2 row-start-2 text-right md:text-left">
+      <TableCell>
         <span
           className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2 py-0.5 text-xs ${statusColor}`}
         >
@@ -93,7 +109,7 @@ export function AdminUserRow({ user, approving, onApprove, onEdit, onToggle, onR
           {statusLabels[user.status] ? t(statusLabels[user.status]) : user.status}
         </span>
       </TableCell>
-      <TableCell className="col-start-2 row-start-1">
+      <TableCell>
         <div className="flex items-center justify-end gap-1">
           {pending ? (
             <Button

@@ -1,3 +1,4 @@
+import { UserSummary } from '@/shared/components/user-summary'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { useEffect, useId, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -189,7 +190,7 @@ export function EnrollmentGrantList({ grants, targetName, revoke }: {
           {grants.map((grant) => (
             <li key={grant.id} className="flex flex-wrap items-start justify-between gap-3 px-3 py-2.5 text-sm">
               <div className="min-w-0 break-words">
-                <p className="font-medium">{grant.userId} · {label(grant.namespaceId)}</p>
+                <UserSummary name={grant.userId} inline /><p>{label(grant.namespaceId)}</p>
                 <p>{t('namespaceEnrollment.accessSource.DEFAULT_ENROLLMENT')} · {t('namespaceEnrollment.origin.' + grant.origin, { defaultValue: t('namespaceEnrollment.unknown') })}</p>
                 <p className="text-xs text-muted-foreground">
                   {t('namespaceEnrollment.version', { version: grant.version })}{grant.createdAt ? ' · ' + formatLocalDateTime(grant.createdAt, i18n.language) : ''}
@@ -259,7 +260,7 @@ function AutomaticWork({ scope, policy, canIssue }: HistoryProps) {
             return (
               <li key={id} className="flex flex-wrap items-start justify-between gap-3 px-3 py-2.5 text-sm">
                 <div className="min-w-0 break-words">
-                  <p className="font-medium">{item.userId} · {target?.displayName || target?.slug || t('namespaceEnrollment.targetId', { id: item.namespaceId })}</p>
+                  <UserSummary name={item.userId} inline /><p>{target?.displayName || target?.slug || t('namespaceEnrollment.targetId', { id: item.namespaceId })}</p>
                   <p className="text-muted-foreground">{t('namespaceEnrollment.version', { version: item.version })} · {t('namespaceEnrollment.history.attempts', { count: item.attempts })}</p>
                   {item.reason ? <p className="text-xs text-muted-foreground">
                     {t('namespaceEnrollment.reason.' + item.reason, { defaultValue: t('namespaceEnrollment.reason.unknown') })}
