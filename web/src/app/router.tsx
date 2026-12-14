@@ -8,6 +8,7 @@ import { captureInvitationFragment } from '@/shared/lib/namespace-invitation'
 import { validateReviewSearch } from '@/features/review/review-route-search'
 import { legacyGithubMarketSearch, validateMarketSearch } from '@/features/search/market-route-search'
 import { parseOrganizationSlug, type LoginSearch } from '@/features/auth/enterprise-login-recovery'
+import { tryCasdoorSilentLogin } from '@/features/auth/casdoor-silent-login'
 
 /**
  * Central route registry for the AI Asset web app.
@@ -184,6 +185,9 @@ function DefaultNotFound() {
 }
 
 const rootRoute = createRootRoute({
+  beforeLoad: async ({ location }) => {
+    await tryCasdoorSilentLogin(location.href)
+  },
   component: Layout,
   notFoundComponent: DefaultNotFound,
   errorComponent: RouteError,

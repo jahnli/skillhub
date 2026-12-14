@@ -1,6 +1,8 @@
 import i18n from '@/i18n/config'
 import { toast } from './toast'
 import { withBasePath } from './base-path'
+import { sessionExpiredLoginUrl } from './auth-route'
+import { skipCasdoorLoginOnReturn } from './casdoor-silent-preference'
 
 const ACCOUNT_DISABLED_REASON = 'accountDisabled'
 
@@ -67,8 +69,11 @@ export function handleApiError(error: unknown): void {
       window.location.href = withBasePath(`/login?reason=${ACCOUNT_DISABLED_REASON}`)
       return
     }
+    const loginUrl = sessionExpiredLoginUrl(window.location)
+    if (!loginUrl) return
     toast.error(i18n.t('apiError.unauthorized'))
-    window.location.href = withBasePath('/login')
+    skipCasdoorLoginOnReturn('expired')
+    window.location.replace(loginUrl)
     return
   }
 

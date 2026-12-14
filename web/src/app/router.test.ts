@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { isRedirect } from '@tanstack/react-router'
 import { getCurrentUser } from '@/api/client'
+import { tryCasdoorSilentLogin } from '@/features/auth/casdoor-silent-login'
 
 // The router module captures window.location.search at module load time.
 // We test the exported ORIGINAL_URL_SEARCH constant and the buildReturnTo
@@ -12,6 +13,11 @@ vi.mock('./layout', () => ({
 
 vi.mock('@/api/client', () => ({
   getCurrentUser: vi.fn().mockResolvedValue(null),
+}))
+
+vi.mock('@/features/auth/casdoor-silent-login', () => ({
+  isCasdoorSilentCallbackPath: () => false,
+  tryCasdoorSilentLogin: vi.fn().mockResolvedValue(null),
 }))
 
 vi.mock('@/shared/components/role-guard', () => ({
@@ -69,6 +75,12 @@ describe('router', () => {
     const children = (router.routeTree.children ?? []) as Array<{ fullPath?: string; path?: string }>
     const childPaths = children.map((route) => route.fullPath ?? route.path)
     expect(childPaths).toContain('/device')
+  })
+
+  it('probes Casdoor before routes resolve', async () => {
+    expect(router.routeTree.options.beforeLoad).toBeTypeOf('function')
+    await router.routeTree.options.beforeLoad!({ location: { href: 'https://example.com/login' } } as never)
+    expect(tryCasdoorSilentLogin).toHaveBeenCalledOnce()
   })
 
   it('only accepts the generic unavailable error on the login route', () => {

@@ -3,6 +3,7 @@ import type React from 'react'
 import { Button } from '@/shared/ui/button'
 import { withBasePath } from '@/shared/lib/base-path'
 import { cn } from '@/shared/lib/utils'
+import { resumeCasdoorSilentLogin } from '@/shared/lib/casdoor-silent-preference'
 import type { AuthMethod } from '@/api/types'
 import { useAuthMethods } from './use-auth-methods'
 
@@ -79,6 +80,7 @@ export function AuthMethodButtonList({
           )}
           variant="outline"
           onClick={() => {
+            resumeCasdoorSilentLogin()
             window.location.href = withBasePath(provider.actionUrl)
           }}
         >

@@ -1,13 +1,21 @@
-import { describe, expect, it, vi } from 'vitest'
-import { QueryClient } from '@tanstack/react-query'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import type { QueryClient, QueryClientConfig } from '@tanstack/react-query'
+import { getAuthQueryOptions } from '@/features/auth/use-auth'
 import { ApiError, handleApiError } from '@/shared/lib/api-error'
 
-vi.mock(import('@tanstack/react-query'), async (importOriginal) => ({
-  ...await importOriginal(),
-  QueryClient: vi.fn().mockImplementation(function () {
-    return {}
-  }),
-}))
+const app = vi.hoisted(() => ({} as { client: QueryClient }))
+vi.mock(import('@tanstack/react-query'), async (importOriginal) => {
+  const original = await importOriginal()
+  return {
+    ...original,
+    QueryClient: class extends original.QueryClient {
+      constructor(config?: QueryClientConfig) {
+        super(config)
+        app.client = this
+      }
+    },
+  }
+})
 
 vi.mock('@tanstack/react-router', () => ({
   RouterProvider: () => null,
@@ -29,16 +37,19 @@ vi.mock('./router', () => ({
 import { App } from './providers'
 
 describe('App', () => {
+  afterEach(() => {
+    app.client.clear()
+    vi.clearAllMocks()
+    vi.unstubAllGlobals()
+  })
+
   it('exports a named App component function', () => {
     expect(typeof App).toBe('function')
     expect(App.name).toBe('App')
   })
 
   it('leaves access errors to the skill page and forwards unhandled failures', async () => {
-    const { QueryClient: RealQueryClient } = await vi.importActual<typeof import('@tanstack/react-query')>('@tanstack/react-query')
-    const queryCache = vi.mocked(QueryClient).mock.calls[0]?.[0]?.queryCache
-    expect(queryCache).toBeDefined()
-    const client = new RealQueryClient({ queryCache })
+    const { client } = app
     const unauthorized = new ApiError('Unauthorized', 401)
     const forbidden = new ApiError('Forbidden', 403)
     const unavailable = new ApiError('Unavailable', 503)
@@ -60,6 +71,43 @@ describe('App', () => {
       queryKey: ['other', '403'], queryFn: () => Promise.reject(forbidden),
     })).rejects.toBe(forbidden)
     expect(vi.mocked(handleApiError).mock.calls).toEqual([[unavailable], [unauthorized], [forbidden]])
-    client.clear()
+  })
+
+  it('treats the first anonymous check differently from an expired authenticated poll', async () => {
+    const { client } = app
+    const options = getAuthQueryOptions()
+    const fetchMock = vi.fn().mockImplementation(async () => new Response(null, { status: 401 }))
+    vi.stubGlobal('fetch', fetchMock)
+    await expect(client.fetchQuery(options)).resolves.toBeNull()
+    expect(handleApiError).not.toHaveBeenCalled()
+
+    client.setQueryData(options.queryKey, { userId: 'previous' })
+    client.setQueryData(['profile', 'previous'], { name: 'private' })
+    await expect(client.fetchQuery(options)).rejects.toMatchObject({ status: 401 })
+    expect(handleApiError).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ status: 401 }))
+    expect(client.getQueryData(options.queryKey)).toBeNull()
+    expect(client.getQueryData(['profile', 'previous'])).toBeUndefined()
+    await expect(client.fetchQuery(options)).resolves.toBeNull()
+    expect(handleApiError).toHaveBeenCalledOnce()
+  })
+
+  it('keeps the last authenticated user on outages and ignores a late 401 after manual logout', async () => {
+    const { client } = app
+    const options = getAuthQueryOptions()
+    const user = { userId: 'previous' }
+    client.setQueryData(options.queryKey, user)
+    const fetchMock = vi.fn().mockRejectedValueOnce(new Error('offline'))
+      .mockResolvedValueOnce(new Response(null, { status: 503 }))
+      .mockResolvedValueOnce(new Response(null, { status: 401 }))
+    vi.stubGlobal('fetch', fetchMock)
+    for (const status of [0, 503]) {
+      await expect(client.fetchQuery(options)).rejects.toMatchObject({ status })
+      expect(client.getQueryData(options.queryKey)).toEqual(user)
+    }
+    vi.mocked(handleApiError).mockClear()
+    const pending = client.fetchQuery(options)
+    client.setQueryData(options.queryKey, null)
+    await expect(pending).rejects.toMatchObject({ status: 401 })
+    expect(handleApiError).not.toHaveBeenCalled()
   })
 })

@@ -20,6 +20,7 @@ import { clearSessionScopedQueries } from '@/features/notification/notification-
 import { Input } from '@/shared/ui/input'
 import { resolveAuthReturnTo } from '@/shared/lib/auth-route'
 import { withBasePath } from '@/shared/lib/base-path'
+import { resumeCasdoorSilentLogin } from '@/shared/lib/casdoor-silent-preference'
 
 /**
  * Authentication entry page.
@@ -131,6 +132,7 @@ function LoginEntry({ search }: { search: LoginSearch }) {
     setFieldErrors({})
     try {
       await loginMutation.mutateAsync({ username: trimmedUsername, password })
+      resumeCasdoorSilentLogin()
       clearEnterpriseLoginRecovery()
       await navigate({ to: returnTo })
     } catch {
@@ -220,6 +222,7 @@ function LoginEntry({ search }: { search: LoginSearch }) {
         )}
         {showSignInMethods && !organizationEntry && primaryOAuth && showGroup && (
           <a data-analytics-id="auth.oauth.request" href={withBasePath(primaryOAuth.actionUrl)}
+            onClick={() => resumeCasdoorSilentLogin()}
             className={buttonVariants({ className: styles.groupButton })}>
             <Building2 aria-hidden="true" size={17} />
             {t('login.groupAccount')}

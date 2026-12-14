@@ -137,11 +137,19 @@ describe('buildApiUrl', () => {
 describe('federated logout', () => {
   it.each(['https://sso.example.com/api/logout', null])('uses the logout destination returned by the server (%s)', async (destination) => {
     vi.stubGlobal('document', { cookie: 'XSRF-TOKEN=test-token' })
+    const local = new Map<string, string>()
+    const session = new Map<string, string>()
+    Object.assign(window, {
+      localStorage: { setItem: local.set.bind(local), removeItem: local.delete.bind(local) },
+      sessionStorage: { setItem: session.set.bind(session) },
+    })
     const headers = destination ? { 'X-SkillHub-Logout-Url': destination } : undefined
     const fetchMock = vi.fn<typeof fetch>().mockResolvedValue(new Response(null, { status: 204, headers }))
     vi.stubGlobal('fetch', fetchMock)
 
     expect(await authApi.logoutWithProvider()).toBe(destination)
+    expect(local.has('skillhub:casdoor-silent-suppressed')).toBe(!destination)
+    expect(session.has('skillhub:casdoor-logout-return')).toBe(Boolean(destination))
     const [url, options] = fetchMock.mock.calls[0]
     expect(url).toBe('/api/v1/auth/logout?federated=true')
     expect(options?.method).toBe('POST')

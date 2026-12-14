@@ -188,8 +188,7 @@ public class SecurityConfig {
             .logout(logout -> logout
                 .logoutUrl("/api/v1/auth/logout")
                 .addLogoutHandler((request, response, authentication) -> casdoorLogout.prepareBrowserLogout(request, authentication))
-                // Redirect to the deployment root honoring any sub-path prefix (X-Forwarded-Prefix
-                // is reflected into the context path), so logout does not escape a sub-path deployment.
+                // Keep the login page under the deployment prefix, including X-Forwarded-Prefix.
                 .logoutSuccessHandler((request, response, authentication) -> {
                     String contextPath = request.getContextPath();
                     if ("true".equals(request.getParameter("federated"))) {
@@ -200,7 +199,7 @@ public class SecurityConfig {
                         response.setStatus(HttpServletResponse.SC_NO_CONTENT);
                         return;
                     }
-                    response.sendRedirect(((contextPath == null) ? "" : contextPath) + "/");
+                    response.sendRedirect(((contextPath == null) ? "" : contextPath) + "/login");
                 })
                 .invalidateHttpSession(true)
                 .deleteCookies(sessionCookieName)

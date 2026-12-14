@@ -168,7 +168,8 @@ Public API 的可见性规则：
 | GET | `/oauth2/authorization/github` | 发起 GitHub OAuth 登录（Spring Security 内置） |
 | GET | `/api/v1/auth/login/callback` | Casdoor 登录回调，交由 Spring Security 验证授权响应 |
 | POST | `/api/v1/auth/back-channel-logout` | 接收 Casdoor 的服务端登出通知，撤销匹配会话 |
-| GET | `/api/v1/auth/logout/callback` | Casdoor 退出后返回首页 |
+| POST | `/api/v1/auth/logout` | 普通退出重定向至 `/login`。`federated=true` 返回 204，前端按可选的 `X-SkillHub-Logout-Url` 发起联合退出，缺省进入 `/login` |
+| GET | `/api/v1/auth/logout/callback` | Casdoor 退出后重定向至当前部署下的 `/login` |
 | GET | `/login/oauth2/code/github` | GitHub OAuth 回调（Spring Security 内置） |
 | GET | `/api/v1/auth/me` | 当前用户信息（未登录返回 401） |
 | GET | `/api/v1/auth/providers` | 可用的 OAuth Provider 列表（前端渲染登录按钮用） |
