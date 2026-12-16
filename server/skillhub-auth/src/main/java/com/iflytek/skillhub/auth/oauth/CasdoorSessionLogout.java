@@ -143,7 +143,7 @@ public class CasdoorSessionLogout {
                                             FilterChain chain) throws ServletException, IOException {
                 if (registration != null && LOGOUT_RETURN.matches(request)) {
                     response.setStatus(HttpServletResponse.SC_FOUND);
-                    response.setHeader("Location", request.getContextPath() + "/?signedOut=1");
+                    response.setHeader("Location", request.getContextPath() + "/login");
                     return;
                 }
                 if (BACK_CHANNEL.matches(request)) {

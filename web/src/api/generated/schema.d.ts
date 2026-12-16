@@ -10475,6 +10475,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/skill-overview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getSkillOverview"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/profile-reviews": {
         parameters: {
             query?: never;
@@ -14911,24 +14927,24 @@ export interface components {
             null?: boolean;
             float?: boolean;
             floatingPointNumber?: boolean;
-            object?: boolean;
-            binary?: boolean;
-            int?: boolean;
-            long?: boolean;
-            textual?: boolean;
-            pojo?: boolean;
-            double?: boolean;
-            boolean?: boolean;
-            short?: boolean;
-            bigInteger?: boolean;
-            bigDecimal?: boolean;
-            containerNode?: boolean;
-            number?: boolean;
-            valueNode?: boolean;
-            missingNode?: boolean;
             /** @enum {string} */
             nodeType?: "ARRAY" | "BINARY" | "BOOLEAN" | "MISSING" | "NULL" | "NUMBER" | "OBJECT" | "POJO" | "STRING";
+            valueNode?: boolean;
             integralNumber?: boolean;
+            missingNode?: boolean;
+            bigDecimal?: boolean;
+            bigInteger?: boolean;
+            number?: boolean;
+            object?: boolean;
+            short?: boolean;
+            double?: boolean;
+            pojo?: boolean;
+            textual?: boolean;
+            int?: boolean;
+            boolean?: boolean;
+            binary?: boolean;
+            long?: boolean;
+            containerNode?: boolean;
         };
         GithubCuratedRepositoryRequest: {
             ownerLogin: string;
@@ -18623,6 +18639,72 @@ export interface components {
             page?: number;
             /** Format: int32 */
             size?: number;
+        };
+        ApiResponseSkillOverview: {
+            /** Format: int32 */
+            code?: number;
+            msg?: string;
+            data?: components["schemas"]["SkillOverview"];
+            /** Format: date-time */
+            timestamp?: string;
+            requestId?: string;
+            errorCode?: string;
+            errorArgs?: string[];
+        };
+        Contributor: {
+            id?: string;
+            name?: string;
+            department?: string;
+            /** Format: int64 */
+            submissions?: number;
+            /** Format: int64 */
+            pending?: number;
+            /** Format: date */
+            lastSubmission?: string;
+            /** Format: date */
+            oldestPending?: string;
+            avatarUrl?: string;
+            email?: string;
+            card?: components["schemas"]["MemberProfileCard"];
+        };
+        DailyDownload: {
+            skillId?: string;
+            /** Format: date */
+            day?: string;
+            /** Format: int64 */
+            downloads?: number;
+        };
+        Department: {
+            id?: string;
+            parentId?: string;
+            name?: string;
+        };
+        HistoricalDownload: {
+            skillId?: string;
+            /** Format: date */
+            earliestDay?: string;
+            /** Format: date */
+            latestDay?: string;
+            /** Format: int64 */
+            downloads?: number;
+        };
+        InventorySkill: {
+            id?: string;
+            name?: string;
+            department?: string;
+            /** Format: int64 */
+            lifetimeDownloads?: number;
+            /** Format: date */
+            firstPublished?: string;
+        };
+        SkillOverview: {
+            departments?: components["schemas"]["Department"][];
+            contributors?: components["schemas"]["Contributor"][];
+            skills?: components["schemas"]["InventorySkill"][];
+            /** Format: date */
+            downloadsAvailableFrom?: string;
+            dailyDownloads?: components["schemas"]["DailyDownload"][];
+            historicalDownloads?: components["schemas"]["HistoricalDownload"][];
         };
         ApiResponsePageResponseProfileReviewSummaryResponse: {
             /** Format: int32 */
@@ -37808,6 +37890,29 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ApiResponsePageResponseAdminSkillReportSummaryResponse"];
+                };
+            };
+        };
+    };
+    getSkillOverview: {
+        parameters: {
+            query: {
+                start: string;
+                end: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseSkillOverview"];
                 };
             };
         };

@@ -8,6 +8,7 @@ import { captureInvitationFragment } from '@/shared/lib/namespace-invitation'
 import { validateReviewSearch } from '@/features/review/review-route-search'
 import { legacyGithubMarketSearch, validateMarketSearch } from '@/features/search/market-route-search'
 import { parseOrganizationSlug, type LoginSearch } from '@/features/auth/enterprise-login-recovery'
+import { tryCasdoorSilentLogin } from '@/features/auth/casdoor-silent-login'
 
 /**
  * Central route registry for the AI Asset web app.
@@ -144,6 +145,10 @@ const NotificationSettingsPage = createLazyRouteComponent(
   () => import('@/pages/settings/notification-settings'),
   'NotificationSettingsPage',
 )
+const SkillOverviewPage = createLazyRouteComponent(
+  () => import('@/pages/admin/skill-overview'),
+  'SkillOverviewPage',
+)
 const AdminUsersPage = createRoleProtectedRouteComponent(
   () => import('@/pages/admin/users'),
   'AdminUsersPage',
@@ -184,6 +189,9 @@ function DefaultNotFound() {
 }
 
 const rootRoute = createRootRoute({
+  beforeLoad: async ({ location }) => {
+    await tryCasdoorSilentLogin(location.href)
+  },
   component: Layout,
   notFoundComponent: DefaultNotFound,
   errorComponent: RouteError,
@@ -795,6 +803,13 @@ const settingsAccountsRoute = createRoute({
   },
 })
 
+const skillOverviewRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: 'overview',
+  beforeLoad: requireAuth,
+  component: SkillOverviewPage,
+})
+
 const adminUsersRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: 'admin/users',
@@ -897,6 +912,7 @@ const routeTree = rootRoute.addChildren([
   settingsProfileRoute,
   settingsNotificationsRoute,
   settingsAccountsRoute,
+  skillOverviewRoute,
   adminUsersRoute,
   adminAuditLogRoute,
   adminLabelsRoute,

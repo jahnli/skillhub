@@ -2,7 +2,7 @@
 
 ## 1 发布流程
 
-上传、包校验、对象存储写入和数据库持久化在一次请求中同步完成；接收成功不等于安全扫描和人工审核已经完成。扫描启用时，上传会触发后续扫描，包含直发版本；`PUBLIC` / `NAMESPACE_ONLY` 上传要求扫描器启用。具体状态及分发条件见[生命周期文档](./14-skill-lifecycle.md)。
+服务端按发布入口区分来源。Web、CLI 和兼容接口的普通单包上传在一次请求内完成权限检查、包校验、对象存储写入和数据库持久化，不依赖扫描器，也不创建包审核任务。GitHub 同步仍需扫描和审核。具体状态及分发条件见[生命周期文档](./14-skill-lifecycle.md)。
 
 ### 1.1 当前发布流程基线
 
@@ -27,7 +27,7 @@
     ▼
 ④ 持久化数据
    - 创建或关联 skill 记录（首次发布时创建 skill）
-   - 创建 skill_version（普通 PRIVATE 为 `UPLOADED`；普通 PUBLIC/NAMESPACE_ONLY 为 `PENDING_REVIEW`；直发为 `PUBLISHED`）
+   - 创建 skill_version（普通 PRIVATE 候选为 `UPLOADED`，普通 PUBLIC/NAMESPACE_ONLY 为 `PUBLISHED`，GitHub 同步初始为 `PENDING_REVIEW`）
    - 创建 skill_file 记录
    - 解析 SKILL.md frontmatter → parsed_metadata_json
    - 生成 manifest_json
@@ -37,17 +37,17 @@
 ⑤ 同步写入审计日志
     │
     ▼
-⑥ 按发布分支触发后续处理：扫描启用时触发安全扫描；直发产生发布事件，待审版本等待审核
+⑥ 普通上传直接发布时发出发布事件。GitHub 同步创建审核任务并触发安全扫描
 ```
 
-以下是版本创建时的初始分支；扫描启用时，返回前触发扫描会将非发布版本设为 `SCANNING`，扫描完成后才回到对应的 `UPLOADED` 或 `PENDING_REVIEW`。初始状态不等于响应状态：
+发布来源由后端调用入口确定，不读取客户端声明的员工身份或包的原始出处。
 
 - 普通 `PRIVATE` 上传创建 `UPLOADED` 版本，不创建审核任务；保存私有版本不等于公开发布。
-- 普通 `PUBLIC` / `NAMESPACE_ONLY` 上传创建 `PENDING_REVIEW` 版本及 `PENDING` 审核任务。
+- 普通 `PUBLIC` / `NAMESPACE_ONLY` 上传直接创建 `PUBLISHED` 版本，更新展示信息、可见范围和 latest。Token 须有 `skill:submit`，变更现有可见性还需 `skill:manage`。
 - 审核通过转为 `PUBLISHED`，审核拒绝转为 `REJECTED`；扫描与可分发条件仍需分别检查。
 - 撤回审核将 `PENDING_REVIEW` 版本变为 `UPLOADED`，删除关联待审任务。
-- 提交人持有 `SUPER_ADMIN` 时，上传直接创建 `PUBLISHED`，跳过审核任务及目标 namespace 成员检查；内部 `forceAutoPublish` 路径也可直发。直发不等于跳过所有安全扫描与下载就绪检查。
-- Web 与 CLI 发布入口共用上述发布语义。
+- `SUPER_ADMIN` 会话保留私有直发能力。Token 不因管理员身份直接发布私有候选。所有下载仍须满足分发条件。
+- GitHub 同步要求扫描器启用，创建 `GITHUB_SYNC` 审核任务后进入 `SCANNING`，扫描完成后回到 `PENDING_REVIEW`。Bundle、内置初始化和历史版本重新发布各自保留原流程。
 - 普通重传遇到旧 `PENDING_REVIEW` 版本时，先撤回旧审核并将其改为 `UPLOADED`，再按新请求的可见性及直发条件创建版本。
 
 ### 1.2 生命周期读模型
@@ -105,11 +105,9 @@ Parts:
 
 一期同步响应：服务端同步完成上传、校验、存储、持久化，返回 `200 OK` + skill_version 信息。
 
-普通 CLI 上传启用扫描时，响应状态为 `SCANNING`；扫描完成后 PUBLIC/NAMESPACE_ONLY 进入 `PENDING_REVIEW`，PRIVATE 进入 `UPLOADED`。PRIVATE 关闭扫描时直接返回 `UPLOADED`。
-如果调用方持有 `SUPER_ADMIN`，则直接创建 `PUBLISHED` 版本，分发仍受就绪检查约束。
-Web 端与 CLI 保持同一发布语义，只是在交互上可提供更明确的审核提示。
+普通 CLI 上传和预检均不要求扫描器启用。`PUBLIC` / `NAMESPACE_ONLY` 上传成功返回 `PUBLISHED`，普通 `PRIVATE` 候选返回 `UPLOADED`。
 
-`/api/cli/v1/skills/{namespace}/publish` 直发响应示例（普通上传的 status 按上述扫描与可见性分支返回）：
+`/api/cli/v1/skills/{namespace}/publish` 公开版本响应示例
 
 ```json
 {

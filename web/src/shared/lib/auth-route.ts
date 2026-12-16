@@ -1,4 +1,5 @@
 import { redirect } from '@tanstack/react-router'
+import { toRouterPath, withBasePath } from './base-path'
 
 export type RouteLocationLike = {
   pathname: string
@@ -36,6 +37,17 @@ function resolveAuthenticatedReturnTo(value: unknown) {
     return '/'
   }
   return target
+}
+
+// Never copy an authorization callback, recovery code or nested login URL
+// into returnTo. These routes handle their own authentication state.
+export function sessionExpiredLoginUrl({ pathname, search, hash }: Location): string | null {
+  const path = toRouterPath(pathname)
+  if (/^\/(?:api|auth|oauth2|login|register|reset-password|cli|device|setup|access-denied|pending-approval)(?:\/|$)/i.test(path)) return null
+  // Join links can carry an invitation. Match the existing join route guard.
+  const target = /^\/join\/?$/.test(path) ? '/join' : buildReturnTo({ pathname: path, searchStr: search, hash })
+  const returnTo = resolveAuthenticatedReturnTo(target)
+  return withBasePath(returnTo === '/' ? '/login' : `/login?returnTo=${encodeURIComponent(returnTo)}`)
 }
 
 export function createRedirectAuthenticated(getCurrentUser: () => Promise<unknown>) {

@@ -11,6 +11,8 @@ import com.iflytek.skillhub.domain.user.UserAccount;
 import com.iflytek.skillhub.domain.user.UserAccountRepository;
 import com.iflytek.skillhub.security.AuthFailureThrottleService;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -97,13 +99,25 @@ class AuthControllerTest {
             .andExpect(jsonPath("$.code").value(401));
     }
 
-    @Test
-    void logoutInvalidatesTheBrowserSession() throws Exception {
+    @ParameterizedTest
+    @ValueSource(strings = {"", "/skills"})
+    void logoutInvalidatesTheBrowserSessionAndRedirectsToLogin(String contextPath) throws Exception {
         MockHttpSession session = new MockHttpSession();
 
-        mockMvc.perform(post("/api/v1/auth/logout").session(session).with(csrf()))
-            .andExpect(status().is3xxRedirection())
-            .andExpect(redirectedUrl("/"));
+        mockMvc.perform(post(contextPath + "/api/v1/auth/logout").contextPath(contextPath).session(session).with(csrf()))
+            .andExpect(status().isFound())
+            .andExpect(redirectedUrl(contextPath + "/login"));
+
+        org.assertj.core.api.Assertions.assertThat(session.isInvalid()).isTrue();
+    }
+
+    @Test
+    void federatedLogoutWithoutProviderLeavesNavigationToTheBrowser() throws Exception {
+        MockHttpSession session = new MockHttpSession();
+        mockMvc.perform(post("/api/v1/auth/logout").param("federated", "true").session(session).with(csrf()))
+            .andExpect(status().isNoContent())
+            .andExpect(header().doesNotExist("Location"))
+            .andExpect(header().doesNotExist("X-SkillHub-Logout-Url"));
 
         org.assertj.core.api.Assertions.assertThat(session.isInvalid()).isTrue();
     }

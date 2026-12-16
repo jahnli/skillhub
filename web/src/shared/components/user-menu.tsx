@@ -79,7 +79,7 @@ export function UserMenu({ user, triggerClassName }: UserMenuProps) {
 
   const handleLogout = async () => {
     setIsLoggingOut(true)
-    let redirectTo = withBasePath('/?signedOut=1')
+    let redirectTo = withBasePath('/login')
     try {
       redirectTo = await authApi.logoutWithProvider() ?? redirectTo
     } catch (error) {

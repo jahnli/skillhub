@@ -33,6 +33,11 @@ describe('getAppMainContentLayout', () => {
     expect(getAppMainContentLayout(pathname).contentClassName).toContain(APP_FRAME_CLASS_NAME)
   })
 
+  it('gives the overview its own full-width report frame', () => {
+    expect(getAppMainContentLayout('/overview').sidebarRowClassName).toBeUndefined()
+    expect(getAppMainContentLayout('/overview').contentClassName).toContain('w-full')
+  })
+
   it('gives the market its wider content frame', () => {
     expect(getAppMainContentLayout('/search')).toEqual({
       mainClassName: DEFAULT_MAIN_CLASS_NAME,

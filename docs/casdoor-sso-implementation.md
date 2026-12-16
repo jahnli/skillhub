@@ -18,7 +18,7 @@
 |---|---|---|
 | OAuth 注册配置 | 仓库根目录的 `.env.local.properties`（本地启动时显式加载） | Casdoor client、issuer、回调地址和 OIDC scope |
 | OIDC 登录与身份 | `server/skillhub-auth/src/main/java/com/iflytek/skillhub/auth/oauth/CustomOidcUserService.java`、`OAuthLoginFlowService.java`、`OAuth2LoginSuccessHandler.java` | 读取 OIDC 声明、走现有身份绑定/开户流程、建立 AI Asset 会话并保留 ID Token |
-| 自动登录前端 | `web/src/bootstrap.ts`、`web/src/features/auth/casdoor-session.ts` | 应用挂载前检查登录状态，首页发起普通授权，其他业务页尝试静默授权 |
+| 自动登录前端 | `web/src/app/router.tsx`、`web/src/features/auth/casdoor-silent-login.ts`、`web/src/main.tsx` | 登录页和普通页面刷新时检查会话，匿名时通过隐藏 iframe 尝试一次 Casdoor 静默授权 |
 | Casdoor 注销联动 | `server/skillhub-auth/src/main/java/com/iflytek/skillhub/auth/oauth/CasdoorSessionLogout.java`、`SecurityConfig.java` | 浏览器注销跳转、Back-Channel Logout 验证与会话撤销 |
 | 员工资料持久化 | `server/skillhub-domain/src/main/java/com/iflytek/skillhub/domain/user/UserAccount.java`、`EmployeeProfile.java`、`server/skillhub-app/src/main/resources/db/migration/V129__employee_profile.sql` | 增加员工字段并保存至用户表 |
 | 资料 API/UI | `server/skillhub-app/src/main/java/com/iflytek/skillhub/controller/UserProfileController.java`、`web/src/pages/settings/profile.tsx` | 向当前用户返回资料并在个人资料页展示 |
@@ -29,15 +29,17 @@
 
 ### 3.1 用户打开 AI Asset
 
-1. `web/src/bootstrap.ts` 在加载主 React 应用前调用 `getCasdoorSignInUrl()`。
-2. 前端先请求 `GET /api/v1/auth/me`。已有 AI Asset 会话的用户直接进入原页面。
-3. 匿名访问时查询提供方列表，启用静默登录的 Casdoor 提供方才会触发授权。会话查询失败时继续加载页面。
-4. 浏览器访问后端 `/oauth2/authorization/{registrationId}`。首页发起与手动登录相同的普通授权，Casdoor 可以复用已有会话，也可以提示登录或选择账号。其他业务页携带 `silent=true` 尝试静默授权。返回地址保留业务页路径、查询参数和锚点，并附上 `skillhubSsoChecked=1`。回到业务页后，前端消费标记并清理地址栏，下一次刷新时重新查询 AI Asset 会话。
-5. 两种授权都使用 PKCE。仅静默授权设置 OIDC `prompt=none`。收到与本轮静默请求匹配的 `login_required` 时，后端核对会话 ID、用户 ID 和登录来源，再使原企业会话失效。要求同意授权或选择账号等错误不会触发这条注销逻辑。
-6. Spring Security 校验 OAuth `state`、PKCE 与 OIDC 响应，`CustomOidcUserService` 将身份交给现有 `OAuthLoginFlowService`/`IdentityBindingService`。身份绑定仍以提供方与其 `sub` 为准，邮箱只有在 `email_verified=true` 时作为可信邮箱。
-7. 登录成功处理器建立 AI Asset 会话，记录 OIDC ID Token 供后续注销联动使用，并按保存的 `returnTo` 返回原页面。
+1. TanStack root `beforeLoad` 在登录页、首页和普通业务页进入前调用统一的 Casdoor 静默登录检查。
+2. 前端先请求 `GET /api/v1/auth/me`。已有 AI Asset 会话的用户直接进入原页面，并清除退出抑制标记。
+3. 匿名且未被显式退出抑制时，查询提供方列表，只选择 `silentSignIn=true` 的公共 Casdoor 提供方。认证失败、查询失败或没有可用提供方时继续加载普通页面。
+4. 前端创建隐藏 iframe，访问 `/oauth2/authorization/{registrationId}?silent=true`。后端设置 OIDC `prompt=none` 并使用 PKCE；iframe 被 IdP `frame-ancestors`、`X-Frame-Options`、第三方 Cookie 或浏览器策略阻止时，本次静默尝试结束，不进行顶层跳转。
+5. Spring Security 校验 OAuth `state`、PKCE 与 OIDC 响应后，把浏览器返回位置设为 `/auth/casdoor/silent-callback?attempt=...`。回调页请求 `/api/v1/auth/me`，只通过同源 `postMessage` 向父页面返回认证结果布尔值。
+6. 父页面校验消息 origin、source 和随机 attempt，再次请求 `/api/v1/auth/me`。成功后直接继续当前路由；`/login` 的有会话守卫会按 `returnTo` 跳转。失败不显示错误，不打开 Casdoor 顶层页面。
+7. OIDC 声明仍由 `CustomOidcUserService` 交给既有 `OAuthLoginFlowService`/`IdentityBindingService`。身份绑定以提供方与 `sub` 为准；现有 `OPEN` 自动建号、待审批和拒绝策略保持不变。
 
-认证回调、登录、注册及 CLI/device 等入口跳过自动核验。显式注销返回首页时消费 `signedOut=1` 并清理地址栏，本次停留在首页，再次刷新或打开首页时恢复会话检查。Casdoor 通过后通道通知撤销已登录用户的会话。通知生效后，前端在下次请求 `/me` 时感知退出。
+组织级 OIDC/LDAP/CAS、认证和退出回调、CLI/device、密码重置、拒绝/待审批页以及静默回调自身不执行公共 Casdoor 自动探测。仅本地退出（包括未取得联合退出地址）后，`localStorage` 持续抑制自动登录，直到用户显式选择登录方式或观察到已有平台会话。
+
+本地开发必须让浏览器、SkillHub 和 Casdoor 使用相同主机名。例如 Casdoor 的 issuer 为 `http://localhost:8000`、授权页为 `http://localhost:7001` 时，应访问 `http://localhost:3000`，不要在 SkillHub 与 Casdoor 之间混用 `localhost` 和 `127.0.0.1`。Casdoor 应用的 Redirect URI 必须精确登记 `http://localhost:3000/api/v1/auth/login/callback`。前端 CSP 的 `frame-src` 还必须允许 Casdoor 授权页 origin；否则浏览器会在发出 OAuth 请求前直接阻止隐藏 iframe。
 
 ## 4. 登录退出联动
 
@@ -47,7 +49,7 @@
 
 跳转会携带可用的 `id_token_hint`（旧会话没有保留 ID Token 时使用 `client_id`），以及独立的退出回调 `post_logout_redirect_uri`（`/api/v1/auth/logout/callback`）。因此 Casdoor 应用必须允许该确切的登出后跳转 URI；AI Asset 不接受 Casdoor 任意指定的回跳地址。
 
-用户在非 Casdoor 登录方式下退出，只清除 AI Asset 会话，不尝试退出 Casdoor。手动访问通用登出端点与前端 federated 登出流程的响应也有所区别。
+取得联合退出地址时，前端用 `sessionStorage` 标记本标签页的下一次返回。Casdoor 通过退出回调返回 `/login` 时跳过一次静默探测，此后刷新可以复用其他子系统新建的 Casdoor 会话。用户在非 Casdoor 登录方式下退出，只清除 AI Asset 会话，不尝试退出 Casdoor。无联合退出地址时，用户菜单直接进入 `/login`。普通 `POST /api/v1/auth/logout` 也重定向至当前部署下的 `/login`。
 
 ### 4.2 在 Casdoor 注销 AI Asset
 
@@ -61,7 +63,9 @@ POST /api/v1/auth/back-channel-logout
 
 此端点只接受 `application/x-www-form-urlencoded` 中唯一的 `logout_token` 字段，并单独从 CSRF 检查中豁免，因为它是服务端到服务端的协议回调。其他请求不因此放宽 CSRF。
 
-AI Asset 在该用户后续请求时检查其保存的 ID Token 是否早于 Redis 撤销标记；匹配时失效本地 session 并清理 Security Context。前端当前用户查询也会定期刷新，因此已打开的页面通常在下一次请求/刷新时反映失效状态，而不是保证所有在线页面在收到通知的同一瞬间同步变化。
+AI Asset 在该用户后续请求时检查其保存的 ID Token 是否早于 Redis 撤销标记；匹配时失效本地 session 并清理 Security Context。前台页面每 60 秒检查一次 `/api/v1/auth/me`，切回标签页或网络恢复也会重新检查。此前已登录的业务页收到会话失效的 401，或业务请求进入全局 401 处理时，前端跳到 `/login`，以 `returnTo` 保留站内路径、查询和片段。邀请页只保留 `/join`，认证回调和组织登录等独立流程不复制参数。
+
+首次到达登录页跳过静默探测。其他子系统重新登录后，刷新该页即可尝试恢复原页面。匿名首次检查、网络错误或 5xx 不触发失效跳转。账号禁用时保留 `reason=accountDisabled` 并跳过静默登录。
 
 ## 5. 员工资料同步
 
@@ -144,23 +148,25 @@ V136 将仍在使用的 11 个员工资料列对齐到当前实体命名，例�
 - `OAuth2LoginHandlersTest`：认证成功/失败处理和会话行为。
 - `IdentityBindingServiceTest`：首次绑定、已绑定用户的员工资料同步与更新行为。
 - `UserProfileControllerTest`、`profile.test.ts`：资料 API 与界面字段。
-- `casdoor-session.test.ts`：首页普通授权、其他业务页静默授权、退出回跳和失败回退。
+- `casdoor-silent-login.test.ts`：登录页和业务页静默探测、同源回调和消息校验、失败/超时、退出抑制、单页面单次尝试。
 
-**尚未完成的验收：**此前最近一次真实公司账号独立复测虽然回到了 HTTP 首页，但没有观察到真实 `/api/v1/auth/me` 返回已登录用户，因此不能据此宣称“已登录 Casdoor 用户打开 AI Asset 自动建立 AI Asset 会话”已经端到端通过。模拟 OAuth 响应只证明前端/回调协议处理，不证明真实 token 换取、Casdoor 声明释放、Back-Channel Logout 可达或员工属性映射与公司配置一致。
+**本地验证（2026-12-14）** 在 Edge 中使用已有的本地 Casdoor 会话刷新 `/login`。首次 `/api/v1/auth/me` 返回 401，约 10 秒后授权回调返回 302，后续 `/api/v1/auth/me` 返回 200，页面自动进入已登录首页。前端等待其他标签页的锁最多 8 秒，创建 iframe 后另计 20 秒，避免授权回调尚未完成时提前关闭 iframe。
+
+本次验证未覆盖生产配置、真实跨系统注销后重新登录的完整流程、首次建号或员工属性映射。
 
 建议部署验收按以下顺序逐项确认：
 
 1. 用已登录 Casdoor 的浏览器新开标签页直接访问 AI Asset 根页面，确认最终用户资料 API 返回本人，而不是只检查首页加载成功。
-2. 在 AI Asset 退出，确认浏览器被引导到 Casdoor 的 end-session endpoint，再访问其他 Casdoor 应用验证 SSO 会话状态。
+2. 在 AI Asset 退出，确认浏览器被引导到 Casdoor 的 end-session endpoint，通过退出回调返回 AI Asset 登录页，再访问其他 Casdoor 应用验证 SSO 会话状态。
 3. 另一个浏览器会话登录 AI Asset 后，在 Casdoor 执行全局退出；确认 Casdoor 日志中 Back-Channel Logout 成功，再请求 AI Asset 受保护 API，预期失去认证。
 4. 修改 Casdoor 员工属性后重新登录，确认资料 API/个人资料页显示新值；另确认 Casdoor 未释放或释放空值时 AI Asset 保留旧字段值。
-5. 从 Gateway 或 Casdoor 退出后，在同一浏览器重新登录 Gateway，再次打开 AI Asset 首页，确认 `/api/v1/auth/me` 返回本人。没有可复用的 Casdoor 会话时，确认首页可以进入交互登录。匿名打开公开详情页时，确认静默授权返回 `login_required` 后仍可浏览。
+5. 在业务页打开带查询和片段的地址，从 Gateway 或 Casdoor 退出。确认 AI Asset 进入登录页且保留原业务地址。在同一浏览器重新登录 Gateway，刷新该登录页并确认恢复原页面。另行刷新 `/login`、首页和公开业务深链，确认 `/api/v1/auth/me` 返回本人且不发生顶层 Casdoor 跳转。没有可复用的 Casdoor 会话、iframe 被阻止或匿名打开公开详情页时，确认页面仍可浏览和手动登录。
 
 真实账号测试时不要记录授权码、state、Cookie、ID Token 或 client secret；只记录 URL scheme/path、参数是否存在、响应状态及脱敏用户结果。
 
 ## 8. 实现边界与后续建议
 
-- 免输凭据登录依赖浏览器能访问 Casdoor，并且 Casdoor 在授权时能够复用该浏览器的现有会话。
+- 免输凭据登录依赖浏览器能访问 Casdoor、Casdoor 允许被隐藏 iframe 加载，并且浏览器允许 iframe 使用现有 Casdoor 会话。任何一项不满足时，自动登录失败但普通登录仍可用。
 - Casdoor 退出联动依赖 Back-Channel Logout 的服务端配置与网络可达；前端轮询不是 Casdoor 全局注销的替代品。
 - AI Asset 主动注销是否能清除 Casdoor 全局会话，取决于 Casdoor 发布 `end_session_endpoint`、接受 `id_token_hint`/`client_id` 并允许回跳 URI。
 - 员工字段 claim 名称须与实际 Casdoor 应用配置核对，特别是公司 `affiliation`、工号 `properties.job_number`、岗位 `properties.job_type`。

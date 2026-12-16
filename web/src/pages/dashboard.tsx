@@ -9,7 +9,7 @@ import { getSelfIdentityProfile, useSelfProfile } from '@/features/auth/self-pro
 import {
   Star, Heart, Package, Boxes, Key, Shield, Flag, Globe,
   UserCog, Lock, Bell, Clock, ChevronDown, ChevronRight, Github, Building2,
-  Users, Tags, Settings, ScrollText,
+  Users, Tags, Settings, ScrollText, BarChart3,
 } from 'lucide-react'
 
 /**
@@ -51,6 +51,7 @@ export const SIDEBAR_GROUPS: SidebarGroup[] = [
   {
     label: 'sidebar.skillsAndData',
     items: [
+      { key: 'skillOverview', icon: BarChart3, label: 'skillOverview.title', to: '/overview' },
       { key: 'skills', icon: Package, label: 'sidebar.mySkills', to: '/dashboard/skills', analyticsId: 'navigation.owned.skills' },
       { key: 'suites', icon: Boxes, label: 'sidebar.mySuites', to: '/dashboard/suites', analyticsId: 'navigation.owned.suites' },
       { key: 'namespaces', icon: Globe, label: 'sidebar.namespaces', to: '/dashboard/namespaces', analyticsId: 'namespace.list.open' },

@@ -11,6 +11,7 @@ import com.iflytek.skillhub.domain.namespace.NamespaceRepository;
 import com.iflytek.skillhub.domain.namespace.NamespaceRole;
 import com.iflytek.skillhub.domain.namespace.NamespaceStatus;
 import com.iflytek.skillhub.domain.security.SecurityScanService;
+import com.iflytek.skillhub.domain.review.ReviewOriginType;
 import com.iflytek.skillhub.domain.review.ReviewTask;
 import com.iflytek.skillhub.domain.review.ReviewTaskRepository;
 import com.iflytek.skillhub.domain.review.TeamAutoPublicationPolicy;
@@ -212,114 +213,43 @@ class SkillPublishServiceTest {
         verifyNoInteractions(skillRepository, skillVersionRepository, namespaceMemberRepository);
     }
 
-    @Test
-    void grantedMemberFirstTeamOnlyPublicationCapturesGrantAndDefersReviewerNotification() throws Exception {
+    @org.junit.jupiter.params.ParameterizedTest
+    @org.junit.jupiter.params.provider.ValueSource(booleans = {true, false})
+    void teamUploadPublishesImmediatelyWithOrWithoutGrant(boolean granted) throws Exception {
         NamespaceMember member = new NamespaceMember(1L, "publisher", NamespaceRole.MEMBER);
-        UUID grantId = member.grantTeamAutoPublication();
+        if (granted) {
+            member.grantTeamAutoPublication();
+        }
         stubTeamPublish(member, null, "1.0.0+20260318");
 
-        SkillPublishService.PublishResult result = service.publishFromEntries(
+        var result = service.publishFromEntries(
                 "team", teamEntries("1.0.0+20260318"), "publisher", SkillVisibility.NAMESPACE_ONLY, Set.of());
 
-        assertEquals(SkillVersionStatus.PENDING_REVIEW, result.version().getStatus());
-        ReviewTask task = savedReviewTask();
-        assertEquals(grantId, task.getAutoPublicationGrantId());
-        assertTrue(task.isSubmissionMaySubmit());
-        assertFalse(task.isManualReviewNotified());
-        verify(securityScanService).triggerScan(eq(10L), anyList(), eq("publisher"));
+        assertEquals(SkillVersionStatus.PUBLISHED, result.version().getStatus());
+        assertEquals(Instant.now(CLOCK), result.version().getPublishedAt());
+        verify(reviewTaskRepository, never()).save(any());
+        verifyNoInteractions(securityScanService);
         verify(eventPublisher, never()).publishEvent(any(ReviewSubmittedEvent.class));
-        verify(eventPublisher, never()).publishEvent(any(SkillPublishedEvent.class));
+        verify(eventPublisher).publishEvent(any(SkillPublishedEvent.class));
     }
 
-    @Test
-    void grantedMemberSameVisibilityTeamOnlyUpdateCapturesGrant() throws Exception {
-        NamespaceMember member = new NamespaceMember(1L, "publisher", NamespaceRole.MEMBER);
-        UUID grantId = member.grantTeamAutoPublication();
-        Skill existing = new Skill(1L, "sample", "publisher", SkillVisibility.NAMESPACE_ONLY);
+    @org.junit.jupiter.params.ParameterizedTest
+    @org.junit.jupiter.params.provider.EnumSource(SkillVisibility.class)
+    void teamUploadUpdatesVisibilityAndPublishedPointer(SkillVisibility current) throws Exception {
+        Skill existing = new Skill(1L, "sample", "publisher", current);
         setId(existing, 7L);
         existing.setLatestVersionId(70L);
-        stubTeamPublish(member, existing, "2.0.0+20260318");
+        stubTeamPublish(mock(NamespaceMember.class), existing, "2.0.0+20260318");
 
-        SkillPublishService.PublishResult result = service.publishFromEntries(
+        var result = service.publishFromEntries(
                 "team", teamEntries("2.0.0+20260318"), "publisher", SkillVisibility.NAMESPACE_ONLY, Set.of());
 
         assertFalse(result.newSkill());
-        assertEquals(grantId, savedReviewTask().getAutoPublicationGrantId());
-        assertEquals(70L, existing.getLatestVersionId(), "pending update must not move the published pointer");
-    }
-
-    @Test
-    void uploadThatChangesExistingSkillVisibilityToTeamOnlyNeverCapturesGrant() throws Exception {
-        for (SkillVisibility current : List.of(SkillVisibility.PRIVATE, SkillVisibility.PUBLIC)) {
-            reset(reviewTaskRepository, eventPublisher);
-            when(reviewTaskRepository.save(any(ReviewTask.class))).thenAnswer(invocation -> invocation.getArgument(0));
-            NamespaceMember member = new NamespaceMember(1L, "publisher", NamespaceRole.MEMBER);
-            member.grantTeamAutoPublication();
-            Skill existing = new Skill(1L, "sample", "publisher", current);
-            setId(existing, 7L);
-            stubTeamPublish(member, existing, "3.0.0+20260318");
-
-            service.publishFromEntries(
-                    "team", teamEntries("3.0.0+20260318"), "publisher", SkillVisibility.NAMESPACE_ONLY, Set.of());
-
-            ReviewTask task = savedReviewTask();
-            assertNull(task.getAutoPublicationGrantId(), "visibility expansion from " + current);
-            assertEquals(current, existing.getVisibility());
-            verify(eventPublisher).publishEvent(any(ReviewSubmittedEvent.class));
-        }
-    }
-
-    @Test
-    void publicPrivateUngrantedAndNonMemberRolesNeverCaptureGrant() throws Exception {
-        NamespaceMember granted = new NamespaceMember(1L, "publisher", NamespaceRole.MEMBER);
-        granted.grantTeamAutoPublication();
-        stubTeamPublish(granted, null, "1.0.0+20260318");
-        service.publishFromEntries("team", teamEntries("1.0.0+20260318"), "publisher", SkillVisibility.PUBLIC, Set.of());
-        assertNull(savedReviewTask().getAutoPublicationGrantId());
-
-        reset(reviewTaskRepository);
-        when(reviewTaskRepository.save(any(ReviewTask.class))).thenAnswer(invocation -> invocation.getArgument(0));
-        service.publishFromEntries("team", teamEntries("1.0.0+20260318"), "publisher", SkillVisibility.PRIVATE, Set.of());
-        verify(reviewTaskRepository, never()).save(any(ReviewTask.class));
-
-        NamespaceMember ungranted = new NamespaceMember(1L, "publisher", NamespaceRole.MEMBER);
-        when(namespaceMemberRepository.findByNamespaceIdAndUserId(1L, "publisher")).thenReturn(Optional.of(ungranted));
-        service.publishFromEntries("team", teamEntries("1.0.0+20260318"), "publisher", SkillVisibility.NAMESPACE_ONLY, Set.of());
-        assertNull(savedReviewTask().getAutoPublicationGrantId());
-
-        NamespaceMember admin = new NamespaceMember(1L, "publisher", NamespaceRole.ADMIN);
-        admin.grantTeamAutoPublication();
-        when(namespaceMemberRepository.findByNamespaceIdAndUserId(1L, "publisher")).thenReturn(Optional.of(admin));
-        service.publishFromEntries("team", teamEntries("1.0.0+20260318"), "publisher", SkillVisibility.NAMESPACE_ONLY, Set.of());
-        assertNull(savedReviewTask().getAutoPublicationGrantId());
-    }
-
-    @Test
-    void grantedMemberInGlobalNamespaceNeverCapturesGrant() throws Exception {
-        NamespaceMember member = new NamespaceMember(1L, "publisher", NamespaceRole.MEMBER);
-        member.grantTeamAutoPublication();
-        stubTeamPublish(member, null, "1.0.0+20260318");
-        Namespace global = namespaceRepository.findBySlug("team").orElseThrow();
-        global.setType(com.iflytek.skillhub.domain.namespace.NamespaceType.GLOBAL);
-
-        service.publishFromEntries("team", teamEntries("1.0.0+20260318"), "publisher", SkillVisibility.NAMESPACE_ONLY, Set.of());
-
-        assertNull(savedReviewTask().getAutoPublicationGrantId());
-    }
-
-    @Test
-    void grantedMemberPublishDeniedByScannerLeavesNoTaskOrVersion() throws Exception {
-        NamespaceMember member = new NamespaceMember(1L, "publisher", NamespaceRole.MEMBER);
-        member.grantTeamAutoPublication();
-        stubTeamPublish(member, null, "1.0.0+20260318");
-        when(securityScanService.isEnabled()).thenReturn(false);
-
-        assertThrows(DomainBadRequestException.class, () -> service.publishFromEntries(
-                "team", teamEntries("1.0.0+20260318"), "publisher", SkillVisibility.NAMESPACE_ONLY, Set.of()));
-
-        verify(skillVersionRepository, never()).save(any());
+        assertEquals(SkillVersionStatus.PUBLISHED, result.version().getStatus());
+        assertEquals(SkillVisibility.NAMESPACE_ONLY, existing.getVisibility());
+        assertEquals(10L, existing.getLatestVersionId());
         verify(reviewTaskRepository, never()).save(any());
-        verifyNoInteractions(eventPublisher);
+        verifyNoInteractions(securityScanService);
     }
 
     @Test
@@ -491,11 +421,11 @@ class SkillPublishServiceTest {
             if (version.getId() == null) setId(version, 12L);
             return version;
         });
-        SkillVersion pending = service.publishFromEntries("test-ns", entries, "owner", SkillVisibility.PUBLIC,
+        SkillVersion published = service.publishFromEntries("test-ns", entries, "owner", SkillVisibility.PUBLIC,
                 Set.of(), true, null, null, null, false).version();
         assertEquals("Published custom", skill.getSummary());
-        assertEquals(SkillVersionStatus.PENDING_REVIEW, pending.getStatus());
-        JsonNode snapshot = objectMapper.readTree(pending.getParsedMetadataJson());
+        assertEquals(SkillVersionStatus.PUBLISHED, published.getStatus());
+        JsonNode snapshot = objectMapper.readTree(published.getParsedMetadataJson());
         assertEquals("1.0.0+20260318", snapshot.path("presentationInheritedFrom").asText());
         assertEquals("Published custom", snapshot.path("shortDescriptionOverride").asText());
         assertEquals("# Custom overview", snapshot.path("overviewOverride").asText());
@@ -512,7 +442,7 @@ class SkillPublishServiceTest {
                 .readValue(reset.getParsedMetadataJson());
         assertEquals("New default", restored.shortDescription());
         assertEquals("Body", restored.overview());
-        assertEquals("Published custom", skill.getSummary());
+        assertEquals("New default", skill.getSummary());
 
         previous.setParsedMetadataJson(objectMapper.writeValueAsString(
                 new SkillMetadata("test-skill", "Old default", "1.0.0+20260318", "Body", Map.of())));
@@ -580,17 +510,17 @@ class SkillPublishServiceTest {
         assertEquals(1L, result.skillId());
         assertEquals("test-skill", result.slug());
         assertEquals("1.0.0+20260318", result.version().getVersion());
-        assertEquals(SkillVersionStatus.PENDING_REVIEW, result.version().getStatus());
+        assertEquals(SkillVersionStatus.PUBLISHED, result.version().getStatus());
         verify(skillFileRepository).saveAll(anyList());
         verify(objectStorageService, atLeastOnce()).putObject(anyString(), any(), anyLong(), anyString());
-        verify(reviewTaskRepository).save(any(ReviewTask.class));
-        ArgumentCaptor<Object> eventCaptor = ArgumentCaptor.forClass(Object.class);
-        verify(eventPublisher).publishEvent(eventCaptor.capture());
-        ReviewSubmittedEvent submittedEvent = (ReviewSubmittedEvent) eventCaptor.getValue();
-        assertEquals(1L, submittedEvent.skillId());
-        assertEquals(10L, submittedEvent.versionId());
-        assertEquals(publisherId, submittedEvent.submitterId());
-        assertEquals(1L, submittedEvent.namespaceId());
+        verify(reviewTaskRepository, never()).save(any(ReviewTask.class));
+        verifyNoInteractions(securityScanService);
+        var published = ArgumentCaptor.forClass(SkillPublishedEvent.class);
+        verify(eventPublisher).publishEvent(published.capture());
+        assertEquals(1L, published.getValue().skillId());
+        assertEquals(10L, published.getValue().versionId());
+        assertEquals(publisherId, published.getValue().publisherId());
+        assertEquals(1L, published.getValue().snapshot().namespaceId());
     }
 
     @Test
@@ -834,7 +764,7 @@ class SkillPublishServiceTest {
         );
 
         assertEquals("1.0.0+20260318", result.version().getVersion());
-        assertEquals(SkillVersionStatus.PENDING_REVIEW, result.version().getStatus());
+        assertEquals(SkillVersionStatus.PUBLISHED, result.version().getStatus());
         verify(skillVersionRepository, atLeastOnce()).save(any(SkillVersion.class));
     }
 
@@ -887,19 +817,14 @@ class SkillPublishServiceTest {
         );
 
         assertEquals("1.0.0+20260318", result.version().getVersion());
-        assertEquals(SkillVersionStatus.PENDING_REVIEW, result.version().getStatus());
+        assertEquals(SkillVersionStatus.PUBLISHED, result.version().getStatus());
         verify(reviewTaskRepository, never()).deleteBySkillVersionIdIn(List.of(8L));
         verify(skillFileRepository).deleteByVersionId(8L);
         verify(skillVersionRepository).delete(rejectedVersion);
         verify(skillVersionRepository, times(2)).flush();
         verify(objectStorageService).deleteObjects(List.of("skills/1/8/SKILL.md", "packages/1/8/bundle.zip"));
 
-        ArgumentCaptor<ReviewTask> reviewTaskCaptor = ArgumentCaptor.forClass(ReviewTask.class);
-        verify(reviewTaskRepository).save(reviewTaskCaptor.capture());
-        assertEquals(result.version().getId(), reviewTaskCaptor.getValue().getSkillVersionId());
-        assertEquals(skill.getId(), reviewTaskCaptor.getValue().getSkillId());
-        assertEquals("1.0.0+20260318", reviewTaskCaptor.getValue().getSkillVersion());
-        assertEquals(publisherId, reviewTaskCaptor.getValue().getSubmittedBy());
+        verify(reviewTaskRepository, never()).save(any(ReviewTask.class));
     }
 
     @Test
@@ -1117,7 +1042,7 @@ class SkillPublishServiceTest {
                 Set.of()
         );
 
-        assertNull(skill.getLatestVersionId());
+        assertEquals(10L, skill.getLatestVersionId());
         InOrder inOrder = inOrder(skillRepository, skillVersionRepository);
         inOrder.verify(skillRepository).save(skill);
         inOrder.verify(skillRepository).flush();
@@ -1170,7 +1095,7 @@ class SkillPublishServiceTest {
 
         assertEquals("smoke-skill-two", result.slug());
         verify(skillRepository).findByNamespaceIdAndSlug(1L, "smoke-skill-two");
-        verify(reviewTaskRepository).save(any(ReviewTask.class));
+        verify(reviewTaskRepository, never()).save(any(ReviewTask.class));
     }
 
     @Test
@@ -1215,6 +1140,7 @@ class SkillPublishServiceTest {
         assertEquals(SkillVersionStatus.PUBLISHED, result.version().getStatus());
         assertEquals(Instant.now(CLOCK), result.version().getPublishedAt());
         verify(reviewTaskRepository, never()).save(any(ReviewTask.class));
+        verifyNoInteractions(securityScanService);
         verify(skillRepository).save(argThat(savedSkill ->
                 savedSkill.getLatestVersionId() != null && savedSkill.getLatestVersionId().equals(10L)));
         var published = ArgumentCaptor.forClass(SkillPublishedEvent.class);
@@ -1431,7 +1357,7 @@ class SkillPublishServiceTest {
         );
 
         assertEquals(longDescription, skill.getSummary());
-        assertEquals(SkillVersionStatus.PENDING_REVIEW, result.version().getStatus());
+        assertEquals(SkillVersionStatus.PUBLISHED, result.version().getStatus());
         verify(prePublishValidator).validate(any());
         verify(skillRepository).save(skill);
     }
@@ -1514,6 +1440,7 @@ class SkillPublishServiceTest {
         // Review task should be created for PUBLIC skill
         verify(reviewTaskRepository).save(any());
         verify(eventPublisher, never()).publishEvent(any(SkillPublishedEvent.class));
+        verify(securityScanService).triggerScan(eq(result.version().getId()), anyList(), anyString());
         verify(skillPackageValidator).validate(argThat(entries ->
                 entries.size() == 2
                         && entries.stream().anyMatch(entry ->
@@ -1879,7 +1806,7 @@ class SkillPublishServiceTest {
     }
 
     @Test
-    void testPublishFromEntries_ShouldDeferVisibilityChangeUntilApproval() throws Exception {
+    void testPublishFromEntries_ShouldApplyVisibilityChangeOnPublication() throws Exception {
         // Arrange
         String namespaceSlug = "test-ns";
         String publisherId = "user-100";
@@ -1923,8 +1850,8 @@ class SkillPublishServiceTest {
                 Set.of()
         );
 
-        // Assert — current published visibility stays unchanged until approval
-        assertEquals(SkillVisibility.PRIVATE, skill.getVisibility());
+        assertEquals(SkillVersionStatus.PUBLISHED, result.version().getStatus());
+        assertEquals(SkillVisibility.PUBLIC, skill.getVisibility());
         assertEquals(SkillVisibility.PUBLIC, result.version().getRequestedVisibility());
     }
 
@@ -1934,58 +1861,36 @@ class SkillPublishServiceTest {
         assertEquals(SkillVersionStatus.SCAN_FAILED, SkillVersionStatus.valueOf("SCAN_FAILED"));
     }
 
-    @Test
-    void testPublishFromEntries_PublicWhenScannerDisabled_ShouldRejectBeforeSideEffects() throws Exception {
-        String namespaceSlug = "test-ns";
-        String publisherId = "user-100";
-        PublishFixture fixture = stubValidPublishInputs(namespaceSlug, publisherId, "test-skill", "test-skill", "1.0.0+20260318", true);
-        when(securityScanService.isEnabled()).thenReturn(false);
+    @org.junit.jupiter.params.ParameterizedTest
+    @org.junit.jupiter.params.provider.EnumSource(value = SkillVisibility.class, names = {"PUBLIC", "NAMESPACE_ONLY"})
+    void directUploadDoesNotRequireScanner(SkillVisibility visibility) throws Exception {
+        stubTeamPublish(mock(NamespaceMember.class), null, "1.0.0");
+        lenient().when(securityScanService.isEnabled()).thenReturn(false);
 
-        DomainBadRequestException exception = assertThrows(DomainBadRequestException.class, () -> service.publishFromEntries(
-                namespaceSlug,
-                fixture.entries(),
-                publisherId,
-                SkillVisibility.PUBLIC,
-                Set.of()
-        ));
+        var result = service.publishFromEntries("team", teamEntries("1.0.0"), "publisher", visibility, Set.of());
 
-        assertEquals("error.security.scanner.required", exception.messageCode());
-        verify(skillRepository, never()).findByNamespaceIdAndSlug(anyLong(), anyString());
-        verify(skillRepository, never()).save(any(Skill.class));
-        verify(skillVersionRepository, never()).save(any(SkillVersion.class));
-        verify(objectStorageService, never()).putObject(anyString(), any(), anyLong(), anyString());
-        verify(reviewTaskRepository, never()).save(any(ReviewTask.class));
+        assertEquals(SkillVersionStatus.PUBLISHED, result.version().getStatus());
+        verifyNoInteractions(securityScanService);
+        verify(reviewTaskRepository, never()).save(any());
     }
 
     @Test
-    void testPublishFromEntries_NamespaceOnlyWhenScannerDisabled_ShouldRejectBeforeSideEffects() throws Exception {
-        String namespaceSlug = "test-ns";
-        String publisherId = "user-100";
-        PublishFixture fixture = stubValidPublishInputs(namespaceSlug, publisherId, "team-skill", "team-skill", "1.0.0+20260318", true);
-        when(securityScanService.isEnabled()).thenReturn(false);
+    void builtinPublicationStillScansThePublishedVersion() throws Exception {
+        stubTeamPublish(mock(NamespaceMember.class), null, "1.0.0");
 
-        DomainBadRequestException exception = assertThrows(DomainBadRequestException.class, () -> service.publishFromEntries(
-                namespaceSlug,
-                fixture.entries(),
-                publisherId,
-                SkillVisibility.NAMESPACE_ONLY,
-                Set.of()
-        ));
+        var result = service.publishBuiltinFromEntries("team", teamEntries("1.0.0"), "publisher",
+                SkillVisibility.PUBLIC, Set.of("SUPER_ADMIN"), true);
 
-        assertEquals("error.security.scanner.required", exception.messageCode());
-        verify(skillRepository, never()).findByNamespaceIdAndSlug(anyLong(), anyString());
-        verify(skillRepository, never()).save(any(Skill.class));
-        verify(skillVersionRepository, never()).save(any(SkillVersion.class));
-        verify(objectStorageService, never()).putObject(anyString(), any(), anyLong(), anyString());
-        verify(reviewTaskRepository, never()).save(any(ReviewTask.class));
+        assertEquals(SkillVersionStatus.PUBLISHED, result.version().getStatus());
+        verify(securityScanService).triggerScan(eq(result.version().getId()), anyList(), eq("publisher"));
+        verify(reviewTaskRepository, never()).save(any());
     }
 
     @Test
-    void testPublishFromEntries_PrivateWhenScannerDisabled_ShouldAllowUploadWithoutScan() throws Exception {
+    void testPublishFromEntries_Private_ShouldAllowUploadWithoutScan() throws Exception {
         String namespaceSlug = "test-ns";
         String publisherId = "user-100";
         PublishFixture fixture = stubValidPublishInputs(namespaceSlug, publisherId, "private-skill", "private-skill", "1.0.0+20260318", true);
-        when(securityScanService.isEnabled()).thenReturn(false);
 
         SkillPublishService.PublishResult result = service.publishFromEntries(
                 namespaceSlug,
@@ -2001,27 +1906,24 @@ class SkillPublishServiceTest {
     }
 
     @Test
-    void testPublishFromEntries_SuperAdminPublicWhenScannerDisabled_ShouldStillRejectBeforeAutoPublish() throws Exception {
-        String namespaceSlug = "test-ns";
-        String publisherId = "admin-user";
-        PublishFixture fixture = stubValidPublishInputs(namespaceSlug, publisherId, "admin-skill", "admin-skill", "1.0.0+20260318", false);
-        when(securityScanService.isEnabled()).thenReturn(false);
+    void tokenUploadPublishesOnlyWithSubmitCapability() throws Exception {
+        stubTeamPublish(mock(NamespaceMember.class), null, "1.0.0");
+        var entries = teamEntries("1.0.0");
+        assertThrows(DomainForbiddenException.class, () -> service.publishCandidateFromEntries(
+                "team", entries, "publisher", SkillVisibility.PUBLIC, Set.of(), false,
+                null, null, null, false, Set.of("skill:read")));
+        verify(skillVersionRepository, never()).save(any());
 
-        DomainBadRequestException exception = assertThrows(DomainBadRequestException.class, () -> service.publishFromEntries(
-                namespaceSlug,
-                fixture.entries(),
-                publisherId,
-                SkillVisibility.PUBLIC,
-                Set.of("SUPER_ADMIN")
-        ));
+        var result = service.publishCandidateFromEntries("team", entries, "publisher", SkillVisibility.PUBLIC,
+                Set.of(), false, null, null, null, false, Set.of(SkillTokenCapabilityPolicy.SUBMIT));
 
-        assertEquals("error.security.scanner.required", exception.messageCode());
-        verify(skillVersionRepository, never()).save(any(SkillVersion.class));
-        verify(eventPublisher, never()).publishEvent(any(SkillPublishedEvent.class));
+        assertEquals(SkillVersionStatus.PUBLISHED, result.version().getStatus());
+        verifyNoInteractions(securityScanService);
+        verify(reviewTaskRepository, never()).save(any());
     }
 
     @Test
-    void testValidateOnly_PublicWhenScannerDisabled_ShouldReturnScannerRequiredError() throws Exception {
+    void testValidateOnly_PublicWhenScannerDisabled_ShouldAllowUpload() throws Exception {
         String namespaceSlug = "test-ns";
         String publisherId = "user-100";
         List<PackageEntry> entries = skillEntries("test-skill", "1.0.0+20260318");
@@ -2029,7 +1931,7 @@ class SkillPublishServiceTest {
         setId(namespace, 1L);
         NamespaceMember member = mock(NamespaceMember.class);
         SkillMetadata metadata = new SkillMetadata("test-skill", "Test", "1.0.0+20260318", "Body", Map.of());
-        when(securityScanService.isEnabled()).thenReturn(false);
+        lenient().when(securityScanService.isEnabled()).thenReturn(false);
         when(namespaceRepository.findBySlug(namespaceSlug)).thenReturn(Optional.of(namespace));
         when(namespaceMemberRepository.findByNamespaceIdAndUserId(any(), eq(publisherId))).thenReturn(Optional.of(member));
         when(skillPackageValidator.validate(entries)).thenReturn(ValidationResult.pass());
@@ -2044,101 +1946,47 @@ class SkillPublishServiceTest {
                 Set.of()
         );
 
-        assertFalse(result.valid());
-        assertTrue(result.errors().contains("error.security.scanner.required"));
+        assertTrue(result.valid());
+        assertTrue(result.errors().isEmpty());
+        verifyNoInteractions(securityScanService);
+    }
+
+    @org.junit.jupiter.params.ParameterizedTest
+    @org.junit.jupiter.params.provider.EnumSource(value = SkillVisibility.class, names = {"PUBLIC", "NAMESPACE_ONLY"})
+    void githubSyncCreatesReviewTaskAndTriggersScan(SkillVisibility visibility) throws Exception {
+        stubTeamPublish(mock(NamespaceMember.class), null, "1.0.0");
+        UUID ingestionId = UUID.randomUUID();
+
+        var result = service.publishGithubSyncFromEntries(
+                "team", teamEntries("1.0.0"), visibility, ingestionId, "a".repeat(64), null);
+
+        assertEquals(SkillVersionStatus.PENDING_REVIEW, result.version().getStatus());
+        assertNull(result.version().getPublishedAt());
+        ReviewTask task = savedReviewTask();
+        assertEquals(ReviewOriginType.GITHUB_SYNC, task.getOriginType());
+        assertEquals(ingestionId, task.getGithubSyncIngestionId());
+        assertEquals(result.version().getId(), task.getSkillVersionId());
+        assertEquals(result.skillId(), task.getSkillId());
+        assertEquals(result.version().getVersion(), task.getSkillVersion());
+        assertNull(task.getAutoPublicationGrantId());
+        verify(securityScanService).triggerScan(eq(10L), anyList(), eq("github-sync-publisher"));
+        verify(eventPublisher).publishEvent(any(ReviewSubmittedEvent.class));
+        verify(eventPublisher, never()).publishEvent(any(SkillPublishedEvent.class));
     }
 
     @Test
-    void testPublishFromEntries_WhenScannerEnabled_ShouldCreateReviewTaskAndTriggerScan() throws Exception {
-        String namespaceSlug = "test-ns";
-        String publisherId = "user-100";
-        String skillMdContent = "---\nname: test-skill\ndescription: Test\nversion: 1.0.0+20260318\n---\nBody";
+    void githubSyncRequiresScannerBeforeSideEffects() throws Exception {
+        stubTeamPublish(mock(NamespaceMember.class), null, "1.0.0");
+        when(securityScanService.isEnabled()).thenReturn(false);
 
-        PackageEntry skillMd = new PackageEntry("SKILL.md", skillMdContent.getBytes(), skillMdContent.length(), "text/markdown");
-        PackageEntry file1 = new PackageEntry("file1.txt", "content".getBytes(), 7, "text/plain");
-        List<PackageEntry> entries = List.of(skillMd, file1);
+        var exception = assertThrows(DomainBadRequestException.class, () -> service.publishGithubSyncFromEntries(
+                "team", teamEntries("1.0.0"), SkillVisibility.PUBLIC, UUID.randomUUID(), "a".repeat(64), null));
 
-        Namespace namespace = new Namespace(namespaceSlug, "Test NS", "user-1");
-        setId(namespace, 1L);
-        NamespaceMember member = mock(NamespaceMember.class);
-        SkillMetadata metadata = new SkillMetadata("test-skill", "Test", "1.0.0+20260318", "Body", Map.of());
-        Skill skill = new Skill(1L, "test-skill", publisherId, SkillVisibility.PUBLIC);
-        setId(skill, 1L);
-
-        when(namespaceRepository.findBySlug(namespaceSlug)).thenReturn(Optional.of(namespace));
-        when(namespaceMemberRepository.findByNamespaceIdAndUserId(any(), eq(publisherId))).thenReturn(Optional.of(member));
-        when(skillPackageValidator.validate(entries)).thenReturn(ValidationResult.pass());
-        when(skillMetadataParser.parse(skillMdContent)).thenReturn(metadata);
-        when(prePublishValidator.validate(any())).thenReturn(ValidationResult.pass());
-        when(skillRepository.findByNamespaceIdAndSlug(any(), eq("test-skill"))).thenReturn(List.of(skill));
-        when(skillRepository.findByNamespaceIdAndSlugAndOwnerId(any(), eq("test-skill"), eq(publisherId))).thenReturn(Optional.of(skill));
-        when(skillVersionRepository.findBySkillIdAndVersion(any(), eq("1.0.0+20260318"))).thenReturn(Optional.empty());
-        when(skillVersionRepository.save(any(SkillVersion.class))).thenAnswer(invocation -> {
-            SkillVersion saved = invocation.getArgument(0);
-            if (saved.getId() == null) {
-                setId(saved, 10L);
-            }
-            return saved;
-        });
-        when(skillRepository.save(any())).thenReturn(skill);
-        when(securityScanService.isEnabled()).thenReturn(true);
-
-        SkillPublishService.PublishResult result = service.publishFromEntries(
-                namespaceSlug,
-                entries,
-                publisherId,
-                SkillVisibility.PUBLIC,
-                Set.of()
-        );
-
-        assertNotNull(result);
-        verify(reviewTaskRepository).save(any(ReviewTask.class));
-        verify(securityScanService).triggerScan(eq(10L), anyList(), eq(publisherId));
-    }
-
-    @Test
-    void testPublishFromEntries_SuperAdmin_WhenScannerEnabled_ShouldTriggerScan() throws Exception {
-        String namespaceSlug = "test-ns";
-        String publisherId = "admin-user";
-        String skillMdContent = "---\nname: admin-skill\ndescription: Test\nversion: 1.0.0+20260318\n---\nBody";
-
-        PackageEntry skillMd = new PackageEntry("SKILL.md", skillMdContent.getBytes(), skillMdContent.length(), "text/markdown");
-        List<PackageEntry> entries = List.of(skillMd);
-
-        Namespace namespace = new Namespace(namespaceSlug, "Test NS", "user-1");
-        setId(namespace, 1L);
-        SkillMetadata metadata = new SkillMetadata("admin-skill", "Test", "1.0.0+20260318", "Body", Map.of());
-        Skill skill = new Skill(1L, "admin-skill", publisherId, SkillVisibility.PUBLIC);
-        setId(skill, 1L);
-
-        when(namespaceRepository.findBySlug(namespaceSlug)).thenReturn(Optional.of(namespace));
-        when(skillPackageValidator.validate(entries)).thenReturn(ValidationResult.pass());
-        when(skillMetadataParser.parse(skillMdContent)).thenReturn(metadata);
-        when(prePublishValidator.validate(any())).thenReturn(ValidationResult.pass());
-        when(skillRepository.findByNamespaceIdAndSlug(any(), eq("admin-skill"))).thenReturn(List.of(skill));
-        when(skillRepository.findByNamespaceIdAndSlugAndOwnerId(any(), eq("admin-skill"), eq(publisherId))).thenReturn(Optional.of(skill));
-        when(skillVersionRepository.findBySkillIdAndVersion(any(), eq("1.0.0+20260318"))).thenReturn(Optional.empty());
-        when(skillVersionRepository.save(any(SkillVersion.class))).thenAnswer(invocation -> {
-            SkillVersion saved = invocation.getArgument(0);
-            if (saved.getId() == null) {
-                setId(saved, 10L);
-            }
-            return saved;
-        });
-        when(skillRepository.save(any())).thenReturn(skill);
-        when(securityScanService.isEnabled()).thenReturn(true);
-
-        SkillPublishService.PublishResult result = service.publishFromEntries(
-                namespaceSlug,
-                entries,
-                publisherId,
-                SkillVisibility.PUBLIC,
-                Set.of("SUPER_ADMIN")
-        );
-
-        assertEquals(SkillVersionStatus.PUBLISHED, result.version().getStatus());
-        verify(securityScanService).triggerScan(eq(10L), anyList(), eq(publisherId));
-        verify(reviewTaskRepository, never()).save(any(ReviewTask.class));
+        assertEquals("error.security.scanner.required", exception.messageCode());
+        verify(skillRepository, never()).save(any());
+        verify(skillVersionRepository, never()).save(any());
+        verify(reviewTaskRepository, never()).save(any());
+        verifyNoInteractions(objectStorageService, eventPublisher);
     }
 
     @Test
@@ -2176,6 +2024,7 @@ class SkillPublishServiceTest {
         assertEquals(31L, result.version().getId());
         assertEquals(SkillVersionStatus.PENDING_REVIEW, result.version().getStatus());
         verify(reviewTaskRepository, never()).delete(any());
+        verify(securityScanService).triggerScan(eq(result.version().getId()), anyList(), anyString());
         ArgumentCaptor<List<SkillFile>> savedFiles = ArgumentCaptor.forClass(List.class);
         verify(skillFileRepository).saveAll(savedFiles.capture());
         assertTrue(savedFiles.getValue().stream().allMatch(file -> entries.stream()
@@ -2406,23 +2255,23 @@ class SkillPublishServiceTest {
     }
 
     @Test
-    void pendingUpdateKeepsPublishedDisplayNameAndSummary() throws Exception {
+    void directUpdateReplacesPublishedDisplayNameAndSummary() throws Exception {
         PublishFixture fixture = stubValidPublishInputs("test-ns", "user-100", "test-skill", "test-skill", "2.0.0+20260318", true);
         Skill skill = skillRepository.findByNamespaceIdAndSlugAndOwnerId(1L, "test-skill", "user-100").orElseThrow();
         skill.setLatestVersionId(9L);
         skill.setDisplayName("已审核的标题");
         skill.setSummary("Published summary");
         when(skillMetadataParser.parse(anyString())).thenReturn(new SkillMetadata(
-                "test-skill", "Pending summary", "2.0.0+20260318", "Body",
-                Map.of("metadata", Map.of("display-name", "待审核的标题"))));
+                "test-skill", "New summary", "2.0.0+20260318", "Body",
+                Map.of("metadata", Map.of("display-name", "新标题"))));
 
         SkillPublishService.PublishResult result = service.publishFromEntries(
                 "test-ns", fixture.entries(), "user-100", SkillVisibility.PUBLIC, Set.of());
 
-        assertEquals(SkillVersionStatus.PENDING_REVIEW, result.version().getStatus());
-        assertEquals("已审核的标题", skill.getDisplayName());
-        assertEquals("Published summary", skill.getSummary());
-        assertEquals(9L, skill.getLatestVersionId());
+        assertEquals(SkillVersionStatus.PUBLISHED, result.version().getStatus());
+        assertEquals("新标题", skill.getDisplayName());
+        assertEquals("New summary", skill.getSummary());
+        assertEquals(result.version().getId(), skill.getLatestVersionId());
     }
 
     private record PublishFixture(List<PackageEntry> entries) {
@@ -2724,7 +2573,10 @@ class SkillPublishServiceTest {
                 null, null, null, false, Set.of(SkillTokenCapabilityPolicy.SUBMIT), 202L);
 
         assertEquals(202L, result.skillId());
-        assertEquals(202L, savedReviewTask().getSkillId());
+        assertEquals(202L, result.version().getSkillId());
+        assertEquals(SkillVersionStatus.PUBLISHED, result.version().getStatus());
+        verify(reviewTaskRepository, never()).save(any());
+        verify(eventPublisher).publishEvent(any(SkillPublishedEvent.class));
     }
 
     @Test

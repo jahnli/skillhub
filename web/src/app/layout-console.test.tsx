@@ -30,6 +30,7 @@ vi.mock('@/shared/hooks/use-namespace-queries', () => ({ useMyNamespaces: () => 
 vi.mock('@/features/auth/use-auth', () => ({ useAuth: () => ({ user: { userId: 'test-reader', displayName: 'Reader', platformRoles: roles, canChangePassword }, isLoading: false }) }))
 vi.mock('@/shared/components/language-switcher', () => ({ LanguageSwitcher: () => null }))
 vi.mock('@/shared/components/theme-toggle', () => ({ ThemeToggle: () => null }))
+vi.mock('@semi-intl/avatar/avatar', () => ({ UserAvatar: () => null }))
 vi.mock('@/shared/components/user-menu', () => ({ UserMenu: () => null }))
 vi.mock('@/features/notification/notification-bell', () => ({ NotificationBell: () => null }))
 
@@ -49,6 +50,18 @@ beforeEach(() => { presentationSettings = undefined; pathname = '/dashboard'; re
 afterEach(cleanup)
 
 describe('shared console layout composition', () => {
+  it.each(['USER', 'AUDITOR', 'SUPER_ADMIN'])('links to the overview from favorites for %s', (role) => {
+    roles = [role]
+    pathname = resolvedPathname = '/dashboard/stars'
+    render(<Layout />)
+    const link = { name: 'skillOverview.title' }
+    expect(within(screen.getByRole('banner')).getByRole('link', link).getAttribute('href')).toBe('/overview')
+    const sidebar = within(screen.getByRole('complementary'))
+    expect(sidebar.getByRole('link', link).getAttribute('href')).toBe('/overview')
+    fireEvent.click(sidebar.getByRole('button', { name: /dashboard.navigation/ }))
+    expect(sidebar.getAllByRole('link', link).map(item => item.getAttribute('href'))).toEqual(['/overview', '/overview'])
+  })
+
   it('keeps a single market entry in desktop and expanded mobile navigation', () => {
     pathname = '/search'
     resolvedPathname = pathname

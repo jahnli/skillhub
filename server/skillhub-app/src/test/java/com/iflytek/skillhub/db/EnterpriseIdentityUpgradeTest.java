@@ -18,7 +18,7 @@ import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 
 /**
- * Upgrades an AI Asset V163 database to the final enterprise-login schema in one
+ * Upgrades an AI Asset V165 database to the final enterprise-login schema in one
  * step and checks that every protocol revision constraint and the SAML
  * revocation read model hold on the migrated database.
  */
@@ -31,8 +31,8 @@ class EnterpriseIdentityUpgradeTest {
     void upgradingKeepsExistingSessionsAndConstrainsEveryProtocolRevision() {
         var dataSource = new DriverManagerDataSource(postgres.getJdbcUrl(), postgres.getUsername(), postgres.getPassword());
         var migrations = Flyway.configure().dataSource(dataSource).locations("classpath:db/migration");
-        // Seed an existing session before the V164 identity upgrade.
-        migrations.target("163").load().migrate();
+        // Seed an existing session before the V166 identity upgrade.
+        migrations.target("165").load().migrate();
         var jdbc = new JdbcTemplate(dataSource);
         jdbc.update("INSERT INTO user_account (id, display_name) VALUES ('owner', 'Owner')");
         jdbc.update("INSERT INTO organization (id, slug, display_name, created_by) VALUES ('company', 'company', 'Company', 'owner')");
@@ -74,7 +74,7 @@ class EnterpriseIdentityUpgradeTest {
                         CURRENT_TIMESTAMP, 'oidc', 0, 0)
                 """, "a".repeat(64));
 
-        migrations.target("164").load().migrate();
+        migrations.target("166").load().migrate();
 
         var preserved = jdbc.queryForMap("""
                 SELECT c.status, c.active_revision_id, c.cas_revoked_at, c.saml_revoked_at,

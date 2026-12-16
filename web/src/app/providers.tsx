@@ -5,6 +5,7 @@ import { RouterProvider } from '@tanstack/react-router'
 import { Toaster } from '@/shared/components/toaster'
 import { ApiError, handleApiError } from '@/shared/lib/api-error'
 import { refreshSkillPermissionsAfterForbidden } from '@/features/skill/refresh-skill-permissions'
+import { clearSessionScopedQueries } from '@/features/notification/notification-session'
 import { router } from './router'
 import { useSitePresentation } from '@/shared/hooks/use-site-presentation'
 import { PresentationDocument } from '@/features/site-presentation/presentation-document'
@@ -36,6 +37,13 @@ const queryClient = new QueryClient({
       if (query.meta?.skipGlobalErrorHandler || (query.meta?.handleAccessErrorsLocally
         && error instanceof ApiError && (error.status === 401 || error.status === 403))) {
         return
+      }
+      if (error instanceof ApiError && error.status === 401
+        && query.queryKey[0] === 'auth' && query.queryKey[1] === 'me') {
+        // A manual sign-out can finish while the previous poll is in flight.
+        if (!query.state.data) return
+        queryClient.setQueryData(query.queryKey, null)
+        clearSessionScopedQueries(queryClient)
       }
       handleApiError(error)
     },
