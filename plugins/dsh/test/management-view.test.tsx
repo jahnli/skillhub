@@ -76,7 +76,7 @@ test('update-check has one relevant action, not a duplicate installed list', () 
   const html = render({ ...base, kind: 'skillhub-update-check', item, check: { state: 'upgradable', currentVersion: '1.0.0', candidateVersion: '2.0.0', reason: '', checkedAt: '2026-10-23' } });
   expect(html).toContain('v1.0.0 → v2.0.0'); expect(html).toContain('>更新</button>');
   expect(html).not.toContain('使用此技能'); expect(html).not.toContain('>检查更新</button>'); expect(html).not.toContain('>卸载</button>');
-  expect(html).toContain('@global/notes'); expect(html).toContain('当前用户');
+  expect(html).toContain('@semi/global/notes'); expect(html).toContain('当前用户');
 });
 test('operation result is compact, keeps warning and scope, and distinguishes processing', () => {
   const op = { operationId: '11111111-1111-4111-8111-111111111111', context: { hostInstanceId: '22222222-2222-4222-8222-222222222222' }, kind: 'upgrade', namespace: 'global', slug: 'notes', version: '2.0.0', targetLabel: '当前用户', phase: 'staging', warningCount: 0 };
@@ -84,7 +84,7 @@ test('operation result is compact, keeps warning and scope, and distinguishes pr
   expect(render(result)).toContain('更新处理中'); expect(render(result)).not.toContain('检查更新');
   const warning = render({ ...result, operation: { ...op, phase: 'completed', warningCount: 1, discovery: 'failed', recovery: 'unknown' } });
   expect(warning).toContain('有告警需核验'); expect(warning).toContain('恢复状态待核验'); expect(warning).not.toContain('DSH 发现尚待确认');
-  expect(warning).toContain('@global/notes'); expect(warning).toContain('当前用户');
+  expect(warning).toContain('@semi/global/notes'); expect(warning).toContain('当前用户');
   expect(parseManagementResult(result, 'call-1')).toEqual(result);
 });
 test('reference validation never silently substitutes another version or scope', async () => {
@@ -301,7 +301,7 @@ test('fallback toggle confirmation has one scope and impact explanation with a s
   const result = { ...pending, action: 'disable' as const, candidateVersion: null };
   try {
     const html = renderToStaticMarkup(<QueryClientProvider client={client}><ManagementConfirmation initial={result} services={services} presentation="dialog" title="笔记助手" /></QueryClientProvider>);
-    expect(html).toContain('笔记助手'); expect(html).toContain('@global/notes · v1.0.0');
+    expect(html).toContain('笔记助手'); expect(html).toContain('@semi/global/notes · v1.0.0');
     expect(html).toContain('所有项目 · 当前用户'); expect(html).toContain('不撤回已加载内容');
     expect(html).toContain('其他同名安装可能仍可用'); expect(html).toContain('astron-sh-dialog-actions');
     expect(html).not.toContain('确认停用这份安装？'); expect(html).not.toContain('影响当前用户的多个项目');

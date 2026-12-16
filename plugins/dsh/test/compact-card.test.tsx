@@ -23,7 +23,7 @@ describe('compact card content and interaction parity', () => {
     expect(html).toContain(`title="${summary}"`);
     expect(html).toContain('aria-describedby="skill-description"');
     expect(html).toContain('id="skill-description"');
-    expect(html).toContain(`aria-label="查看 ${displayName} @example/document-helper 1.2.3 详情"`);
+    expect(html).toContain(`aria-label="查看 ${displayName} @semi/example/document-helper 1.2.3 详情"`);
   });
 
   test('compact footer actions and favorites stay outside the card trigger', () => {

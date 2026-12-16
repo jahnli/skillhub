@@ -26,6 +26,7 @@ vi.mock('@/api/client', () => ({
   ApiError: class ApiError extends Error {
     constructor(message: string, public status: number) { super(message) }
   },
+  employeeSamlApi: { confirmation: effects.load, complete: effects.submit },
   authApi: {
     getEnterpriseLoginConfirmation: effects.load,
     completeEnterpriseLoginConfirmation: effects.submit,
@@ -81,6 +82,41 @@ function renderConfirmation() {
 }
 
 describe('organization login confirmation', () => {
+  it.each([
+    ['LOGIN', 'Sign in', '/space/team/private-skill'],
+    ['TRIAL', 'Confirm trial', '/dashboard/organizations/org?section=identity&view=login&samlTrial=passed'],
+    ['SELF_LINK', 'Link to my account', '/dashboard/organizations?samlLink=linked'],
+  ])('confirms a SAML %s only after the employee chooses the action', async (purpose, label, returnTo) => {
+    effects.attempt = `saml_${'a'.repeat(43)}`
+    effects.load.mockResolvedValue({ purpose, organizationName: 'Nebula', connectionName: 'Staff IdP',
+      subjectSummary: 'a***9', currentUserId: 'user-a', currentAccountName: 'Alice' })
+    effects.submit.mockResolvedValue({ returnTo })
+    renderConfirmation()
+    const button = await screen.findByRole('button', { name: label })
+    expect(screen.getByText('a***9')).toBeTruthy()
+    if (purpose === 'SELF_LINK') expect(screen.getByText('Alice')).toBeTruthy()
+    expect(effects.submit).not.toHaveBeenCalled()
+    fireEvent.click(button)
+    await waitFor(() => expect(effects.replace).toHaveBeenCalledWith(`/skillhub${returnTo}`))
+    expect(effects.submit).toHaveBeenCalledExactlyOnceWith(effects.attempt, 'accept')
+  })
+
+  it.each([
+    ['continue', en.login.organizationConfirmation.continue, '/dashboard', '/dashboard'],
+    ['cancel', en.login.organizationConfirmation.cancel, '/login', '/login?enterpriseResume=cancelled'],
+    ['switch-account', en.login.organizationConfirmation.switchAccount, '/login', '/login?enterpriseResume=cancelled'],
+  ])('waits for an explicit LDAP %s and returns to the checked destination', async (action, label, redirectTo, destination) => {
+    effects.attempt = `d${'a'.repeat(43)}`
+    effects.load.mockResolvedValue({ ...confirmation, protocol: 'LDAP' })
+    effects.submit.mockResolvedValue({ redirectTo })
+    renderConfirmation()
+    expect(await screen.findByText(en.ldapSync.confirmLoginHint)).toBeTruthy()
+    expect(effects.submit).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByRole('button', { name: label }))
+    await waitFor(() => expect(effects.replace).toHaveBeenCalledWith(`/skillhub${destination}`))
+    expect(effects.submit).toHaveBeenCalledExactlyOnceWith(effects.attempt, action)
+  })
+
   it('shows the verified identity as text and waits for a choice', async () => {
     const accountName = '<Alice>'
     effects.load.mockResolvedValue({ ...confirmation, accountName })

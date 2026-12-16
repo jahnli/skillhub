@@ -3,7 +3,6 @@ package com.iflytek.skillhub.service.cli;
 import com.iflytek.skillhub.domain.skill.metadata.SkillVersionBump;
 import com.iflytek.skillhub.auth.rbac.PlatformPrincipal;
 import com.iflytek.skillhub.domain.namespace.NamespaceRole;
-import com.iflytek.skillhub.domain.shared.exception.DomainBadRequestException;
 import com.iflytek.skillhub.domain.skill.Skill;
 import com.iflytek.skillhub.domain.skill.SkillVersionRepository;
 import com.iflytek.skillhub.domain.skill.SkillVisibility;
@@ -256,9 +255,6 @@ public class CliSkillAppService {
     public CliPublishResponse publish(String namespace, List<PackageEntry> entries, String publisherId,
             SkillVisibility visibility, Set<String> platformRoles, Set<String> tokenCapabilities,
             String changelog, Long skillId, SkillVersionBump versionBump) {
-        if (skillId != null && tokenCapabilities != null) {
-            throw new DomainBadRequestException("error.skill.access.denied", "skillId");
-        }
         SkillPublishService.PublishResult result = skillPublishService.publishSelectedVersion(
                 namespace, entries, publisherId, visibility, platformRoles, false,
                 null, null, null, false, tokenCapabilities, skillId, versionBump);

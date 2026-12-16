@@ -85,7 +85,7 @@ await assert.rejects(stat(join(process.env.DSH_HOME, 'skills')), { code: 'ENOENT
 assert.equal(await ctx.skillhub.recoverInstallationOperation('owner', valid.operationId), undefined);
 const skillRoot = join(process.env.DSH_HOME, 'skills');
 const skillPath = join(skillRoot, 'removal-fixture');
-await mkdir(join(skillPath, '.skillhub'), { recursive: true });
+await mkdir(join(skillPath, '.asset'), { recursive: true });
 await writeFile(join(skillPath, 'SKILL.md'), '# Removal fixture');
 const snapshot = await snapshotSkillDirectory(skillPath);
 const identity = { registry: 'https://historical.example', namespace: 'team', slug: 'removal-fixture', version: '1' };

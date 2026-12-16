@@ -15,7 +15,7 @@ vi.mock('@/api/client', () => ({ organizationConnectionApi: api, organizationCas
 vi.mock('@/shared/lib/toast', () => ({ toast: { success: vi.fn() } }))
 vi.mock('react-i18next', async () => ({
   ...await vi.importActual('react-i18next'),
-  useTranslation: () => ({ t: (key: string) => key }),
+  useTranslation: () => ({ t: (key: string) => key, i18n: { language: 'en' } }),
 }))
 
 const revision = {

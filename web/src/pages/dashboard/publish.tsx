@@ -16,7 +16,10 @@ import {
   isPrecheckConfirmationMessage,
   isPrecheckFailureMessage,
   isVersionExistsMessage,
+  selectionCandidates,
+  type SkillSelectionCandidate,
 } from '@/features/publish/publish-error-utils'
+import { PublishTargetSelection } from '@/features/publish/publish-target-selection'
 import { normalizePublishPrefill } from '@/features/publish/publish-prefill'
 import { Button } from '@/shared/ui/button'
 import {
@@ -80,6 +83,8 @@ function PublishForm({ onContinuePublish }: { onContinuePublish: () => void }) {
   const prefill = normalizePublishPrefill(search)
   const updateSlug = typeof search.updateSkill === 'string' ? search.updateSkill : prefill.resubmitSkill
   const isUpdate = !!search.updateSkill && !prefill.resubmitSkill
+  // An update opened from a Skill carries that record's id; it is never resolved again by slug (REQ-ADDR-07).
+  const updateSkillId = isUpdate ? search.updateSkillId : undefined
   const queryClient = useQueryClient()
   const { overviewMaxLength } = useSitePresentation()
   const submitting = useRef(false)
@@ -117,6 +122,9 @@ function PublishForm({ onContinuePublish }: { onContinuePublish: () => void }) {
   const [precheckWarnings, setPrecheckWarnings] = useState<string[]>([])
   const [isPackaging, setIsPackaging] = useState(false)
   const [folderError, setFolderError] = useState('')
+  // A record the user chose after the server asked which Skill this upload updates (REQ-ADDR-05).
+  const [chosenSkillId, setChosenSkillId] = useState<number | undefined>(undefined)
+  const [selectionOptions, setSelectionOptions] = useState<SkillSelectionCandidate[] | null>(null)
   const selectionGeneration = useRef(0)
   // Route identity is read during render. Effects must not hydrate cached data
   // from the previous namespace while its local form state is being reset.
@@ -153,21 +161,27 @@ function PublishForm({ onContinuePublish }: { onContinuePublish: () => void }) {
       setRestoreField(null)
       setWarningDialogOpen(false)
       setPrecheckWarnings([])
+      setChosenSkillId(undefined)
+      setSelectionOptions(null)
+      setNamespaceSlug(prefill.namespace)
+      setAvatarEdit(KEEP_AVATAR)
     }
-    setNamespaceSlug(prefill.namespace)
     setVisibility(prefill.visibility)
-    setAvatarEdit(KEEP_AVATAR)
   }, [prefill.namespace, prefill.visibility, updateSlug])
 
   const { data: namespaces, isLoading: isLoadingNamespaces } = useMyNamespaces()
   const publishMutation = usePublishSkill()
-  const { data: updateTarget } = useSkillDetail(namespaceSlug, updateSlug ?? '', resourceReady && !!namespaceSlug && !!updateSlug)
+  const { data: updateTarget } = useSkillDetail(namespaceSlug, updateSlug ?? '', resourceReady && !!namespaceSlug && !!updateSlug, updateSkillId)
   const ownerReadOnly = updateTarget?.ownerReadOnly === true
   useEffect(() => { if (ownerReadOnly) { setEditorOpen(false); setConfirmOpen(false); setWarningDialogOpen(false); setRestoreField(null) } }, [ownerReadOnly])
   const packagePreview = useQuery({
     queryKey: ['skill-package-preview', previewId, resourceIdentity, fileRevision],
     queryFn: () => previewSkillPackage(selectedFile!),
     enabled: resourceReady && selectedFile !== null,
+    // A preview POST transfers the entire ZIP. Only a new selection or an explicit retry should repeat it.
+    staleTime: Infinity,
+    refetchOnReconnect: false,
+    refetchOnWindowFocus: false,
     retry: false,
     gcTime: 0,
   })
@@ -175,6 +189,7 @@ function PublishForm({ onContinuePublish }: { onContinuePublish: () => void }) {
     queryKey: ['skill-package-overview', previewId, resourceIdentity, fileRevision],
     queryFn: ({ signal }) => readPackageOverview(selectedFile!, signal),
     enabled: resourceReady && selectedFile !== null && packagePreview.isSuccess && !packagePreview.data?.overview,
+    staleTime: Infinity,
     retry: false,
     gcTime: 0,
   })
@@ -188,7 +203,7 @@ function PublishForm({ onContinuePublish }: { onContinuePublish: () => void }) {
   const previewShortDescription = resourceReady ? (shortSource === 'custom' ? shortDescription : packageShort) : ''
   const shortInvalid = !previewShortDescription.trim() || previewShortDescription.length > 200
   const overviewInvalid = !stripMarkdownFrontmatter(previewOverview).trim() || previewOverview.length > overviewMaxLength
-  const { data: publishedDetail, isLoading: readingPublished, isError: publishedFailed, refetch: retryPublished } = useSkillVersionDetail(namespaceSlug, updateSlug ?? '', updateTarget?.publishedVersion?.version, resourceReady && !!updateSlug && !!updateTarget?.publishedVersion?.version)
+  const { data: publishedDetail, isLoading: readingPublished, isError: publishedFailed, refetch: retryPublished } = useSkillVersionDetail(namespaceSlug, updateSlug ?? '', updateTarget?.publishedVersion?.version, resourceReady && !!updateSlug && !!updateTarget?.publishedVersion?.version, updateSkillId)
   useEffect(() => {
     const key = `${namespaceSlug}/${updateSlug}/${publishedDetail?.version}`
     if (!resourceReady || !publishedDetail || initialized.current === key) return
@@ -212,6 +227,7 @@ function PublishForm({ onContinuePublish }: { onContinuePublish: () => void }) {
     namespace: namespaceSlug,
     name: packagePreview.data?.name ?? '',
     versionBump,
+    skillId: updateSkillId ?? chosenSkillId,
     userId: user?.userId,
     selectionKey: `${previewId}/${resourceIdentity}/${fileRevision}`,
     enabled: versionPreviewReady,
@@ -230,6 +246,7 @@ function PublishForm({ onContinuePublish }: { onContinuePublish: () => void }) {
 
   const handleRemoveSelectedFile = () => {
     selectionGeneration.current += 1
+    setChosenSkillId(undefined)
     setFolderError('')
     setSelectedFile(null)
     setPrecheckWarnings([])
@@ -238,6 +255,7 @@ function PublishForm({ onContinuePublish }: { onContinuePublish: () => void }) {
 
   const handleFileSelect = (file: File | null) => {
     selectionGeneration.current += 1
+    setChosenSkillId(undefined)
     setFolderError('')
     setOverviewExpanded(true)
     setSelectedFile(file)
@@ -263,7 +281,7 @@ function PublishForm({ onContinuePublish }: { onContinuePublish: () => void }) {
     }
   }
 
-  const publishSkill = async (confirmWarnings = false) => {
+  const publishSkill = async (confirmWarnings = false, selectedSkillId = chosenSkillId) => {
     if (submitting.current) return
     if (!canSubmit) {
       toast.error(t(ownerReadOnly ? 'mySkills.ownerReadOnly' : 'publish.selectRequired'))
@@ -302,6 +320,7 @@ function PublishForm({ onContinuePublish }: { onContinuePublish: () => void }) {
         displayName,
         ...presentationPayload(shortSource, overviewSource, shortDescription, overview),
         changelog: isUpdate ? (changelog.trim() || undefined) : undefined,
+        skillId: updateSkillId ?? selectedSkillId,
       })
       setPrecheckWarnings([])
       setWarningDialogOpen(false)
@@ -310,11 +329,17 @@ function PublishForm({ onContinuePublish }: { onContinuePublish: () => void }) {
       // A package rejection may also reflect changed membership. Re-read the
       // server state instead of inferring permissions from its localized message.
       if (updateSlug && !avatarOnly && error instanceof ApiError && error.status === 400) {
-        await queryClient.invalidateQueries({ queryKey: getSkillDetailQueryKey(namespaceSlug, updateSlug ?? '') })
+        await queryClient.invalidateQueries({ queryKey: getSkillDetailQueryKey(namespaceSlug, updateSlug ?? '', updateSkillId) })
       }
       // Avatar-only updates call the API directly rather than a mutation.
       if (avatarOnly) await refreshSkillPermissionsAfterForbidden(queryClient, error)
       if (!avatarOnly) { const failure = classifyPublishFailure(error); if (failure) { setSubmissionState(failure); return } setSubmissionState(null) }
+      const candidates = error instanceof ApiError ? selectionCandidates(error) : null
+      if (candidates) {
+        // The server listed only the records this user may update; the user picks one.
+        setSelectionOptions(candidates)
+        return
+      }
       if (error instanceof ApiError && error.status === 408) {
         toast.error(t('publish.timeoutTitle'), t('publish.timeoutDescription'))
         return
@@ -465,7 +490,7 @@ function PublishForm({ onContinuePublish }: { onContinuePublish: () => void }) {
             <h2 id="publish-identity-heading" className="text-lg font-semibold">{t('publish.form.identity')}</h2>
             <div className="grid min-w-0 gap-6 sm:grid-cols-[minmax(0,240px)_minmax(0,1fr)]">
               <div className="min-w-0 space-y-3">
-                <SkillAvatarEditor key={`${namespaceSlug}/${updateSlug}`} name={displayName || search.updateName || updateSlug} currentUrl={avatarTarget.data?.avatarUrl} canRemove={!!updateSlug} disabled={ownerReadOnly || isBusy || avatarUnavailable} onChange={setAvatarEdit} />
+                <SkillAvatarEditor key={resourceIdentity} name={displayName || search.updateName || updateSlug} currentUrl={avatarTarget.data?.avatarUrl} canRemove={!!updateSlug} disabled={ownerReadOnly || isBusy || avatarUnavailable} onChange={setAvatarEdit} />
                 {updateSlug && <SkillAvatarManager namespace={namespaceSlug} slug={updateSlug} disabled={ownerReadOnly || isBusy} />}
                 {avatarTarget.isError && <p role="alert" className="text-sm text-destructive">{t('skillAvatar.failed')}</p>}
               </div>
@@ -497,7 +522,7 @@ function PublishForm({ onContinuePublish }: { onContinuePublish: () => void }) {
                 {isLoadingNamespaces ? <div className="h-11 animate-shimmer rounded-lg" /> : <Select
                   disabled={!!updateSlug || ownerReadOnly || isBusy}
                   value={normalizeSelectValue(namespaceSlug) ?? EMPTY_NAMESPACE_VALUE}
-                  onValueChange={value => { setNamespaceSlug(value === EMPTY_NAMESPACE_VALUE ? '' : value); setAvatarEdit(KEEP_AVATAR) }}
+                  onValueChange={value => { setNamespaceSlug(value === EMPTY_NAMESPACE_VALUE ? '' : value); setChosenSkillId(undefined) }}
                 >
                   <SelectTrigger className="[&>span]:min-w-0 [&>span]:flex-1 [&>span]:text-left [&>span]:line-clamp-none" data-analytics-id="skill.publish.namespace.interact" id="namespace" aria-invalid={attempted && !namespaceSlug}><SelectValue /></SelectTrigger>
                   <SelectContent>
@@ -678,6 +703,12 @@ function PublishForm({ onContinuePublish }: { onContinuePublish: () => void }) {
           confirmText={t('publish.warningConfirmContinue')}
           cancelText={t('publish.warningConfirmCancel')}
           onConfirm={() => publishSkill(true)}
+        />
+        <PublishTargetSelection
+          candidates={selectionOptions}
+          reference={formatSkillCoordinate(namespaceSlug, packagePreview.data?.name ?? updateSlug ?? '')}
+          onCancel={() => setSelectionOptions(null)}
+          onSelect={skillId => { setSelectionOptions(null); setChosenSkillId(skillId); void publishSkill(false, skillId) }}
         />
       </div>
     </div>

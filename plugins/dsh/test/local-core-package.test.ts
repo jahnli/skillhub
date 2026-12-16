@@ -80,7 +80,10 @@ test('published tarball core installs and reconciles under Node outside the repo
       { cwd: packageRoot }, 30_000);
     const packed = pack.stdout;
     expect(pack.exitCode).toBe(0);
-    const manifest = JSON.parse(packed) as Array<{ filename: string; files: Array<{ path: string }> }>;
+    type Packed = { filename: string; files: Array<{ path: string }> };
+    const result = JSON.parse(packed) as Packed[] | Record<string, Packed>;
+    const manifest = Array.isArray(result) ? result : Object.values(result);
+    expect(manifest).toHaveLength(1);
     const packedPaths = new Set(manifest[0]!.files.map(file => file.path));
     const packageManifest = JSON.parse(await readFile(join(packageRoot, 'package.json'), 'utf8')) as {
       exports: Record<string, Record<string, string>>;

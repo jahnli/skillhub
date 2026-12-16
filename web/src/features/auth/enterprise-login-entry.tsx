@@ -14,6 +14,7 @@ import { normalizeEnterpriseDomain } from '@/shared/lib/enterprise-domain'
 const OIDC_ACTION = /^\/api\/v1\/auth\/enterprise\/[A-Za-z0-9_-]+\/start(?:\?[^#]*)?$/
 const LDAP_ACTION = /^\/api\/v1\/auth\/enterprise\/ldap\/([A-Za-z0-9_-]+)\/login$/
 const CAS_ACTION = /^\/api\/v1\/auth\/enterprise\/cas\/[A-Za-z0-9_-]+\/start(?:\?[^#]*)?$/
+const SAML_ACTION = /^\/api\/v1\/auth\/enterprise\/saml\/[A-Za-z0-9_-]+\/start(?:\?[^#]*)?$/
 
 function domainFromWorkEmail(input: string): string | undefined {
   const parts = input.trim().split('@')
@@ -31,6 +32,7 @@ interface EnterpriseLoginEntryProps {
   oidcEnabled?: boolean
   ldapEnabled?: boolean
   casEnabled?: boolean
+  samlEnabled?: boolean
   active?: boolean
   organization?: string
   requiresSignOut?: boolean
@@ -42,7 +44,7 @@ export function EnterpriseLoginEntry(props: EnterpriseLoginEntryProps) {
 }
 
 function EnterpriseLookup({
-  returnTo: destination, oidcEnabled = true, ldapEnabled = true, casEnabled = false, organization,
+  returnTo: destination, oidcEnabled = true, ldapEnabled = true, casEnabled = false, samlEnabled = false, organization,
   requiresSignOut = false, reauthenticateOidc = false,
 }: EnterpriseLoginEntryProps) {
   const { t } = useTranslation()
@@ -79,7 +81,9 @@ function EnterpriseLookup({
         const handle = ldapEnabled ? LDAP_ACTION.exec(option.actionUrl)?.[1] : undefined
         return handle ? [{ ...option, handle }] : []
       }
+      if (option.protocol === 'FEISHU') return oidcEnabled && OIDC_ACTION.test(option.actionUrl) ? [option] : []
       if (option.protocol === 'CAS') return casEnabled && CAS_ACTION.test(option.actionUrl) ? [option] : []
+      if (option.protocol === 'SAML') return samlEnabled && SAML_ACTION.test(option.actionUrl) ? [option] : []
       return oidcEnabled && (option.protocol === 'OIDC' || option.protocol === undefined)
         && OIDC_ACTION.test(option.actionUrl) ? [option] : []
     })
@@ -168,13 +172,15 @@ function EnterpriseLookup({
                     disabled={requiresSignOut}
                     onClick={() => {
                       if (isLdap) setSelectedAction(expanded ? undefined : option.actionUrl)
-                      else startRedirect(organization.slug, option.actionUrl, option.protocol !== 'CAS')
+                      else startRedirect(organization.slug, option.actionUrl, option.protocol === 'OIDC' || option.protocol === undefined)
                     }}
                   >
                     <span className="min-w-0 flex-1 break-words">
                       <span className="block">{option.displayName}</span>
                       <span id={protocolId} className="block text-xs text-muted-foreground">
-                        {t(isLdap ? 'login.ldapProtocol' : option.protocol === 'CAS' ? 'organizationCas.protocol' : 'organizationOnboardingOverview.protocol.OIDC')}
+                        {t(isLdap ? 'login.ldapProtocol' : option.protocol === 'CAS' ? 'organizationCas.protocol'
+                          : option.protocol === 'FEISHU' ? 'organizationFeishu.protocol'
+                            : `organizationOnboardingOverview.protocol.${option.protocol ?? 'OIDC'}`)}
                       </span>
                     </span>
                     {isLdap ? <ChevronDown aria-hidden="true" className={expanded ? 'size-4 shrink-0 rotate-180' : 'size-4 shrink-0'} />
@@ -263,8 +269,13 @@ function LdapSignIn({ organization, publicHandle, returnTo }: { organization: st
     try {
       const response = await authApi.loginEnterpriseLdap(publicHandle, { username, password, returnTo }, controller.signal)
       if (!controller.signal.aborted) {
+        const destination = response.returnTo
+        if (destination && /^\/login\/organization-confirmation\?attempt=d[A-Za-z0-9_-]{43}$/.test(destination)) {
+          window.location.assign(withBasePath(destination))
+          return
+        }
         clearEnterpriseLoginRecovery()
-        window.location.assign(withBasePath(validateEnterpriseReturnTo(response.returnTo) ?? '/'))
+        window.location.assign(withBasePath(validateEnterpriseReturnTo(destination) ?? '/'))
       }
     } catch {
       if (!controller.signal.aborted) {

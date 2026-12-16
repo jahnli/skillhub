@@ -19,9 +19,14 @@ vi.mock('@/features/auth/use-auth', () => ({ useAuth: () => ({ hasRole: (role: s
 vi.mock('@tanstack/react-router', () => ({ useNavigate: () => navigate, useSearch: () => searchParams.value }))
 vi.mock('react-i18next', async () => ({ ...await vi.importActual<typeof import('react-i18next')>('react-i18next'), useTranslation: () => ({ t: (key: string) => key === 'myNamespaces.globalDisplayName' ? zh.myNamespaces.globalDisplayName : key }) }))
 vi.mock('@/shared/hooks/use-skill-queries', () => ({ useSkillDetail: (_namespace: string, slug: string) => ({ data: slug ? {publishedVersion:{version:'1.0.0'},ownerReadOnly:permissions.ownerReadOnly} : undefined }), useSkillVersionDetail: (namespace: string, slug: string) => ({ data: snapshots.values[`${namespace}/${slug}`] ?? snapshots.values[slug], isLoading: false }), previewSkillPackage: preview, usePublishSkill: () => ({ mutateAsync: publish, isPending: false }) }))
-vi.mock('@/shared/hooks/use-namespace-queries', () => ({ useMyNamespaces: () => ({ data: [{ id: 1, slug: 'team-ai', displayName: 'Team', type: 'TEAM' }, { id: 2, slug: 'semi', displayName: 'semi', type: 'GLOBAL' }], isLoading: false }) }))
+vi.mock('@/shared/hooks/use-namespace-queries', () => ({ useMyNamespaces: () => ({ data: [{ id: 1, slug: 'team-ai', displayName: 'Team', type: 'TEAM' }, { id: 2, slug: 'semi', displayName: 'semi', type: 'GLOBAL' }, { id: 3, slug: 'other-team', displayName: 'Operations', type: 'TEAM' }], isLoading: false }) }))
 vi.mock('@/features/publish/upload-zone', () => ({ UploadZone: ({ onFileSelect, onFolderSelect, previewError }: { onFileSelect: (file: File) => void; onFolderSelect: (files: File[]) => void; previewError?: string }) => <><button onClick={() => onFolderSelect([new File(['folder'], 'SKILL.md')])}>select-folder</button><input aria-label="package" type="file" onChange={e => { if (e.target.files?.[0]) onFileSelect(e.target.files[0]) }} />{previewError && <p role="alert">{previewError}</p>}</> }))
-vi.mock('@/features/skill/skill-avatar-editor', () => ({ KEEP_AVATAR: { action: 'KEEP', ready: true }, SkillAvatarEditor: () => null }))
+vi.mock('@/features/skill/skill-avatar-editor', () => ({
+  KEEP_AVATAR: { action: 'KEEP', ready: true },
+  SkillAvatarEditor: ({ onChange }: { onChange: (edit: import('@/features/skill/skill-avatar-editor').AvatarEdit) => void }) => (
+    <button type="button" onClick={() => onChange({ action: 'REPLACE', ready: true, uploadId: 'draft-avatar' })}>stage avatar</button>
+  ),
+}))
 vi.mock('@/features/skill/skill-avatar-manager', () => ({ SkillAvatarManager: () => null }))
 vi.mock('@/api/client', async (importOriginal) => ({ ...await importOriginal<typeof import('@/api/client')>(), skillAvatarApi: { status: vi.fn().mockResolvedValue({ action: 'KEEP' }) } }))
 vi.mock('@/shared/lib/navigate-after-overlays', () => ({ navigateAfterOverlays: (action: () => void) => action() }))
@@ -129,6 +134,40 @@ describe('web presentation publishing', () => {
     fireEvent.click(screen.getByRole('button', { name: 'publish.nextConfirm' }))
     expect(screen.queryByRole('dialog', { name: 'publish.confirmDetails' })).toBeNull()
     expect(publish).not.toHaveBeenCalled()
+  })
+
+  it('retains the staged avatar and file when editing the destination and visibility', async () => {
+    Element.prototype.scrollIntoView = vi.fn()
+    preview.mockResolvedValue(metadata('Package title'))
+    mount()
+    select('draft.zip')
+    await screen.findByDisplayValue('Package title')
+    const editor = screen.getByRole('button', { name: 'stage avatar' })
+    fireEvent.click(editor)
+    fireEvent.keyDown(document.getElementById('namespace')!, { key: 'ArrowDown' })
+    fireEvent.keyDown(await screen.findByRole('option', { name: /Operations/ }), { key: 'Enter' })
+    fireEvent.keyDown(document.getElementById('visibility')!, { key: 'ArrowDown' })
+    fireEvent.keyDown(await screen.findByRole('option', { name: 'publish.visibilityOptions.public' }), { key: 'Enter' })
+    expect(screen.getByRole('button', { name: 'stage avatar' })).toBe(editor)
+    expect(preview).toHaveBeenCalledTimes(1)
+    expect(publish).not.toHaveBeenCalled()
+    submitPackage()
+    await waitFor(() => expect(publish).toHaveBeenCalledWith(expect.objectContaining({
+      namespace: 'other-team', visibility: 'PUBLIC', avatarAction: 'REPLACE', avatarUploadId: 'draft-avatar',
+      file: expect.objectContaining({ name: 'draft.zip' }),
+    })))
+  })
+
+  it('previews each selected ZIP once, even after reconnecting with a stale query cache', async () => {
+    preview.mockResolvedValue(metadata('Package title'))
+    const client = mount()
+    select('first.zip')
+    await screen.findByDisplayValue('Package title')
+    await act(async () => { client.getQueryCache().onOnline() })
+    expect(preview).toHaveBeenCalledTimes(1)
+    select('second.zip')
+    await waitFor(() => expect(preview).toHaveBeenCalledTimes(2))
+    expect(preview.mock.calls[1][0].name).toBe('second.zip')
   })
 
   it('prefills package presentation without sending unedited defaults', async () => {

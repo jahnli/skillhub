@@ -173,6 +173,8 @@ class CasdoorSessionLogoutTest {
         logout.filter().doFilter(request, response, chain);
         assertThat(response.getRedirectedUrl()).isEqualTo("/skills/?signedOut=1");
         assertThat(chain.getRequest()).isNull();
+        request = new MockHttpServletRequest("GET", "/skills/api/v1/auth/login/callback");
+        request.setContextPath("/skills");
         request.setServletPath("/api/v1/auth/login/callback");
         for (var parameter : List.of("code", "state", "error")) {
             request.addParameter(parameter, "value");

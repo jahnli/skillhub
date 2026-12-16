@@ -1,10 +1,12 @@
 package com.iflytek.skillhub.auth.connection.ldap;
 
+import static com.iflytek.skillhub.auth.connection.ldap.LdapDirectoryException.Diagnostic.LDAP_BASE;
 import static com.iflytek.skillhub.auth.connection.ldap.LdapDirectoryException.Reason.INVALID_CONFIGURATION;
 
 import com.iflytek.skillhub.auth.connection.core.LoginConnectionRuntimeConfig;
 import com.unboundid.ldap.sdk.DN;
 import com.unboundid.ldap.sdk.LDAPException;
+import com.unboundid.ldap.sdk.RDN;
 import java.net.URI;
 import java.net.URISyntaxException;
 import java.util.Locale;
@@ -17,11 +19,19 @@ public record LdapConnectionConfiguration(
         LdapDirectoryType directoryType,
         String baseDn,
         String loginAttribute,
-        String bindDn
+        String bindDn,
+        String stableAttribute,
+        String userClass
 ) implements LoginConnectionRuntimeConfig {
     private static final Pattern AUTHORITY = Pattern.compile("[A-Za-z0-9][A-Za-z0-9._-]{0,127}");
     private static final Pattern ATTRIBUTE = Pattern.compile("[A-Za-z][A-Za-z0-9-]{0,63}");
     private static final int MAX_DN_LENGTH = 4096;
+    private static final RDN AUTHENTIK_USERS = new RDN("ou", "users");
+
+    public LdapConnectionConfiguration(String authority, String url, LdapDirectoryType directoryType,
+                                       String baseDn, String loginAttribute, String bindDn) {
+        this(authority, url, directoryType, baseDn, loginAttribute, bindDn, null, null);
+    }
 
     public LdapConnectionConfiguration {
         authority = validateAuthority(authority);
@@ -29,15 +39,36 @@ public record LdapConnectionConfiguration(
         if (directoryType == null) {
             throw new LdapDirectoryException(INVALID_CONFIGURATION);
         }
-        baseDn = validateDn(baseDn);
-        bindDn = validateDn(bindDn);
-        if (loginAttribute == null || loginAttribute.isBlank()) {
-            loginAttribute = directoryType == LdapDirectoryType.OPENLDAP ? "uid" : "sAMAccountName";
-        } else {
-            loginAttribute = loginAttribute.strip();
-            if (!ATTRIBUTE.matcher(loginAttribute).matches()) {
+        DN base = validateDn(baseDn);
+        baseDn = base.toString();
+        bindDn = validateDn(bindDn).toString();
+        if (directoryType == LdapDirectoryType.AUTHENTIK) {
+            if (!AUTHENTIK_USERS.equals(base.getRDN()) || base.getRDNs().length < 2) {
+                throw new LdapDirectoryException(INVALID_CONFIGURATION, LDAP_BASE);
+            }
+            if (loginAttribute != null && !loginAttribute.isBlank()
+                    && !directoryType.defaultLoginAttribute().equalsIgnoreCase(loginAttribute.strip())) {
                 throw new LdapDirectoryException(INVALID_CONFIGURATION);
             }
+            loginAttribute = directoryType.defaultLoginAttribute();
+        } else {
+            loginAttribute = loginAttribute == null || loginAttribute.isBlank()
+                    ? directoryType.defaultLoginAttribute() : loginAttribute.strip();
+            validateAttribute(loginAttribute);
+        }
+        // Login revisions pin the approved identity rule. Directory-only configurations
+        // carry it in the separate sync profile instead.
+        if (stableAttribute != null || userClass != null) {
+            if (directoryType != LdapDirectoryType.CUSTOM) {
+                throw new LdapDirectoryException(INVALID_CONFIGURATION);
+            }
+            LdapSyncProfile.validateCustomRule(stableAttribute, userClass, loginAttribute);
+        }
+    }
+
+    static void validateAttribute(String name) {
+        if (name == null || !ATTRIBUTE.matcher(name).matches()) {
+            throw new LdapDirectoryException(INVALID_CONFIGURATION);
         }
     }
 
@@ -76,14 +107,14 @@ public record LdapConnectionConfiguration(
         return scheme.toLowerCase(Locale.ROOT) + "://" + host.toLowerCase(Locale.ROOT) + ":" + port;
     }
 
-    private static String validateDn(String value) {
+    static DN validateDn(String value) {
         if (value == null || value.length() > MAX_DN_LENGTH || value.chars().anyMatch(Character::isISOControl)) {
             throw new LdapDirectoryException(INVALID_CONFIGURATION);
         }
         try {
             DN dn = new DN(value);
             if (!dn.isNullDN()) {
-                return dn.toString();
+                return dn;
             }
         } catch (LDAPException exception) {
             throw new LdapDirectoryException(INVALID_CONFIGURATION);

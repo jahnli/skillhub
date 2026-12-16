@@ -12,10 +12,16 @@ import com.iflytek.skillhub.dto.EnterpriseLoginDiscoveryRequest;
 import com.iflytek.skillhub.dto.EnterpriseLoginDiscoveryResponse;
 import com.iflytek.skillhub.ratelimit.EnterpriseDiscoveryRateLimit;
 import com.iflytek.skillhub.service.EnterpriseCasAuthService;
+import com.iflytek.skillhub.service.EnterpriseLdapAuthService;
 import com.iflytek.skillhub.service.EnterpriseLoginCallbackService;
 import com.iflytek.skillhub.service.EnterpriseLoginConfirmationStore;
 import com.iflytek.skillhub.service.EnterpriseLoginDiscoveryService;
 import com.iflytek.skillhub.service.EnterpriseLoginStartService;
+import com.iflytek.skillhub.service.EnterpriseSamlFlowService;
+import com.iflytek.skillhub.service.FeishuLoginCallbackService;
+import com.iflytek.skillhub.service.FeishuLoginStartService;
+import com.iflytek.skillhub.service.FeishuSelfLinkService;
+import com.iflytek.skillhub.service.SamlOriginalAccountProofService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.time.Duration;
@@ -24,6 +30,7 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseCookie;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.CookieValue;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -39,6 +46,7 @@ public class EnterpriseLoginDiscoveryController extends BaseApiController {
     private static final String AUTH_PATH = "/api/v1/auth/enterprise/";
     private static final String AUTHORIZATION_BINDING = "SKILLHUB_ENT_BINDING";
     private static final String CONFIRMATION_BINDING = "__Secure-SKILLHUB_ENT_CONFIRMATION";
+    static final String PROOF_BINDING = "__Secure-" + "SKILLHUB_OIDC_PROOF_";
     private static final String LOGIN_ERROR = "/login?enterpriseError=unavailable";
 
     private final EnterpriseLoginDiscoveryService discovery;
@@ -47,7 +55,13 @@ public class EnterpriseLoginDiscoveryController extends BaseApiController {
     private final EnterpriseLoginCallbackService callback;
     private final EnterpriseIdentityRolloutProperties rollout;
     private final EnterpriseCasAuthService cas;
+    private final EnterpriseLdapAuthService ldap;
     private final CasAccessProperties casAccess;
+    private final SamlOriginalAccountProofService originalProofs;
+    private final EnterpriseSamlFlowService saml;
+    private final FeishuLoginStartService feishuStart;
+    private final FeishuLoginCallbackService feishuCallback;
+    private final FeishuSelfLinkService feishuSelfLinks;
 
     public EnterpriseLoginDiscoveryController(
             ApiResponseFactory responseFactory,
@@ -57,7 +71,13 @@ public class EnterpriseLoginDiscoveryController extends BaseApiController {
             EnterpriseLoginCallbackService callback,
             EnterpriseIdentityRolloutProperties rollout,
             EnterpriseCasAuthService cas,
-            CasAccessProperties casAccess
+            EnterpriseLdapAuthService ldap,
+            CasAccessProperties casAccess,
+            SamlOriginalAccountProofService originalProofs,
+            EnterpriseSamlFlowService saml,
+            FeishuLoginStartService feishuStart,
+            FeishuLoginCallbackService feishuCallback,
+            FeishuSelfLinkService feishuSelfLinks
     ) {
         super(responseFactory);
         this.discovery = discovery;
@@ -66,7 +86,13 @@ public class EnterpriseLoginDiscoveryController extends BaseApiController {
         this.callback = callback;
         this.rollout = rollout;
         this.cas = cas;
+        this.ldap = ldap;
         this.casAccess = casAccess;
+        this.originalProofs = originalProofs;
+        this.saml = saml;
+        this.feishuStart = feishuStart;
+        this.feishuCallback = feishuCallback;
+        this.feishuSelfLinks = feishuSelfLinks;
     }
 
     @PostMapping("/enterprise/discovery")
@@ -95,6 +121,12 @@ public class EnterpriseLoginDiscoveryController extends BaseApiController {
         String basePath = "";
         try {
             basePath = rollout.callbackBasePath();
+            if (feishuStart.supports(publicHandle)) {
+                var feishu = feishuStart.start(publicHandle, returnTo);
+                return redirect(feishu.authorizationUri().toString())
+                        .header(HttpHeaders.SET_COOKIE,
+                                authorizationBindingCookie(basePath, publicHandle, feishu.browserBinding())).build();
+            }
             var result = start.start(publicHandle, returnTo, reauthenticate);
             return redirect(result.authorizationUri().toString())
                     .header(HttpHeaders.SET_COOKIE, authorizationBindingCookie(basePath, publicHandle, result.browserBinding())).build();
@@ -109,11 +141,50 @@ public class EnterpriseLoginDiscoveryController extends BaseApiController {
             @RequestParam(required = false) String state,
             @RequestParam(required = false) String code,
             @CookieValue(name = AUTHORIZATION_BINDING, required = false) String binding,
+            @AuthenticationPrincipal com.iflytek.skillhub.auth.rbac.PlatformPrincipal principal,
             HttpServletRequest request
     ) {
         String basePath = "";
         try {
             basePath = rollout.callbackBasePath();
+            if (EnterpriseLoginStartService.isOriginalProofState(state)) {
+                return completeOriginalProof(publicHandle, state, code, basePath, request);
+            }
+            if (FeishuLoginStartService.isSelfLinkState(state)) {
+                var ticket = feishuCallback.prepareSelfLink(publicHandle, state, code, binding, request);
+                return redirect(basePath + "/login/organization-confirmation?attempt=" + ticket.attempt())
+                        .header(HttpHeaders.SET_COOKIE,
+                                clearAuthorizationBinding(basePath, publicHandle),
+                                bindingCookie(CONFIRMATION_BINDING, ticket.binding(),
+                                        confirmationPath(basePath, ticket.attempt()),
+                                        EnterpriseLoginConfirmationStore.LIFETIME))
+                        .build();
+            }
+            if (FeishuLoginStartService.isTrialState(state)) {
+                if (principal == null) {
+                    return redirect(basePath + "/dashboard/organizations?feishuTrial=unavailable")
+                            .header(HttpHeaders.SET_COOKIE, clearAuthorizationBinding(basePath, publicHandle)).build();
+                }
+                try {
+                    var trial = feishuCallback.completeTrial(publicHandle, state, code, binding, principal.userId());
+                    String target = trial.returnTo() + (trial.returnTo().contains("?") ? "&" : "?") + "feishuTrial=passed";
+                    return redirect(target).header(HttpHeaders.SET_COOKIE,
+                            clearAuthorizationBinding(basePath, publicHandle)).build();
+                } catch (RuntimeException rejected) {
+                    return redirect(basePath + "/dashboard/organizations?feishuTrial=unavailable")
+                            .header(HttpHeaders.SET_COOKIE, clearAuthorizationBinding(basePath, publicHandle)).build();
+                }
+            }
+            if (FeishuLoginStartService.isFeishuState(state)) {
+                var ticket = feishuCallback.prepare(publicHandle, state, code, binding);
+                return redirect(basePath + "/login/organization-confirmation?attempt=" + ticket.attempt())
+                        .header(HttpHeaders.SET_COOKIE,
+                                clearAuthorizationBinding(basePath, publicHandle),
+                                bindingCookie(CONFIRMATION_BINDING, ticket.binding(),
+                                        confirmationPath(basePath, ticket.attempt()),
+                                        EnterpriseLoginConfirmationStore.LIFETIME))
+                        .build();
+            }
             var ticket = callback.prepare(publicHandle, state, code, binding, request);
             return redirect(basePath + "/login/organization-confirmation?attempt=" + ticket.attempt())
                     .header(HttpHeaders.SET_COOKIE,
@@ -129,6 +200,32 @@ public class EnterpriseLoginDiscoveryController extends BaseApiController {
         }
     }
 
+    private ResponseEntity<Void> completeOriginalProof(String handle, String state, String code, String basePath,
+                                                        HttpServletRequest request) {
+        String name = PROOF_BINDING + state;
+        String clear = bindingCookie(name, "", basePath + AUTH_PATH + handle + "/callback", Duration.ZERO);
+        try {
+            var proof = originalProofs.finishOidc(handle, state, code,
+                    EnterpriseCasAuthController.singleCookie(request, name), request);
+            if (feishuSelfLinks.isFeishuTarget(proof)) {
+                var feishuHandle = feishuSelfLinks.publicHandle(proof);
+                var started = feishuSelfLinks.startAfterOidcProof(proof, request);
+                return redirect(started.authorizationUri().toString()).header(HttpHeaders.SET_COOKIE,
+                        clear,
+                        authorizationBindingCookie(basePath, feishuHandle, started.browserBinding())).build();
+            }
+            var started = saml.startProvenLink(proof.organizationId(), proof.targetConnectionId(),
+                    proof.targetRevisionId(), proof, request);
+            var redirect = EnterpriseSamlAuthController.redirectToIdp(started);
+            return ResponseEntity.status(redirect.getStatusCode()).headers(headers -> {
+                redirect.getHeaders().forEach(headers::addAll);
+                headers.add(HttpHeaders.SET_COOKIE, clear);
+            }).build();
+        } catch (RuntimeException rejected) {
+            return redirect(basePath + "/dashboard/organizations?samlLink=unavailable").build();
+        }
+    }
+
     @GetMapping("/enterprise/confirmation/{attempt}")
     public ResponseEntity<ApiResponse<EnterpriseLoginConfirmationResponse>> enterpriseLoginConfirmation(
             @PathVariable String attempt,
@@ -136,14 +233,18 @@ public class EnterpriseLoginDiscoveryController extends BaseApiController {
             HttpServletRequest request
     ) {
         EnterpriseLoginConfirmationResponse response;
-        if (EnterpriseLoginConfirmationStore.isCasToken(attempt)) {
+        if (EnterpriseLoginConfirmationStore.isLdapToken(attempt)) {
+            var confirmation = ldap.confirmation(attempt, request);
+            response = new EnterpriseLoginConfirmationResponse(confirmation.organizationName(),
+                    confirmation.accountName(), false, Protocol.LDAP, null);
+        } else if (EnterpriseLoginConfirmationStore.isCasToken(attempt)) {
             var confirmation = cas.confirmation(attempt, casBinding(request), request);
             response = new EnterpriseLoginConfirmationResponse(confirmation.organizationName(),
                     confirmation.accountName(), confirmation.linking(), Protocol.CAS, confirmation.platformAccountName());
         } else {
             var confirmation = callback.confirmation(attempt, binding, request);
             response = new EnterpriseLoginConfirmationResponse(confirmation.organizationName(),
-                    confirmation.accountName(), confirmation.linking(), Protocol.OIDC, null);
+                    confirmation.accountName(), confirmation.linking(), Protocol.valueOf(confirmation.protocol()), null);
         }
         return ResponseEntity.ok().cacheControl(CacheControl.noStore()).header("Referrer-Policy", "no-referrer")
                 .body(ok("response.success.read", response));
@@ -155,6 +256,9 @@ public class EnterpriseLoginDiscoveryController extends BaseApiController {
             @CookieValue(name = CONFIRMATION_BINDING, required = false) String binding,
             HttpServletRequest request
     ) {
+        if (EnterpriseLoginConfirmationStore.isLdapToken(attempt)) {
+            return ldapActionResponse(ldap.confirm(attempt, request));
+        }
         if (EnterpriseLoginConfirmationStore.isCasToken(attempt)) {
             return casActionResponse(attempt, cas.confirm(attempt, casBinding(request), request));
         }
@@ -168,6 +272,9 @@ public class EnterpriseLoginDiscoveryController extends BaseApiController {
             @CookieValue(name = CONFIRMATION_BINDING, required = false) String binding,
             HttpServletRequest request
     ) {
+        if (EnterpriseLoginConfirmationStore.isLdapToken(attempt)) {
+            return ldapActionResponse(ldap.cancel(attempt, request));
+        }
         if (EnterpriseLoginConfirmationStore.isCasToken(attempt)) {
             return casActionResponse(attempt, cas.cancel(attempt, casBinding(request), request));
         }
@@ -181,11 +288,19 @@ public class EnterpriseLoginDiscoveryController extends BaseApiController {
             @CookieValue(name = CONFIRMATION_BINDING, required = false) String binding,
             HttpServletRequest request
     ) {
+        if (EnterpriseLoginConfirmationStore.isLdapToken(attempt)) {
+            return ldapActionResponse(ldap.cancel(attempt, request));
+        }
         if (EnterpriseLoginConfirmationStore.isCasToken(attempt)) {
             return casActionResponse(attempt, cas.cancel(attempt, casBinding(request), request));
         }
         String cookiePath = confirmationPath(rollout.callbackBasePath(), attempt);
         return actionResponse(cookiePath, callback.cancel(attempt, binding, request));
+    }
+
+    private ResponseEntity<ApiResponse<EnterpriseLoginConfirmationActionResponse>> ldapActionResponse(String redirectTo) {
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).header("Referrer-Policy", "no-referrer")
+                .body(ok("response.success", new EnterpriseLoginConfirmationActionResponse(redirectTo)));
     }
 
     private static String casBinding(HttpServletRequest request) {
@@ -226,8 +341,14 @@ public class EnterpriseLoginDiscoveryController extends BaseApiController {
                 .header(HttpHeaders.LOCATION, target).header("Referrer-Policy", "no-referrer");
     }
 
-    static String authorizationBindingCookie(String basePath, String publicHandle, String value) {
+    public static String authorizationBindingCookie(String basePath, String publicHandle, String value) {
         return bindingCookie(AUTHORIZATION_BINDING, value, basePath + AUTH_PATH + publicHandle, Duration.ofMinutes(5));
+    }
+
+    public static String originalProofCookie(String basePath, EnterpriseLoginStartService.StartResult result) {
+        var transaction = result.transaction();
+        return bindingCookie(PROOF_BINDING + transaction.state(), result.browserBinding(),
+                basePath + AUTH_PATH + transaction.publicHandle() + "/callback", Duration.ofMinutes(5));
     }
 
     private static String clearAuthorizationBinding(String basePath, String publicHandle) {

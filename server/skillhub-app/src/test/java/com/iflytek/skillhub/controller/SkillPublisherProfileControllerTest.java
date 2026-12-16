@@ -23,9 +23,9 @@ import java.util.Optional;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.test.context.ActiveProfiles;
@@ -42,17 +42,18 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class SkillPublisherProfileControllerTest {
     private static final String ENDPOINT = "/api/web/skills/team/demo/publisher";
     @Autowired private MockMvc mvc;
-    @MockBean private SkillQueryService skills;
-    @MockBean private UserAccountRepository users;
-    @MockBean private NamespaceMemberRepository members;
-    @MockBean private LocalCredentialRepository credentials;
-    @MockBean private IdentityBindingRepository identities;
-    @MockBean private UserRoleBindingRepository roles;
-    @MockBean private com.iflytek.skillhub.search.SearchQueryService search;
-    @MockBean private com.iflytek.skillhub.domain.skill.SkillRepository skillRepository;
-    @MockBean private com.iflytek.skillhub.domain.skill.SkillVersionRepository versions;
-    @MockBean private com.iflytek.skillhub.domain.namespace.NamespaceRepository namespaces;
-    @MockBean private com.iflytek.skillhub.repository.SkillPublisherProfileQueryRepository listProfiles;
+    @MockitoBean private SkillQueryService skills;
+    @MockitoBean private UserAccountRepository users;
+    @MockitoBean private NamespaceMemberRepository members;
+    @MockitoBean private LocalCredentialRepository credentials;
+    @MockitoBean private IdentityBindingRepository identities;
+    @MockitoBean private UserRoleBindingRepository roles;
+    @MockitoBean(extraInterfaces = com.iflytek.skillhub.search.SkillDiscoveryQueryService.class)
+    private com.iflytek.skillhub.search.SearchQueryService search;
+    @MockitoBean private com.iflytek.skillhub.domain.skill.SkillRepository skillRepository;
+    @MockitoBean private com.iflytek.skillhub.domain.skill.SkillVersionRepository versions;
+    @MockitoBean private com.iflytek.skillhub.domain.namespace.NamespaceRepository namespaces;
+    @MockitoBean private com.iflytek.skillhub.repository.SkillPublisherProfileQueryRepository listProfiles;
 
     @Test void listReturnsFullProfileWithNameAndAvatarOnlyForAuthenticatedViewers() throws Exception {
         var skill = new com.iflytek.skillhub.domain.skill.Skill(1L, "demo", "publisher",

@@ -21,12 +21,13 @@ import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.core.annotation.Order;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.AuthenticationEntryPoint;
-import org.springframework.security.config.annotation.ObjectPostProcessor;
+import org.springframework.security.config.ObjectPostProcessor;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.oauth2.client.web.OAuth2LoginAuthenticationFilter;
 import org.springframework.security.web.util.matcher.OrRequestMatcher;
@@ -39,11 +40,13 @@ import org.springframework.security.web.access.AccessDeniedHandler;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 import org.springframework.security.web.authentication.logout.LogoutFilter;
 import org.springframework.security.web.authentication.AnonymousAuthenticationFilter;
+import org.springframework.security.web.context.NullSecurityContextRepository;
 import org.springframework.security.web.csrf.CookieCsrfTokenRepository;
 import org.springframework.security.web.csrf.CsrfFilter;
 import org.springframework.security.web.csrf.CsrfTokenRequestAttributeHandler;
 import org.springframework.security.web.header.writers.ReferrerPolicyHeaderWriter.ReferrerPolicy;
-import org.springframework.security.web.util.matcher.AntPathRequestMatcher;
+import org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher;
+import org.springframework.http.HttpMethod;
 import org.springframework.security.web.util.matcher.RequestMatcher;
 
 /**
@@ -116,6 +119,23 @@ public class SecurityConfig {
         this.sessionCookieName = sessionCookieName;
     }
 
+    // SCIM clients retain cookies between writes. Only the directory bearer
+    // authenticates this chain, which never establishes a browser login.
+    @Bean
+    @Order(2)
+    SecurityFilterChain scimFilterChain(HttpSecurity http) throws Exception {
+        return http.securityMatcher(request -> RouteSecurityPolicyRegistry.isDirectoryScimPath(
+                        RouteSecurityPolicyRegistry.requestPath(request)))
+                // Even a stateless session policy can rotate an existing browser session ID.
+                .sessionManagement(session -> session.disable())
+                .securityContext(context -> context.securityContextRepository(new NullSecurityContextRepository()))
+                .requestCache(cache -> cache.disable())
+                .csrf(csrf -> csrf.disable())
+                .authorizeHttpRequests(auth -> auth.anyRequest().hasRole("SCIM_DIRECTORY"))
+                .addFilterBefore(scimBearerAuthenticationFilter, UsernamePasswordAuthenticationFilter.class)
+                .build();
+    }
+
     /**
      * Builds the ordered security filter chain used by both browser and API
      * clients.
@@ -149,8 +169,8 @@ public class SecurityConfig {
                     @Override
                     public <O extends OAuth2LoginAuthenticationFilter> O postProcess(O filter) {
                         filter.setRequiresAuthenticationRequestMatcher(new OrRequestMatcher(
-                                new AntPathRequestMatcher(OAuth2LoginAuthenticationFilter.DEFAULT_FILTER_PROCESSES_URI),
-                                new AntPathRequestMatcher(CasdoorSessionLogout.LOGIN_CALLBACK, "GET")));
+                                PathPatternRequestMatcher.pathPattern(OAuth2LoginAuthenticationFilter.DEFAULT_FILTER_PROCESSES_URI),
+                                PathPatternRequestMatcher.pathPattern(HttpMethod.GET, CasdoorSessionLogout.LOGIN_CALLBACK)));
                         return filter;
                     }
                 })
@@ -182,7 +202,7 @@ public class SecurityConfig {
                 .accessDeniedHandler(apiAccessDeniedHandler)
                 .defaultAuthenticationEntryPointFor(
                     apiAuthenticationEntryPoint,
-                    new AntPathRequestMatcher("/api/**")
+                    PathPatternRequestMatcher.pathPattern("/api/**")
                 )
             )
             .logout(logout -> logout
@@ -208,7 +228,6 @@ public class SecurityConfig {
             .addFilterBefore(new ExpiredPublicSessionFilter(
                     routeSecurityPolicyRegistry, corruptSessionRemover, sessionCookieName), CsrfFilter.class)
             .addFilterBefore(casdoorLogout.filter(), LogoutFilter.class)
-            .addFilterBefore(scimBearerAuthenticationFilter, UsernamePasswordAuthenticationFilter.class)
             .addFilterBefore(apiTokenAuthenticationFilter, UsernamePasswordAuthenticationFilter.class)
             .addFilterAfter(apiTokenScopeFilter, ApiTokenAuthenticationFilter.class);
 

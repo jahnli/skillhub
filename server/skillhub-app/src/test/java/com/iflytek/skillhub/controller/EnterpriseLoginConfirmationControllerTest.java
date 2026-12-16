@@ -15,18 +15,23 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.iflytek.skillhub.dto.OrganizationOidcLinkOptionsResponse;
 import com.iflytek.skillhub.service.EnterpriseCasAuthService;
+import com.iflytek.skillhub.service.EnterpriseLdapAuthService;
 import com.iflytek.skillhub.service.EnterpriseLoginCallbackService;
 import com.iflytek.skillhub.service.EnterpriseLoginConfirmationStore.Ticket;
 import com.iflytek.skillhub.service.EnterpriseLoginStartService;
 import com.iflytek.skillhub.service.OrganizationOidcSelfLinkService;
+import com.iflytek.skillhub.repository.SamlOriginalAccountQueryRepository.Source;
+import com.iflytek.skillhub.service.EnterpriseSamlFlowService;
+import com.iflytek.skillhub.service.SamlBrowserTransactionStore;
+import com.iflytek.skillhub.service.SamlOriginalAccountProofService;
 import jakarta.servlet.http.Cookie;
 import java.net.URI;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.ActiveProfiles;
@@ -48,17 +53,50 @@ class EnterpriseLoginConfirmationControllerTest {
     @Autowired
     private MockMvc mockMvc;
 
-    @MockBean
+    @MockitoBean
     private EnterpriseLoginStartService start;
 
-    @MockBean
+    @MockitoBean
     private EnterpriseLoginCallbackService callback;
 
-    @MockBean
+    @MockitoBean
     private OrganizationOidcSelfLinkService selfLinks;
 
-    @MockBean
+    @MockitoBean
     private EnterpriseCasAuthService cas;
+
+    @MockitoBean
+    private EnterpriseLdapAuthService ldap;
+
+    @MockitoBean
+    private SamlOriginalAccountProofService originalProofs;
+
+    @MockitoBean
+    private EnterpriseSamlFlowService saml;
+
+    @Test
+    void ldapBatchLoginRequiresCsrfAndShowsOnlyPublicConfirmationDetails() throws Exception {
+        String attempt = "d" + "r".repeat(43);
+        String path = AUTH + "/confirmation/" + attempt;
+        mockMvc.perform(post(path + "/continue")).andExpect(status().isUnauthorized());
+        mockMvc.perform(post(path + "/cancel")).andExpect(status().isUnauthorized());
+        verifyNoInteractions(ldap);
+        when(ldap.confirmation(eq(attempt), any())).thenReturn(new EnterpriseLdapAuthService.Confirmation("Acme", "staff"));
+        when(ldap.confirm(eq(attempt), any())).thenReturn("/dashboard");
+        when(ldap.cancel(eq(attempt), any())).thenReturn("/login");
+        mockMvc.perform(get(path)).andExpect(status().isOk()).andExpect(header().string(HttpHeaders.CACHE_CONTROL, "no-store"))
+                .andExpect(jsonPath("$.data.protocol").value("LDAP"))
+                .andExpect(jsonPath("$.data.accountName").value("staff"))
+                .andExpect(jsonPath("$.data.linking").value(false))
+                .andExpect(jsonPath("$.data.subject").doesNotExist());
+        mockMvc.perform(post(path + "/continue").with(csrf().asHeader())).andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.redirectTo").value("/dashboard"));
+        for (String action : List.of("cancel", "switch-account")) {
+            mockMvc.perform(post(path + "/" + action).with(csrf().asHeader())).andExpect(status().isOk())
+                    .andExpect(jsonPath("$.data.redirectTo").value("/login"));
+        }
+        verifyNoInteractions(cas, callback);
+    }
 
     @Test
     void authenticatedSelfLinkEndpointsUseCsrfAndTheExistingCallbackCookiePath() throws Exception {
@@ -69,7 +107,7 @@ class EnterpriseLoginConfirmationControllerTest {
         var transaction = new EnterpriseLoginStartService.EnterpriseLoginTransaction(
                 "state", "connection", "conn-1", "org-1", "revision", "nonce", "verifier", "browser-binding",
                 "https://skillhub.example.test/portal/api/v1/auth/enterprise/connection/callback",
-                "/dashboard/organizations", null);
+                "/dashboard/organizations", null, null);
         when(selfLinks.options(eq("org-1"), any())).thenReturn(new OrganizationOidcLinkOptionsResponse(
                 List.of(new OrganizationOidcLinkOptionsResponse.Connection("connection", "Company sign-in"))));
         when(selfLinks.start(eq("org-1"), eq("connection"), eq("fixture-password"), any()))
@@ -139,9 +177,47 @@ class EnterpriseLoginConfirmationControllerTest {
     }
 
     @Test
+    void originalAccountCallbackResumesOnlyTheProvenTargetAndExpiresOnlyItsOwnCookie() throws Exception {
+        String state = "r" + "a".repeat(43);
+        String cookie = EnterpriseLoginDiscoveryController.PROOF_BINDING + state;
+        var actor = new OrganizationOidcSelfLinkService.ActorProof("user", "member", 2L, "session", java.time.Instant.now());
+        var target = new SamlOriginalAccountProofService.Binding("org", "target", "revision", null, 1L, actor);
+        var source = new Source("source", "oidc-revision", 1L, "identity");
+        var proof = new SamlOriginalAccountProofService.Proof(target, SamlOriginalAccountProofService.Method.OIDC, source);
+        URI idp = URI.create("https://saml.example.test/login");
+        var start = new EnterpriseSamlFlowService.Start(idp, URI.create("https://hub.example.test/portal/api/v1/auth/enterprise/saml/target/acs"),
+                new SamlBrowserTransactionStore.Ticket("fresh-saml-transaction", "saml-browser-cookie"));
+        when(originalProofs.finishOidc(eq("source"), eq(state), eq("code"), eq("original-cookie"), any())).thenReturn(proof);
+        when(saml.startProvenLink(eq("org"), eq("target"), eq("revision"), eq(proof), any())).thenReturn(start);
+        var response = mockMvc.perform(get(AUTH + "/source/callback").with(user("employee"))
+                        .param("state", state).param("code", "code").cookie(new Cookie(cookie, "original-cookie")))
+                .andExpect(status().is3xxRedirection()).andExpect(header().string(HttpHeaders.LOCATION, idp.toString()))
+                .andExpect(header().string(HttpHeaders.CACHE_CONTROL, "no-store")).andReturn().getResponse();
+        assertThat(response.getHeaders(HttpHeaders.SET_COOKIE))
+                .anySatisfy(value -> assertThat(value).contains(cookie + "=;", "Max-Age=0", "Path=/portal" + AUTH + "/source/callback"))
+                .anySatisfy(value -> assertThat(value).contains("saml-browser-cookie"));
+        verifyNoInteractions(callback);
+    }
+
+    @Test
+    void rejectedOriginalAccountProofReturnsToOrganizationsWithoutOrdinaryLoginOrSamlStart() throws Exception {
+        String state = "r" + "b".repeat(43);
+        when(originalProofs.finishOidc(eq("source"), eq(state), eq("code"), eq("other-cookie"), any()))
+                .thenThrow(new IllegalStateException());
+        var response = mockMvc.perform(get(AUTH + "/source/callback").with(user("employee"))
+                        .param("state", state).param("code", "code")
+                        .cookie(new Cookie(EnterpriseLoginDiscoveryController.PROOF_BINDING + state, "other-cookie")))
+                .andExpect(status().isFound())
+                .andExpect(header().string(HttpHeaders.LOCATION, "/portal/dashboard/organizations?samlLink=unavailable"))
+                .andReturn().getResponse();
+        assertThat(response.getHeaders(HttpHeaders.SET_COOKIE)).noneMatch(value -> value.contains("SKILLHUB_OIDC_PROOF_"));
+        verifyNoInteractions(callback, saml);
+    }
+
+    @Test
     void browserCanReadConfirmationWithNoSessionAndOnlyContinueWithCsrf() throws Exception {
         when(callback.confirmation(eq(ATTEMPT), eq(BINDING), any()))
-                .thenReturn(new EnterpriseLoginCallbackService.Confirmation("Example Organization", "alice", false));
+                .thenReturn(new EnterpriseLoginCallbackService.Confirmation("Example Organization", "alice", false, "OIDC"));
         when(callback.confirm(eq(ATTEMPT), eq(BINDING), any())).thenReturn("/dashboard");
 
         mockMvc.perform(get(CONFIRM).cookie(new Cookie(COOKIE_NAME, BINDING)))

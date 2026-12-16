@@ -8,6 +8,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.clearInvocations;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.verify;
@@ -32,10 +33,19 @@ import com.iflytek.skillhub.auth.connection.cas.CasProtocolClient;
 import com.iflytek.skillhub.auth.connection.cas.CasProtocolException;
 import com.iflytek.skillhub.auth.connection.ldap.LdapAccessProperties;
 import com.iflytek.skillhub.auth.connection.ldap.LdapDirectoryClient;
+import com.iflytek.skillhub.auth.connection.ldap.LdapDirectoryException;
+import com.iflytek.skillhub.auth.connection.ldap.LdapDirectoryIdentity;
 import com.iflytek.skillhub.auth.connection.oidc.EnterpriseOidcProperties;
 import com.iflytek.skillhub.auth.connection.oidc.OidcConnectionProbe;
+import com.iflytek.skillhub.auth.connection.persistence.LoginConnection;
+import com.iflytek.skillhub.auth.connection.persistence.LoginConnectionRevision;
 import com.iflytek.skillhub.auth.connection.persistence.LoginConnectionRepository;
+import com.iflytek.skillhub.auth.connection.saml.SamlAccessProperties;
+import com.iflytek.skillhub.auth.connection.saml.SamlConnectionConfiguration;
+import com.iflytek.skillhub.auth.connection.saml.SamlProtocolClient;
+import com.iflytek.skillhub.auth.connection.secret.LoginConnectionSecretService;
 import com.iflytek.skillhub.auth.connection.secret.LoginConnectionSecretReader;
+import com.iflytek.skillhub.auth.federation.association.EnterpriseIdentityAssociation;
 import com.iflytek.skillhub.auth.federation.association.EnterpriseIdentityAssociationException;
 import com.iflytek.skillhub.auth.federation.association.EnterpriseIdentityAssociationService;
 import com.iflytek.skillhub.auth.federation.association.ExternalIdentity;
@@ -99,6 +109,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.Callable;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.Executors;
@@ -107,10 +118,10 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.test.mock.mockito.MockBean;
-import org.springframework.boot.test.mock.mockito.SpyBean;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -176,8 +187,11 @@ class EnterpriseConnectionControllerIntegrationTest {
     @Autowired EnterpriseOidcProperties settings;
     @Autowired LdapAccessProperties ldapSettings;
     @Autowired CasAccessProperties casSettings;
+    @Autowired SamlAccessProperties samlSettings;
+    @Autowired SamlProtocolClient samlProtocol;
+    @Autowired LoginConnectionSecretService loginSecrets;
     @Autowired EnterpriseCasConnectionService casConnections;
-    @Autowired LoginConnectionSecretReader secretReader;
+    @MockitoSpyBean LoginConnectionSecretReader secretReader;
     @Autowired DirectoryProvisioningProperties directory;
     @Autowired EnterpriseIdentityRolloutProperties rollout;
     @Autowired IdentityCoreProperties core;
@@ -185,13 +199,13 @@ class EnterpriseConnectionControllerIntegrationTest {
     @Autowired EnterpriseIdentityAssociationService associations;
     @Autowired OidcPreauthorizationService preauthorizations;
     @Autowired DirectoryGroupRepository groups;
-    @MockBean EnterpriseLoginConfirmationStore confirmations;
-    @MockBean ObjectStorageService storage;
-    @MockBean SearchRebuildService searchRebuild;
-    @MockBean OidcConnectionProbe probe;
-    @MockBean LdapDirectoryClient ldapClient;
-    @MockBean CasProtocolClient casClient;
-    @SpyBean AuditLogService audit;
+    @MockitoBean EnterpriseLoginConfirmationStore confirmations;
+    @MockitoBean ObjectStorageService storage;
+    @MockitoBean SearchRebuildService searchRebuild;
+    @MockitoBean OidcConnectionProbe probe;
+    @MockitoBean LdapDirectoryClient ldapClient;
+    @MockitoBean CasProtocolClient casClient;
+    @MockitoSpyBean AuditLogService audit;
 
     @Test
     void managesApprovedCasRevisionsWithoutSecretsAndInvalidatesOldSnapshotsOnResume() throws Exception {
@@ -311,6 +325,326 @@ class EnterpriseConnectionControllerIntegrationTest {
             casSettings.setPublicBaseUrl(null);
             rollout.setOrganizationAllowlist(previousRollout);
             core.setMode(previousCoreMode);
+        }
+    }
+
+    @Test
+    void customDirectoryRequiresApprovedFieldsAndEmployeeEvidenceAndCannotChangeSubjectRules() throws Exception {
+        var tenant = tenant();
+        var other = tenant();
+        String slug = organizations.findById(tenant.id()).orElseThrow().getSlug();
+        String endpoint = "ldaps://custom.example.test:636";
+        String base = "ou=staff,dc=example,dc=test";
+        var config = mapper.createObjectNode().put("authority", "custom").put("url", endpoint)
+                .put("directoryType", "CUSTOM").put("baseDn", base).put("loginAttribute", "staffLogin")
+                .put("bindDn", "cn=reader,dc=example,dc=test");
+        var body = mapper.createObjectNode().put("displayName", "Custom staff");
+        body.set("configuration", config);
+        ldapSettings.setEnabled(true);
+        ldapSettings.setAllowedOrganizations(Set.of(slug, organizations.findById(other.id()).orElseThrow().getSlug()));
+        ldapSettings.setApprovedEndpoints(Map.of("custom", Set.of(endpoint)));
+        try {
+            submit(tenant.identity(), tenant.base() + "/ldap", body.toString()).andExpect(status().isBadRequest());
+            ldapSettings.setApprovedCustomProfiles(Map.of("custom", new LdapAccessProperties.CustomProfile(
+                    slug, endpoint, base, List.of("staffLogin"), "employee", "staffKey")));
+            submit(other.identity(), other.base() + "/ldap", body.toString()).andExpect(status().isBadRequest());
+            config.put("stableAttribute", "mail");
+            submit(tenant.identity(), tenant.base() + "/ldap", body.toString()).andExpect(status().isBadRequest());
+            config.remove("stableAttribute");
+            verifyNoInteractions(ldapClient);
+            var draft = data(submit(tenant.identity(), tenant.base() + "/ldap", body.toString()));
+            String path = tenant.base() + "/" + draft.path("id").asText();
+            String id = latestId(data(submit(tenant.secrets(), revision(path, latestId(draft)) + "/secret", secretBody())));
+            String rev = revision(path, id);
+            String confirmed = "{\"confirmed\":true}";
+            submit(tenant.identity(), rev + "/test", null).andExpect(status().isOk());
+            submit(tenant.identity(), rev + "/activate", confirmed).andExpect(status().isConflict());
+            when(ldapClient.lookup(any(), eq(FAKE_CREDENTIAL), eq("sample"))).thenReturn(
+                    new LdapDirectoryIdentity("staff-01", "sample", "Employee", null));
+            submit(tenant.identity(), rev + "/ldap-employee-check", "{\"username\":\"sample\"}")
+                    .andExpect(status().isOk()).andExpect(jsonPath("$.data.success").value(true));
+            submit(tenant.identity(), rev + "/activate", confirmed).andExpect(status().isOk())
+                    .andExpect(jsonPath("$.data.activeRevision.ldapConfiguration.directoryType").value("CUSTOM"));
+            ldapSettings.setApprovedCustomProfiles(Map.of("custom", new LdapAccessProperties.CustomProfile(
+                    slug, endpoint, base, List.of("staffLogin"), "employee", "replacementKey")));
+            var change = mapper.createObjectNode().put("expectedRevisionId", id);
+            change.set("configuration", config);
+            submit(tenant.identity(), path + "/ldap-revisions", change.toString()).andExpect(status().isConflict());
+            submit(tenant.identity(), rev + "/activate", confirmed).andExpect(status().isBadRequest());
+        } finally {
+            ldapSettings.setApprovedCustomProfiles(Map.of());
+            ldapSettings.setApprovedEndpoints(Map.of());
+            ldapSettings.setAllowedOrganizations(Set.of());
+            ldapSettings.setEnabled(false);
+        }
+    }
+
+    @Test
+    void authentikRequiresFreshEmployeeEvidenceAndDiscardsLateChecks() throws Exception {
+        var tenant = tenant();
+        var outsider = tenant();
+        String endpoint = "ldaps://directory.example.test:636";
+        var config = mapper.createObjectNode().put("authority", "staff").put("url", endpoint)
+                .put("directoryType", "AUTHENTIK").put("baseDn", "ou=users,dc=example,dc=test")
+                .put("bindDn", "cn=reader,ou=users,dc=example,dc=test");
+        var body = mapper.createObjectNode().put("displayName", "Staff directory");
+        body.set("configuration", config);
+        ldapSettings.setEnabled(true);
+        ldapSettings.setAllowedOrganizations(Set.of(organizations.findById(tenant.id()).orElseThrow().getSlug()));
+        ldapSettings.setApprovedEndpoints(Map.of("staff", Set.of(endpoint)));
+        try {
+            submit(tenant.identity(), tenant.base() + "/ldap", body.toString()).andExpect(status().isBadRequest());
+            ldapSettings.setApprovedAuthentikEndpoints(Map.of("staff", List.of(endpoint)));
+            var draft = data(submit(tenant.identity(), tenant.base() + "/ldap", body.toString()));
+            String path = tenant.base() + "/" + draft.path("id").asText();
+            String id = latestId(data(submit(tenant.secrets(), revision(path, latestId(draft)) + "/secret", secretBody())));
+            String rev = revision(path, id);
+            String check = rev + "/ldap-employee-check";
+            String sample = "{\"username\":\"private-test-person\"}";
+            String confirmed = "{\"confirmed\":true}";
+            submit(tenant.identity(), check, sample).andExpect(status().isConflict());
+            submit(tenant.secrets(), check, sample).andExpect(status().isForbidden());
+            submit(outsider.identity(), check, sample).andExpect(status().isForbidden());
+            submit(tenant.identity(), check, "{\"username\":\"staff\",\"password\":\"unexpected\"}")
+                    .andExpect(status().isBadRequest());
+            verifyNoInteractions(ldapClient);
+            submit(tenant.identity(), rev + "/test", null).andExpect(status().isOk());
+            submit(tenant.identity(), rev + "/activate", confirmed).andExpect(status().isConflict());
+            var person = new LdapDirectoryIdentity("opaque-user-id", "private-test-person", "Employee", null);
+            when(ldapClient.lookup(any(), eq(FAKE_CREDENTIAL), eq("private-test-person"))).thenReturn(person);
+            var success = data(submit(tenant.identity(), check, sample));
+            assertThat(success.path("success").asBoolean()).isTrue();
+            assertThat(success.toString()).doesNotContain(person.subject(), person.loginName(), FAKE_CREDENTIAL);
+            var entered = new CountDownLatch(1);
+            var release = new CountDownLatch(1);
+            when(ldapClient.lookup(any(), anyString(), eq("slow"))).thenAnswer(call -> {
+                assertThat(TransactionSynchronizationManager.isActualTransactionActive()).isFalse();
+                entered.countDown();
+                assertThat(release.await(10, TimeUnit.SECONDS)).isTrue();
+                return person;
+            });
+            when(ldapClient.lookup(any(), anyString(), eq("duplicate")))
+                    .thenThrow(new LdapDirectoryException(LdapDirectoryException.Reason.AMBIGUOUS_IDENTITY));
+            try (var executor = Executors.newSingleThreadExecutor()) {
+                var late = executor.submit(() -> submit(tenant.identity(), check, "{\"username\":\"slow\"}")
+                        .andReturn().getResponse().getStatus());
+                try {
+                    assertThat(entered.await(10, TimeUnit.SECONDS)).isTrue();
+                    submit(tenant.identity(), rev + "/activate", confirmed).andExpect(status().isConflict());
+                    submit(tenant.identity(), check, "{\"username\":\"duplicate\"}").andExpect(status().isOk())
+                            .andExpect(jsonPath("$.data.success").value(false));
+                } finally {
+                    release.countDown();
+                }
+                assertThat(late.get(15, TimeUnit.SECONDS)).isEqualTo(409);
+            }
+            assertEmployeeAudits(tenant, draft.path("id").asText(), id, "SUCCESS", "FAILED");
+            submit(tenant.identity(), rev + "/activate", confirmed).andExpect(status().isConflict());
+            mvc.perform(get(path + "/ldap-revisions").with(authentication(auth(tenant.identity()))))
+                    .andExpect(status().isOk()).andExpect(jsonPath("$.data.items[0].ldapConnectionCheck.success").value(true))
+                    .andExpect(jsonPath("$.data.items[0].ldapEmployeeCheck.success").value(false));
+            submit(tenant.identity(), check, sample).andExpect(status().isOk());
+            submit(tenant.identity(), rev + "/test", null).andExpect(status().isOk());
+            submit(tenant.identity(), rev + "/activate", confirmed).andExpect(status().isConflict());
+            submit(tenant.identity(), check, sample).andExpect(status().isOk());
+            var active = data(submit(tenant.identity(), rev + "/activate", confirmed)).path("activeRevision");
+            assertThat(active.path("ldapEmployeeCheck").path("success").asBoolean()).isTrue();
+            assertThat(active.path("lastSuccessfulLoginAt").asText("")).isEmpty();
+            assertThat(jdbc.queryForObject("SELECT count(*) FROM external_identity WHERE connection_id = ?",
+                    Integer.class, draft.path("id").asText())).isZero();
+            submit(tenant.identity(), path + "/suspend", confirmed).andExpect(status().isOk());
+            var change = mapper.createObjectNode().put("expectedRevisionId", id);
+            change.set("configuration", config.put("directoryType", "OPENLDAP"));
+            submit(tenant.identity(), path + "/ldap-revisions", change.toString()).andExpect(status().isConflict());
+            String rotated = latestId(data(submit(tenant.secrets(), rev + "/secret", secretBody())));
+            submit(tenant.identity(), revision(path, rotated) + "/ldap-employee-check", sample).andExpect(status().isConflict());
+            submit(tenant.identity(), rev + "/activate", confirmed).andExpect(status().isConflict());
+            submit(tenant.identity(), rev + "/resume", confirmed).andExpect(status().isOk());
+
+            String next = revision(path, rotated);
+            submit(tenant.identity(), next + "/test", null).andExpect(status().isOk());
+            when(ldapClient.lookup(any(), anyString(), eq("withdraw-approval"))).thenAnswer(call -> {
+                ldapSettings.setApprovedAuthentikEndpoints(Map.of());
+                return person;
+            });
+            submit(tenant.identity(), next + "/ldap-employee-check", "{\"username\":\"withdraw-approval\"}")
+                    .andExpect(status().isBadRequest());
+            assertEmployeeAudits(tenant, draft.path("id").asText(), rotated, "FAILED");
+            mvc.perform(get(path).with(authentication(auth(tenant.identity())))).andExpect(status().isOk())
+                    .andExpect(jsonPath("$.data.activeRevisionId").value(id))
+                    .andExpect(jsonPath("$.data.lastTestedRevisionId").doesNotExist())
+                    .andExpect(jsonPath("$.data.latestRevision.ldapConnectionCheck.failureReason").value("LDAP_TARGET"))
+                    .andExpect(jsonPath("$.data.latestRevision.ldapEmployeeCheck.failureReason").value("LDAP_TARGET"));
+            ldapSettings.setApprovedAuthentikEndpoints(Map.of("staff", List.of(endpoint)));
+            submit(tenant.identity(), next + "/activate", confirmed).andExpect(status().isConflict());
+            submit(tenant.identity(), next + "/ldap-employee-check", sample).andExpect(status().isConflict());
+            submit(tenant.identity(), next + "/test", null).andExpect(status().isOk())
+                    .andExpect(jsonPath("$.data.success").value(true));
+
+            var membership = memberships.findCurrentByOrganizationIdAndUserId(tenant.id(), tenant.identity()).orElseThrow();
+            when(ldapClient.lookup(any(), anyString(), eq("withdraw-access"))).thenAnswer(call -> {
+                assertThat(deprovisionMembership(membership.getId())).isOne();
+                return person;
+            });
+            submit(tenant.identity(), next + "/ldap-employee-check", "{\"username\":\"withdraw-access\"}")
+                    .andExpect(status().isForbidden());
+            mvc.perform(get(path).with(authentication(auth(tenant.owner())))).andExpect(status().isOk())
+                    .andExpect(jsonPath("$.data.activeRevisionId").value(id))
+                    .andExpect(jsonPath("$.data.latestRevision.ldapEmployeeCheck").doesNotExist());
+        } finally {
+            ldapSettings.setApprovedAuthentikEndpoints(Map.of());
+            ldapSettings.setApprovedEndpoints(Map.of());
+            ldapSettings.setAllowedOrganizations(Set.of());
+            ldapSettings.setEnabled(false);
+        }
+    }
+
+    private void assertEmployeeAudits(Tenant tenant, String connectionId, String revisionId, String... outcomes)
+            throws Exception {
+        var rows = jdbc.queryForList("""
+                SELECT actor_user_id, target_type, result, detail_json::text AS detail
+                FROM audit_log WHERE organization_id = ? AND target_ref = ? AND action = 'LDAP_EMPLOYEE_CHECKED'
+                  AND detail_json::jsonb ->> 'revisionId' = ? ORDER BY id
+                """, tenant.id(), connectionId, revisionId);
+        assertThat(rows).extracting(row -> (String) row.get("result")).containsExactly(outcomes);
+        for (var row : rows) {
+            assertThat(row).containsEntry("actor_user_id", tenant.identity()).containsEntry("target_type", "LOGIN_CONNECTION");
+            var detail = mapper.readTree((String) row.get("detail"));
+            assertThat(detail.path("from").asText()).isIn("UNTESTED", "SUCCEEDED", "FAILED");
+            assertThat(detail).isEqualTo(mapper.createObjectNode().put("revisionId", revisionId)
+                    .put("from", detail.path("from").asText())
+                    .put("to", "SUCCESS".equals(row.get("result")) ? "SUCCEEDED" : "FAILED"));
+        }
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = {false, true})
+    void withdrawnLdapApprovalInvalidatesBothChecksBeforeReadingCredentials(boolean employee) throws Exception {
+        var tenant = tenant();
+        String endpoint = "ldaps://directory.example.test:636";
+        String sample = "{\"username\":\"private-test-person\"}";
+        String confirmed = "{\"confirmed\":true}";
+        ldapSettings.setEnabled(true);
+        ldapSettings.setAllowedOrganizations(Set.of(organizations.findById(tenant.id()).orElseThrow().getSlug()));
+        ldapSettings.setApprovedEndpoints(Map.of("staff", Set.of(endpoint)));
+        ldapSettings.setApprovedAuthentikEndpoints(Map.of("staff", List.of(endpoint)));
+        try {
+            var draft = data(submit(tenant.identity(), tenant.base() + "/ldap", """
+                    {"displayName":"Staff directory","configuration":{"authority":"staff","url":"%s",
+                     "directoryType":"AUTHENTIK","baseDn":"ou=users,dc=example,dc=test",
+                     "bindDn":"cn=reader,ou=users,dc=example,dc=test"}}
+                    """.formatted(endpoint)));
+            String connectionId = draft.path("id").asText();
+            String path = tenant.base() + "/" + connectionId;
+            String id = latestId(data(submit(tenant.secrets(), revision(path, latestId(draft)) + "/secret", secretBody())));
+            String rev = revision(path, id);
+            String check = rev + "/ldap-employee-check";
+            when(ldapClient.lookup(any(), eq(FAKE_CREDENTIAL), eq("private-test-person")))
+                    .thenReturn(new LdapDirectoryIdentity("opaque-user-id", "private-test-person", "Employee", null));
+            submit(tenant.identity(), rev + "/test", null).andExpect(status().isOk())
+                    .andExpect(jsonPath("$.data.success").value(true));
+            submit(tenant.identity(), check, sample).andExpect(status().isOk())
+                    .andExpect(jsonPath("$.data.success").value(true));
+            clearInvocations(ldapClient, secretReader);
+            if (employee) {
+                ldapSettings.setApprovedEndpoints(Map.of());
+            } else {
+                ldapSettings.setApprovedAuthentikEndpoints(Map.of());
+            }
+            submit(tenant.identity(), employee ? check : rev + "/test", employee ? sample : null)
+                    .andExpect(status().isOk()).andExpect(jsonPath("$.data.success").value(false))
+                    .andExpect(jsonPath("$.data.failureReason").value("LDAP_TARGET"));
+            submit(tenant.identity(), rev + "/activate", confirmed).andExpect(status().isBadRequest());
+            ldapSettings.setApprovedEndpoints(Map.of("staff", Set.of(endpoint)));
+            ldapSettings.setApprovedAuthentikEndpoints(Map.of("staff", List.of(endpoint)));
+            var detail = mvc.perform(get(path).with(authentication(auth(tenant.identity())))).andExpect(status().isOk())
+                    .andExpect(jsonPath("$.data.lastTestedRevisionId").doesNotExist())
+                    .andExpect(jsonPath("$.data.health.status").value("FAILED"))
+                    .andExpect(jsonPath("$.data.latestRevision.ldapConnectionCheck.success").value(false))
+                    .andExpect(jsonPath("$.data.latestRevision.ldapConnectionCheck.failureReason").value("LDAP_TARGET"));
+            if (employee) {
+                detail.andExpect(jsonPath("$.data.latestRevision.ldapEmployeeCheck.success").value(false))
+                        .andExpect(jsonPath("$.data.latestRevision.ldapEmployeeCheck.failureReason").value("LDAP_TARGET"));
+                assertEmployeeAudits(tenant, connectionId, id, "SUCCESS", "FAILED");
+            } else {
+                detail.andExpect(jsonPath("$.data.latestRevision.ldapEmployeeCheck").doesNotExist());
+            }
+            submit(tenant.identity(), rev + "/activate", confirmed).andExpect(status().isConflict());
+            submit(tenant.identity(), check, sample).andExpect(status().isConflict());
+            verifyNoInteractions(ldapClient, secretReader);
+            submit(tenant.identity(), rev + "/test", null).andExpect(status().isOk());
+            submit(tenant.identity(), rev + "/activate", confirmed).andExpect(status().isConflict());
+            submit(tenant.identity(), check, sample).andExpect(status().isOk());
+            submit(tenant.identity(), rev + "/activate", confirmed).andExpect(status().isOk())
+                    .andExpect(jsonPath("$.data.activeRevisionId").value(id));
+
+            doAnswer(call -> {
+                ldapSettings.setApprovedAuthentikEndpoints(Map.of());
+                return null;
+            }).when(ldapClient).probe(any(), eq(FAKE_CREDENTIAL));
+            submit(tenant.identity(), rev + "/test", null).andExpect(status().isBadRequest());
+            mvc.perform(get(path).with(authentication(auth(tenant.identity())))).andExpect(status().isOk())
+                    .andExpect(jsonPath("$.data.lastTestedRevisionId").doesNotExist())
+                    .andExpect(jsonPath("$.data.activeRevision.ldapConnectionCheck.failureReason").value("LDAP_TARGET"))
+                    .andExpect(jsonPath("$.data.activeRevision.ldapEmployeeCheck").doesNotExist());
+        } finally {
+            ldapSettings.setApprovedAuthentikEndpoints(Map.of());
+            ldapSettings.setApprovedEndpoints(Map.of());
+            ldapSettings.setAllowedOrganizations(Set.of());
+            ldapSettings.setEnabled(false);
+        }
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = {false, true})
+    void firstActivationOfHistoricalLdapRevisionCannotInheritAnotherDomainsSecret(boolean changeType) throws Exception {
+        var tenant = tenant();
+        String endpoint = "ldaps://directory.example.test:636";
+        var original = mapper.createObjectNode().put("authority", "staff").put("url", endpoint)
+                .put("directoryType", "OPENLDAP").put("baseDn", "dc=example,dc=test")
+                .put("bindDn", "cn=reader,dc=example,dc=test");
+        var body = mapper.createObjectNode().put("displayName", "Staff directory");
+        body.set("configuration", original);
+        ldapSettings.setEnabled(true);
+        ldapSettings.setAllowedOrganizations(Set.of(organizations.findById(tenant.id()).orElseThrow().getSlug()));
+        ldapSettings.setApprovedEndpoints(Map.of("staff", Set.of(endpoint), "other", Set.of(endpoint)));
+        try {
+            var draft = data(submit(tenant.identity(), tenant.base() + "/ldap", body.toString()));
+            String path = tenant.base() + "/" + draft.path("id").asText();
+            String first = latestId(data(submit(tenant.secrets(), revision(path, latestId(draft)) + "/secret", secretBody())));
+            var change = mapper.createObjectNode().put("expectedRevisionId", first);
+            var other = original.deepCopy();
+            if (changeType) {
+                other.put("directoryType", "ACTIVE_DIRECTORY");
+            } else {
+                other.put("authority", "other");
+            }
+            change.set("configuration", other);
+            var second = data(submit(tenant.identity(), path + "/ldap-revisions", change.toString())
+                    .andExpect(jsonPath("$.data.latestRevision.secretConfigured").value(false)));
+            String latest = latestId(data(submit(tenant.secrets(), revision(path, latestId(second)) + "/secret",
+                    mapper.createObjectNode().put("clientSecret", FAKE_CREDENTIAL + "-other").toString())));
+            submit(tenant.identity(), revision(path, first) + "/test", null).andExpect(status().isOk());
+            verify(ldapClient).probe(any(), eq(FAKE_CREDENTIAL));
+            submit(tenant.identity(), revision(path, first) + "/activate", "{\"confirmed\":true}")
+                    .andExpect(status().isOk()).andExpect(jsonPath("$.data.activeRevisionId").value(first))
+                    .andExpect(jsonPath("$.data.latestRevision.id").value(latest));
+            submit(tenant.identity(), revision(path, latest) + "/test", null).andExpect(status().isConflict());
+            change.set("configuration", original);
+            submit(tenant.identity(), path + "/ldap-revisions", change.toString()).andExpect(status().isConflict());
+            change.put("expectedRevisionId", latest);
+            var next = data(submit(tenant.identity(), path + "/ldap-revisions", change.toString())
+                    .andExpect(jsonPath("$.data.activeRevisionId").value(first))
+                    .andExpect(jsonPath("$.data.latestRevision.secretConfigured").value(false)));
+            assertThat(jdbc.queryForObject("SELECT secret_binding_version FROM login_connection_revision WHERE id = ?",
+                    Long.class, latestId(next))).isNull();
+            clearInvocations(ldapClient, secretReader);
+            submit(tenant.identity(), revision(path, latestId(next)) + "/test", null).andExpect(status().isConflict());
+            verifyNoInteractions(ldapClient, secretReader);
+        } finally {
+            ldapSettings.setApprovedEndpoints(Map.of());
+            ldapSettings.setAllowedOrganizations(Set.of());
+            ldapSettings.setEnabled(false);
         }
     }
 
@@ -560,6 +894,117 @@ class EnterpriseConnectionControllerIntegrationTest {
                 SELECT detail_json::text FROM audit_log WHERE organization_id = ? AND action LIKE 'OIDC_PREAUTHORIZATION_%'
                 """, String.class, tenant.id())).hasSize(2).allSatisfy(detail ->
                 assertThat(detail).contains(claimId, member).doesNotContain(subject, "subject"));
+    }
+
+    @Test
+    void samlAdministratorRegistersOnlyPendingMembersOnTheirOrganizationConnection() throws Exception {
+        Tenant tenant = tenant();
+        Tenant outsider = tenant();
+        String member = directoryMember(tenant, "employee", true);
+        String subject = "employee-ID-01";
+        String endpoint = "https://login.example.test/sso";
+        var priorAllowlist = rollout.getOrganizationAllowlist();
+        var priorSlugs = samlSettings.getAllowedOrganizations();
+        var priorEndpoints = samlSettings.getApprovedEndpoints();
+        String priorBase = samlSettings.getPublicBaseUrl();
+        boolean priorEnabled = samlSettings.isEnabled();
+        try {
+            rollout.setOrganizationAllowlist(Set.of(tenant.id()));
+            samlSettings.setEnabled(true);
+            samlSettings.setAllowedOrganizations(Set.of(organizations.findById(tenant.id()).orElseThrow().getSlug()));
+            samlSettings.setPublicBaseUrl("https://registry.example.test");
+            samlSettings.setApprovedEndpoints(Set.of(endpoint));
+            var signing = samlProtocol.generateSigningKey();
+            var connection = transaction.execute(tx -> {
+                var row = LoginConnection.createOrganizationSaml(tenant.id(), "Corporate SAML", tenant.owner(), Instant.now());
+                entities.persist(row);
+                entities.flush();
+                long version = loginSecrets.writeSaml(tenant.id(), row.getId(), tenant.owner(),
+                        signing.privateKeyPkcs8().getBytes(StandardCharsets.US_ASCII), Instant.now());
+                var config = new SamlConnectionConfiguration("https://identity.example.test", endpoint,
+                        List.of(signing.certificate()), null, signing.certificate());
+                var revision = LoginConnectionRevision.createSaml(row.getId(), 1L, config, version, tenant.owner(), Instant.now());
+                entities.persist(revision);
+                entities.flush();
+                row.recordSuccessfulTest(revision.getId(), Instant.now());
+                row.activate(revision.getId(), Instant.now());
+                return new SelectedConnection(row.getId(), revision.getId());
+            });
+            String path = tenant.base() + "/" + connection.id() + "/saml-registrations";
+            var body = mapper.createObjectNode().put("subject", subject).put("expectedRevisionId", connection.activeRevisionId())
+                    .put("membershipId", member);
+            submit(outsider.identity(), path, body.toString()).andExpect(status().isForbidden());
+            var saved = data(submit(tenant.identity(), path, body.toString()));
+            assertThat(saved.path("membershipId").asText()).isEqualTo(member);
+            assertThat(saved.path("status").asText()).isEqualTo("PENDING");
+            submit(tenant.identity(), path, body.toString()).andExpect(status().isConflict());
+            var list = data(mvc.perform(get(path).with(authentication(auth(tenant.identity())))));
+            assertThat(list.path("items").get(0).path("subject").asText()).isEqualTo(subject);
+            mvc.perform(delete(path + "/" + saved.path("id").asText()).with(authentication(auth(tenant.identity()))).with(csrf()))
+                    .andExpect(status().isOk());
+            assertThat(jdbc.queryForObject("SELECT status FROM preprovisioned_login_subject WHERE id = ?",
+                    String.class, saved.path("id").asText())).isEqualTo("REVOKED");
+            assertThat(jdbc.queryForObject("SELECT status FROM organization_membership WHERE id = ?", String.class, member))
+                    .isEqualTo("PROVISIONED");
+        } finally {
+            rollout.setOrganizationAllowlist(priorAllowlist);
+            samlSettings.setEnabled(priorEnabled);
+            samlSettings.setAllowedOrganizations(priorSlugs);
+            samlSettings.setApprovedEndpoints(priorEndpoints);
+            samlSettings.setPublicBaseUrl(priorBase);
+        }
+    }
+
+    @Test
+    void concurrentSamlConfirmationsConsumeOneRegistrationAndKeepItsOriginalAccount() throws Exception {
+        Tenant tenant = tenant();
+        enablePreauthorization(tenant);
+        String connection = UUID.randomUUID().toString();
+        String member = directoryMember(tenant, "employee", true);
+        String issuer = "https://identity.example.test";
+        String subject = "Employee-" + UUID.randomUUID();
+        jdbc.update("""
+                INSERT INTO login_connection(id, public_handle, scope_type, organization_id, display_name, adapter_key)
+                VALUES (?, ?, 'ORGANIZATION', ?, 'SAML', 'saml')
+                """, connection, connection, tenant.id());
+        jdbc.update("""
+                INSERT INTO preprovisioned_login_subject(id, organization_id, membership_id, login_connection_id,
+                    issuer, subject_type, subject_value, first_login_only) VALUES (?, ?, ?, ?, ?, 'saml', ?, TRUE)
+                """, UUID.randomUUID().toString(), tenant.id(), member, connection, issuer, subject);
+        var assertion = new IdentityAssertion(Optional.of(tenant.id()), connection, URI.create(issuer),
+                new SubjectRef(SubjectType.SAML, subject), Optional.empty(), Optional.empty(), Optional.empty(),
+                Optional.empty(), Set.of(), Instant.now(), Map.of());
+        var ready = new CountDownLatch(2);
+        var start = new CountDownLatch(1);
+        Callable<EnterpriseIdentityAssociation> confirm = () -> {
+            ready.countDown();
+            assertThat(start.await(5, TimeUnit.SECONDS)).isTrue();
+            return associations.associateSamlWithAuthorityCheck(assertion, null, () -> {
+                organizations.findByIdForWrite(tenant.id()).orElseThrow();
+                connections.lockByOrganizationIdAndId(tenant.id(), connection).orElseThrow();
+            });
+        };
+        try (var workers = Executors.newFixedThreadPool(2)) {
+            var one = workers.submit(confirm);
+            var two = workers.submit(confirm);
+            try {
+                assertThat(ready.await(5, TimeUnit.SECONDS)).isTrue();
+            } finally {
+                start.countDown();
+            }
+            var first = one.get(10, TimeUnit.SECONDS);
+            var second = two.get(10, TimeUnit.SECONDS);
+            assertThat(first.accountCreated()).isNotEqualTo(second.accountCreated());
+            assertThat(first.externalIdentityId()).isEqualTo(second.externalIdentityId());
+            assertThat(first.userId()).isEqualTo(second.userId());
+            assertThat(first.membershipId()).isEqualTo(member);
+            assertThat(jdbc.queryForObject("SELECT status FROM preprovisioned_login_subject WHERE membership_id = ?",
+                    String.class, member)).isEqualTo("CONSUMED");
+            assertThat(jdbc.queryForObject("SELECT count(*) FROM external_identity WHERE connection_id = ?",
+                    Integer.class, connection)).isOne();
+            assertThat(jdbc.queryForObject("SELECT user_id FROM organization_membership WHERE id = ?", String.class, member))
+                    .isEqualTo(first.userId());
+        }
     }
 
     @Test

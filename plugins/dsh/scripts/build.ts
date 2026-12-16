@@ -53,8 +53,9 @@ try {
   }
   await writeFile(join(protocol, 'tsconfig.json'), JSON.stringify({ compilerOptions, include: ['declarations/**/*.d.ts'] }));
   await cp(join(root, 'src/host'), join(plugin, 'src/host'), { recursive: true });
+  await cp(join(root, 'src/coordinate.ts'), join(plugin, 'src/coordinate.ts'));
   await writeFile(join(plugin, 'package.json'), JSON.stringify({ ...manifest, exports: { ...manifest.exports, '.': './src/host/index.ts' } }));
-  await writeFile(join(plugin, 'tsconfig.json'), JSON.stringify({ compilerOptions, include: ['src/host/index.ts'] }));
+  await writeFile(join(plugin, 'tsconfig.json'), JSON.stringify({ compilerOptions, include: ['src/host/index.ts', 'src/coordinate.ts'] }));
   await writeFile(join(staging, 'tsconfig.host.json'), JSON.stringify({ compilerOptions, files: [], references: [plugin, protocol, ...boundaryPackages].map(path => ({ path })) }));
   // Dependencies resolve through the real installed package graph, not DSH source.
   const { symlink } = await import('node:fs/promises');

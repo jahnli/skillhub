@@ -32,9 +32,12 @@ import org.springframework.security.oauth2.core.oidc.OidcIdToken;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.security.oauth2.jwt.JwtException;
+import org.springframework.security.oauth2.jwt.JwtIssuerValidator;
+import org.springframework.security.oauth2.jwt.JwtTypeValidator;
 import org.springframework.security.oauth2.jwt.JwtValidators;
 import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
-import org.springframework.security.web.util.matcher.AntPathRequestMatcher;
+import org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher;
+import org.springframework.http.HttpMethod;
 import org.springframework.security.web.util.matcher.RequestMatcher;
 import org.springframework.stereotype.Component;
 import org.springframework.util.StringUtils;
@@ -46,8 +49,7 @@ import org.springframework.web.util.UriComponentsBuilder;
 @Component
 public class CasdoorSessionLogout {
     private static final Logger log = LoggerFactory.getLogger(CasdoorSessionLogout.class);
-    public static final RequestMatcher BACK_CHANNEL = new AntPathRequestMatcher(
-            "/api/v1/auth/back-channel-logout", "POST");
+    public static final RequestMatcher BACK_CHANNEL = PathPatternRequestMatcher.pathPattern(HttpMethod.POST, "/api/v1/auth/back-channel-logout");
     public static final String BROWSER_REDIRECT = CasdoorSessionLogout.class.getName() + ".redirect";
     static final String SESSION_TOKEN = CasdoorSessionLogout.class.getName() + ".idToken";
     static final String LOGOUT_EVENT = "http://schemas.openid.net/event/backchannel-logout";
@@ -69,7 +71,7 @@ public class CasdoorSessionLogout {
     private final Duration markerLifetime;
     public static final String LOGIN_CALLBACK = "/api/v1/auth/login/callback";
     private static final String LOGOUT_CALLBACK = "/api/v1/auth/logout/callback";
-    private static final RequestMatcher LOGOUT_RETURN = new AntPathRequestMatcher(LOGOUT_CALLBACK, "GET");
+    private static final RequestMatcher LOGOUT_RETURN = PathPatternRequestMatcher.pathPattern(HttpMethod.GET, LOGOUT_CALLBACK);
 
     public CasdoorSessionLogout(ClientRegistrationRepository registrations, StringRedisTemplate redis, CasdoorRegistration casdoor,
             @Value("${spring.session.redis.namespace:skillhub:session}") String sessionNamespace,
@@ -266,7 +268,11 @@ public class CasdoorSessionLogout {
                 .jwtProcessorCustomizer(processor -> processor.setJWSTypeVerifier(
                         new DefaultJOSEObjectTypeVerifier<>(JOSEObjectType.JWT, new JOSEObjectType("logout+jwt"), null)))
                 .build();
-        decoder.setJwtValidator(JwtValidators.createDefaultWithIssuer(provider.getIssuerUri()));
+        // Spring Security 7 also checks the type after Nimbus verifies the signed notice.
+        var logoutTypes = new JwtTypeValidator("JWT", "logout+jwt");
+        logoutTypes.setAllowEmpty(true);
+        decoder.setJwtValidator(JwtValidators.createDefaultWithValidators(
+                new JwtIssuerValidator(provider.getIssuerUri()), logoutTypes));
         return decoder;
     }
 }

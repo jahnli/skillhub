@@ -41,6 +41,7 @@ describe('publication version preview', () => {
     { name: 'other-skill' },
     { userId: 'bob' },
     { selectionKey: 'file-2' },
+    { skillId: 202 },
   ])('does not show late data from the previous selection: %j', async change => {
     let finishPrevious!: (value: { version: string }) => void
     preview.mockImplementationOnce(() => new Promise(resolve => { finishPrevious = resolve }))

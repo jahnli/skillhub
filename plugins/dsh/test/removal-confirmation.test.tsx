@@ -5,7 +5,7 @@ import { RemovalConfirmationSummary } from '../src/client/removal-control.js';
 const item = { namespace: 'global', slug: 'meeting-notes', scope: 'user' };
 test('removal summary keeps identity, version, chosen scope and the scope-specific impact', () => {
   const html = renderToStaticMarkup(<RemovalConfirmationSummary item={item} version="1.2.0" stale={false} />);
-  expect(html).toContain('@global/meeting-notes · v1.2.0');
+  expect(html).toContain('@semi/global/meeting-notes · v1.2.0');
   expect(html).toContain('所有项目（当前用户）');
   expect(html).toContain('项目内的独立安装保留');
   for (const text of ['来源：', '目标主机', '确认有效至', '操作 ID', '/tmp/', 'http://', '正在运行的任务']) expect(html).not.toContain(text);

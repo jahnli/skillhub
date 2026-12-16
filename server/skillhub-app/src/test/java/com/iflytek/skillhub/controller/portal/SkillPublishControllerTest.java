@@ -20,7 +20,9 @@ import com.iflytek.skillhub.TestRedisConfig;
 import com.iflytek.skillhub.auth.device.DeviceAuthService;
 import com.iflytek.skillhub.auth.rbac.PlatformPrincipal;
 import com.iflytek.skillhub.domain.namespace.NamespaceMemberRepository;
+import com.iflytek.skillhub.domain.skill.Skill;
 import com.iflytek.skillhub.domain.skill.SkillVersion;
+import com.iflytek.skillhub.domain.skill.service.SkillSelectionRequiredException;
 import com.iflytek.skillhub.domain.skill.SkillVersionStatus;
 import com.iflytek.skillhub.domain.skill.SkillVisibility;
 import com.iflytek.skillhub.domain.skill.service.SkillPublishService;
@@ -36,9 +38,9 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.context.annotation.Import;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
@@ -56,16 +58,16 @@ class SkillPublishControllerTest {
     @Autowired
     private MockMvc mockMvc;
 
-    @MockBean
+    @MockitoBean
     private SkillPublishService skillPublishService;
 
-    @MockBean
+    @MockitoBean
     private NamespaceMemberRepository namespaceMemberRepository;
 
-    @MockBean
+    @MockitoBean
     private DeviceAuthService deviceAuthService;
 
-    @MockBean
+    @MockitoBean
     private SkillHubMetrics skillHubMetrics;
 
     @ParameterizedTest
@@ -289,6 +291,54 @@ class SkillPublishControllerTest {
                 .with(authentication(auth)).with(csrf()))
                 .andExpect(status().isBadRequest());
         verifyNoInteractions(skillPublishService);
+    }
+
+    @Test
+    void publishSelectionRequiredReturnsTheCandidatesAsData() throws Exception {
+        Skill maintained = Skill.namespaceOwned(1L, "demo-skill", SkillVisibility.NAMESPACE_ONLY);
+        ReflectionTestUtils.setField(maintained, "id", 202L);
+        maintained.setDisplayName("Demo Skill");
+        given(skillPublishService.publishSelectedVersion(eq("semi"), ArgumentMatchers.<List<PackageEntry>>any(),
+                eq("usr_1"), eq(SkillVisibility.NAMESPACE_ONLY), eq(Set.of()), eq(false),
+                ArgumentMatchers.isNull(), ArgumentMatchers.isNull(), ArgumentMatchers.isNull(), eq(false),
+                ArgumentMatchers.isNull(), ArgumentMatchers.isNull(), eq(com.iflytek.skillhub.domain.skill.metadata.SkillVersionBump.PATCH)))
+                .willThrow(new SkillSelectionRequiredException("demo-skill", List.of(maintained)));
+        var principal = new PlatformPrincipal("usr_1", "publisher", "publisher@example.com", "", "local", Set.of());
+        var auth = new UsernamePasswordAuthenticationToken(principal, null, List.of(new SimpleGrantedAuthority("ROLE_USER")));
+
+        mockMvc.perform(multipart("/api/web/skills/semi/publish")
+                .file(new MockMultipartFile("file", "skill.zip", "application/zip", buildZipBytes()))
+                .param("visibility", "NAMESPACE_ONLY")
+                .with(authentication(auth)).with(csrf()))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value(409))
+                .andExpect(jsonPath("$.errorCode").value("error.skill.selectionRequired"))
+                .andExpect(jsonPath("$.msg").value(org.hamcrest.Matchers.containsString("202")))
+                .andExpect(jsonPath("$.data.slug").value("demo-skill"))
+                .andExpect(jsonPath("$.data.candidates.length()").value(1))
+                .andExpect(jsonPath("$.data.candidates[0].skillId").value(202))
+                .andExpect(jsonPath("$.data.candidates[0].displayName").value("Demo Skill"))
+                .andExpect(jsonPath("$.data.candidates[0].visibility").value("NAMESPACE_ONLY"));
+    }
+
+    @Test
+    void publishPassesTheSelectedRecordOn() throws Exception {
+        SkillVersion version = new SkillVersion(202L, "2.0.0", "usr_1");
+        version.setStatus(SkillVersionStatus.PENDING_REVIEW);
+        given(skillPublishService.publishSelectedVersion(eq("semi"), ArgumentMatchers.<List<PackageEntry>>any(),
+                eq("usr_1"), eq(SkillVisibility.NAMESPACE_ONLY), eq(Set.of()), eq(false),
+                ArgumentMatchers.isNull(), ArgumentMatchers.isNull(), ArgumentMatchers.isNull(), eq(false),
+                ArgumentMatchers.isNull(), eq(202L), eq(com.iflytek.skillhub.domain.skill.metadata.SkillVersionBump.PATCH)))
+                .willReturn(new SkillPublishService.PublishResult(202L, "demo-skill", version));
+        var principal = new PlatformPrincipal("usr_1", "publisher", "publisher@example.com", "", "local", Set.of());
+        var auth = new UsernamePasswordAuthenticationToken(principal, null, List.of(new SimpleGrantedAuthority("ROLE_USER")));
+
+        mockMvc.perform(multipart("/api/web/skills/semi/publish")
+                .file(new MockMultipartFile("file", "skill.zip", "application/zip", buildZipBytes()))
+                .param("visibility", "NAMESPACE_ONLY").param("skillId", "202")
+                .with(authentication(auth)).with(csrf()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.skillId").value(202));
     }
 
     @Test

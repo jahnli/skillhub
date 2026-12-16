@@ -1,49 +1,66 @@
 import { LoadingIndicator } from '@/shared/components/loading-indicator'
+import type { OrganizationDetailSearch } from '@/app/router'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { onboardingOverviewKey } from './organization-onboarding-overview-key'
 import { Plus, RefreshCw } from 'lucide-react'
 import { Fragment, useId, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
-import { organizationConnectionApi, type CasConnectionConfiguration, type LdapConnectionConfiguration, type OrganizationLoginConnection } from '@/api/client'
+import { organizationConnectionApi, type CasConnectionConfiguration, type FeishuConnectionConfiguration, type LdapConnectionConfiguration, type OrganizationLoginConnection } from '@/api/client'
 import { ConfirmDialog } from '@/shared/components/confirm-dialog'
 import { Pagination } from '@/shared/components/pagination'
 import { useCopyToClipboard } from '@/shared/lib/clipboard'
 import { toast } from '@/shared/lib/toast'
+import { withBasePath } from '@/shared/lib/base-path'
 import { Button } from '@/shared/ui/button'
 import { Card } from '@/shared/ui/card'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/shared/ui/dialog'
 import { Input } from '@/shared/ui/input'
 import { Label } from '@/shared/ui/label'
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from '@/shared/ui/select'
-import { OrganizationCasRegistrations } from './organization-cas-registrations'
+import { OrganizationSubjectRegistrations } from './organization-subject-registrations'
+import { SamlConnectionCreate, SamlConnectionDetails } from './organization-saml-management'
 import { OrganizationLoginBindings } from './organization-login-bindings'
 import { OrganizationLdapRegistrations } from './organization-ldap-registrations'
+import { ldapChecks, ldapMapping, LdapRevisionChecks } from './organization-ldap-checks'
+import { LdapFromLogin } from './organization-ldap-settings'
+import { ldapKey } from './organization-ldap-queries'
 
 const PAGE_SIZE = 20
 const touchAction = 'min-h-11 sm:min-h-0'
 
 type Draft = NonNullable<OrganizationLoginConnection['latestRevision']>
-type Protocol = 'OIDC' | 'LDAP' | 'CAS'
-const adapterProtocols: Partial<Record<string, Protocol>> = { ldap: 'LDAP', cas: 'CAS' }
+type Protocol = 'OIDC' | 'LDAP' | 'CAS' | 'FEISHU'
+const adapterProtocols: Partial<Record<string, Protocol>> = { ldap: 'LDAP', cas: 'CAS', feishu: 'FEISHU' }
 type ConnectionEditor = { protocol: Protocol } & (
-  { kind: 'create' } | { kind: 'revise' | 'secret'; connectionId: string; draft: Draft }
+  { kind: 'create' } | { kind: 'revise' | 'secret'; connectionId: string; draft: Draft; activeLdap?: Draft }
 )
 type LifecycleAction = {
   connectionId: string
   name: string
 } & ({ kind: 'activate' | 'resume'; revisionId: string; revision?: number } | { kind: 'suspend' | 'disable' })
-type Scope = {
+type Scope = Pick<OrganizationDetailSearch, 'samlPage' | 'samlConnection' | 'samlTrial'> & {
   viewerId: string
   organizationId: string
   canManage: boolean
   canWriteSecret: boolean
+  canConfigureDirectory?: boolean
 }
 
-export function OrganizationLoginConnections({ viewerId, organizationId, canManage, canWriteSecret }: Scope) {
+function conflictsWithLdapIdentity(revision: Draft, active?: Draft) {
+  const locked = active?.ldapConfiguration
+  return !!locked && (revision.ldapConfiguration?.directoryType !== locked.directoryType
+    || revision.ldapConfiguration?.authority !== locked.authority)
+}
+
+export function OrganizationLoginConnections({ viewerId, organizationId, canManage, canWriteSecret, canConfigureDirectory, samlPage, samlConnection, samlTrial }: Scope) {
   const { t } = useTranslation()
   const queryClient = useQueryClient()
-  const [page, setPage] = useState(0)
-  const [selected, setSelected] = useState<string>()
+  const [trialFeedback] = useState(() => {
+    const result = new URLSearchParams(window.location.search).get('feishuTrial')
+    return result === 'passed' ? 'passed' : result === 'unavailable' ? 'unavailable' : undefined
+  })
+  const [page, setPage] = useState(samlPage ?? 0)
+  const [selected, setSelected] = useState(samlConnection)
   const [showHistory, setShowHistory] = useState(false)
   const [historyPage, setHistoryPage] = useState(0)
   const [historyRevisionId, setHistoryRevisionId] = useState<string>()
@@ -51,6 +68,7 @@ export function OrganizationLoginConnections({ viewerId, organizationId, canMana
   const [editor, setEditor] = useState<ConnectionEditor | null>(null)
   const [confirmation, setConfirmation] = useState<LifecycleAction | null>(null)
   const [feedbackAction, setFeedbackAction] = useState<'probe' | LifecycleAction['kind']>()
+  const [checkingEmployee, setCheckingEmployee] = useState<string>()
   const heading = useRef<HTMLHeadingElement>(null)
   const dialogTrigger = useRef<HTMLButtonElement | null>(null)
   const queryKey = ['organizations', viewerId, 'detail', organizationId, 'login-connections'] as const
@@ -69,12 +87,14 @@ export function OrganizationLoginConnections({ viewerId, organizationId, canMana
   const oidcEnabled = !management.error && management.data?.enabled === true
   const ldapEnabled = !management.error && management.data?.ldapEnabled === true
   const casEnabled = !management.error && management.data?.casEnabled === true
-  const protocolEnabled = { OIDC: oidcEnabled, LDAP: ldapEnabled, CAS: casEnabled }
+  const samlEnabled = !management.error && management.data?.samlEnabled === true && (canManage || canWriteSecret)
+  const feishuEnabled = !management.error && management.data?.enabled === true
+  const protocolEnabled = { OIDC: oidcEnabled, LDAP: ldapEnabled, CAS: casEnabled, FEISHU: feishuEnabled }
   const canViewDetails = (protocol: Protocol) => protocolEnabled[protocol] && (canManage || (protocol !== 'CAS' && canWriteSecret))
   const items = list.error ? [] : list.data?.items ?? []
   const selectedItem = items.find((item) => item.id === selected)
   const selectedProtocol = adapterProtocols[selectedItem?.adapterKey ?? ''] ?? 'OIDC'
-  const canOpen = !!selectedItem && canViewDetails(selectedProtocol)
+  const canOpen = !!selectedItem && (selectedItem.adapterKey === 'saml' ? samlEnabled : canViewDetails(selectedProtocol))
   const detail = useQuery({
     queryKey: [...queryKey, 'connection', selected],
     queryFn: () => selected ? organizationConnectionApi.get(organizationId, selected) : Promise.resolve(undefined),
@@ -93,6 +113,7 @@ export function OrganizationLoginConnections({ viewerId, organizationId, canMana
   })
   const draft = connection?.latestRevision
   const active = connection?.activeRevision ?? (draft?.id && draft.id === connection?.activeRevisionId ? draft : undefined)
+  const activeLdap = protocol === 'LDAP' ? active : undefined
   const activeIsLatest = !!active?.id && active.id === draft?.id
   const failedProbe = connection?.health?.status === 'FAILED'
   const passedProbe = !!draft?.id && connection?.lastTestedRevisionId === draft.id && !failedProbe
@@ -100,14 +121,15 @@ export function OrganizationLoginConnections({ viewerId, organizationId, canMana
     : editor.kind === 'secret' ? (canWriteSecret ? editor : null)
       : (canManage ? editor : null)
   const staleEditor = visibleEditor && visibleEditor.kind !== 'create'
-    && (selected !== visibleEditor.connectionId || draft?.id !== visibleEditor.draft.id)
-  const visibleConfirmation = canOpen && canManage && confirmation?.connectionId === selected ? confirmation : null
+    && (selected !== visibleEditor.connectionId || draft?.id !== visibleEditor.draft.id || activeLdap?.id !== visibleEditor.activeLdap?.id)
   const refresh = async () => {
     await Promise.all([
       queryClient.invalidateQueries({ queryKey }),
       queryClient.invalidateQueries({ queryKey: onboardingOverviewKey(viewerId, organizationId) }),
       queryClient.invalidateQueries({ queryKey: ['organizations', viewerId, 'ldapLinkOptions', organizationId] }),
+      queryClient.invalidateQueries({ queryKey: ldapKey({ viewerId, organizationId }) }),
       queryClient.invalidateQueries({ queryKey: ['organizations', viewerId, 'casLinkOptions', organizationId] }),
+      queryClient.invalidateQueries({ queryKey: ['organizations', viewerId, 'samlLinkOptions', organizationId] }),
     ])
   }
 
@@ -130,11 +152,29 @@ export function OrganizationLoginConnections({ viewerId, organizationId, canMana
     onSettled: refresh,
     meta: { skipGlobalErrorHandler: true },
   })
-  const actionPending = probe.isPending || lifecycle.isPending
-  const probeFeedback = canManage && feedbackAction === 'probe' && probe.variables?.connectionId === selected
+  const actionPending = probe.isPending || lifecycle.isPending || !!checkingEmployee
+  const refreshingChecks = protocol === 'LDAP' && (detail.isFetching || (showHistory && history.isFetching))
+  const probeFeedback = protocol !== 'LDAP' && canManage && feedbackAction === 'probe' && probe.variables?.connectionId === selected
     && (probe.isSuccess || probe.isError)
     ? { failed: probe.isError || probe.data?.success === false }
     : undefined
+  const activeId = active?.id
+  const draftId = draft?.id
+  const historyItems = history.isSuccess ? history.data?.items?.filter((revision) => revision.id && revision.id !== activeId && revision.id !== draftId) ?? [] : []
+  const historic = historyItems.find((revision) => revision.id === historyRevisionId)
+  const activeType = active?.ldapConfiguration?.directoryType
+  const canResume = protocol !== 'LDAP' || (active?.secretConfigured && (activeType === 'OPENLDAP' || activeType === 'ACTIVE_DIRECTORY'
+    || ((activeType === 'AUTHENTIK' || activeType === 'CUSTOM') && ldapChecks(active).passed)))
+  const confirmationAllowed = () => {
+    if (protocol !== 'LDAP') return true
+    if (!connection || connection.status === 'DISABLED') return false
+    if (confirmation?.kind === 'resume') return canResume && confirmation.revisionId === activeId && connection.status === 'SUSPENDED'
+    if (confirmation?.kind !== 'activate') return true
+    const target = confirmation.revisionId === draftId ? draft : historic
+    return target?.id === confirmation.revisionId && target.id !== activeId && !conflictsWithLdapIdentity(target, activeLdap)
+      && ldapChecks(target, connection.lastTestedRevisionId).canActivate
+  }
+  const visibleConfirmation = canOpen && canManage && confirmation?.connectionId === selected && confirmationAllowed() ? confirmation : null
   const lifecycleFeedback = canManage && lifecycle.variables?.connectionId === selected
     && feedbackAction === lifecycle.variables?.kind ? lifecycle.variables : undefined
   const lifecycleError = lifecycleFeedback && lifecycle.error
@@ -158,10 +198,6 @@ export function OrganizationLoginConnections({ viewerId, organizationId, canMana
   }
   const totalPages = Math.ceil((list.data?.total ?? 0) / PAGE_SIZE)
   const connectionName = connection?.displayName ?? ''
-  const activeId = active?.id
-  const draftId = draft?.id
-  const historyItems = history.isSuccess ? history.data?.items?.filter((revision) => revision.id && revision.id !== activeId && revision.id !== draftId) ?? [] : []
-  const historic = historyItems.find((revision) => revision.id === historyRevisionId)
   const historyPages = Math.ceil((history.data?.total ?? 0) / PAGE_SIZE)
   const previousProbe = probe.variables?.connectionId === selected && historic?.id && probe.data?.revisionId === historic.id ? probe.data : undefined
   const historyProbe = {
@@ -171,18 +207,49 @@ export function OrganizationLoginConnections({ viewerId, organizationId, canMana
   }
   const revisionControls = (revision: Draft, passed: boolean) => {
     const revisionId = revision.id
-    if (!canManage || !selected || !revisionId || connection?.status === 'DISABLED') return null
+    const incompatible = conflictsWithLdapIdentity(revision, activeLdap)
+    const editable = canManage && selected && revisionId && connection && connection.status !== 'DISABLED' && !incompatible
+    if (!editable && protocol !== 'LDAP') return null
+    const running = probe.variables?.connectionId === selected && probe.variables?.revisionId === revisionId
+    const testButton = editable ? (
+      <Button size="sm" variant="outline" className={touchAction} disabled={(protocol !== 'CAS' && !revision.secretConfigured) || actionPending}
+        onClick={() => {
+          setFeedbackAction('probe')
+          probe.mutate({ connectionId: selected, revisionId })
+        }}>
+        {t(running && probe.isPending ? 'dialog.processing' : 'organizationConnections.test')}
+      </Button>
+    ) : null
+    const checks = protocol === 'LDAP' ? ldapChecks(revision, connection?.lastTestedRevisionId) : undefined
+    if (checks) checks.paused = activeId === revisionId && connection?.status === 'SUSPENDED'
     return (
       <>
-        <Button size="sm" variant="outline" className={touchAction} disabled={(protocol !== 'CAS' && !revision.secretConfigured) || actionPending}
-          onClick={() => {
-            setFeedbackAction('probe')
-            probe.mutate({ connectionId: selected, revisionId })
-          }}>
-          {t(probe.isPending ? 'dialog.processing' : 'organizationConnections.test')}
-        </Button>
-        {passed && activeId !== revisionId ? (
-          <Button size="sm" className={touchAction} aria-haspopup="dialog" disabled={actionPending}
+        {checks && revision.ldapConfiguration ? (
+          <LdapRevisionChecks key={revisionId} checks={checks} testButton={testButton}
+            testing={running && probe.isPending} testError={canManage && running && probe.isError && feedbackAction === 'probe'}
+            active={activeId === revisionId && connection?.status === 'ACTIVE'} lastLogin={revision.lastSuccessfulLoginAt}
+            disabled={actionPending || refreshingChecks} checking={checkingEmployee === revisionId} attribute={ldapMapping(revision.ldapConfiguration).login}
+            onCheck={editable ? async (username) => {
+              setCheckingEmployee(revisionId)
+              setFeedbackAction(undefined)
+              // Keep the sample login out of mutation history and use only refreshed server evidence for activation.
+              try {
+                const result = await organizationConnectionApi.checkLdapEmployee(organizationId, selected, revisionId, { username })
+                return result.success === true
+              } finally {
+                await refresh()
+                setCheckingEmployee(undefined)
+              }
+            } : undefined} />
+        ) : testButton}
+        {incompatible ? (
+          <p className="w-full break-words text-sm text-muted-foreground">
+            {t(canManage && revisionId === draftId && connection?.status !== 'DISABLED'
+              ? 'organizationLdapConnection.incompatible' : 'organizationLdapConnection.locked')}
+          </p>
+        ) : null}
+        {editable && (checks ? checks.canActivate : passed) && activeId !== revisionId ? (
+          <Button size="sm" className={touchAction} aria-haspopup="dialog" disabled={actionPending || refreshingChecks}
             onClick={(event) => openConfirmation({ kind: 'activate', connectionId: selected, name: connectionName,
               revisionId, revision: protocol !== 'OIDC' ? revision.revision : undefined }, event.currentTarget)}>
             {t('organizationConnections.action.activate')}
@@ -195,24 +262,37 @@ export function OrganizationLoginConnections({ viewerId, organizationId, canMana
   const latestControls = selected && draft && draftId && connection?.status !== 'DISABLED' ? (
     <>
       {revisionControls(draft, passedProbe)}
+      {canManage && protocol === 'FEISHU' && draft.secretConfigured && connection?.status !== 'DISABLED' ? (
+        <Button size="sm" variant="outline" className={touchAction} disabled={actionPending}
+          onClick={() => {
+            const trialReturnTo = window.location.pathname + window.location.search
+            window.location.href = withBasePath(`/api/v1/organizations/${encodeURIComponent(organizationId)}`
+              + `/login-connections/${encodeURIComponent(selected)}/feishu-trial?revisionId=${encodeURIComponent(draftId)}`
+              + `&returnTo=${encodeURIComponent(trialReturnTo)}`)
+          }}>
+          {t('organizationFeishu.trial')}
+        </Button>
+      ) : null}
       {canManage ? <Button size="sm" variant="outline" className={touchAction} aria-haspopup="dialog" disabled={actionPending}
-        onClick={(event) => openEditor({ kind: 'revise', protocol, connectionId: selected, draft }, event.currentTarget)}>
+        onClick={(event) => openEditor({ kind: 'revise', protocol, connectionId: selected, draft, activeLdap }, event.currentTarget)}>
         {t('organizationConnections.edit')}
       </Button> : null}
-      {canWriteSecret && protocol !== 'CAS' ? <Button size="sm" variant="outline" className={touchAction} aria-haspopup="dialog" disabled={actionPending}
-        onClick={(event) => openEditor({ kind: 'secret', protocol, connectionId: selected, draft }, event.currentTarget)}>
-        {t(protocol === 'LDAP' ? 'organizationLdapConnection.writeSecret' : 'organizationConnections.writeSecret')}
-      </Button> : null}
+      {canWriteSecret && protocol !== 'CAS' && !conflictsWithLdapIdentity(draft, activeLdap) ? (
+        <Button size="sm" variant="outline" className={touchAction} aria-haspopup="dialog" disabled={actionPending}
+          onClick={(event) => openEditor({ kind: 'secret', protocol, connectionId: selected, draft, activeLdap }, event.currentTarget)}>
+          {t(protocol === 'FEISHU' ? 'organizationFeishu.writeSecret' : protocol === 'LDAP' ? 'organizationLdapConnection.writeSecret' : 'organizationConnections.writeSecret')}
+        </Button>
+      ) : null}
     </>
-  ) : null
+  ) : protocol === 'LDAP' && draft ? revisionControls(draft, false) : null
   const suspend = canManage && selected && activeId && connection?.status === 'ACTIVE' ? (
     <Button size="sm" variant="outline" className={touchAction} aria-haspopup="dialog" disabled={actionPending}
       onClick={(event) => openConfirmation({ kind: 'suspend', connectionId: selected, name: connectionName }, event.currentTarget)}>
       {t('organizationConnections.action.suspend')}
     </Button>
   ) : null
-  const resume = canManage && selected && activeId && connection?.status === 'SUSPENDED' ? (
-    <Button size="sm" className={touchAction} aria-haspopup="dialog" disabled={actionPending}
+  const resume = canManage && canResume && selected && activeId && connection?.status === 'SUSPENDED' ? (
+    <Button size="sm" className={touchAction} aria-haspopup="dialog" disabled={actionPending || refreshingChecks}
       onClick={(event) => openConfirmation({ kind: 'resume', connectionId: selected, name: connectionName, revisionId: activeId }, event.currentTarget)}>
       {t('organizationConnections.action.resume')}
     </Button>
@@ -228,7 +308,7 @@ export function OrganizationLoginConnections({ viewerId, organizationId, canMana
           <h2 ref={heading} tabIndex={-1} className="text-xl font-semibold">{t('organizationConnections.title')}</h2>
           <p className="text-sm text-muted-foreground">{t('organizationConnections.purpose')}</p>
         </div>
-        {canManage && (oidcEnabled || ldapEnabled || casEnabled) ? (
+        {canManage && (oidcEnabled || ldapEnabled || casEnabled || samlEnabled || feishuEnabled) ? (
           <div className="flex flex-wrap gap-2">
             {oidcEnabled ? (
               <Button className={touchAction} aria-haspopup="dialog" onClick={(event) => openEditor({ kind: 'create', protocol: 'OIDC' }, event.currentTarget)}>
@@ -250,9 +330,27 @@ export function OrganizationLoginConnections({ viewerId, organizationId, canMana
                 {t('organizationCas.create')}
               </Button>
             ) : null}
+            {feishuEnabled ? (
+              <Button variant={oidcEnabled || ldapEnabled || casEnabled ? 'outline' : 'default'} className={touchAction} aria-haspopup="dialog"
+                onClick={(event) => openEditor({ kind: 'create', protocol: 'FEISHU' }, event.currentTarget)}>
+                <Plus className="size-4" aria-hidden="true" />
+                {t('organizationFeishu.create')}
+              </Button>
+            ) : null}
+            {samlEnabled ? <SamlConnectionCreate organizationId={organizationId} onSaved={async (id) => {
+              setPage(0)
+              setSelected(id)
+              await refresh()
+            }} /> : null}
           </div>
         ) : null}
       </div>
+      {trialFeedback ? (
+        <p role={trialFeedback === 'passed' ? 'status' : 'alert'}
+          className={trialFeedback === 'passed' ? 'rounded-lg border border-border bg-muted/40 px-4 py-3 text-sm' : 'rounded-lg border border-border bg-muted/40 px-4 py-3 text-sm text-destructive'}>
+          {t(trialFeedback === 'passed' ? 'organizationFeishu.trialPassed' : 'organizationFeishu.trialFailed')}
+        </p>
+      ) : null}
       <Card className="divide-y divide-border/60">
         {management.error && (canManage || canWriteSecret) ? (
           <div className="flex flex-wrap items-center gap-3 px-4 py-3 sm:px-5">
@@ -279,9 +377,11 @@ export function OrganizationLoginConnections({ viewerId, organizationId, canMana
                     <h3 className="break-words text-sm font-medium">{item.displayName || t('organizationConnections.unnamed')}</h3>
                     {item.adapterKey === 'ldap' ? <p className="text-xs text-muted-foreground">{t('login.ldapProtocol')}</p> : null}
                     {item.adapterKey === 'cas' ? <p className="text-xs text-muted-foreground">{t('organizationCas.protocol')}</p> : null}
+                    {item.adapterKey === 'saml' ? <p className="text-xs text-muted-foreground">SAML 2.0</p> : null}
+                    {item.adapterKey === 'feishu' ? <p className="text-xs text-muted-foreground">{t('organizationFeishu.protocol')}</p> : null}
                     {item.status ? <p className="text-xs text-muted-foreground">{t(`organizationConnections.status.${item.status}`, { defaultValue: item.status })}</p> : null}
                   </div>
-                  {canViewDetails(adapterProtocols[item.adapterKey ?? ''] ?? 'OIDC') && item.id ? (
+                  {(item.adapterKey === 'saml' ? samlEnabled : canViewDetails(adapterProtocols[item.adapterKey ?? ''] ?? 'OIDC')) && item.id ? (
                     <Button size="sm" variant="outline" className={touchAction} aria-expanded={item.id === selected} disabled={actionPending}
                       onClick={() => {
                         setShowHistory(false)
@@ -306,6 +406,11 @@ export function OrganizationLoginConnections({ viewerId, organizationId, canMana
                         <Button size="sm" variant="outline" onClick={() => void detail.refetch()}>{t('organizations.retry')}</Button>
                       </div>
                     ) : null}
+                    {item.adapterKey === 'saml' && connection && samlEnabled ? (
+                      <SamlConnectionDetails key={selected} organizationId={organizationId} viewerId={viewerId} connectionId={selected}
+                        samlTrial={selected === samlConnection ? samlTrial : undefined}
+                        connection={connection} page={page} canManage={canManage} canRotate={canWriteSecret} refresh={refresh} />
+                    ) : null}
                     {detail.isSuccess && !draft && !active ? (
                       <div className="flex flex-wrap items-center gap-3">
                         <p role="status" className="text-sm text-muted-foreground">{t('organizationConnections.revisionUnavailable')}</p>
@@ -313,7 +418,7 @@ export function OrganizationLoginConnections({ viewerId, organizationId, canMana
                           onClick={() => void detail.refetch()}>{t('organizations.retry')}</Button>
                       </div>
                     ) : null}
-                    {connection && (draft || active) ? (
+                    {item.adapterKey !== 'saml' && connection && (draft || active) ? (
                       <>
                         {protocol === 'CAS' && connection.casCallbackUrl ? <CasCallbackUrl url={connection.casCallbackUrl} /> : null}
                         <div className="divide-y divide-border/60 [&>section+section]:mt-4 [&>section+section]:pt-4">
@@ -321,22 +426,25 @@ export function OrganizationLoginConnections({ viewerId, organizationId, canMana
                             <ConnectionRevisionDetails
                               heading={activeHeading}
                               revision={active}
-                              probe={activeIsLatest ? latestProbe : undefined}
-                              controls={activeIsLatest && latestControls ? <>{latestControls}{activeControls}</> : activeControls}
+                              probe={activeIsLatest && protocol !== 'LDAP' ? latestProbe : undefined}
+                              controls={<>{activeIsLatest ? latestControls : protocol === 'LDAP' && revisionControls(active, false)}{activeControls}</>}
                             />
                           ) : null}
                           {draft && !activeIsLatest ? (
                             <ConnectionRevisionDetails
                               heading={draftHeading}
                               revision={draft}
-                              probe={latestProbe}
+                              probe={protocol === 'LDAP' ? undefined : latestProbe}
                               controls={latestControls}
                             />
                           ) : null}
                         </div>
                         <div className="flex flex-wrap items-center justify-end gap-2">
                           <Button size="sm" variant="ghost" disabled={detail.isFetching || actionPending}
-                            onClick={() => void detail.refetch()}>
+                            onClick={() => {
+                              void detail.refetch()
+                              if (showHistory && protocol === 'LDAP') void history.refetch()
+                            }}>
                             <RefreshCw className="size-3.5" aria-hidden="true" />
                             {t('organizationConnections.refresh')}
                           </Button>
@@ -347,21 +455,28 @@ export function OrganizationLoginConnections({ viewerId, organizationId, canMana
                             </Button>
                           ) : null}
                         </div>
+                        {protocol === 'LDAP' && canConfigureDirectory ? (
+                          <LdapFromLogin key={selected} viewerId={viewerId} organizationId={organizationId} connectionId={selected} name={connectionName} />
+                        ) : null}
                         {protocol === 'LDAP' && canManage ? (
                           <OrganizationLdapRegistrations key={selected} organizationId={organizationId} connectionId={selected}
                             viewerId={viewerId} activeRevisionId={connection.status === 'ACTIVE' ? activeId : undefined} />
                         ) : null}
                         {protocol === 'CAS' && canManage ? (
-                          <OrganizationCasRegistrations key={selected} organizationId={organizationId} connectionId={selected}
+                          <OrganizationSubjectRegistrations protocol="cas" key={selected} organizationId={organizationId} connectionId={selected}
+                            viewerId={viewerId} activeRevisionId={connection.status === 'ACTIVE' ? activeId : undefined} />
+                        ) : null}
+                        {protocol === 'FEISHU' && canManage ? (
+                          <OrganizationSubjectRegistrations protocol="feishu" key={selected} organizationId={organizationId} connectionId={selected}
                             viewerId={viewerId} activeRevisionId={connection.status === 'ACTIVE' ? activeId : undefined} />
                         ) : null}
                         <ConfigurationDisclosure>
                           {active ? <RevisionConfiguration revision={active} heading={draft && !activeIsLatest ? activeHeading : undefined} /> : null}
                           {draft && !activeIsLatest ? <RevisionConfiguration revision={draft} heading={active ? draftHeading : undefined} /> : null}
                         </ConfigurationDisclosure>
-                        {protocol !== 'OIDC' && (draft?.revision ?? 0) > 1 ? (
+                        {(protocol === 'CAS' || protocol === 'LDAP') && (draft?.revision ?? 0) > 1 ? (
                           <section className="flex flex-col gap-3 border-t border-border pt-3">
-                            <Button size="sm" variant="outline" className="self-start" aria-expanded={showHistory}
+                            <Button size="sm" variant="outline" className="self-start" aria-expanded={showHistory} disabled={actionPending}
                               onClick={() => setShowHistory(!showHistory)}>{t('organizationLdapConnection.history')}</Button>
                             {showHistory ? (
                               <>
@@ -378,7 +493,7 @@ export function OrganizationLoginConnections({ viewerId, organizationId, canMana
                                 {historyItems.length > 0 ? (
                                   <div className="flex max-w-sm flex-col gap-1.5">
                                     <Label htmlFor={historySelectId}>{t('organizationLdapConnection.historyVersion')}</Label>
-                                    <Select value={historic?.id ?? ''} onValueChange={setHistoryRevisionId} disabled={probe.isPending}>
+                                    <Select value={historic?.id ?? ''} onValueChange={setHistoryRevisionId} disabled={actionPending}>
                                       <SelectTrigger id={historySelectId}><SelectValue placeholder={t('organizationLdapConnection.chooseVersion')} /></SelectTrigger>
                                       <SelectContent>
                                         <SelectGroup>{historyItems.map((revision) => revision.id ? (
@@ -389,13 +504,13 @@ export function OrganizationLoginConnections({ viewerId, organizationId, canMana
                                   </div>
                                 ) : null}
                                 {historyPages > 1 || historyPage > 0 ? (
-                                  <Pagination compact page={historyPage} totalPages={Math.max(historyPages, historyPage + 1)} disabled={history.isFetching || probe.isPending}
+                                  <Pagination compact page={historyPage} totalPages={Math.max(historyPages, historyPage + 1)} disabled={history.isFetching || actionPending}
                                     onPageChange={(next) => { setHistoryPage(next); setHistoryRevisionId(undefined) }} />
                                 ) : null}
                                 {historic ? (
                                   <>
                                     <ConnectionRevisionDetails heading={t('organizationLdapConnection.version', { revision: historic.revision })}
-                                      revision={historic} probe={historyProbe} controls={revisionControls(historic, historyProbe.passed)} />
+                                      revision={historic} probe={protocol === 'LDAP' ? undefined : historyProbe} controls={revisionControls(historic, historyProbe.passed)} />
                                     <ConfigurationDisclosure><RevisionConfiguration revision={historic} /></ConfigurationDisclosure>
                                   </>
                                 ) : null}
@@ -417,7 +532,7 @@ export function OrganizationLoginConnections({ viewerId, organizationId, canMana
         ) : null}
         {totalPages > 1 ? (
           <div className="px-4 py-3 sm:px-5">
-            <Pagination page={page} totalPages={totalPages} onPageChange={(next) => { setSelected(undefined); setPage(next) }} />
+            <Pagination page={page} totalPages={totalPages} disabled={actionPending} onPageChange={(next) => { setSelected(undefined); setPage(next) }} />
           </div>
         ) : null}
       </Card>
@@ -533,16 +648,43 @@ function CasConfigurationDetails({ configuration }: { configuration: CasConnecti
   )
 }
 
+function FeishuConfigurationDetails({ configuration }: { configuration: FeishuConnectionConfiguration }) {
+  const { t } = useTranslation()
+  return (
+    <>
+      <dt className="text-muted-foreground">{t('organizationFeishu.appId')}</dt>
+      <dd className="break-all font-mono text-xs">{configuration.appId}</dd>
+      <dt className="text-muted-foreground">{t('organizationFeishu.tenantKeys')}</dt>
+      <dd className="break-all">{configuration.tenantKeys?.length ? configuration.tenantKeys.join(', ') : t('organizationFeishu.anyTenant')}</dd>
+      {configuration.authorizeUri ? <>
+        <dt className="text-muted-foreground">{t('organizationFeishu.authorizeUri')}</dt>
+        <dd className="break-all">{configuration.authorizeUri}</dd>
+      </> : null}
+      {configuration.tokenUri ? <>
+        <dt className="text-muted-foreground">{t('organizationFeishu.tokenUri')}</dt>
+        <dd className="break-all">{configuration.tokenUri}</dd>
+      </> : null}
+      {configuration.userInfoUri ? <>
+        <dt className="text-muted-foreground">{t('organizationFeishu.userInfoUri')}</dt>
+        <dd className="break-all">{configuration.userInfoUri}</dd>
+      </> : null}
+    </>
+  )
+}
+
 function DirectoryConfigurationDetails({ configuration }: { configuration: LdapConnectionConfiguration }) {
   const { t } = useTranslation()
+  const mapping = ldapMapping(configuration)
   return (
     <>
       <dt className="text-muted-foreground">{t('organizationLdapConnection.directoryType')}</dt>
       <dd>{t(`organizationLdapConnection.types.${configuration.directoryType}`)}</dd>
+      <dt className="text-muted-foreground">{t('organizationLdapConnection.subject')}</dt>
+      <dd>{mapping.subject || t('ldapSync.approvedSubject')}</dd>
       {ldapTextFields.map(({ name }) => (
         <Fragment key={name}>
           <dt className="text-muted-foreground">{t(`organizationLdapConnection.fields.${name}`)}</dt>
-          <dd className="break-all">{configuration[name]}</dd>
+          <dd className="break-all">{name === 'loginAttribute' ? mapping.login : configuration[name]}</dd>
         </Fragment>
       ))}
     </>
@@ -568,6 +710,7 @@ function RevisionConfiguration({ revision, heading }: { revision: Draft; heading
       {heading ? <h5 className="text-sm font-medium">{heading}</h5> : null}
       <dl className="grid gap-y-2 text-sm sm:grid-cols-[max-content_minmax(0,1fr)] sm:gap-x-4">
         {revision.casConfiguration ? <CasConfigurationDetails configuration={revision.casConfiguration} />
+          : revision.feishuConfiguration ? <FeishuConfigurationDetails configuration={revision.feishuConfiguration} />
           : revision.ldapConfiguration ? <DirectoryConfigurationDetails configuration={revision.ldapConfiguration} /> : (
           <>
             <dt className="text-muted-foreground">{t('organizationConnections.issuer')}</dt>
@@ -590,14 +733,16 @@ function ConnectionRevisionDetails({ heading, revision, probe, controls }: {
   const { t } = useTranslation()
   const headingId = useId()
   const failureHint = probe?.failed ? (revision.casConfiguration ? 'organizationCas.probeError'
-    : revision.ldapConfiguration ? 'organizationLdapConnection.probeError' : probeFailureHint(probe.failureReason)) : undefined
+    : revision.feishuConfiguration ? 'organizationFeishu.probeError'
+    : probeFailureHint(probe.failureReason)) : undefined
   return (
     <section aria-labelledby={headingId} className="min-w-0 space-y-3">
       <h4 id={headingId} className="text-sm font-semibold">{heading}</h4>
       {!revision.casConfiguration || probe ? <dl className="grid gap-y-2 text-sm sm:grid-cols-[max-content_minmax(0,1fr)] sm:gap-x-4">
         {!revision.casConfiguration ? (
           <>
-            <dt className="text-muted-foreground">{t(revision.ldapConfiguration ? 'organizationLdapConnection.secret' : 'organizationConnections.secret')}</dt>
+            <dt className="text-muted-foreground">{t(revision.feishuConfiguration ? 'organizationFeishu.appSecret'
+              : revision.ldapConfiguration ? 'organizationLdapConnection.secret' : 'organizationConnections.secret')}</dt>
             <dd>{t(revision.secretConfigured ? 'organizationConnections.secretReady' : 'organizationConnections.secretMissing')}</dd>
           </>
         ) : null}
@@ -630,11 +775,26 @@ function ConnectionEditorDialog({ organizationId, editor, stale, onClose, restor
   const id = useId()
   const isLdap = editor.protocol === 'LDAP'
   const isCas = editor.protocol === 'CAS'
+  const isFeishu = editor.protocol === 'FEISHU'
   const casDraft = editor.kind === 'revise' ? editor.draft.casConfiguration : undefined
+  const feishuDraft = editor.kind === 'revise' ? editor.draft.feishuConfiguration : undefined
   const [cas, setCas] = useState<CasConnectionConfiguration>(() => casDraft
     ?? { authority: '', serverUrl: '', version: 'CAS_3_0' })
-  const [ldap, setLdap] = useState<LdapConnectionConfiguration>(() => editor.kind !== 'create' && editor.draft.ldapConfiguration
-    ? editor.draft.ldapConfiguration : { authority: '', url: '', directoryType: 'OPENLDAP', baseDn: '', loginAttribute: '', bindDn: '' })
+  const [ldap, setLdap] = useState<LdapConnectionConfiguration>(() => {
+    if (editor.kind === 'revise') {
+      // Keep the latest draft ID for concurrency even when the active configuration must seed the form.
+      const source = conflictsWithLdapIdentity(editor.draft, editor.activeLdap) ? editor.activeLdap : editor.draft
+      if (source?.ldapConfiguration) return source.ldapConfiguration
+    }
+    return { authority: '', url: '', directoryType: 'OPENLDAP', baseDn: '', loginAttribute: '', bindDn: '' }
+  })
+  const lockedDirectory = editor.kind === 'revise' && !!editor.activeLdap
+  const authentik = ldap.directoryType === 'AUTHENTIK'
+  const mapping = ldapMapping(ldap)
+  const [feishu, setFeishu] = useState<FeishuConnectionConfiguration>(() => feishuDraft
+    ? { ...feishuDraft, tenantKeys: [...(feishuDraft.tenantKeys ?? [])] }
+    : { appId: '', tenantKeys: [] })
+  const [tenantKeys, setTenantKeys] = useState(() => (feishuDraft?.tenantKeys ?? []).join(', '))
   const [displayName, setDisplayName] = useState('')
   const [issuer, setIssuer] = useState(editor.kind === 'create' ? '' : editor.draft.issuer ?? '')
   const [clientId, setClientId] = useState(editor.kind === 'create' ? '' : editor.draft.clientId ?? '')
@@ -643,11 +803,14 @@ function ConnectionEditorDialog({ organizationId, editor, stale, onClose, restor
   const pendingRef = useRef(false)
   const secretInput = useRef<HTMLInputElement>(null)
   const secretAction = isLdap ? 'organizationLdapConnection.writeSecret' : 'organizationConnections.writeSecret'
-  const title = t(editor.kind === 'create' ? (isCas ? 'organizationCas.create' : isLdap ? 'organizationLdapConnection.create' : 'organizationConnections.create')
+  const title = t(editor.kind === 'create'
+    ? (isCas ? 'organizationCas.create' : isFeishu ? 'organizationFeishu.create' : isLdap ? 'organizationLdapConnection.create' : 'organizationConnections.create')
     : editor.kind === 'revise' ? 'organizationConnections.edit' : secretAction)
   const configurationReady = isCas ? !!cas.authority?.trim() && !!cas.serverUrl?.trim() && !!cas.version
+    : isFeishu ? !!feishu.appId.trim() && tenantKeys.split(/[,\s]+/).filter(Boolean).length <= 20
     : isLdap
     ? ldapTextFields.every(({ name, required }) => !required || ldap[name]?.trim()) && !!ldap.directoryType
+      && (ldap.directoryType !== 'CUSTOM' || !!ldap.loginAttribute?.trim())
     : !!issuer.trim() && !!clientId.trim()
   const blocked = stale || pending
 
@@ -661,7 +824,14 @@ function ConnectionEditorDialog({ organizationId, editor, stale, onClose, restor
     try {
       const configuration: LdapConnectionConfiguration | undefined = isLdap && editor.kind !== 'secret' ? {
         authority: ldap.authority?.trim() ?? '', url: ldap.url?.trim() ?? '', directoryType: ldap.directoryType,
-        baseDn: ldap.baseDn?.trim() ?? '', loginAttribute: ldap.loginAttribute?.trim() || undefined, bindDn: ldap.bindDn?.trim() ?? '',
+        baseDn: ldap.baseDn?.trim() ?? '', loginAttribute: authentik ? mapping.login : ldap.loginAttribute?.trim() || undefined, bindDn: ldap.bindDn?.trim() ?? '',
+      } : undefined
+      const feishuConfiguration: FeishuConnectionConfiguration | undefined = isFeishu ? {
+        appId: feishu.appId.trim(),
+        tenantKeys: tenantKeys.trim() ? tenantKeys.split(/[,\s]+/).filter(Boolean) : [],
+        authorizeUri: feishu.authorizeUri?.trim() || undefined,
+        tokenUri: feishu.tokenUri?.trim() || undefined,
+        userInfoUri: feishu.userInfoUri?.trim() || undefined,
       } : undefined
       const casConfiguration: CasConnectionConfiguration | undefined = isCas ? {
         authority: cas.authority?.trim() ?? '', serverUrl: cas.serverUrl?.trim() ?? '', version: cas.version,
@@ -669,12 +839,14 @@ function ConnectionEditorDialog({ organizationId, editor, stale, onClose, restor
       } : undefined
       if (editor.kind === 'create') {
         if (casConfiguration) await organizationConnectionApi.createCas(organizationId, { displayName: displayName.trim(), configuration: casConfiguration })
+        else if (feishuConfiguration) await organizationConnectionApi.createFeishu(organizationId, { displayName: displayName.trim(), configuration: feishuConfiguration })
         else if (configuration) await organizationConnectionApi.createLdap(organizationId, { displayName: displayName.trim(), configuration })
         else await organizationConnectionApi.create(organizationId, { displayName: displayName.trim(), issuer: issuer.trim(), clientId: clientId.trim() })
       } else if (editor.draft.id) {
         if (editor.kind === 'revise') {
           const expectedRevisionId = editor.draft.id
           if (casConfiguration) await organizationConnectionApi.reviseCas(organizationId, editor.connectionId, { expectedRevisionId, configuration: casConfiguration })
+          else if (feishuConfiguration) await organizationConnectionApi.reviseFeishu(organizationId, editor.connectionId, { expectedRevisionId, configuration: feishuConfiguration })
           else if (configuration) await organizationConnectionApi.reviseLdap(organizationId, editor.connectionId, { expectedRevisionId, configuration })
           else await organizationConnectionApi.revise(organizationId, editor.connectionId, { expectedRevisionId, issuer: issuer.trim(), clientId: clientId.trim() })
         } else if (secretInput.current?.value) {
@@ -705,14 +877,15 @@ function ConnectionEditorDialog({ organizationId, editor, stale, onClose, restor
         <DialogHeader className="pr-8 text-left">
           <DialogTitle>{title}</DialogTitle>
           <DialogDescription>{t(editor.kind === 'secret'
-            ? (isLdap ? 'organizationLdapConnection.secretHint' : 'organizationConnections.secretHint') : 'organizationConnections.draftHint')}</DialogDescription>
+            ? (isFeishu ? 'organizationFeishu.secretHint' : isLdap ? 'organizationLdapConnection.secretHint' : 'organizationConnections.secretHint')
+            : 'organizationConnections.draftHint')}</DialogDescription>
         </DialogHeader>
         <form id={`${id}-form`} className="min-h-0 space-y-4 overflow-y-auto overscroll-contain p-1" onSubmit={(event) => void submit(event)}>
           {editor.kind === 'secret' ? (
             <>
               <div className="rounded-lg bg-muted/60 p-3"><RevisionConfiguration revision={editor.draft} /></div>
               <div className="space-y-2">
-                <Label htmlFor={`${id}-secret`}>{t(isLdap ? 'organizationLdapConnection.secret' : 'organizationConnections.secret')}</Label>
+                <Label htmlFor={`${id}-secret`}>{t(isFeishu ? 'organizationFeishu.appSecret' : isLdap ? 'organizationLdapConnection.secret' : 'organizationConnections.secret')}</Label>
                 <Input ref={secretInput} id={`${id}-secret`} type="password" autoComplete="new-password" required
                   maxLength={4096} disabled={blocked} aria-invalid={!!error} aria-describedby={error ? `${id}-error` : undefined} />
               </div>
@@ -724,7 +897,36 @@ function ConnectionEditorDialog({ organizationId, editor, stale, onClose, restor
                 <Input id={`${id}-name`} value={displayName} onChange={(event) => setDisplayName(event.target.value)}
                   maxLength={128} disabled={blocked} required />
               </div> : null}
-              {isCas ? (
+              {isFeishu ? (
+                <>
+                  <div className="space-y-2">
+                    <Label htmlFor={`${id}-feishu-app`}>{t('organizationFeishu.appId')}</Label>
+                    <Input id={`${id}-feishu-app`} value={feishu.appId} maxLength={64} autoComplete="off" spellCheck={false}
+                      required disabled={blocked} readOnly={editor.kind === 'revise'}
+                      onChange={(event) => setFeishu({ ...feishu, appId: event.target.value })} placeholder="cli_..." />
+                    <p className="text-xs text-muted-foreground">{t('organizationFeishu.appIdHint')}</p>
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor={`${id}-feishu-tenants`}>{t('organizationFeishu.tenantKeys')}</Label>
+                    <Input id={`${id}-feishu-tenants`} value={tenantKeys} maxLength={2600} autoComplete="off" spellCheck={false}
+                      disabled={blocked} onChange={(event) => setTenantKeys(event.target.value)} placeholder={t('organizationFeishu.tenantKeysPlaceholder')} />
+                    <p className="text-xs text-muted-foreground">{t('organizationFeishu.tenantKeysHint')}</p>
+                  </div>
+                  <details className="rounded-lg border border-border/60 px-3 py-2">
+                    <summary className="cursor-pointer text-sm font-medium">{t('organizationFeishu.advanced')}</summary>
+                    <div className="space-y-3 pt-3">
+                      {(['authorizeUri', 'tokenUri', 'userInfoUri'] as const).map((name) => (
+                        <div className="space-y-2" key={name}>
+                          <Label htmlFor={`${id}-feishu-${name}`}>{t(`organizationFeishu.${name}`)}</Label>
+                          <Input id={`${id}-feishu-${name}`} type="url" value={feishu[name] ?? ''} maxLength={512}
+                            disabled={blocked} placeholder="https://" onChange={(event) => setFeishu({ ...feishu, [name]: event.target.value })} />
+                        </div>
+                      ))}
+                      <p className="text-xs text-muted-foreground">{t('organizationFeishu.advancedHint')}</p>
+                    </div>
+                  </details>
+                </>
+              ) : isCas ? (
                 <>
                   <div className="space-y-2">
                     <Label htmlFor={`${id}-cas-version`}>{t('organizationCas.version')}</Label>
@@ -754,22 +956,34 @@ function ConnectionEditorDialog({ organizationId, editor, stale, onClose, restor
                 <>
                   <div className="flex flex-col gap-1.5">
                     <Label htmlFor={`${id}-type`}>{t('organizationLdapConnection.directoryType')}</Label>
-                    <Select value={ldap.directoryType} disabled={blocked} onValueChange={(directoryType) => {
-                      if (directoryType === 'OPENLDAP' || directoryType === 'ACTIVE_DIRECTORY') setLdap((current) => ({ ...current, directoryType }))
+                    <Select value={ldap.directoryType} disabled={blocked || lockedDirectory} onValueChange={(directoryType) => {
+                      if (directoryType === 'OPENLDAP' || directoryType === 'ACTIVE_DIRECTORY' || directoryType === 'AUTHENTIK' || directoryType === 'CUSTOM') {
+                        setLdap((current) => ({ ...current, directoryType, loginAttribute: directoryType === 'AUTHENTIK' ? 'cn' : '' }))
+                      }
                     }}>
                       <SelectTrigger id={`${id}-type`}><SelectValue /></SelectTrigger>
                       <SelectContent><SelectGroup>
                         <SelectItem value="OPENLDAP">{t('organizationLdapConnection.types.OPENLDAP')}</SelectItem>
                         <SelectItem value="ACTIVE_DIRECTORY">{t('organizationLdapConnection.types.ACTIVE_DIRECTORY')}</SelectItem>
+                        <SelectItem value="AUTHENTIK">{t('organizationLdapConnection.types.AUTHENTIK')}</SelectItem>
+                        <SelectItem value="CUSTOM">{t('organizationLdapConnection.types.CUSTOM')}</SelectItem>
                       </SelectGroup></SelectContent>
                     </Select>
+                    <p className="text-xs text-muted-foreground">{t(`organizationLdapConnection.mapping.${ldap.directoryType}`)}</p>
+                    {lockedDirectory ? <p className="text-xs text-muted-foreground">{t('organizationLdapConnection.locked')}</p> : null}
                   </div>
                   {ldapTextFields.map(({ name, maxLength, required }) => (
                     <div className="flex flex-col gap-1.5" key={name}>
                       <Label htmlFor={`${id}-${name}`}>{t(`organizationLdapConnection.fields.${name}`)}</Label>
-                      <Input id={`${id}-${name}`} type={name === 'url' ? 'url' : 'text'} value={ldap[name] ?? ''} required={required}
+                      <Input id={`${id}-${name}`} type={name === 'url' ? 'url' : 'text'} value={name === 'loginAttribute' && authentik ? mapping.login : ldap[name] ?? ''}
+                        required={required || (ldap.directoryType === 'CUSTOM' && name === 'loginAttribute')}
+                        readOnly={(lockedDirectory && name === 'authority') || (authentik && name === 'loginAttribute')}
+                        aria-describedby={authentik && name === 'baseDn' ? `${id}-baseHint` : undefined}
                         autoComplete="off" maxLength={maxLength} disabled={blocked} onChange={(event) => setLdap({ ...ldap, [name]: event.target.value })}
-                        placeholder={name === 'url' ? 'ldaps://' : name === 'loginAttribute' ? (ldap.directoryType === 'ACTIVE_DIRECTORY' ? 'sAMAccountName' : 'uid') : undefined} />
+                        placeholder={name === 'url' ? 'ldaps://' : name === 'loginAttribute' ? mapping.login : undefined} />
+                      {authentik && name === 'baseDn' ? (
+                        <p id={`${id}-baseHint`} className="break-words text-xs text-muted-foreground">{t('organizationLdapConnection.baseHint')}</p>
+                      ) : null}
                     </div>
                   ))}
                 </>

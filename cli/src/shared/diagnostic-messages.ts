@@ -1,5 +1,9 @@
 /** Canonical service diagnostics. Translate these only when rendering human output. */
 export const diagnosticMessages: Record<string, string> = {
+  'registry does not support task discovery': '注册中心不支持按任务查找技能',
+  'registry does not support exact skill selection': '注册中心不支持按 ID 选择技能',
+  'upgrade the AI Asset server or remove --skill-id': '请升级 AI Asset 服务端或移除 --skill-id',
+  'upgrade the AI Asset server or pass --registry to a server with task discovery enabled': '请升级 AI Asset 服务端或使用 --registry 指定已启用任务发现的服务端',
   '--dir cannot be used with --agent': '--dir 不能与 --agent 同时使用',
   '--dir cannot be used with --scope': '--dir 不能与 --scope 同时使用',
   'multiple install targets detected': '检测到多个安装目标',

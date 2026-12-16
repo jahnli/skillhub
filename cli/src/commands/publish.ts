@@ -11,6 +11,7 @@ import { CliError } from '../shared/errors'
 import { DEFAULT_NAMESPACE, EXIT } from '../shared/constants'
 import { createZip, isZipFile } from '../platform/archive'
 import { inspectPackagedExamples, examplesPreflightLine } from '../services/skill-examples-preflight'
+import { assertRegistryCapability, EXACT_ADDRESSING_CAPABILITY } from '../services/capability-service'
 
 export interface PublishCommandOptions {
   namespace?: string
@@ -76,6 +77,14 @@ export async function publishCommand(path: string, options: PublishCommandOption
   const examples = await inspectPackagedExamples(archiveBlob)
   const summary = examplesPreflightLine(examples)
   const client = new SkillHubClient(registry, token)
+  if (options.skillId !== undefined) {
+    await assertRegistryCapability(
+      client,
+      EXACT_ADDRESSING_CAPABILITY,
+      'registry does not support exact skill selection',
+      'upgrade the AI Asset server or remove --skill-id'
+    )
+  }
 
   if (options.dryRun) {
     const validation = await client.validatePublish(namespace, archiveBlob, toServerVisibility(visibility), archiveName, false, versionBump)

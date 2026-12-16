@@ -1,0 +1,3 @@
+# Checksums cover the original bytes. A trailing tab represents an empty acceptable column.
+* text eol=lf
+*.tsv whitespace=-blank-at-eol

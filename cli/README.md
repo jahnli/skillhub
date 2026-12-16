@@ -202,6 +202,14 @@ ai-asset search pdf --json
 
 Output format: `@semi/[namespace/]slug  version  summary`
 
+On a registry with task discovery enabled, use a READ token to find versioned skills for a natural-language task. The text output includes each match reason. `--json` returns `ok`, an ordered `items` array and `nextCursor` when candidates remain. To continue, repeat the same command with `--cursor <nextCursor>`, even after an empty page. `--limit` sets the page size and `--top-k` sets the candidate window.
+
+```bash
+ai-asset discover "Turn meeting notes into assigned action items" --limit 5 --source platform --locale en
+```
+
+`discover` fails with a validation error when the registry has no task-discovery route (the current SaaS deployment answers 405); task discovery must be enabled on the server. `--skill-id` on `install` and `publish` requires the registry to advertise `skill-exact-addressing-v1` at `/.well-known/clawhub.json`; the current SaaS deployment and servers that predate the capability advertisement (v0.2.32) are rejected before any installation or publish request.
+
 ## 📥 Install Skills
 
 Full coordinates always include the group prefix `@semi`. Public assets omit the
@@ -689,14 +697,15 @@ Update mechanism:
 | `ai-asset logout [--registry <url>] [--json]` | Remove token for specified registry |
 | `ai-asset whoami [--registry <url>] [--token <token>] [--json]` | Validate current token and display user information |
 | `ai-asset search [query] [--registry <url>] [--token <token>] [--limit <n>] [--json]` | Search published skills |
-| `ai-asset install <coordinate> [--scope <user\|project>] [--namespace <slug>] [--version <v>] [--agent <profile>] [--dir <path>] [--force] [--registry <url>] [--token <token>] [--json]` | Install a skill |
+| `ai-asset discover <task> [--registry <url>] [--token <token>] [--limit <n>] [--top-k <n>] [--cursor <cursor>] [--locale <tag>] [--namespace <slug>] [--source <source>] [--json]` | Discover installable skill versions for a task |
+| `ai-asset install <coordinate> [--scope <user\|project>] [--namespace <slug>] [--version <v>] [--skill-id <id>] [--agent <profile>] [--dir <path>] [--force] [--registry <url>] [--token <token>] [--json]` | Install a skill |
 | `ai-asset upgrade <coordinate...> [--namespace <slug>] [--agent <profile>] [--dir <path>] [--registry <url>] [--token <token>] [--check] [--force] [--json]` | Upgrade explicitly selected installed skills |
 | `ai-asset outdated [--namespace <slug>] [--agent <profile>] [--dir <path>] [--registry <url>] [--token <token>] [--json]` | List installed skills with newer registry versions (read-only) |
 | `ai-asset list [--agent <profile>] [--dir <path>] [--registry <url>] [--json]` | List installed skills |
 | `ai-asset remove <coordinate> [--agent <profile>] [--all] [--remote] [--hard] [--namespace <slug>] [--registry <url>] [--token <token>] [--json]` | Remove a skill |
 | `ai-asset doctor [--json]` | Scan project metadata and merge into inventory, preserving entries outside the scan |
 | `ai-asset doctor --health [--offline] [--registry <url>] [--token <token>] [--json]` | Read-only health diagnosis; does not repair inventory or start login |
-| `ai-asset publish <path> [--namespace <slug>] [--visibility <v>] [--changelog <text>] [--registry <url>] [--token <token>] [--json]` | Publish a skill |
+| `ai-asset publish <path> [--namespace <slug>] [--visibility <v>] [--changelog <text>] [--skill-id <id>] [--version-bump <type>] [--registry <url>] [--token <token>] [--json]` | Publish a skill |
 | `ai-asset sync pull --namespace <slug> [--skill <slug>]... [options]` | Pull explicitly selected skills from a team namespace |
 | `ai-asset sync <status\|diff\|push> --namespace <slug> [options]` | Inspect or push a team namespace workspace |
 | `ai-asset suite <install\|check\|upgrade\|remove> <coordinate> [options]` | Manage a pinned Skill Suite installation |

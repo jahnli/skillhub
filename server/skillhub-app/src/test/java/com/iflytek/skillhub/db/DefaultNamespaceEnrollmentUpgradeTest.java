@@ -82,7 +82,7 @@ class DefaultNamespaceEnrollmentUpgradeTest {
     }
 
     @Test
-    void v144AndV145PreserveArchivedPolicyAndOrdinaryBackfillHistory() {
+    void enrollmentTablesPreserveArchivedPolicyAndOrdinaryBackfillHistory() {
         var dataSource = new DriverManagerDataSource(postgres.getJdbcUrl(), postgres.getUsername(), postgres.getPassword());
         var flyway = Flyway.configure().dataSource(dataSource).locations("classpath:db/migration");
         flyway.target(MigrationVersion.fromVersion("154")).load().migrate();
