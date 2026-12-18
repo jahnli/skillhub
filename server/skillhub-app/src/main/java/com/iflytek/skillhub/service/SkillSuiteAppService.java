@@ -475,7 +475,7 @@ public class SkillSuiteAppService {
                 .toList();
     }
 
-    public void submitForReview(
+    public void publishShared(
             Long suiteId,
             Long versionId,
             String userId,
@@ -483,7 +483,7 @@ public class SkillSuiteAppService {
             Set<String> platformRoles,
             HttpServletRequest request
     ) {
-        lifecycleService.submitForReview(
+        lifecycleService.publishShared(
                 suiteId, versionId, context(userId, namespaceRoles, platformRoles, request));
     }
 

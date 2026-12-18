@@ -50,6 +50,12 @@
 - GitHub 同步要求扫描器启用，创建 `GITHUB_SYNC` 审核任务后进入 `SCANNING`，扫描完成后回到 `PENDING_REVIEW`。Bundle、内置初始化和历史版本重新发布各自保留原流程。
 - 普通重传遇到旧 `PENDING_REVIEW` 版本时，先撤回旧审核并将其改为 `UPLOADED`，再按新请求的可见性及直发条件创建版本。
 
+#### Skill 套件发布
+
+创建套件或导入 Bundle 仍会生成草稿。公开和空间内可见的草稿通过原 `POST /suites/{suiteId}/versions/{versionId}/submit` 提交，私有草稿通过 `/publish` 确认。两个入口都支持 `/api/web` 和 `/api/v1` 前缀。服务端检查命名空间可写性、管理权限、草稿状态、简介、概述和成员版本可用性。通过后直接将套件版本设为 `PUBLISHED`，更新发布时间、最新版本指针、名称和简介，并记录 `PUBLISH_SKILL_SUITE_VERSION`。发布不创建套件审核任务，也不发送待审通知。
+
+存量 `PENDING_REVIEW` 套件保留原审核和撤回流程。撤回或拒绝后重新打开的草稿再次提交时直接发布，既有拒绝记录仍可查询。Bundle 中各成员 Skill 的扫描、审核和发布流程独立执行。
+
 ### 1.2 生命周期读模型
 
 当前代码中的 skill 生命周期展示与操作判断，不再依赖旧的 `latestVersionStatus`、`viewingVersionStatus` 一类拼装字段，而统一基于以下 projection：
@@ -255,13 +261,11 @@ Parts:
 | `SkillStatusChangedEvent` | 归档 / 取消归档 | 归档移除搜索文档，取消归档重建；hide/unhide 不走此事件 |
 | `SkillDownloadedEvent` | 已发布版本下载结果构建成功并完成同步计数后 | 当前未发现生产消费者；下载计数由下载服务同步完成 |
 | `SkillStarredEvent` | 收藏/取消 | 收藏计数 |
-| `SkillSuiteReviewSubmittedEvent` | PUBLIC 或 NAMESPACE_ONLY 套件版本进入待审核 | 事务提交后异步创建 `REVIEW` 类站内通知；团队空间通知其 Owner/Admin，全局空间通知平台技能管理员，通知目标为对应审核任务 |
+| `SkillSuiteReviewCompletedEvent` | 存量套件审核任务获批或被拒绝 | 向原提交人通知审核结果 |
 | `ReviewCompletedEvent` | 审核完成 | 预留给后续通知能力（当前可不消费） |
 | `SkillPublishedEvent`（提升路径） | 首次提升或提升更新审核通过 | 重建目标全局 skill 的搜索文档；不是独立的 `SkillPromotedEvent` |
 
 一期用 Spring ApplicationEvent + `@Async` 实现，后续可替换为消息队列。
-
-套件提交审核通知沿用用户的“审核通知”偏好，关闭该类别后不创建站内通知。通知从本次提交的套件版本读取名称和版本号，点击后进入统一审核中心的对应任务；进入详情和批准权限仍由审核接口校验，收到通知不等于获得审核权限。通知为提交后的 best-effort 副作用，不保证进程终止后的补发，也不新增邮件投递。
 
 ### 审计日志写入策略
 

@@ -1099,7 +1099,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Submit a public or namespace Suite draft for review */
+        /** Publish a public or namespace Suite draft directly */
         post: operations["submitSkillSuiteReview"];
         delete?: never;
         options?: never;
@@ -1116,7 +1116,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Submit a public or namespace Suite draft for review */
+        /** Publish a public or namespace Suite draft directly */
         post: operations["submitSkillSuiteReview_1"];
         delete?: never;
         options?: never;
@@ -22391,7 +22391,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Suite draft submitted */
+            /** @description Suite published */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -22414,7 +22414,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Suite draft submitted */
+            /** @description Suite published */
             200: {
                 headers: {
                     [name: string]: unknown;
