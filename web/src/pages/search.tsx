@@ -9,7 +9,7 @@ import { useAuth } from '@/features/auth/use-auth'
 import { MarketSearchControls } from '@/features/search/market-search-controls'
 import { GithubRepositoryResults } from '@/features/github-sync/github-repository-results'
 import { TaskDiscovery } from '@/features/search/task-discovery'
-import { flattenMarketSkills, getMarketSkillsKey, useMarketSkills, type MarketSearchParams } from '@/features/search/use-market-skills'
+import { flattenMarketSkills, getMarketSkillsKey, getMarketSourceCounts, useMarketSkills, type MarketSearchParams } from '@/features/search/use-market-skills'
 import { clearMarketScroll, getMarketScroll, saveMarketScroll, useMarketScroll } from '@/features/search/market-scroll'
 import { SkillCard } from '@/features/skill/skill-card'
 import { SkeletonList } from '@/shared/components/skeleton-loader'
@@ -96,13 +96,23 @@ export function SearchPage() {
     if (!discoveryAvailable) setTaskMode(false)
   }, [discoveryAvailable])
 
-  const query = useMarketSkills(params, viewer, language, !starredOnly && !isAuthLoading && !repositoryView)
+  const searchEnabled = !starredOnly && !isAuthLoading && !repositoryView
+  const query = useMarketSkills(params, viewer, language, searchEnabled)
+  const total = query.data?.pages[0]?.total
+  // Give the list priority under search rate limits. Sorting doesn't affect totals.
+  const needsOtherSource = searchEnabled && total !== undefined && !(source === 'all' && total === 0)
+  const otherSource = useMarketSkills({
+    ...params, source: source === 'github' ? 'platform' : 'github', sort: 'newest', page: 0, size: 1,
+  }, viewer, language, needsOtherSource)
+  const sourceCounts = searchEnabled
+    ? getMarketSourceCounts(source, total, otherSource.data?.pages[0]?.total)
+    : undefined
   const { data: labels } = useVisibleLabels()
   const favorites = useMyStars(starredOnly && isAuthenticated)
   const filteredFavorites = starredOnly ? sortStarredSkills(filterStarredSkills(favorites.data ?? [], q, namespace, publicOnly), sort) : []
   const favoritesVisible = favoriteWindow.key === scrollKey ? favoriteWindow.count : PAGE_SIZE
   const displayItems = starredOnly ? filteredFavorites.slice(0, favoritesVisible) : flattenMarketSkills(query.data?.pages)
-  const resultCount = starredOnly ? filteredFavorites.length : query.data?.pages[0]?.total ?? 0
+  const resultCount = starredOnly ? filteredFavorites.length : total ?? 0
   const isPageLoading = !!isAuthLoading || (starredOnly ? favorites.isLoading : query.isLoading)
   const isFetchingMore = !starredOnly && query.isFetchingNextPage
   const hasPrevious = !starredOnly && !!query.hasPreviousPage
@@ -119,7 +129,10 @@ export function SearchPage() {
     clearMarketScroll(nextScrollKey)
     setFavoriteWindow({ key: nextScrollKey, count: PAGE_SIZE })
     queryClient.setQueryData<InfiniteData<PagedResponse<SkillSummary>, number>>(nextKey, old => old ? { pages: old.pages.slice(0, 1), pageParams: old.pageParams.slice(0, 1) } : undefined)
-    if (JSON.stringify(nextKey) === JSON.stringify(queryKey) && !next.starredOnly) void query.refetch()
+    if (JSON.stringify(nextKey) === JSON.stringify(queryKey) && !next.starredOnly && searchEnabled) {
+      void query.refetch()
+      if (needsOtherSource) void otherSource.refetch()
+    }
     if (typeof window !== 'undefined') window.scrollTo({ top: 0, behavior: 'auto' })
     navigate({ to: '/search', search: { ...next, page: 0 }, ...(replace ? { replace: true } : {}) })
   }
@@ -196,7 +209,7 @@ export function SearchPage() {
         discovery={discoveryAvailable ? { active: taskSearchActive, signedIn: isAuthenticated, authLoading: isAuthLoading,
           disabled: !canDiscover, submitRef: discoveryTrigger, onSignIn: handleSignIn,
           onModeChange: active => { setTaskMode(active); setDiscovery(undefined) } } : undefined}
-        source={source} onSourceChange={handleSourceChange} labels={labels ?? []} selectedLabel={selectedLabel}
+        source={source} sourceCounts={sourceCounts} onSourceChange={handleSourceChange} labels={labels ?? []} selectedLabel={selectedLabel}
         onLabelChange={label => applyFilters({ ...current, label: label === selectedLabel ? '' : label })}
         starredOnly={starredOnly} onStarredToggle={handleStarredToggle} sort={sort} onSortChange={value => applyFilters({ ...current, sort: value })}
         viewer={viewer} publicOnly={publicOnly} namespace={namespace}

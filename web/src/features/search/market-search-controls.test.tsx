@@ -39,6 +39,20 @@ describe('market search controls', () => {
     expect(buttons.map(button => button.getAttribute('aria-pressed'))).toEqual(['false', 'true', 'false'])
   })
 
+  it('shows each source total including zero and keeps the whole button interactive', () => {
+    const props = setup()
+    props.rerender(<MarketSearchControls {...props} sourceCounts={{ all: 101, platform: 99, github: 2 }} />)
+    const buttons = within(screen.getByRole('group', { name: 'search.source.label' })).getAllByRole('button')
+    const widths = ['101', '99', '2'].map((value, index) => within(buttons[index]).getByText(value).style.width)
+    expect(widths[0]).toBeTruthy()
+    expect(new Set(widths).size).toBe(1)
+    props.rerender(<MarketSearchControls {...props} sourceCounts={{ all: 26, platform: 26, github: 0 }} />)
+    expect(within(buttons[2]).getByText('0').style.width).not.toBe(widths[0])
+    expect(buttons.map(button => button.textContent)).toEqual(['search.source.all26', 'search.source.platform26', 'search.source.github0'])
+    fireEvent.click(within(buttons[2]).getByText('0'))
+    expect(props.onSourceChange).toHaveBeenCalledWith('github')
+  })
+
   it('shows repository search and omits skill-only controls in the repository view', () => {
     const props = setup()
     cleanup()
