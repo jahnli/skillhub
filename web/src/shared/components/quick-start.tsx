@@ -2,16 +2,16 @@ import { Tooltip } from '@/shared/ui/tooltip'
 import { useTranslation } from 'react-i18next'
 import { Check, Copy, Settings, Download, Upload } from 'lucide-react'
 import { useMemo } from 'react'
+import { getAppBaseUrl } from '@/api/client'
 import { useCopyToClipboard } from '@/shared/lib/clipboard'
 import { resolvePublicRegistryUrl } from '@/shared/lib/registry-url'
 
-function getAppBaseUrl(): string {
+function getRegistryUrl(): string {
   if (typeof window === 'undefined') {
     return 'https://skill.xfyun.cn'
   }
-  const runtimeConfig = (window as unknown as Record<string, unknown>).__SKILLHUB_RUNTIME_CONFIG__ as { appBaseUrl?: string } | undefined
   return resolvePublicRegistryUrl(
-    runtimeConfig?.appBaseUrl,
+    getAppBaseUrl(),
     `${window.location.protocol}//${window.location.host}`,
   )
 }
@@ -129,7 +129,7 @@ interface QuickStartProps {
 
 export function QuickStartSection({ variant = 'page', ns = 'landing' }: QuickStartProps) {
   const { t } = useTranslation()
-  const baseUrl = useMemo(() => getAppBaseUrl(), [])
+  const baseUrl = useMemo(getRegistryUrl, [])
 
   const envCode = `# Linux/macOS
 export CLAWHUB_SITE=${baseUrl}

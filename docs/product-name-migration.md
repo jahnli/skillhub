@@ -22,7 +22,7 @@ npm 安装包改为 `@semi-ai/asset`，DSH 插件仍为 `@astron-team/skillhub-d
 
 CLI 支持 `AI_ASSET_REGISTRY`、`AI_ASSET_TOKEN`、`AI_ASSET_NPM_REGISTRY`，同时兼容原有 `SKILLHUB_*`。显式命令参数优先，其次是非空的新变量、旧变量，再按原有配置/凭证/默认值规则处理。两个前缀都设置时，新变量优先；浏览器登录前应清除两个 Token 变量。
 
-Java 后端、扫描器、Go 同步服务、Web 容器及 Compose 支持把相同后缀的 `SKILLHUB_*` 改写为 `AI_ASSET_*`。Web 本地 Vite 配置支持 `AI_ASSET_DEV_API_TARGET` 和 `AI_ASSET_DEV_WEB_PORT`。发布配置校验器也接受新前缀。Helm 的 values 字段和 Spring 的 `skillhub.*` 配置键维持兼容；通过环境注入时可使用新前缀。Makefile 和其他运维脚本的专用变量仍以各自入口说明为准。
+Java 后端、扫描器、Go 同步服务、Web 容器及 Compose 支持把相同后缀的 `SKILLHUB_*` 改写为 `AI_ASSET_*`。Web 本地 Vite 配置支持 `AI_ASSET_DEV_API_TARGET` 和 `AI_ASSET_DEV_WEB_PORT`。发布配置校验器也接受新前缀。Helm 的 values 字段保持不变。Spring 配置文件（包括 `.env.local.properties`）支持 `aiasset.*`，同时兼容 `skillhub.*`。同一配置源中的同名键以 `aiasset.*` 为准，不同来源沿用 Spring 的优先级。Makefile 和其他运维脚本的专用变量仍以各自入口说明为准。
 
 浏览器运行配置提供 `window.__AI_ASSET_RUNTIME_CONFIG__`，并保留指向同一对象的 `window.__SKILLHUB_RUNTIME_CONFIG__`。分析工具提供 `window.aiAssetAnalytics`，同时兼容 `window.skillhubAnalytics`。
 
