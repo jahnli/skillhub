@@ -1,0 +1,17 @@
+{
+  "Use when creating new skills, editing existing skills, or verifying skills work before deployment": "创建或编辑技能，并在部署前验证技能能否正常运行。",
+  "Use when you have a spec or requirements for a multi-step task, before touching code": "根据已有需求或规格说明，在编写代码前将任务拆解为具体的实施步骤。",
+  "Use when starting any conversation - establishes how to find and use skills, requiring skill invocation before ANY response including clarifying questions": "介绍如何查找和使用技能。开始对话时，先调用适用的技能，再回复或提出澄清问题。",
+  "Use when starting feature work that needs isolation from current workspace or before executing implementation plans - ensures an isolated workspace exists via native tools or git worktree fallback": "开发新功能或执行计划前，先用原生工具创建独立工作区。若工具不可用，则使用 Git 工作树。",
+  "Use when encountering any bug, test failure, or unexpected behavior, before proposing fixes": "遇到程序缺陷、测试失败或异常行为时，先系统排查根因，再提出修复方案。",
+  "Use when executing implementation plans with independent tasks in the current session": "在当前会话中执行开发计划时，将相互独立的任务分配给子智能体。",
+  "Use when completing tasks, implementing major features, or before merging to verify work meets requirements": "完成任务、实现重要功能或合并代码前，发起代码审查，检查实现是否符合需求。",
+  "Use when implementation is complete, all tests pass, and you need to decide how to integrate the work": "开发完成且测试全部通过后，选择如何合并代码并处理开发分支。",
+  "Use when executing an implementation plan in the current session as the implementer yourself — your human partner chose inline execution, or no subagent tool is available": "当你选择直接执行计划，或无法使用子智能体时，由当前智能体按计划逐步实施。",
+  "You MUST use this before any creative work - creating features, building components, adding functionality, modifying behavior, or planning anything new, in software or out of it (a talk, a business, a renovation).": "在开发新功能、调整现有行为或开展其他创意工作前，先梳理需求、探索方案并明确设计。",
+  "Use when a superpowers session went wrong and your human partner wants to know why — repeated work, ignored plans, stumbles, poor results, a skill that didn't fire, \"it took too long\", \"why is it so expensive\", \"what is it doing\" — or wants to build a bug report for the superpowers maintainers, for the current session or a past one identified by id or path, on any harness.": "排查当前或历史会话中重复工作、忽略计划、技能未触发、耗时过长或成本过高等问题，并整理报告供 Superpowers 维护者参考。",
+  "Use when about to claim work is complete, fixed, or passing, before committing or creating PRs - requires running verification commands and confirming output before making any success claims; evidence before assertions always": "在宣布任务完成、问题已修复或测试通过前，以及提交代码或创建拉取请求前，运行验证命令并核对结果。",
+  "Use when receiving code review feedback, before implementing suggestions, especially if feedback seems unclear or technically questionable - requires technical rigor and verification, not performative agreement or blind implementation": "收到代码审查意见后，先澄清疑问并验证建议的技术可行性，再决定如何修改。",
+  "Use when facing 2+ independent tasks that can be worked on without shared state or sequential dependencies": "当多个任务互不依赖且无需共享状态时，调度多个智能体并行处理。",
+  "Use when implementing any feature or bugfix, before writing implementation code": "开发新功能或修复缺陷时，先编写能复现问题或描述预期行为的测试，再编写实现代码。"
+}
