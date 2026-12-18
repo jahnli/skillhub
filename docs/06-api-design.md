@@ -116,6 +116,10 @@ Web 技能详情 `GET /api/web/skills/{namespace}/{slug}` 的 `namespace` 是寻
 `namespaceDisplayName` 是命名空间配置的显示名称。页面标签优先显示后者，缺失或空白时回退到
 `namespace`；安装坐标和路由继续使用标识。审核详情复用的 `SkillDetailResponse` 同样包含显示名称。
 
+资源发现接口 `GET /api/web/resources` 和 `GET /api/v1/resources` 的 Skill 与套件条目也返回
+`namespaceDisplayName`。套件卡片与 Skill 市场使用相同的命名空间标签格式。内置空间只显示集团名，
+其他空间显示“集团名 / 空间显示名”，显示名缺失或空白时用 `namespace` 补位。
+
 Web 技能详情的 `publishedVersionCount` 为当前状态为 `PUBLISHED` 的版本总数，独立于版本列表分页，
 不包含待审核、被拒绝或已撤下的版本，也不表示历史累计发布次数。缺失该字段时前端不显示数量。
 

@@ -16110,6 +16110,7 @@ export interface components {
             /** Format: int64 */
             id?: number;
             namespace?: string;
+            namespaceDisplayName?: string;
             slug?: string;
             displayName?: string;
             summary?: string;

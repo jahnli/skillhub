@@ -24,6 +24,7 @@ public interface ResourceDiscoveryQueryService {
             String resourceType,
             Long id,
             String namespace,
+            String namespaceDisplayName,
             String slug,
             String displayName,
             String summary,

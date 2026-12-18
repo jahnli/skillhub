@@ -10,6 +10,7 @@
 
 .review-scope-menu .review-scope-label {
   display: block;
+  white-space: normal;
   overflow-wrap: anywhere;
 }
 

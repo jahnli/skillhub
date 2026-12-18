@@ -332,7 +332,7 @@ describe('OrganizationNamespaceEntitlements', () => {
 
     fireEvent.click(await screen.findByRole('button', { name: 'namespaceEntitlements.add' }))
     fireEvent.click(screen.getByLabelText('namespaceEntitlements.namespace'))
-    fireEvent.click(await screen.findByRole('option', { name: 'team-a' }))
+    fireEvent.click(await screen.findByRole('option', { name: 'Team A @semi/team-a' }))
     fireEvent.click(await screen.findByLabelText('namespaceEntitlements.role'))
 
     expect(await screen.findByRole('option', { name: 'namespaceEntitlements.roles.ADMIN' })).toBeTruthy()
@@ -349,7 +349,7 @@ describe('OrganizationNamespaceEntitlements', () => {
 
     fireEvent.click(await screen.findByRole('button', { name: 'namespaceEntitlements.add' }))
     fireEvent.click(screen.getByLabelText('namespaceEntitlements.namespace'))
-    fireEvent.click(await screen.findByRole('option', { name: 'team-a' }))
+    fireEvent.click(await screen.findByRole('option', { name: 'Team A @semi/team-a' }))
     fireEvent.click(await screen.findByLabelText('namespaceEntitlements.role'))
 
     expect(await screen.findByRole('option', { name: 'namespaceEntitlements.roles.OWNER' })).toBeTruthy()

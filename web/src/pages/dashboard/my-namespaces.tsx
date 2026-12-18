@@ -5,6 +5,7 @@ import { useAuth } from '@/features/auth/use-auth'
 import { Button } from '@/shared/ui/button'
 import { Card } from '@/shared/ui/card'
 import { NamespaceBadge } from '@/shared/components/namespace-badge'
+import { formatNamespaceCoordinate } from '@/shared/lib/skill-coordinate'
 import { EmptyState } from '@/shared/components/empty-state'
 import { Pagination } from '@/shared/components/pagination'
 import { DashboardPageHeader } from '@/shared/components/dashboard-page-header'
@@ -121,7 +122,7 @@ export function MyNamespacesPage() {
                     <p className="mb-3 min-h-10 text-sm leading-relaxed text-muted-foreground">
                       {namespace.type === 'GLOBAL' ? t('myNamespaces.globalDescription') : namespace.description ?? ''}
                     </p>
-                    <div className="text-sm font-mono text-muted-foreground">@{namespace.slug}</div>
+                    <NamespaceBadge type={namespace.type} name={formatNamespaceCoordinate(namespace.slug)} className="max-w-full self-start break-all" />
                     <div className="mt-4 rounded-lg border border-border/50 bg-secondary/40 px-3 py-2.5 text-sm leading-relaxed text-muted-foreground">
                       {resolveHint(namespace.status, namespace.type)}
                     </div>

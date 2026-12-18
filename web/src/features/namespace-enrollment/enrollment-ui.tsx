@@ -65,7 +65,7 @@ export function EnrollmentChoice({ children, description, type = 'checkbox', ...
     <label className="flex min-h-9 items-start gap-2 py-1.5 text-sm">
       <input {...props} type={type} aria-describedby={description ? descriptionId : undefined}
         className="mt-0.5 size-4 shrink-0 accent-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring" />
-      <span className="min-w-0 break-words">
+      <span className="min-w-0 flex-1 break-words">
         {children}
         {description ? <span id={descriptionId} className="mt-0.5 block text-xs text-muted-foreground">{description}</span> : null}
       </span>

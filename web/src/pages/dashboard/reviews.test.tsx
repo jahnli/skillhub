@@ -1,6 +1,6 @@
 /** @vitest-environment jsdom */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { Children, isValidElement, type ReactNode } from 'react'
+import type { ReactNode } from 'react'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import type { ManagedNamespace } from '@/api/types'
@@ -25,22 +25,6 @@ vi.mock('@/features/review/use-review-scopes', () => ({ useReviewScopes: () => (
 vi.mock('@/features/review/use-review-list', () => ({ useReviewList: (...args: unknown[]) => mocks.list(...args) }))
 vi.mock('@/features/skill/skill-avatar', () => ({ SkillAvatar: () => <span /> }))
 vi.mock('./profile-review-table', () => ({ ProfileReviewTable: () => <div>profile-review-table</div> }))
-vi.mock('@/shared/ui/select', () => {
-  function descendants(children: ReactNode): Array<{ value?: string; id?: string; className?: string; children?: ReactNode }> {
-    return Children.toArray(children).flatMap((child) => isValidElement<{ value?: string; id?: string; className?: string; children?: ReactNode }>(child) ? [child.props, ...descendants(child.props.children)] : [])
-  }
-  return {
-    Select: ({ value, onValueChange, children }: { value: string; onValueChange: (value: string) => void; children: ReactNode }) => {
-      const props = descendants(children)
-      const trigger = props.find((element) => element.id)
-      return <select id={trigger?.id} aria-label={trigger?.id ? undefined : 'sort'} value={value} onChange={(event) => onValueChange(event.target.value)}>{props.filter((element) => element.value).map((element) => <option key={element.value} value={element.value}>{descendants(element.children).length ? descendants(element.children).map((child) => typeof child.children === 'string' ? child.children : '').join('') : element.children}</option>)}</select>
-    },
-    SelectContent: ({ children }: { children: ReactNode }) => children,
-    SelectItem: ({ children }: { children: ReactNode }) => children,
-    SelectTrigger: ({ children }: { children: ReactNode }) => children,
-    SelectValue: () => null,
-  }
-})
 import { reviewApi } from '@/api/client'
 import { ReviewsPage, reviewTaskKind } from './reviews'
 import type { ReviewTask } from '@/api/types'
@@ -53,9 +37,13 @@ function renderPage() {
   })
 }
 
-afterEach(cleanup)
+afterEach(() => {
+  cleanup()
+  delete (HTMLElement.prototype as Partial<HTMLElement>).scrollIntoView
+})
 beforeEach(() => {
   vi.clearAllMocks()
+  Object.defineProperty(HTMLElement.prototype, 'scrollIntoView', { configurable: true, value: vi.fn() })
   vi.spyOn(reviewApi, 'list').mockResolvedValue({ items: [], total: 21, page: 0, size: 1 })
   mocks.search = {}
   mocks.roles = ['SKILL_ADMIN']
@@ -66,12 +54,13 @@ beforeEach(() => {
 })
 
 describe('unified review center', () => {
-  it('applies a verdict to individual rows and resets the page', () => {
+  it('applies a verdict to individual rows and resets the page', async () => {
     mocks.search = { page: 2 }
     mocks.list.mockReturnValue({ data: { items: [{ id: 3, skillSlug: 'notes', status: 'PENDING', submittedAt: '2026-11-05T10:00:00Z', scanVerdict: 'DANGEROUS' }], totalElements: 1, totalPages: 1 }, refetch: mocks.refetch })
     renderPage()
     expect(screen.getAllByText('securityAudit.verdict.DANGEROUS').filter(element => element.tagName !== 'OPTION')).toHaveLength(2)
-    fireEvent.change(screen.getByLabelText('reviewCenter.filters.scanVerdict'), { target: { value: 'DANGEROUS' } })
+    fireEvent.click(screen.getByLabelText('reviewCenter.filters.scanVerdict'))
+    fireEvent.click(await screen.findByRole('option', { name: 'securityAudit.verdict.DANGEROUS' }))
     fireEvent.click(screen.getByRole('button', { name: 'reviewCenter.filters.apply' }))
     expect(lastFilters()?.[2]).toBe(0)
     expect(lastFilters()?.[6]).toMatchObject({ scanVerdict: 'DANGEROUS' })
@@ -101,7 +90,7 @@ describe('unified review center', () => {
     mocks.scopes = [{ id: 90, slug: 'foreign', displayName: 'Foreign team' }]
     mocks.search = { namespace: 'foreign' }
     renderPage()
-    expect(screen.getByRole('option', { name: 'Foreign team' })).toBeTruthy()
+    expect(screen.getByLabelText('reviewCenter.filters.namespace').textContent).toBe('Foreign team @semi/foreign')
     expect(lastFilters()?.[1]).toBe(90)
     expect(lastFilters()?.[5]).toBe(true)
   })
@@ -124,7 +113,7 @@ describe('unified review center', () => {
   it('moves submission source into compact header tabs and resets pagination immediately', () => {
     mocks.search = { page: 2 }
     renderPage()
-    expect(screen.queryByLabelText('reviewCenter.filters.originType', { selector: 'select' })).toBeNull()
+    expect(screen.queryByRole('combobox', { name: 'reviewCenter.filters.originType' })).toBeNull()
     fireEvent.click(screen.getByRole('tab', { name: /reviewCenter.origin.USER/ }))
     expect(mocks.navigate).toHaveBeenLastCalledWith(expect.objectContaining({ search: expect.objectContaining({ originType: 'USER', page: undefined }) }))
   })

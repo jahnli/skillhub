@@ -6,10 +6,6 @@ vi.mock('react-i18next', () => ({
   useTranslation: () => ({ t: (key: string) => key }),
 }))
 
-vi.mock('@/shared/components/namespace-badge', () => ({
-  NamespaceBadge: ({ name }: { name: string }) => <span>{name}</span>,
-}))
-
 describe('ResourceCard', () => {
   it('renders an explicit Suite type independently from a same-slug Skill', () => {
     const html = renderToStaticMarkup(
@@ -19,6 +15,7 @@ describe('ResourceCard', () => {
           detailUrl: '/suite/team-ai/starter',
           id: 10,
           namespace: 'team-ai',
+          namespaceDisplayName: 'AI Team',
           slug: 'starter',
           displayName: 'Starter Suite',
           version: '2.0.0',
@@ -34,19 +31,25 @@ describe('ResourceCard', () => {
 
     expect(html).toContain('suite.resourceTypeSuite')
     expect(html).toContain('Starter Suite')
-    expect(html).toContain('@team-ai')
+    expect(html).toContain('myNamespaces.typeGlobal / AI Team')
+    expect(html).not.toContain('@team-ai')
     expect(html).toContain('v2.0.0')
     expect(html).toContain('医疗健康')
   })
 
-  it('shows the computed unavailable state', () => {
+  it.each([
+    ['team-ai', undefined, 'myNamespaces.typeGlobal / team-ai'],
+    ['team-ai', '  ', 'myNamespaces.typeGlobal / team-ai'],
+    ['semi', 'semi', 'myNamespaces.typeGlobal'],
+  ])('shows the unavailable state and formats namespace %s with display name %s', (namespace, namespaceDisplayName, expected) => {
     const html = renderToStaticMarkup(
       <ResourceCard
         resource={{
           resourceType: 'SUITE',
-          detailUrl: '/suite/team-ai/degraded',
+          detailUrl: `/suite/${namespace}/degraded`,
           id: 11,
-          namespace: 'team-ai',
+          namespace,
+          namespaceDisplayName,
           slug: 'degraded',
           displayName: 'Degraded Suite',
           version: '1.0.0',
@@ -60,5 +63,6 @@ describe('ResourceCard', () => {
     )
 
     expect(html).toContain('suite.unavailable')
+    expect(html).toContain(`>${expected}</span>`)
   })
 })

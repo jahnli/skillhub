@@ -1,5 +1,5 @@
 import { Tooltip } from '@/shared/ui/tooltip'
-import { isBuiltinNamespace } from '@/shared/lib/builtin-namespace'
+import { formatNamespaceLabel, isBuiltinNamespace } from '@/shared/lib/builtin-namespace'
 import { Boxes, Download, Wrench } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import type { ResourceSummary } from '@/api/types'
@@ -10,6 +10,7 @@ import { formatCompactCount } from '@/shared/lib/number-format'
 export function ResourceCard({ resource, onClick, analyticsId }: { resource: ResourceSummary; onClick: () => void; analyticsId?: string }) {
   const { t } = useTranslation()
   const isSuite = resource.resourceType === 'SUITE'
+  const namespaceLabel = formatNamespaceLabel(resource.namespace, resource.namespaceDisplayName, t('myNamespaces.typeGlobal'))
   return (
     <Card
       data-analytics-id={analyticsId}
@@ -35,10 +36,10 @@ export function ResourceCard({ resource, onClick, analyticsId }: { resource: Res
           </div>
           <div className="mt-2 grid justify-items-start">
             <NamespaceBadge
-              className="block max-w-full truncate"
+              className="block min-w-0 max-w-full truncate"
               type={isBuiltinNamespace(resource.namespace) ? 'GLOBAL' : 'TEAM'}
-              name={`@${resource.namespace}`}
-              tooltip={`@${resource.namespace}`}
+              name={namespaceLabel}
+              tooltip={namespaceLabel}
             />
           </div>
         </div>

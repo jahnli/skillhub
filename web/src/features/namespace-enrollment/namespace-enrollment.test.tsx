@@ -91,7 +91,8 @@ describe('namespace enrollment management', () => {
     fireEvent.click(await screen.findByTestId('enrollment-create'))
     click('enrollment-audience-external')
     fireEvent.click(await screen.findByTestId('enrollment-source-public:work'))
-    fireEvent.click(await screen.findByTestId('enrollment-target-5'))
+    fireEvent.click(await screen.findByRole('checkbox', { name: 'Team Alpha @semi/alpha' }))
+    expect(screen.getByTestId('enrollment-selected-target-5').closest('label')?.textContent).toBe('Team Alpha @semi/alpha')
     click('enrollment-audience-all')
     expect((screen.getByTestId('enrollment-create-draft') as HTMLButtonElement).disabled).toBe(true)
     expect(screen.getByText(/includes local sign-ups/)).toBeTruthy()
@@ -384,7 +385,9 @@ describe('namespace enrollment management', () => {
 
     click('enrollment-audit-advanced')
     fireEvent.change(screen.getByTestId('enrollment-audit-user'), { target: { value: 'team-user' } })
-    fireEvent.change(screen.getByTestId('enrollment-audit-namespace'), { target: { value: '5' } })
+    const namespace = screen.getByTestId('enrollment-audit-namespace') as HTMLInputElement
+    expect(namespace.list?.options[0].label).toBe('Team Alpha @semi/alpha')
+    fireEvent.change(namespace, { target: { value: '5' } })
     fireEvent.change(screen.getByTestId('enrollment-audit-source'), { target: { value: 'enterprise:connection' } })
     fireEvent.keyDown(screen.getByTestId('enrollment-audit-action'), { key: 'ArrowDown' })
     fireEvent.click(await screen.findByRole('option', { name: 'Default enrollment access revoked' }))

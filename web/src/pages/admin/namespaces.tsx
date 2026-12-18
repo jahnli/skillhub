@@ -28,6 +28,7 @@ import {
   TableRow,
 } from '@/shared/ui/table'
 import { ConfirmDialog } from '@/shared/components/confirm-dialog'
+import { NamespaceChoice } from '@/shared/components/namespace-select'
 import { Pagination } from '@/shared/components/pagination'
 import {
   Dialog,
@@ -430,8 +431,7 @@ export function AdminNamespacesPage() {
                       onClick={() => setSelectedSlug(namespace.slug)}
                     >
                       <TableCell>
-                        <div className="font-medium">{namespace.displayName}</div>
-                        <div className="font-mono text-xs text-muted-foreground">@{namespace.slug}</div>
+                        <div className="min-w-48 max-w-80 font-medium"><NamespaceChoice namespace={namespace} /></div>
                       </TableCell>
                       <TableCell>{namespaceTypeLabel(t, namespace.type)}</TableCell>
                       <TableCell>
@@ -767,10 +767,9 @@ function NamespaceDetailHeader({
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h2 className="font-heading text-2xl font-semibold">{namespace.displayName}</h2>
-          <p className="font-mono text-sm text-muted-foreground">@{namespace.slug}</p>
-        </div>
+        <h2 className="min-w-0 font-heading text-2xl font-semibold">
+          <NamespaceChoice namespace={namespace} />
+        </h2>
         <div className="flex gap-2">
           <span className="inline-flex rounded-full border border-border/50 px-2.5 py-1 text-xs font-medium">
             {namespaceTypeLabel(t, namespace.type)}

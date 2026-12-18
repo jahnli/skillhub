@@ -55,16 +55,16 @@ describe('market search controls', () => {
 
   it('lists All and Public before individual namespaces and keeps the label selection', async () => {
     const list = vi.spyOn(namespaceApi, 'listVisible').mockResolvedValue([
-      { slug: 'public', displayName: 'Shared team' }, { slug: 'design', displayName: 'Design team' },
+      { slug: 'semi', displayName: 'Global' }, { slug: 'public', displayName: 'Shared team' }, { slug: 'design', displayName: 'Design team' },
     ])
     Object.defineProperty(HTMLElement.prototype, 'scrollIntoView', { configurable: true, value: vi.fn() })
     try {
       const props = setup()
       const open = () => fireEvent.keyDown(screen.getByRole('combobox', { name: 'search.market.scope' }), { key: 'ArrowDown' })
       open()
-      const team = await screen.findByRole('option', { name: 'Shared team (@public)' })
+      const team = await screen.findByRole('option', { name: 'Shared team @semi/public' })
       expect(screen.getAllByRole('option').map(item => item.textContent)).toEqual([
-        'search.market.all', 'search.market.public', 'Shared team (@public)', 'Design team (@design)',
+        'search.market.all', 'search.market.public', 'myNamespaces.globalDisplayName @semi', 'Shared team @semi/public', 'Design team @semi/design',
       ])
       fireEvent.click(team)
       expect(props.onScopeChange).toHaveBeenCalledWith('public', undefined)

@@ -18,14 +18,14 @@ test.describe('Namespace Review Detail Access (Real API)', () => {
 
       await expect(page).toHaveURL((url) => url.pathname === '/dashboard/reviews' && url.searchParams.get('namespace') === seeded?.namespace.slug)
       await expect(page.getByRole('heading', { name: 'Review center', exact: true })).toBeVisible()
-      await expect(page.getByRole('combobox', { name: 'Review scope' })).toHaveText(seeded.namespace.displayName)
-      const row = page.getByRole('row').filter({ hasText: `@${seeded.namespace.slug}/${seeded.skill.slug}` })
+      await expect(page.getByRole('combobox', { name: 'Review scope' })).toHaveText(`${seeded.namespace.displayName} @semi/${seeded.namespace.slug}`)
+      const row = page.getByRole('row').filter({ hasText: `@semi/${seeded.namespace.slug}/${seeded.skill.slug}` })
       await expect(row).toBeVisible()
       await row.getByRole('button', { name: 'View', exact: true }).click()
 
       await expect(page).toHaveURL((url) => url.pathname === `/dashboard/reviews/${seeded?.reviewTaskId}` && url.searchParams.get('namespace') === seeded?.namespace.slug)
       await expect(page.getByRole('heading', { level: 1, name: seeded.skillDisplayName, exact: true })).toBeVisible()
-      await expect(page.getByTestId('review-task-header').getByText(`@${seeded.namespace.slug}/${seeded.skill.slug}`, { exact: true })).toBeVisible()
+      await expect(page.getByTestId('review-task-header').getByText(`@semi/${seeded.namespace.slug}/${seeded.skill.slug}`, { exact: true })).toBeVisible()
       await page.getByRole('button', { name: 'Back to List', exact: true }).click()
       await expect(page).toHaveURL((url) => url.pathname === '/dashboard/reviews' && url.searchParams.get('namespace') === seeded?.namespace.slug)
     } finally {
@@ -43,7 +43,7 @@ test.describe('Namespace Review Detail Access (Real API)', () => {
       await expect(page).toHaveURL((url) => url.pathname === '/dashboard/reviews')
       await expect(page.getByRole('heading', { name: 'Review center', exact: true })).toBeVisible()
       await expect(page.getByRole('combobox', { name: 'Review scope' })).toHaveText('All authorized scopes')
-      await expect(page.getByRole('table').getByText(`@${seeded.namespace.slug}/${seeded.skill.slug}`, { exact: true })).toBeVisible()
+      await expect(page.getByRole('table').getByText(`@semi/${seeded.namespace.slug}/${seeded.skill.slug}`, { exact: true })).toBeVisible()
     } finally {
       await seeded?.cleanup()
     }
@@ -58,10 +58,10 @@ test.describe('Namespace Review Detail Access (Real API)', () => {
 
       await expect(page).toHaveURL((url) => url.pathname === `/dashboard/reviews/${seeded?.reviewTaskId}`)
       await expect(page.getByRole('heading', { level: 1, name: seeded.skillDisplayName, exact: true })).toBeVisible()
-      await expect(page.getByTestId('review-task-header').getByText(`@${seeded.namespace.slug}/${seeded.skill.slug}`, { exact: true })).toBeVisible()
+      await expect(page.getByTestId('review-task-header').getByText(`@semi/${seeded.namespace.slug}/${seeded.skill.slug}`, { exact: true })).toBeVisible()
       await page.goto(`/dashboard/namespaces/${seeded.namespace.slug}/reviews/${seeded.reviewTaskId}`)
       await expect(page.getByRole('heading', { level: 1, name: seeded.skillDisplayName, exact: true })).toBeVisible()
-      await expect(page.getByTestId('review-task-header').getByText(`@${seeded.namespace.slug}/${seeded.skill.slug}`, { exact: true })).toBeVisible()
+      await expect(page.getByTestId('review-task-header').getByText(`@semi/${seeded.namespace.slug}/${seeded.skill.slug}`, { exact: true })).toBeVisible()
     } finally {
       await seeded?.cleanup()
     }

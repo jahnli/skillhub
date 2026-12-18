@@ -32,7 +32,7 @@ test.describe('My Skills Update Prefill (Real API)', () => {
       const currentUrl = new URL(page.url())
       expect(currentUrl.searchParams.get('namespace')).toBe(namespace.slug)
       expect(currentUrl.searchParams.get('visibility')).toBe('PUBLIC')
-      await expect(page.locator('#namespace')).toContainText(`@${namespace.slug}`)
+      await expect(page.locator('#namespace')).toContainText(namespace.slug === 'semi' ? '@semi' : `@semi/${namespace.slug}`)
       await expect(page.locator('#visibility')).toContainText('Public')
     } finally {
       await builder.cleanup()
@@ -48,7 +48,7 @@ test.describe('My Skills Update Prefill (Real API)', () => {
 
       await page.goto(`/dashboard/publish?namespace=${encodeURIComponent(namespace.slug)}&visibility=internal`)
       await expect(page.getByRole('heading', { name: 'Publish Skill' })).toBeVisible()
-      await expect(page.locator('#namespace')).toContainText(`@${namespace.slug}`)
+      await expect(page.locator('#namespace')).toContainText(namespace.slug === 'semi' ? '@semi' : `@semi/${namespace.slug}`)
       await expect(page.locator('#visibility')).toContainText('Public')
     } finally {
       await builder.cleanup()

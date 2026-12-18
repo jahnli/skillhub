@@ -8,7 +8,8 @@ import { formatSkillCoordinate } from '@/shared/lib/skill-coordinate'
 import { toast } from '@/shared/lib/toast'
 import { Button } from '@/shared/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '@/shared/ui/dialog'
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/shared/ui/select'
+import { NamespaceSelectItem, NamespaceSelectTrigger } from '@/shared/components/namespace-select'
+import { Select, SelectContent, SelectValue } from '@/shared/ui/select'
 
 interface Props {
   skillId: number
@@ -57,8 +58,14 @@ export function SkillNamespaceMoveDialog({ skillId, namespace, slug, onMoved }: 
         : targets.isError ? <p role="alert" className="border-l-2 border-destructive pl-2 text-sm text-foreground">{targets.error.message || t('skillNamespaceMove.loadError')}</p>
         : !options.length ? <p className="text-sm text-muted-foreground">{t('skillNamespaceMove.empty')}</p>
         : <Select value={target} onValueChange={setTarget} disabled={move.isPending}>
-          <SelectTrigger data-analytics-id="skill.namespace.move.select" aria-label={t('skillNamespaceMove.target')}><SelectValue placeholder={t('skillNamespaceMove.select')} /></SelectTrigger>
-          <SelectContent>{options.map(option => <SelectItem key={option.slug} value={option.slug} data-analytics-id="skill.namespace.move.option">{option.displayName || option.slug} ({option.slug})</SelectItem>)}</SelectContent>
+          <NamespaceSelectTrigger data-analytics-id="skill.namespace.move.select" aria-label={t('skillNamespaceMove.target')}>
+            <SelectValue placeholder={t('skillNamespaceMove.select')} />
+          </NamespaceSelectTrigger>
+          <SelectContent>
+            {options.map(option => (
+              <NamespaceSelectItem key={option.slug} namespace={option} data-analytics-id="skill.namespace.move.option" />
+            ))}
+          </SelectContent>
         </Select>}
       {target && <p className="text-sm">{t('skillNamespaceMove.coordinate')} <code className="break-all">{formatSkillCoordinate(target, slug)}</code></p>}
       {move.isError && <p role="alert" className="border-l-2 border-destructive pl-2 text-sm text-foreground">{move.error.message || t('skillNamespaceMove.failed')}</p>}

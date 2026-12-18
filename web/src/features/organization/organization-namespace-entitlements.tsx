@@ -24,6 +24,7 @@ import {
   DialogTitle,
 } from '@/shared/ui/dialog'
 import { Label } from '@/shared/ui/label'
+import { NamespaceSelectItem, NamespaceSelectTrigger } from '@/shared/components/namespace-select'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/shared/ui/select'
 import { toast } from '@/shared/lib/toast'
 import { formatLocalDateTime } from '@/shared/lib/date-time'
@@ -613,14 +614,12 @@ function MappingEditor({ editor, data, organizationId, pending, onClose, onSaved
                 }
               }}
             >
-              <SelectTrigger id={`${formId}-namespace`}>
+              <NamespaceSelectTrigger id={`${formId}-namespace`}>
                 <SelectValue placeholder={t('namespaceEntitlements.selectNamespace')} />
-              </SelectTrigger>
+              </NamespaceSelectTrigger>
               <SelectContent className="max-w-[var(--radix-select-content-available-width)]">
                 {data.namespaces.map((item) => (
-                  <SelectItem key={item.id} value={String(item.id)}>
-                    {item.slug}
-                  </SelectItem>
+                  <NamespaceSelectItem key={item.id} namespace={item} value={String(item.id)} />
                 ))}
               </SelectContent>
             </Select>

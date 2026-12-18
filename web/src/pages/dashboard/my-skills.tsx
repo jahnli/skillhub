@@ -14,7 +14,8 @@ import { rememberMySkillsScroll, readMySkillsScroll, takeMySkillsScroll } from '
 import { Button } from '@/shared/ui/button'
 import { Card } from '@/shared/ui/card'
 import { Input } from '@/shared/ui/input'
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/shared/ui/select'
+import { NamespaceSelectItem, NamespaceSelectTrigger } from '@/shared/components/namespace-select'
+import { Select, SelectContent, SelectItem, SelectValue } from '@/shared/ui/select'
 import { EmptyState } from '@/shared/components/empty-state'
 import { ConfirmDialog } from '@/shared/components/confirm-dialog'
 import { DashboardPageHeader } from '@/shared/components/dashboard-page-header'
@@ -438,15 +439,13 @@ export function MySkillsPage() {
                 updateSearch({ namespace: value === ALL_NAMESPACES_VALUE ? undefined : value, page: 0 })
               }}
             >
-              <SelectTrigger data-analytics-id="skill.owned.namespace.interact" aria-label={t('mySkills.namespaceFilterLabel')} className={`${styles.filterControl} bg-background sm:w-60 sm:shrink-0`}>
+              <NamespaceSelectTrigger data-analytics-id="skill.owned.namespace.interact" aria-label={t('mySkills.namespaceFilterLabel')} className={`${styles.filterControl} bg-background sm:w-60 sm:shrink-0`}>
                 <SelectValue />
-              </SelectTrigger>
+              </NamespaceSelectTrigger>
               <SelectContent>
                 <SelectItem data-analytics-id="skill.owned.namespace" value={ALL_NAMESPACES_VALUE}>{t('mySkills.namespaceFilterAll')}</SelectItem>
-                {(namespaceOptions ?? []).map((ns: { id: number; slug: string }) => (
-                  <SelectItem data-analytics-id="skill.owned.namespace" key={ns.id} value={ns.slug}>
-                    @{ns.slug}
-                  </SelectItem>
+                {namespaceOptions?.map((ns) => (
+                  <NamespaceSelectItem data-analytics-id="skill.owned.namespace" key={ns.id} namespace={ns} />
                 ))}
               </SelectContent>
             </Select>

@@ -28,6 +28,7 @@ public class PostgresResourceDiscoveryQueryService implements ResourceDiscoveryQ
                        skill.id AS resource_id,
                        namespace.id AS namespace_id,
                        namespace.slug AS namespace_slug,
+                       namespace.display_name AS namespace_display_name,
                        skill.slug,
                        skill.display_name,
                        skill.summary,
@@ -54,6 +55,7 @@ public class PostgresResourceDiscoveryQueryService implements ResourceDiscoveryQ
                        suite.id AS resource_id,
                        namespace.id AS namespace_id,
                        namespace.slug AS namespace_slug,
+                       namespace.display_name AS namespace_display_name,
                        suite.slug,
                        version.display_name,
                        version.summary,
@@ -144,7 +146,7 @@ public class PostgresResourceDiscoveryQueryService implements ResourceDiscoveryQ
             default -> "updated_at DESC, resource_type, resource_id DESC";
         };
         String selectSql = RESOURCE_CTE + """
-                SELECT resource_type, resource_id, namespace_slug, slug, display_name, summary,
+                SELECT resource_type, resource_id, namespace_slug, namespace_display_name, slug, display_name, summary,
                        version, visibility, install_count, available, updated_at
                 FROM resources
                 """ + FILTERS + " ORDER BY " + order + " OFFSET :offset ROWS FETCH NEXT :size ROWS ONLY";
@@ -197,10 +199,11 @@ public class PostgresResourceDiscoveryQueryService implements ResourceDiscoveryQ
                 (String) row[4],
                 (String) row[5],
                 (String) row[6],
-                String.valueOf(row[7]),
-                ((Number) row[8]).longValue(),
-                (Boolean) row[9],
-                instant(row[10]));
+                (String) row[7],
+                String.valueOf(row[8]),
+                ((Number) row[9]).longValue(),
+                (Boolean) row[10],
+                instant(row[11]));
     }
 
     private String normalize(String value) {

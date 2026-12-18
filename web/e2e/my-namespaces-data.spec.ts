@@ -15,7 +15,7 @@ async function findNamespaceCard(page: Page, slug: string) {
     await next.click()
     await expect(firstCard).not.toHaveAttribute('data-testid', previousId!)
   }
-  await expect(card.getByText(`@${slug}`, { exact: true })).toBeVisible()
+  await expect(card.getByText(`@semi/${slug}`, { exact: true })).toBeVisible()
   return card
 }
 

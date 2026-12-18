@@ -1,4 +1,5 @@
 import { Tooltip } from '@/shared/ui/tooltip'
+import { NamespaceSelectItem, NamespaceSelectTrigger } from '@/shared/components/namespace-select'
 import { formatSkillCoordinate } from '@/shared/lib/skill-coordinate'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate, useParams, useSearch } from '@tanstack/react-router'
@@ -348,14 +349,20 @@ export function SuiteEditor({ namespace: routeNamespace, slug: routeSlug, versio
         <>
 
       <Card className="grid gap-4 p-4 md:grid-cols-2">
-        <div className="space-y-2">
+        <div className="min-w-0 space-y-2">
           <Label htmlFor="suite-namespace">{t('suite.namespace')}</Label>
           <Select value={namespace} onValueChange={(value) => {
             setNamespace(value)
             if (value) setNamespaceRequired(false)
           }} disabled={loadingSource}>
-            <SelectTrigger data-analytics-id="suite.namespace.interact" id="suite-namespace"><SelectValue placeholder={t('suite.selectNamespace')} /></SelectTrigger>
-            <SelectContent>{namespaces?.map((item) => <SelectItem data-analytics-id="suite.namespace.select" key={item.id} value={item.slug}>@{item.slug}</SelectItem>)}</SelectContent>
+            <NamespaceSelectTrigger data-analytics-id="suite.namespace.interact" id="suite-namespace">
+              <SelectValue placeholder={t('suite.selectNamespace')} />
+            </NamespaceSelectTrigger>
+            <SelectContent>
+              {namespaces?.map((item) => (
+                <NamespaceSelectItem key={item.id} namespace={item} data-analytics-id="suite.namespace.select" />
+              ))}
+            </SelectContent>
           </Select>
           {namespaceRequired ? <p role="alert" className="text-xs text-destructive">{t('suite.namespaceRequired')}</p> : null}
         </div>
