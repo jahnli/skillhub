@@ -49,13 +49,14 @@ public class SkillPublishController extends BaseApiController {
             @RequestParam("namespace") String namespace,
             @RequestParam("name") String name,
             @RequestParam(value = "versionBump", defaultValue = "PATCH") SkillVersionBump versionBump,
+            @RequestParam(value = "skillId", required = false) Long skillId,
             @AuthenticationPrincipal PlatformPrincipal principal) {
         if (principal == null) {
             throw new DomainForbiddenException("error.auth.required");
         }
         return ok("response.success.read",
                 skillPublishService.previewPublicationVersion(namespace, name, principal.userId(),
-                        principal.platformRoles(), versionBump));
+                        principal.platformRoles(), versionBump, skillId));
     }
 
     @PostMapping(value = "/package-preview", consumes = "multipart/form-data")

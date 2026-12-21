@@ -1,5 +1,15 @@
 /** English templates are the canonical message IDs. Parameters are never translated. */
 export const messages: Record<string, string> = {
+  'Find installable skills for a task': '根据任务查找可安装的技能',
+  'Find installable skill versions for a task': '根据任务查找可安装的技能版本',
+  'Results per page (1–20)': '每页结果数（1–20）',
+  'Candidate window (10–500, default 100)': '候选数量（10–500，默认 100）',
+  'Continue a previous search with the same options': '使用相同选项继续上次搜索',
+  'Language for match explanations': '匹配说明的语言',
+  'Restrict to a namespace': '限定命名空间',
+  'Skill origin (all, platform, github)': '技能来源（all、platform、github）',
+  'No matches on this page.': '本页没有匹配项。',
+  'Continue with the same search options and --cursor {0}': '使用相同的搜索选项和 --cursor {0} 继续查找',
   'Show available commands': '显示可用命令',
   'Show installed CLI version': '显示已安装的 CLI 版本',
   'Log in with OAuth Device Flow or an API token': '通过浏览器设备授权或 API 令牌登录',

@@ -26,7 +26,8 @@ interface UserMenuProps {
 export function UserMenu({ user, triggerClassName }: UserMenuProps) {
   const { t } = useTranslation()
   const logoutHintId = useId()
-  const isCasSession = user.oauthProvider?.startsWith('enterprise-cas:') === true
+  const logoutHint = user.oauthProvider?.startsWith('enterprise-cas:') ? 'organizationCas.logoutHint'
+    : user.oauthProvider?.startsWith('enterprise-saml:') ? 'employeeSaml.logoutHint' : undefined
   const queryClient = useQueryClient()
   const rootRef = useRef<HTMLDivElement | null>(null)
   const closeTimerRef = useRef<number | null>(null)
@@ -181,14 +182,14 @@ export function UserMenu({ user, triggerClassName }: UserMenuProps) {
               type="button"
               disabled={isLoggingOut}
               onClick={handleLogout}
-              aria-describedby={isCasSession ? logoutHintId : undefined}
+              aria-describedby={logoutHint ? logoutHintId : undefined}
               className={cn(menuItemClassName, 'text-destructive')}
             >
               <LogOut className="h-4 w-4 shrink-0" aria-hidden="true" />
               {t('user.menu.logout')}
             </button>
-            {isCasSession ? (
-              <p id={logoutHintId} className="break-words px-2 pb-2 text-xs text-muted-foreground">{t('organizationCas.logoutHint')}</p>
+            {logoutHint ? (
+              <p id={logoutHintId} className="break-words px-2 pb-2 text-xs text-muted-foreground">{t(logoutHint)}</p>
             ) : null}
           </div>
         </div>

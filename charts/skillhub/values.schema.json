@@ -497,6 +497,30 @@
                 "approvedEndpoints": { "type": "array", "items": { "type": "string", "minLength": 1 } }
               }
             },
+            "enterpriseSaml": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["enabled", "allowedOrganizations", "approvedEndpoints", "envelopeSecretName"],
+              "properties": {
+                "enabled": { "type": "boolean" },
+                "allowedOrganizations": { "type": "array", "items": { "type": "string", "pattern": "^[^,\\s]+$" } },
+                "approvedEndpoints": { "type": "array", "items": { "type": "string", "pattern": "^https://[^,\\s#]+$" } },
+                "envelopeSecretName": { "$ref": "#/definitions/optionalDnsLabel" }
+              }
+            },
+            "enterpriseOidc": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["enabled", "loginEnabled", "selfLinkEnabled", "callbackBaseUrl", "privateHostAllowlist", "envelopeSecretName"],
+              "properties": {
+                "enabled": { "type": "boolean" },
+                "loginEnabled": { "type": "boolean" },
+                "selfLinkEnabled": { "type": "boolean" },
+                "callbackBaseUrl": { "type": "string", "pattern": "^$|^https://[^@?#]+/[^?#]+$" },
+                "privateHostAllowlist": { "type": "string" },
+                "envelopeSecretName": { "$ref": "#/definitions/optionalDnsLabel" }
+              }
+            },
             "image": { "$ref": "#/definitions/image" },
             "dependencyWait": {
               "type": "object",

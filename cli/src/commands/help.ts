@@ -38,12 +38,18 @@ export const commands = {
     usage: 'ai-asset search [query] [--limit <n>] [--registry <url>] [--token <token>] [--json]',
     examples: ['ai-asset search', 'ai-asset search pdf', 'ai-asset search pdf --token sk_xxx']
   },
+  discover: {
+    summary: 'Find installable skill versions for a task',
+    usage: 'ai-asset discover <task> [--limit <n>] [--top-k <n>] [--cursor <cursor>] [--locale <tag>] [--namespace <slug>] [--source <source>] [--registry <url>] [--token <token>] [--json]',
+    examples: ['ai-asset discover "Review a contract" --limit 5', 'ai-asset discover "整理会议纪要" --locale zh --json']
+  },
   install: {
     summary: 'Install a skill locally',
-    usage: 'ai-asset install <coordinate> [--scope <user|project>] [--namespace <slug>] [--version <v>] [--agent <profile>] [--dir <path>] [--force] [--registry <url>] [--token <token>] [--json]',
+    usage: 'ai-asset install <coordinate> [--scope <user|project>] [--namespace <slug>] [--version <v>] [--skill-id <id>] [--agent <profile>] [--dir <path>] [--force] [--registry <url>] [--token <token>] [--json]',
     examples: [
       'ai-asset install pdf-parser',
       'ai-asset install @semi/team/my-skill',
+      'ai-asset install @semi/team/my-skill --skill-id 123',
       'ai-asset install pdf-parser --scope user',
       'ai-asset install pdf-parser --scope project --agent codex'
     ]
@@ -117,8 +123,8 @@ export const commands = {
   },
   publish: {
     summary: 'Publish a local skill package',
-    usage: 'ai-asset publish <path> [--namespace <slug>] [--visibility <public|namespace-only|private>] [--changelog <text>] [--dry-run] [--registry <url>] [--token <token>] [--json]',
-    examples: ['ai-asset publish ./my-skill', 'ai-asset publish ./my-skill --namespace myspace', 'ai-asset publish ./my-skill --changelog "Fixed the parser"']
+    usage: 'ai-asset publish <path> [--namespace <slug>] [--visibility <public|namespace-only|private>] [--changelog <text>] [--skill-id <id>] [--version-bump <type>] [--dry-run] [--registry <url>] [--token <token>] [--json]',
+    examples: ['ai-asset publish ./my-skill', 'ai-asset publish ./my-skill --namespace myspace', 'ai-asset publish ./my-skill --skill-id 123', 'ai-asset publish ./my-skill --changelog "Fixed the parser"']
   },
   update: {
     summary: 'Check or update CLI itself',

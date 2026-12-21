@@ -160,8 +160,8 @@ public class SkillSuiteController extends BaseApiController {
     }
 
     @PostMapping("/{suiteId}/versions/{versionId}/submit")
-    @Operation(operationId = "submitSkillSuiteReview", summary = "Submit a public or namespace Suite draft for review")
-    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Suite draft submitted")
+    @Operation(operationId = "submitSkillSuiteReview", summary = "Publish a public or namespace Suite draft directly")
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Suite published")
     public ApiResponse<MessageResponse> submit(
             @PathVariable Long suiteId,
             @PathVariable Long versionId,
@@ -170,9 +170,9 @@ public class SkillSuiteController extends BaseApiController {
             @AuthenticationPrincipal PlatformPrincipal principal,
             HttpServletRequest request
     ) {
-        appService.submitForReview(
+        appService.publishShared(
                 suiteId, versionId, userId, roles(roles), platformRoles(principal), request);
-        return ok("response.success.updated", new MessageResponse("Suite submitted for review"));
+        return ok("response.success.updated", new MessageResponse("Suite published"));
     }
 
     @PostMapping("/{suiteId}/versions/{versionId}/publish")

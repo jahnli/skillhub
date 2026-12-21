@@ -1,5 +1,6 @@
 package com.iflytek.skillhub.auth.federation.association;
 
+import com.iflytek.skillhub.auth.connection.ldap.LdapDirectoryType;
 import com.iflytek.skillhub.auth.federation.core.ExternalIdentityCoordinate;
 import com.iflytek.skillhub.auth.federation.core.ExternalIdentityLoginModule;
 import com.iflytek.skillhub.auth.federation.core.EnterpriseIdentitySecurityEventRecorder;
@@ -40,6 +41,7 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.function.Consumer;
 import java.util.function.Supplier;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -131,6 +133,9 @@ public class EnterpriseIdentityAssociationService {
             Runnable checkAuthority
     ) {
         Objects.requireNonNull(policySettings, "policySettings must not be null");
+        if (SubjectType.SAML.equals(assertion.subject().type()) || isLdapSubject(assertion.subject().type().value())) {
+            throw new EnterpriseIdentityAssociationException(EnterpriseIdentityAssociationFailure.NO_SAFE_MATCH);
+        }
         return Objects.requireNonNull(withAssociationRetry(assertion, checkAuthority,
                 () -> associateInTransaction(assertion, policySettings, null)), "association result must not be null");
     }
@@ -139,11 +144,34 @@ public class EnterpriseIdentityAssociationService {
     public EnterpriseIdentityAssociation associateLdapWithAuthorityCheck(
             IdentityAssertion assertion, String directoryEmail, Runnable checkAuthority
     ) {
-        if (!isLdapSubject(assertion.subject().type().value())) {
+        if (!isLdapSubject(assertion.subject().type().value()) || assertion.email().isPresent()) {
             throw new EnterpriseIdentityAssociationException(EnterpriseIdentityAssociationFailure.NO_SAFE_MATCH);
         }
-        return withAssociationRetry(assertion, checkAuthority, () -> associateInTransaction(
-                assertion, IdentityCorrelationPolicySettings.disabled(), directoryEmail));
+        return withAssociationRetry(assertion, checkAuthority, () -> {
+            var claim = preProvisionedSubjects.findByCoordinate(ExternalIdentityCoordinate.from(assertion));
+            if (claim.filter(subject -> subject.isActive() && subject.getAdmissionGeneration() > 0).isPresent()) {
+                throw new EnterpriseIdentityAssociationException(EnterpriseIdentityAssociationFailure.NO_SAFE_MATCH);
+            }
+            return associateInTransaction(assertion, IdentityCorrelationPolicySettings.disabled(), directoryEmail);
+        });
+    }
+
+    /** A confirmation cannot fall back to an existing binding or redeem a later admission on retry. */
+    public EnterpriseIdentityAssociation confirmLdapAdmission(IdentityAssertion assertion, String directoryEmail,
+            String registrationId, long generation, Runnable checkAuthority) {
+        if (generation <= 0 || !isLdapSubject(assertion.subject().type().value()) || assertion.email().isPresent()) {
+            throw new EnterpriseIdentityAssociationException(EnterpriseIdentityAssociationFailure.NO_SAFE_MATCH);
+        }
+        return withAssociationRetry(assertion, checkAuthority, () -> {
+            var coordinate = ExternalIdentityCoordinate.from(assertion);
+            if (preProvisionedSubjects.findByCoordinate(coordinate)
+                    .filter(claim -> claim.isActive() && claim.isFirstLoginOnly()
+                            && claim.getId().equals(registrationId) && claim.getAdmissionGeneration() == generation)
+                    .isEmpty() || externalIdentities.findByCoordinate(coordinate).isPresent()) {
+                throw new EnterpriseIdentityAssociationException(EnterpriseIdentityAssociationFailure.MEMBERSHIP_UNAVAILABLE);
+            }
+            return associateInTransaction(assertion, IdentityCorrelationPolicySettings.disabled(), directoryEmail);
+        });
     }
 
     /** The CAS email assertion can block duplicate account creation only. */
@@ -155,6 +183,23 @@ public class EnterpriseIdentityAssociationService {
         }
         return withAssociationRetry(assertion, checkAuthority, () -> associateInTransaction(
                 assertion, IdentityCorrelationPolicySettings.disabled(), assertedEmail));
+    }
+
+    public EnterpriseIdentityAssociation associateSamlWithAuthorityCheck(
+            IdentityAssertion assertion, String assertedEmail, Runnable checkAuthority) {
+        return associateSamlWithAuthorityCheck(assertion, assertedEmail, checkAuthority, ignored -> {});
+    }
+
+    public EnterpriseIdentityAssociation associateSamlWithAuthorityCheck(IdentityAssertion assertion,
+            String assertedEmail, Runnable checkAuthority, Consumer<EnterpriseIdentityAssociation> onAssociated) {
+        if (!SubjectType.SAML.equals(assertion.subject().type()) || assertion.email().isPresent()) {
+            throw new EnterpriseIdentityAssociationException(EnterpriseIdentityAssociationFailure.NO_SAFE_MATCH);
+        }
+        return withAssociationRetry(assertion, checkAuthority, () -> {
+            var result = associateInTransaction(assertion, IdentityCorrelationPolicySettings.disabled(), assertedEmail);
+            onAssociated.accept(result);
+            return result;
+        });
     }
 
     /** Binds a verified external subject to the employee who already proved ownership of their account. */
@@ -265,6 +310,9 @@ public class EnterpriseIdentityAssociationService {
         if (SubjectType.CAS.equals(type)) {
             events.publishEvent(new OrganizationCasIdentityLinkedEvent(
                     actorUserId, organizationId, coordinate.connectionId(), linked.getId(), false));
+        } else if (SubjectType.SAML.equals(type)) {
+            events.publishEvent(new OrganizationSamlIdentityLinkedEvent(
+                    actorUserId, organizationId, coordinate.connectionId(), linked.getId(), false));
         } else if (!firstLoginOnly) {
             publishEnrollmentIdentity(linked, membershipId, false);
             events.publishEvent(new OrganizationOidcIdentityLinkedEvent(
@@ -359,7 +407,9 @@ public class EnterpriseIdentityAssociationService {
                         EnterpriseIdentityAssociationFailure.BINDING_UNAVAILABLE
                 ));
         identity.requireActive();
-        UserAccount account = requireUsableAccount(identity.getUserId());
+        boolean saml = SubjectType.SAML.equals(coordinate.subject().type());
+        UserAccount account = saml ? requireUsableAccount(accounts.findLockedFreshById(identity.getUserId()))
+                : requireUsableAccount(identity.getUserId());
         OrganizationMembership membership = memberships
                 .findCurrentByOrganizationIdAndUserId(organizationId, account.getId())
                 .filter(candidate -> candidate.getStatus() == OrganizationMembershipStatus.ACTIVE)
@@ -367,6 +417,10 @@ public class EnterpriseIdentityAssociationService {
                         EnterpriseIdentityAssociationFailure.MEMBERSHIP_UNAVAILABLE
                 ));
 
+        if (saml && !memberships.lockActiveAuthorityForRead(organizationId, membership.getId(),
+                account.getId(), membership.getAuthorityVersion())) {
+            throw new EnterpriseIdentityAssociationException(EnterpriseIdentityAssociationFailure.MEMBERSHIP_UNAVAILABLE);
+        }
         preProvisionedSubjects.findByCoordinate(coordinate)
                 .filter(claim -> claim.isActive() || claim.isConsumed())
                 .ifPresent(claim -> {
@@ -431,7 +485,7 @@ public class EnterpriseIdentityAssociationService {
             }
             account = createAccount(assertion, membership);
             if (membership.getSourceType() == MembershipSourceType.DIRECTORY
-                    && SubjectType.OIDC.equals(coordinate.subject().type())) {
+                    && (SubjectType.OIDC.equals(coordinate.subject().type()) || claim.getAdmissionGeneration() > 0)) {
                 // Directory writers lock the source before the membership. An exact subject claim
                 // authorizes this binding; a verified email or JIT account cannot redeem an approval.
                 events.publishEvent(new DirectoryMembershipBindingEvent(
@@ -466,6 +520,10 @@ public class EnterpriseIdentityAssociationService {
         }
         if (SubjectType.CAS.equals(coordinate.subject().type())) {
             events.publishEvent(new OrganizationCasIdentityLinkedEvent(
+                    account.getId(), organizationId, coordinate.connectionId(), identity.getId(), true));
+        }
+        if (SubjectType.SAML.equals(coordinate.subject().type())) {
+            events.publishEvent(new OrganizationSamlIdentityLinkedEvent(
                     account.getId(), organizationId, coordinate.connectionId(), identity.getId(), true));
         }
         publishEnrollmentIdentity(identity, membership.getId(), accountCreated);
@@ -588,11 +646,12 @@ public class EnterpriseIdentityAssociationService {
     }
 
     private static boolean isLdapSubject(String type) {
-        return "ldap_entry_uuid".equals(type) || "ad_object_guid".equals(type);
+        return LdapDirectoryType.SUBJECT_TYPES.contains(type);
     }
 
     private static boolean usesFirstLoginRegistration(String type) {
-        return isLdapSubject(type) || SubjectType.CAS.value().equals(type);
+        return isLdapSubject(type) || SubjectType.CAS.value().equals(type)
+                || SubjectType.SAML.value().equals(type) || SubjectType.FEISHU.value().equals(type);
     }
 
     private UserAccount createAccount(

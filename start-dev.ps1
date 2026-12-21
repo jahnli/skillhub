@@ -205,7 +205,7 @@ if (-not (Test-Path -LiteralPath $modulesPath) -or
     & pnpm.cmd install --frozen-lockfile
     if ($LASTEXITCODE -ne 0) { throw "Frontend dependency installation failed with code $LASTEXITCODE." }
 }
-$webHost = if ($env:DEV_WEB_HOST) { $env:DEV_WEB_HOST } else { '127.0.0.1' }
+$webHost = if ($env:DEV_WEB_HOST) { $env:DEV_WEB_HOST } else { 'localhost' }
 & pnpm.cmd exec vite --host $webHost --strictPort
 if ($LASTEXITCODE -ne 0) { throw "Frontend exited with code $LASTEXITCODE." }
 '@
@@ -214,19 +214,20 @@ if ($LASTEXITCODE -ne 0) { throw "Frontend exited with code $LASTEXITCODE." }
             @{ Id = "$projectId-frontend"; Title = "$projectTitle Frontend"; Directory = (Join-Path $PSScriptRoot 'web'); Command = $frontendCommand; Executable = 'pnpm.cmd' }
         )
         $pendingServices = $services
+        $serviceTitles = @{}
         foreach ($service in $pendingServices) {
+            $serviceTitles[$service.Id] = $service.Title
             Get-Command $service.Executable -CommandType Application -ErrorAction Stop | Out-Null
             if (-not (Test-Path -LiteralPath $service.Directory -PathType Container)) {
                 throw "Service directory missing: $($service.Directory)"
             }
         }
 
-        $serviceIds = @($services | ForEach-Object { $_.Id })
-        $restartingTabs = @($tabs | Where-Object { $_.Id -in $serviceIds })
+        $restartingTabs = @($tabs | Where-Object { $serviceTitles.ContainsKey($_.Id) })
         foreach ($tab in $restartingTabs) {
             $registrationPath = Join-Path $stateDirectory ($tab.Token + '.json')
             $registration = Get-Content -LiteralPath $registrationPath -Raw | ConvertFrom-Json
-            Write-Host "Restarting $($tab.Id)..."
+            Write-Host "Restarting $($serviceTitles[$tab.Id])..."
             Stop-DevProcessTree -ProcessId $registration.ProcessId -StartTimeTicks $registration.StartTimeTicks
             $tabs.Remove($tab) | Out-Null
             Remove-Item -LiteralPath $registrationPath -Force

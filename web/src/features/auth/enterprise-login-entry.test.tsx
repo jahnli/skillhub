@@ -73,10 +73,14 @@ describe('EnterpriseLoginEntry', () => {
     expect(screen.queryByText('internal detail')).toBeNull()
   })
 
-  it('submits credentials only to the selected LDAP connection and follows the server destination', async () => {
+  it.each([
+    ['/dashboard/organizations', '/dashboard/organizations', false],
+    [`/login/organization-confirmation?attempt=d${'a'.repeat(43)}`, `/login/organization-confirmation?attempt=d${'a'.repeat(43)}`, true],
+    [`/login/organization-confirmation?attempt=d${'a'.repeat(43)}&next=bad`, '/', false],
+  ] as const)('submits credentials only to the chosen LDAP connection and checks destination %s', async (returnTo, expected, pending) => {
     const assign = vi.fn()
     vi.stubGlobal('location', { assign })
-    loginEnterpriseLdap.mockResolvedValue({ returnTo: '/dashboard/organizations' })
+    loginEnterpriseLdap.mockResolvedValue({ returnTo })
     discoverEnterprise.mockResolvedValue({ organizations: [{
       slug: 'acme', displayName: 'Acme', loginOptions: [
         { displayName: 'Acme SSO', actionUrl: '/api/v1/auth/enterprise/sso/start' },
@@ -103,31 +107,31 @@ describe('EnterpriseLoginEntry', () => {
       username: 'employee', password: 'other-directory-password', returnTo: '/dashboard',
     }, expect.any(AbortSignal))
     expect(password.value).toBe('')
-    await waitFor(() => expect(assign).toHaveBeenCalledExactlyOnceWith('/dashboard/organizations'))
-    expect(getEnterpriseLoginRecovery()).toBeUndefined()
+    await waitFor(() => expect(assign).toHaveBeenCalledExactlyOnceWith(expected))
+    expect(!!getEnterpriseLoginRecovery()).toBe(pending)
   })
 
-  it.each([true, false])('offers only discovered SkillHub CAS starts when CAS is enabled (%s)', async (casEnabled) => {
+  it.each([['CAS', true], ['CAS', false], ['SAML', true], ['SAML', false]] as const)('filters %s starts by runtime policy (%s)', async (protocol, enabled) => {
     const location = { href: '' }
     vi.stubGlobal('location', location)
-    const actionUrl = '/api/v1/auth/enterprise/cas/opaque/start?returnTo=%2Fdashboard'
+    const actionUrl = `/api/v1/auth/enterprise/${protocol.toLowerCase()}/opaque/start?returnTo=%2Fdashboard`
     discoverEnterprise.mockResolvedValue({ organizations: [{
       slug: 'acme', displayName: 'Acme', loginOptions: [
-        { displayName: 'Acme CAS', protocol: 'CAS', actionUrl },
-        { displayName: 'Unexpected redirect', protocol: 'CAS', actionUrl: 'https://external.example/start' },
+        { displayName: `Acme ${protocol}`, protocol, actionUrl },
+        { displayName: 'Unexpected redirect', protocol, actionUrl: 'https://external.example/start' },
       ],
     }] })
-    renderEntry({ oidcEnabled: false, ldapEnabled: false, casEnabled, returnTo: '/dashboard' })
+    renderEntry({ oidcEnabled: false, ldapEnabled: false, casEnabled: protocol === 'CAS' && enabled, samlEnabled: protocol === 'SAML' && enabled, returnTo: '/dashboard' })
     fireEvent.change(screen.getByLabelText('login.enterpriseEmail'), { target: { value: 'employee@example.com' } })
     fireEvent.click(screen.getByRole('button', { name: 'login.enterpriseFind' }))
 
-    if (casEnabled) {
-      fireEvent.click(await screen.findByRole('button', { name: /Acme CAS/ }))
-      expect(screen.getByText('organizationCas.protocol')).toBeTruthy()
+    if (enabled) {
+      fireEvent.click(await screen.findByRole('button', { name: new RegExp(`Acme ${protocol}`) }))
+      expect(screen.getByText(protocol === 'CAS' ? 'organizationCas.protocol' : 'organizationOnboardingOverview.protocol.SAML')).toBeTruthy()
       expect(location.href).toBe(actionUrl)
     } else {
       expect(await screen.findByText('login.noEnterpriseMethods')).toBeTruthy()
-      expect(screen.queryByRole('button', { name: /Acme CAS/ })).toBeNull()
+      expect(screen.queryByRole('button', { name: new RegExp(`Acme ${protocol}`) })).toBeNull()
     }
     expect(screen.queryByRole('button', { name: /Unexpected redirect/ })).toBeNull()
     expect(screen.queryByLabelText('login.ldapPassword')).toBeNull()
@@ -146,13 +150,14 @@ describe('EnterpriseLoginEntry', () => {
     fireEvent.click(screen.getByRole('button', { name: 'login.enterpriseFind' }))
     fireEvent.click(await screen.findByRole('button', { name: 'Acme LDAP' }))
     fireEvent.change(screen.getByLabelText('login.ldapUsername'), { target: { value: 'employee' } })
-    const password = screen.getByLabelText<HTMLInputElement>('login.ldapPassword')
-    fireEvent.change(password, { target: { value: 'directory-password' } })
+    const passwordField = () => screen.getByLabelText<HTMLInputElement>('login.ldapPassword')
+    fireEvent.change(passwordField(), { target: { value: 'directory-password' } })
     fireEvent.click(screen.getByRole('button', { name: 'login.ldapSignIn' }))
 
     expect((await screen.findByRole('alert')).textContent).toBe('login.ldapFailed')
-    expect(password.value).toBe('')
-    expect(document.activeElement).toBe(password)
+    // Clearing the failure re-renders the field, so compare against the current node.
+    expect(passwordField().value).toBe('')
+    expect(document.activeElement).toBe(passwordField())
     expect(screen.getByLabelText<HTMLInputElement>('login.ldapUsername').value).toBe('employee')
     expect(screen.queryByText('private directory diagnostic')).toBeNull()
     expect(getEnterpriseLoginRecovery()).toEqual({ organization: 'acme', returnTo: '/' })

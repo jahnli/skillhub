@@ -47,8 +47,10 @@ public class SkillPublishAppService {
 
     @Transactional(readOnly = true)
     public SkillPublicationVersionPreviewResponse previewPublicationVersion(String namespace, String name, String actor,
-            Set<String> roles, SkillVersionBump versionBump) {
-        var preview = publications.previewPublicationVersion(namespace, name, actor, roles, versionBump);
+            Set<String> roles, SkillVersionBump versionBump, Long skillId) {
+        var preview = skillId == null
+                ? publications.previewPublicationVersion(namespace, name, actor, roles, versionBump)
+                : publications.previewPublicationVersion(namespace, name, actor, roles, versionBump, skillId);
         return new SkillPublicationVersionPreviewResponse(preview.currentVersion(), preview.version());
     }
 

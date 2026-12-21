@@ -1,4 +1,3 @@
-import { LoadingIndicator } from '@/shared/components/loading-indicator'
 import { AvatarCard3D } from '@semi-intl/avatar'
 import { UserEmploymentOverview } from '@semi-intl/avatar/user-cells'
 import '@semi-intl/avatar/styles.css'
@@ -187,7 +186,7 @@ export function ProfileSettingsPage() {
         </Card>
         <div className="min-w-0 space-y-5">
           {user && <ProfileActivity />}
-          {isLoading && <LoadingIndicator label={t('common.loading')} />}
+          {isLoading && <span role="status" className="sr-only">{t('common.loading')}</span>}
           {isError && <p role="alert" className="text-sm text-destructive">{t('profile.loadError')}</p>}
           {!isLoading && !isError && !hasPersonal && !hasWork && !contacts.length && (
             <p className="text-sm text-[hsl(var(--text-secondary))]">{t('profile.noDetails')}</p>

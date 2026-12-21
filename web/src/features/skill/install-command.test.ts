@@ -11,7 +11,8 @@ import {
   isPortableSkillVersion,
 } from './install-command'
 
-vi.mock('react-i18next', () => ({
+vi.mock('react-i18next', async (importOriginal) => ({
+  ...await importOriginal<typeof import('react-i18next')>(),
   useTranslation: () => ({
     t: (key: string) => key,
   }),
@@ -99,6 +100,12 @@ describe('install-command', () => {
       'https://skill.xfyun.cn',
       '1.0.0&echo INJECTED',
     )).toBe('')
+  })
+
+  it('prefers the AI Asset registry URL over the legacy runtime config', () => {
+    setMockWindow('https://legacy.example.com')
+    window.__AI_ASSET_RUNTIME_CONFIG__ = { appBaseUrl: 'https://registry.example.com/assets' }
+    expect(getBaseUrl()).toBe('https://registry.example.com/assets')
   })
 
   it('uses the runtime app base url when available', () => {

@@ -5,7 +5,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { ArrowLeft, Building2, ChevronRight, KeyRound, ShieldCheck, UserPlus, Users, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { getEnterpriseCasRuntimeConfig, getEnterpriseLdapRuntimeConfig, getEnterpriseOidcRuntimeConfig, organizationApi, type OrganizationDetail, type OrganizationRole } from '@/api/client'
+import { getEnterpriseCasRuntimeConfig, getEnterpriseLdapRuntimeConfig, getEnterpriseOidcRuntimeConfig, getEnterpriseSamlRuntimeConfig, organizationApi, type OrganizationDetail, type OrganizationRole } from '@/api/client'
 import { APP_SHELL_PAGE_CLASS_NAME } from '@/app/page-shell-style'
 import type { OrganizationDetailSearch } from '@/app/router'
 import { useAuth } from '@/features/auth/use-auth'
@@ -17,6 +17,7 @@ import { OrganizationDomains } from '@/features/organization/organization-domain
 import { OrganizationNamespaceEntitlements } from '@/features/organization/organization-namespace-entitlements'
 import { OrganizationOnboardingOverview } from '@/features/organization/organization-onboarding-overview'
 import { OrganizationCasLink } from '@/features/organization/organization-cas-link'
+import { OrganizationSamlLink } from '@/features/organization/organization-saml-link'
 import { OrganizationLdapLink } from '@/features/organization/organization-ldap-link'
 import { OrganizationOidcLink } from '@/features/organization/organization-oidc-link'
 import { ConfirmDialog } from '@/shared/components/confirm-dialog'
@@ -50,10 +51,11 @@ function useOrganizationViewer(routeUserId: string | undefined) {
 export function OrganizationsPage() {
   const { t } = useTranslation()
   const { user } = useRouteContext({ from: '/dashboard/organizations' })
-  const { oidcLink, casLink } = useSearch({ from: '/dashboard/organizations' })
+  const { oidcLink, casLink, samlLink, feishuLink } = useSearch({ from: '/dashboard/organizations' })
   const oidcEnabled = getEnterpriseOidcRuntimeConfig().enabled
   const ldapEnabled = getEnterpriseLdapRuntimeConfig().enabled
   const casEnabled = getEnterpriseCasRuntimeConfig().enabled
+  const samlEnabled = getEnterpriseSamlRuntimeConfig().enabled
   const viewer = useOrganizationViewer(user?.userId)
   const viewerId = viewer?.userId
   const [page, setPage] = useState(0)
@@ -78,9 +80,20 @@ export function OrganizationsPage() {
           {t(oidcLink === 'linked' ? 'organizationOidcLink.linked' : 'organizationOidcLink.restart')}
         </p>
       ) : null}
+      {samlLink ? (
+        <p role={samlLink === 'unavailable' ? 'alert' : 'status'} className="rounded-lg border border-border bg-muted/30 px-4 py-3 text-sm">
+          {t(`employeeSaml.result.${samlLink}`)}
+        </p>
+      ) : null}
       {casLink ? (
         <p role={casLink === 'unavailable' ? 'alert' : 'status'} className="rounded-lg border border-border bg-muted/30 px-4 py-3 text-sm">
           {t(`organizationCas.linkResult.${casLink}`)}
+        </p>
+      ) : null}
+      {feishuLink ? (
+        <p role={feishuLink === 'unavailable' ? 'alert' : 'status'}
+          className="rounded-lg border border-border bg-muted/30 px-4 py-3 text-sm">
+          {t(feishuLink === 'linked' ? 'organizationFeishuLink.linked' : 'organizationFeishuLink.callbackUnavailable')}
         </p>
       ) : null}
       {isPending ? <p className="text-sm text-muted-foreground"><LoadingIndicator label={t('organizations.loading')} /></p> : null}
@@ -114,11 +127,26 @@ export function OrganizationsPage() {
                   {t('organizationOidcLink.bound')}
                 </span>
               ) : null}
+              {organization.hasLinkedFeishu === true ? (
+                <span className="rounded-full bg-muted px-2.5 py-1 text-xs font-medium">
+                  {t('organizationFeishuLink.bound')}
+                </span>
+              ) : null}
               {oidcEnabled && viewerId && organization.id && organization.canSelfLinkOidc === true ? (
                 <OrganizationOidcLink
                   key={viewerId}
                   viewerId={viewerId}
                   hasLinkedOidc={organization.hasLinkedOidc === true}
+                  organizationId={organization.id}
+                  organizationName={organization.displayName || organization.slug || organization.id}
+                />
+              ) : null}
+              {organization.canSelfLinkFeishu === true && viewerId && organization.id ? (
+                <OrganizationOidcLink
+                  key={`feishu:${viewerId}:${organization.id}`}
+                  protocol="feishu"
+                  viewerId={viewerId}
+                  hasLinkedOidc={organization.hasLinkedFeishu === true}
                   organizationId={organization.id}
                   organizationName={organization.displayName || organization.slug || organization.id}
                 />
@@ -130,6 +158,10 @@ export function OrganizationsPage() {
                   organizationId={organization.id}
                   organizationName={organization.displayName || organization.slug || organization.id}
                 />
+              ) : null}
+              {samlEnabled && viewerId && organization.id && organization.status === 'ACTIVE' ? (
+                <OrganizationSamlLink key={`${viewerId}:${organization.id}`} viewerId={viewerId} organizationId={organization.id}
+                  organizationName={organization.displayName || organization.slug || organization.id} />
               ) : null}
               {casEnabled && viewerId && organization.id && organization.status === 'ACTIVE' ? (
                 <OrganizationCasLink
@@ -307,6 +339,7 @@ function OrganizationDetailPage({ viewerId, organizationId, search }: Organizati
           ) : null}
           {canViewSection && section === 'employees' ? (
             <OrganizationDirectoryEmployees viewerId={viewerId} organizationId={organizationId}
+              organizationName={organization.displayName || organization.slug}
               search={{ membershipId, page, q, fromMembers, memberPage, fromList }} canPreauthorize={canPreauthorize} canViewDirectory={canViewDirectory} />
           ) : null}
           {canViewSection && section === 'identity' && mappingId ? (
@@ -333,14 +366,17 @@ function OrganizationDetailPage({ viewerId, organizationId, search }: Organizati
             <div className="space-y-8">
               {!showFeishuHistory && canViewLogin ? (
                 <div ref={loginConnections} className="scroll-mt-24">
-                  <OrganizationLoginConnections viewerId={viewerId} organizationId={organizationId}
+                  <OrganizationLoginConnections key={JSON.stringify([search.samlConnection, search.samlPage])} viewerId={viewerId} organizationId={organizationId}
+                    samlConnection={search.samlConnection} samlPage={search.samlPage} samlTrial={search.samlTrial}
                     canManage={permissions?.canManageLoginConnections === true}
+                    canConfigureDirectory={canViewDirectory && permissions?.canManageDirectoryConnections === true}
                     canWriteSecret={permissions?.canRotateLoginSecrets === true} />
                 </div>
               ) : null}
               {canViewDirectory ? (
                 <div ref={directorySources} className="scroll-mt-24">
                   <OrganizationDirectoryWorkspace viewerId={viewerId} organizationId={organizationId}
+                    organizationName={organization.displayName || organization.slug}
                     canManage={permissions?.canManageDirectoryConnections === true}
                     canPreauthorize={canPreauthorize}
                     canRotateSecret={permissions?.canRotateDirectorySecrets === true}

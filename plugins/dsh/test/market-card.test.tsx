@@ -19,7 +19,7 @@ describe('market presentation and action boundaries', () => {
   test('whole-card details trigger and installation action are sibling buttons', () => {
     const html = renderToStaticMarkup(<SkillCard item={item} version="1.0" onOpen={() => {}}
       actions={<button>安装</button>} />);
-    expect(html).toContain('aria-label="查看 文档助手 @demo/document 1.0 详情"');
+    expect(html).toContain('aria-label="查看 文档助手 @semi/demo/document 1.0 详情"');
     expect(html).not.toContain('详情<');
     const detailStart = html.indexOf('class="astron-sh-card-open"');
     const detailEnd = html.indexOf('</button>', detailStart);
@@ -38,9 +38,9 @@ describe('market presentation and action boundaries', () => {
     const html = renderToStaticMarkup(<SkillCard item={item} onOpen={() => {}}
       favoriteAction={<FavoriteButton item={item} pressed disabled={false} busy={false} onToggle={() => {}} />} />);
     const detailEnd = html.indexOf('</button>', html.indexOf('class="astron-sh-card-open"'));
-    expect(html.indexOf('aria-label="取消收藏 文档助手 @demo/document"')).toBeGreaterThan(detailEnd);
+    expect(html.indexOf('aria-label="取消收藏 文档助手 @semi/demo/document"')).toBeGreaterThan(detailEnd);
     expect(html).toContain('aria-pressed="true"');
-    expect(html).toContain('aria-label="查看 文档助手 @demo/document 详情"');
+    expect(html).toContain('aria-label="查看 文档助手 @semi/demo/document 详情"');
     expect(html).not.toContain('vundefined'); expect(html).not.toContain('收藏数');
   });
   test('saving favorites remains keyboard focusable while unavailable favorites use native disabled', () => {

@@ -1,5 +1,7 @@
 # 快速开始：安装并使用技能
 
+[English](en/quickstart.md) · [日本語](ja/quickstart.md)
+
 在 Codex 将要打开的项目根目录操作。准备好 Node.js 18 或更高版本和 npm，公共技能可直接从默认注册中心安装。
 
 1. 运行 `npm install -g @semi-ai/asset` 安装 CLI，再用 `ai-asset search pdf` 查找 PDF 技能。
@@ -11,6 +13,8 @@
 图：每一步均有独立完成标准；后一步失败时，应先定位对应阶段，而不是重新安装全部内容。
 
 接口文档（部署启用了 springdoc 时）位于 `/swagger-ui/index.html`；CLI 使用 `/api/cli/v1/*`，与浏览器会话共享同一套权限和审计。
+
+使用 DeepSeek Harness Web 时，可按 [SkillHub 插件快速上手](https://github.com/iflytek/skillhub/blob/main/plugins/dsh/QUICKSTART.md#中文) 在 DSH 内浏览和安装技能，另有模型路由插件的集成示例。
 
 ## 前置准备
 

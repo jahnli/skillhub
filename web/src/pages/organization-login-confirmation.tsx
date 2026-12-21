@@ -6,6 +6,7 @@ import { ArrowRight, Loader2 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { ApiError, authApi, type EnterpriseLoginConfirmationAction } from '@/api/client'
 import { AuthShell } from '@/features/auth/auth-shell'
+import { SamlConfirmation } from '@/features/auth/saml-confirmation'
 import { clearEnterpriseLoginRecovery, validateEnterpriseReturnTo } from '@/features/auth/enterprise-login-recovery'
 import { isSafeAuthReturnTo } from '@/shared/lib/auth-route'
 import { withBasePath } from '@/shared/lib/base-path'
@@ -19,7 +20,8 @@ export function OrganizationLoginConfirmationPage() {
 
   return (
     <AuthShell>
-      <OrganizationLoginConfirmation key={attempt} attempt={attempt} />
+      {attempt?.startsWith('saml_') ? <SamlConfirmation key={attempt} attempt={attempt} />
+        : <OrganizationLoginConfirmation key={attempt} attempt={attempt} />}
     </AuthShell>
   )
 }
@@ -38,6 +40,7 @@ function OrganizationLoginConfirmation({ attempt }: { attempt?: string }) {
     meta: { skipGlobalErrorHandler: true },
   })
   const linking = confirmation.data?.linking === true
+  const isLdap = confirmation.data?.protocol === 'LDAP' || attempt?.startsWith('d')
   const action = useMutation({
     mutationFn: async (choice: EnterpriseLoginConfirmationAction) => {
       const result = await authApi.completeEnterpriseLoginConfirmation(attempt ?? '', choice)
@@ -46,6 +49,7 @@ function OrganizationLoginConfirmation({ attempt }: { attempt?: string }) {
       if (!isSafeAuthReturnTo(destination)) throw new Error('Invalid organization login destination')
       if (linking) return destination
       if (choice === 'cancel') return '/login?enterpriseResume=cancelled'
+      if (isLdap && choice === 'switch-account' && destination === '/login') return '/login?enterpriseResume=cancelled'
       if (choice === 'switch-account' && OIDC_REAUTHENTICATION.test(destination)) return destination
       const returnTo = validateEnterpriseReturnTo(destination)
       if (choice === 'continue' && returnTo) return returnTo
@@ -89,6 +93,7 @@ function OrganizationLoginConfirmation({ attempt }: { attempt?: string }) {
   const unavailable = !attempt || confirmation.isError || action.isError || !recovery.isIdle
     || (confirmation.isSuccess && !confirmation.data?.organizationName)
   const isCas = confirmation.data?.protocol === 'CAS' || (unavailable && /^[cl]/.test(attempt ?? ''))
+  const isFeishu = confirmation.data?.protocol === 'FEISHU'
   const linkUnavailable = unavailable && (linking || /^[bl]/.test(attempt ?? ''))
   const linkMode = linking || linkUnavailable
   const busy = action.isPending || action.isSuccess
@@ -97,8 +102,9 @@ function OrganizationLoginConfirmation({ attempt }: { attempt?: string }) {
   return (
     <div className="space-y-5">
       <h1 className="text-3xl font-bold tracking-tight text-foreground sm:text-4xl">
-        {t(isCas ? (linkMode ? 'organizationCas.linkTitle' : 'organizationCas.signInTitle')
-          : linkMode ? 'organizationOidcLink.confirmTitle' : 'login.organizationConfirmation.title')}
+        {t(isLdap ? 'ldapSync.confirmLogin' : isCas ? (linkMode ? 'organizationCas.linkTitle' : 'organizationCas.signInTitle')
+          : isFeishu ? (linkMode ? 'organizationFeishu.linkTitle' : 'organizationFeishu.signInTitle')
+            : linkMode ? 'organizationOidcLink.confirmTitle' : 'login.organizationConfirmation.title')}
       </h1>
 
       {unavailable ? (
@@ -133,8 +139,9 @@ function OrganizationLoginConfirmation({ attempt }: { attempt?: string }) {
       ) : (
         <>
           <p className="text-sm text-muted-foreground">
-            {t(isCas ? (linking ? 'organizationCas.linkDescription' : 'organizationCas.signInDescription')
-              : linking ? 'organizationOidcLink.confirmDescription' : 'login.organizationConfirmation.description')}
+            {t(isLdap ? 'ldapSync.confirmLoginHint' : isCas ? (linking ? 'organizationCas.linkDescription' : 'organizationCas.signInDescription')
+              : isFeishu ? (linking ? 'organizationFeishu.linkDescription' : 'organizationFeishu.signInDescription')
+                : linking ? 'organizationOidcLink.confirmDescription' : 'login.organizationConfirmation.description')}
           </p>
           <dl className="divide-y divide-border rounded-lg border border-border bg-muted/30 px-4">
             <div className="space-y-1 py-3">
@@ -142,7 +149,8 @@ function OrganizationLoginConfirmation({ attempt }: { attempt?: string }) {
               <dd dir="auto" className="text-sm font-medium text-foreground [overflow-wrap:anywhere]">{confirmation.data?.organizationName}</dd>
             </div>
             <div className="space-y-1 py-3">
-              <dt className="text-xs text-muted-foreground">{t(isCas ? 'organizationCas.account' : 'login.organizationConfirmation.account')}</dt>
+              <dt className="text-xs text-muted-foreground">{t(isLdap ? 'login.ldapUsername' : isCas ? 'organizationCas.account'
+                : isFeishu ? 'organizationFeishu.account' : 'login.organizationConfirmation.account')}</dt>
               <dd dir="auto" className="text-sm font-medium text-foreground [overflow-wrap:anywhere]">
                 {confirmation.data?.accountName || t('login.organizationConfirmation.unknownAccount')}
               </dd>
@@ -156,12 +164,13 @@ function OrganizationLoginConfirmation({ attempt }: { attempt?: string }) {
               </div>
             ) : null}
           </dl>
-          {isCas ? <p className="text-sm text-muted-foreground">{t('organizationCas.changeAccountHint')}</p> : null}
+          {isCas || isFeishu ? <p className="text-sm text-muted-foreground">{t(isCas ? 'organizationCas.changeAccountHint' : 'organizationFeishu.changeAccountHint')}</p> : null}
           <div aria-busy={busy} className="space-y-2">
             <Button size="lg" className="h-11 w-full xl:h-10" type="button" disabled={busy} onClick={() => submit('continue')}>
               {busy && action.variables === 'continue' ? <Loader2 aria-hidden="true" className="h-4 w-4 motion-safe:animate-spin" /> : null}
               {t(isCas ? (linking ? 'organizationCas.linkAction' : 'organizationCas.signInAction')
-                : linking ? 'organizationOidcLink.confirmAction' : 'login.organizationConfirmation.continue')}
+                : isFeishu ? (linking ? 'organizationFeishu.linkAction' : 'organizationFeishu.signInAction')
+                  : linking ? 'organizationOidcLink.confirmAction' : 'login.organizationConfirmation.continue')}
               {!(busy && action.variables === 'continue') ? <ArrowRight aria-hidden="true" className="h-4 w-4" /> : null}
             </Button>
             <div className={isCas ? 'grid gap-2' : 'grid gap-2 sm:grid-cols-2'}>

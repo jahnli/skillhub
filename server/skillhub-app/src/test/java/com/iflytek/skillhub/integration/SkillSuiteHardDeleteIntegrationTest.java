@@ -38,12 +38,12 @@ import java.util.Map;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.jdbc.AutoConfigureTestDatabase;
-import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
-import org.springframework.boot.test.autoconfigure.orm.jpa.TestEntityManager;
+import org.springframework.boot.jdbc.test.autoconfigure.AutoConfigureTestDatabase;
+import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
+import org.springframework.boot.jpa.test.autoconfigure.TestEntityManager;
 import org.springframework.boot.test.context.TestConfiguration;
-import org.springframework.boot.test.mock.mockito.MockBean;
-import org.springframework.boot.test.mock.mockito.SpyBean;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -51,7 +51,6 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
-import org.springframework.test.context.TestPropertySource;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionTemplate;
@@ -65,7 +64,6 @@ import org.testcontainers.junit.jupiter.Testcontainers;
 @Testcontainers
 @Import({SkillSuiteLifecycleService.class, ReviewPermissionChecker.class,
         AuditLogService.class, SkillSuiteHardDeleteIntegrationTest.ClockConfiguration.class})
-@TestPropertySource(properties = "skillhub.suite.review-writes-enabled=true")
 class SkillSuiteHardDeleteIntegrationTest {
 
     @Container
@@ -84,7 +82,7 @@ class SkillSuiteHardDeleteIntegrationTest {
     }
 
     @Autowired private TestEntityManager entityManager;
-    @SpyBean private SkillSuiteRepository suiteRepository;
+    @MockitoSpyBean private SkillSuiteRepository suiteRepository;
     @Autowired private SkillSuiteVersionRepository suiteVersionRepository;
     @Autowired private SkillSuiteVersionMemberRepository suiteMemberRepository;
     @Autowired private ReviewTaskRepository reviewTaskRepository;
@@ -93,8 +91,8 @@ class SkillSuiteHardDeleteIntegrationTest {
     @Autowired private TransactionTemplate transactionTemplate;
     @Autowired private SkillSuiteLifecycleService service;
 
-    @MockBean private SkillSuitePublicationValidator publicationValidator;
-    @SpyBean private AuditLogService auditLogService;
+    @MockitoBean private SkillSuitePublicationValidator publicationValidator;
+    @MockitoSpyBean private AuditLogService auditLogService;
 
     private void persistUsers(String ownerId, String authorId) {
         entityManager.persist(new UserAccount(ownerId, "Owner", null, null));
@@ -185,7 +183,7 @@ class SkillSuiteHardDeleteIntegrationTest {
     }
 
     @Test
-    void rejectedSuiteCanBeReopenedAndResubmittedWithoutLosingReviewHistory() {
+    void rejectedSuiteCanBeReopenedAndPublishedWithoutLosingReviewHistory() {
         persistUsers("review-owner", "review-author");
         Namespace namespace = entityManager.persistFlushFind(
                 new Namespace("review-history-team", "Review History Team", "review-owner"));
@@ -203,7 +201,7 @@ class SkillSuiteHardDeleteIntegrationTest {
                 ownerContext(namespace.getId(), "review-owner"));
         service.reopenRejected(
                 suite.getId(), version.getId(), authorContext(namespace.getId(), "review-author"));
-        ReviewTask secondRound = service.submitForReview(
+        service.publishShared(
                 suite.getId(), version.getId(), authorContext(namespace.getId(), "review-author"));
         entityManager.flush();
         entityManager.clear();
@@ -213,10 +211,6 @@ class SkillSuiteHardDeleteIntegrationTest {
                         "review-author", firstRound.getSubjectType(), suite.getId(), version.getVersion()))
                 .satisfiesExactly(
                         review -> {
-                            assertThat(review.getId()).isEqualTo(secondRound.getId());
-                            assertThat(review.getStatus()).isEqualTo(ReviewTaskStatus.PENDING);
-                        },
-                        review -> {
                             assertThat(review.getId()).isEqualTo(firstRound.getId());
                             assertThat(review.getStatus()).isEqualTo(ReviewTaskStatus.REJECTED);
                             assertThat(review.getReviewedBy()).isEqualTo("review-owner");
@@ -225,7 +219,45 @@ class SkillSuiteHardDeleteIntegrationTest {
         assertThat(suiteVersionRepository.findById(version.getId()))
                 .get()
                 .extracting(SkillSuiteVersion::getStatus)
-                .isEqualTo(SkillSuiteVersionStatus.PENDING_REVIEW);
+                .isEqualTo(SkillSuiteVersionStatus.PUBLISHED);
+        assertThat(suiteRepository.findById(suite.getId()).orElseThrow().getLatestVersionId())
+                .isEqualTo(version.getId());
+        assertThat(auditLogRepository.search("review-author", "PUBLISH_SKILL_SUITE_VERSION", PageRequest.of(0, 10)))
+                .extracting(log -> log.getTargetId()).containsExactly(version.getId());
+    }
+
+    @Test
+    @Transactional(propagation = Propagation.NOT_SUPPORTED)
+    void sharedPublicationRollsBackWhenAuditFails() {
+        SkillSuiteVersion draft = transactionTemplate.execute(status -> {
+            persistUsers("publish-owner", "publish-author");
+            Namespace namespace = entityManager.persistFlushFind(
+                    new Namespace("publish-rollback-team", "Publish Rollback Team", "publish-owner"));
+            SkillSuite suite = entityManager.persistFlushFind(
+                    new SkillSuite(namespace.getId(), "publish-rollback", "Original", "publish-author"));
+            return entityManager.persistFlushFind(new SkillSuiteVersion(
+                    suite.getId(), "1.0.0", "Updated", "New summary", SkillVisibility.NAMESPACE_ONLY, "publish-author"));
+        });
+        Long namespaceId = suiteRepository.findById(draft.getSuiteId()).orElseThrow().getNamespaceId();
+        doThrow(new IllegalStateException("forced publication audit failure"))
+                .when(auditLogService).record(
+                        eq("publish-author"), eq("PUBLISH_SKILL_SUITE_VERSION"),
+                        eq("SKILL_SUITE_VERSION"), eq(draft.getId()),
+                        org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any(),
+                        org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any());
+
+        assertThatThrownBy(() -> service.publishShared(
+                draft.getSuiteId(), draft.getId(), authorContext(namespaceId, "publish-author")))
+                .isInstanceOf(IllegalStateException.class).hasMessage("forced publication audit failure");
+
+        transactionTemplate.executeWithoutResult(status -> {
+            SkillSuiteVersion version = suiteVersionRepository.findById(draft.getId()).orElseThrow();
+            SkillSuite suite = suiteRepository.findById(draft.getSuiteId()).orElseThrow();
+            assertThat(version.getStatus()).isEqualTo(SkillSuiteVersionStatus.DRAFT);
+            assertThat(version.getPublishedAt()).isNull();
+            assertThat(suite.getLatestVersionId()).isNull();
+            assertThat(suite.getDisplayName()).isEqualTo("Original");
+        });
     }
 
     @Test

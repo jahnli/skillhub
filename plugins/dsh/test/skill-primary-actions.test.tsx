@@ -23,13 +23,13 @@ test('installed defaults to one skill card with no position filter or management
     expect(html).toContain('多个版本 · v1 / v2'); expect(html).toContain('暂无摘要');
     expect(html).toContain('检查更新'); expect(html).not.toContain('0 处检查失败');
     expect(html).not.toContain('更多操作'); expect(html).not.toContain('aria-haspopup="menu"');
-    expect(html).toContain('1 个技能'); expect(html).toContain('>使用</button>'); expect(html).not.toContain('>管理安装</button>'); expect(html).not.toContain('>详情</button>'); expect(html).toContain('aria-label="查看 writer @demo/writer 详情"');
+    expect(html).toContain('1 个技能'); expect(html).toContain('>使用</button>'); expect(html).not.toContain('>管理安装</button>'); expect(html).not.toContain('>详情</button>'); expect(html).toContain('aria-label="查看 writer @semi/demo/writer 详情"');
     for (const text of ['筛选安装范围', 'role="combobox"', '>停用</button>', '>启用</button>', '>卸载</button>']) expect(html).not.toContain(text);
     client.setQueryData(['skillhub-installed', 'session', 'revision'], { items: [{ ...item, displayName: '写作助手', summary: '整理草稿并校对文档。' }], complete: true, unavailable: [], issues: [] });
     const disabled = renderToStaticMarkup(<QueryClientProvider client={client}><InstalledSkills services={services} sourceRevision="revision" source="https://registry.example"
       remote={{} as TypertRemoteNamespaceMap['skillhub']} modes={{ versions: 'auto', reviews: 'auto', securityAudit: 'auto' }} scrollContainer={{ current: null }} navigation={{ ...installedNavigationFor({}, 'session', 'revision'), keyword: '写作' }} /></QueryClientProvider>);
     expect(disabled).toContain('>已停用</span>'); expect(disabled).not.toContain('>使用技能</button>'); expect(disabled).not.toContain('>管理安装</button>');
-    expect(disabled).toContain('aria-label="查看 写作助手 @demo/writer 详情"'); expect(disabled).toContain('整理草稿并校对文档。'); expect(disabled).not.toContain('暂无摘要'); expect(disabled).toContain('astron-sh-badge-neutral');
+    expect(disabled).toContain('aria-label="查看 写作助手 @semi/demo/writer 详情"'); expect(disabled).toContain('整理草稿并校对文档。'); expect(disabled).not.toContain('暂无摘要'); expect(disabled).toContain('astron-sh-badge-neutral');
   } finally { client.clear(); upgrades.dispose(); removals.dispose(); }
 });
 test('late cancelled selector responses cannot supply a key', async () => {

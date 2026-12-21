@@ -1,7 +1,6 @@
 package com.iflytek.skillhub.domain.suite;
 
 import com.iflytek.skillhub.domain.audit.AuditLogService;
-import com.iflytek.skillhub.domain.event.SkillSuiteReviewSubmittedEvent;
 import com.iflytek.skillhub.domain.event.SkillSuiteReviewCompletedEvent;
 import com.iflytek.skillhub.domain.namespace.Namespace;
 import com.iflytek.skillhub.domain.namespace.NamespaceRepository;
@@ -62,7 +61,7 @@ class SkillSuiteLifecycleServiceTest {
         Clock clock = Clock.fixed(Instant.parse("2026-09-07T08:00:00Z"), ZoneOffset.UTC);
         service = new SkillSuiteLifecycleService(
                 suiteRepository, versionRepository, reviewTaskRepository, new ReviewPermissionChecker(), namespaceRepository,
-                publicationValidator, auditLogService, eventPublisher, clock, true);
+                publicationValidator, auditLogService, eventPublisher, clock);
         suite = new SkillSuite(1L, "writers", "Writers", "author");
         version = new SkillSuiteVersion(10L, "1.0.0", SkillVisibility.PRIVATE, "author");
         setId(suite, 10L);
@@ -103,60 +102,57 @@ class SkillSuiteLifecycleServiceTest {
 
     @ParameterizedTest
     @EnumSource(value = SkillVisibility.class, names = {"PUBLIC", "NAMESPACE_ONLY"})
-    void shareableDraftCreatesTypedReviewAndBecomesPending(SkillVisibility visibility) throws Exception {
+    void sharedDraftPublishesImmediatelyWithoutReview(SkillVisibility visibility) {
         version.setVisibility(visibility);
+        version.setDisplayName("Updated suite");
+        version.setSummary("Updated summary");
+        suite.setLatestVersionId(19L);
         stubLoaded();
-        when(versionRepository.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
-        when(reviewTaskRepository.save(any())).thenAnswer(invocation -> {
-            ReviewTask task = invocation.getArgument(0);
-            setId(task, 30L);
-            return task;
-        });
+        stubVersionAndSuiteSaves();
 
-        ReviewTask task = service.submitForReview(10L, 20L, context());
+        service.publishShared(10L, 20L, context());
 
-        assertThat(version.getStatus()).isEqualTo(SkillSuiteVersionStatus.PENDING_REVIEW);
-        assertThat(task.getSubjectType()).isEqualTo(ReviewSubjectType.SUITE_VERSION);
-        assertThat(task.getSubjectId()).isEqualTo(10L);
-        assertThat(task.getSubjectVersionId()).isEqualTo(20L);
+        assertThat(version.getStatus()).isEqualTo(SkillSuiteVersionStatus.PUBLISHED);
+        assertThat(version.getPublishedAt()).isEqualTo(Instant.parse("2026-09-07T08:00:00Z"));
+        assertThat(version.getVisibility()).isEqualTo(visibility);
+        assertThat(suite.getLatestVersionId()).isEqualTo(20L);
+        assertThat(suite.getDisplayName()).isEqualTo("Updated suite");
+        assertThat(suite.getSummary()).isEqualTo("Updated summary");
         verify(publicationValidator).validateForPublication(suite, version);
-        var submitted = org.mockito.ArgumentCaptor.forClass(SkillSuiteReviewSubmittedEvent.class);
-        verify(eventPublisher).publishEvent(submitted.capture());
-        assertThat(submitted.getValue().reviewId()).isEqualTo(30L);
-        assertThat(submitted.getValue().suiteId()).isEqualTo(10L);
-        assertThat(submitted.getValue().versionId()).isEqualTo(20L);
-        assertThat(submitted.getValue().submitterId()).isEqualTo("author");
-        assertThat(submitted.getValue().namespaceId()).isEqualTo(1L);
-        assertThat(submitted.getValue().eventId()).isNotBlank();
-        assertThat(submitted.getValue().occurredAt()).isNotNull();
+        verify(auditLogService).record(
+                "author", "PUBLISH_SKILL_SUITE_VERSION", "SKILL_SUITE_VERSION", 20L,
+                "request-1", "127.0.0.1", "test", null);
+        verify(reviewTaskRepository, never()).save(any());
+        verify(eventPublisher, never()).publishEvent(any(Object.class));
     }
 
-    @Test
-    void repeatedSubmissionDoesNotCreateAnotherReviewOrEmitAnotherNotificationEvent() {
+    @ParameterizedTest
+    @EnumSource(value = SkillSuiteVersionStatus.class, mode = EnumSource.Mode.EXCLUDE, names = "DRAFT")
+    void sharedPublicationRejectsNonDraftVersions(SkillSuiteVersionStatus status) {
         version.setVisibility(SkillVisibility.NAMESPACE_ONLY);
-        version.setStatus(SkillSuiteVersionStatus.PENDING_REVIEW);
+        version.setStatus(status);
         stubLoaded();
 
-        assertThatThrownBy(() -> service.submitForReview(10L, 20L, context()))
+        assertThatThrownBy(() -> service.publishShared(10L, 20L, context()))
                 .isInstanceOf(DomainBadRequestException.class)
-                .hasMessage("error.suite.review.notDraft");
+                .hasMessage("error.suite.publish.notDraft");
 
+        assertThat(version.getStatus()).isEqualTo(status);
         verify(reviewTaskRepository, never()).save(any());
         verify(versionRepository, never()).save(any());
         verify(eventPublisher, never()).publishEvent(any(Object.class));
     }
 
     @Test
-    void failedSubmissionAuditDoesNotEmitANotificationEvent() {
+    void failedPublicationAuditPropagatesWithoutNotification() {
         version.setVisibility(SkillVisibility.PUBLIC);
         stubLoaded();
-        when(versionRepository.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
-        when(reviewTaskRepository.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
+        stubVersionAndSuiteSaves();
         doThrow(new IllegalStateException("Controlled audit failure")).when(auditLogService).record(
-                "author", "SUBMIT_SKILL_SUITE_REVIEW", "SKILL_SUITE_VERSION", 20L,
+                "author", "PUBLISH_SKILL_SUITE_VERSION", "SKILL_SUITE_VERSION", 20L,
                 "request-1", "127.0.0.1", "test", null);
 
-        assertThatThrownBy(() -> service.submitForReview(10L, 20L, context()))
+        assertThatThrownBy(() -> service.publishShared(10L, 20L, context()))
                 .isInstanceOf(IllegalStateException.class);
 
         verify(eventPublisher, never()).publishEvent(any(Object.class));
@@ -169,7 +165,7 @@ class SkillSuiteLifecycleServiceTest {
         doThrow(new DomainBadRequestException("error.suite.summary.required"))
                 .when(publicationValidator).validateForPublication(suite, version);
 
-        assertThatThrownBy(() -> service.submitForReview(10L, 20L, context()))
+        assertThatThrownBy(() -> service.publishShared(10L, 20L, context()))
                 .isInstanceOf(DomainBadRequestException.class)
                 .hasMessage("error.suite.summary.required");
 
@@ -298,41 +294,38 @@ class SkillSuiteLifecycleServiceTest {
     }
 
     @Test
-    void frozenNamespaceCannotAcceptNewReviewSubmissions() {
+    void frozenNamespaceCannotPublishSharedDraft() {
         version.setVisibility(SkillVisibility.PUBLIC);
         stubLoaded(namespace(NamespaceType.TEAM, NamespaceStatus.FROZEN));
 
-        assertThatThrownBy(() -> service.submitForReview(10L, 20L, context()))
+        assertThatThrownBy(() -> service.publishShared(10L, 20L, context()))
                 .isInstanceOf(DomainBadRequestException.class);
 
         verify(reviewTaskRepository, never()).save(any());
     }
 
     @Test
-    void rolloutGateRejectsTypedReviewWritesBeforeLoadingTheSuite() {
-        SkillSuiteLifecycleService disabled = new SkillSuiteLifecycleService(
-                suiteRepository, versionRepository, reviewTaskRepository, new ReviewPermissionChecker(),
-                namespaceRepository, publicationValidator, auditLogService, eventPublisher,
-                Clock.systemUTC(), false);
+    void anotherMemberCannotPublishSharedDraft() {
+        version.setVisibility(SkillVisibility.PUBLIC);
+        stubLoaded();
+        SkillSuiteActionContext other = new SkillSuiteActionContext(
+                "other", Map.of(1L, NamespaceRole.MEMBER), Set.of(), null, null, null);
 
-        assertThatThrownBy(() -> disabled.submitForReview(10L, 20L, context()))
-                .isInstanceOf(DomainBadRequestException.class);
+        assertThatThrownBy(() -> service.publishShared(10L, 20L, other))
+                .isInstanceOf(DomainForbiddenException.class);
 
-        verify(suiteRepository, never()).findById(any());
+        assertThat(version.getStatus()).isEqualTo(SkillSuiteVersionStatus.DRAFT);
+        verify(versionRepository, never()).save(any());
+        verify(suiteRepository, never()).save(any());
+        verify(auditLogService, never()).record(any(), any(), any(), any(), any(), any(), any(), any());
     }
 
     @Test
-    void rolloutGateOmitsSubmitFromAllowedActions() {
-        version.setVisibility(SkillVisibility.PUBLIC);
-        SkillSuiteLifecycleService disabled = new SkillSuiteLifecycleService(
-                suiteRepository, versionRepository, reviewTaskRepository, new ReviewPermissionChecker(),
-                namespaceRepository, publicationValidator, auditLogService, eventPublisher,
-                Clock.systemUTC(), false);
-
-        Set<SkillSuiteAllowedAction> actions = disabled.allowedActions(
-                suite, version, namespace(NamespaceType.TEAM, NamespaceStatus.ACTIVE), context());
-
-        assertThat(actions).containsExactly(SkillSuiteAllowedAction.EDIT);
+    void privateDraftStillRequiresPrivatePublishEndpoint() {
+        stubLoaded();
+        assertThatThrownBy(() -> service.publishShared(10L, 20L, context()))
+                .isInstanceOf(DomainBadRequestException.class).hasMessage("error.suite.review.private");
+        verify(versionRepository, never()).save(any());
     }
 
     @Test

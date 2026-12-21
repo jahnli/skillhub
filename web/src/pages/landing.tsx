@@ -20,6 +20,7 @@ import { SkeletonList } from '@/shared/components/skeleton-loader'
 import { useSearchSkills } from '@/shared/hooks/use-skill-queries'
 import { useInView } from '@/shared/hooks/use-in-view'
 import { Button } from '@/shared/ui/button'
+import { FoldText } from '@/shared/ui/fold-text'
 import { useSitePresentation, presentationText } from '@/shared/hooks/use-site-presentation'
 import { presentationItemVisible } from '@/shared/lib/presentation-content'
 import { LANDING_FRAME_CLASS_NAME } from '@/shared/lib/layout-frame'
@@ -259,7 +260,7 @@ function LandingIntroduction() {
 
   return (
     <>
-      {settings.sections.hero.enabled && <main ref={heroView.ref} className={`[overflow-wrap:anywhere] relative z-10 w-full overflow-hidden py-16 scroll-fade-up${heroView.inView ? ' in-view' : ''} md:py-20`}>
+      {settings.sections.hero.enabled && <main ref={heroView.ref} className={`[overflow-wrap:anywhere] relative z-10 w-full overflow-hidden pt-16 pb-8 scroll-fade-up${heroView.inView ? ' in-view' : ''} md:pt-20 md:pb-10`}>
         <div className="absolute inset-0 -z-10">
           <div className="absolute left-1/2 top-0 h-[400px] w-[900px] -translate-x-1/2 rounded-full bg-secondary blur-3xl" />
         </div>
@@ -271,7 +272,7 @@ function LandingIntroduction() {
             </div>
 
             <h1 className="mb-5 max-w-2xl whitespace-pre-wrap [overflow-wrap:anywhere] text-3xl font-medium leading-[1.12] tracking-tight text-foreground sm:text-4xl md:text-5xl">
-              {text('hero', 'title')}
+              <FoldText text={text('hero', 'title')} className="text-balance" />
             </h1>
 
             <p className="mb-8 max-w-xl whitespace-pre-wrap [overflow-wrap:anywhere] text-lg leading-relaxed text-muted-foreground">
@@ -307,7 +308,7 @@ function LandingIntroduction() {
 
       {settings.sections.hero.enabled && <div className={LANDING_FRAME_CLASS_NAME}><div className="h-px bg-border/70" /></div>}
 
-      {settings.sections.capabilities.enabled && <section ref={featuresView.ref} className={`[overflow-wrap:anywhere] relative z-10 w-full bg-background py-16 scroll-fade-up${featuresView.inView ? ' in-view' : ''} md:py-20`}>
+      {settings.sections.capabilities.enabled && <section ref={featuresView.ref} className={`[overflow-wrap:anywhere] relative z-10 w-full bg-background py-8 scroll-fade-up${featuresView.inView ? ' in-view' : ''} md:py-10`}>
         <div className={LANDING_FRAME_CLASS_NAME}>
           <div className="mb-12 max-w-3xl">
             <p className="mb-3 text-[11px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">{text('capabilities', 'eyebrow')}</p>

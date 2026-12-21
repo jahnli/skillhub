@@ -36,6 +36,7 @@ public class EnterpriseLoginDiscoveryService {
     private final IdentityCoreActivation core;
     private final EnterpriseLdapConnectionService ldapConnections;
     private final EnterpriseCasConnectionService casConnections;
+    private final EnterpriseSamlConnectionService samlConnections;
 
     public EnterpriseLoginDiscoveryService(
             OrganizationRepository organizations,
@@ -45,7 +46,8 @@ public class EnterpriseLoginDiscoveryService {
             EnterpriseIdentityRolloutProperties rollout,
             IdentityCoreActivation core,
             EnterpriseLdapConnectionService ldapConnections,
-            EnterpriseCasConnectionService casConnections
+            EnterpriseCasConnectionService casConnections,
+            EnterpriseSamlConnectionService samlConnections
     ) {
         this.organizations = organizations;
         this.domains = domains;
@@ -55,6 +57,7 @@ public class EnterpriseLoginDiscoveryService {
         this.core = core;
         this.ldapConnections = ldapConnections;
         this.casConnections = casConnections;
+        this.samlConnections = samlConnections;
     }
 
     public EnterpriseLoginDiscoveryResponse discover(String identifier, String emailDomain, String returnTo) {
@@ -114,6 +117,20 @@ public class EnterpriseLoginDiscoveryService {
             } catch (DomainNotFoundException unavailable) {
                 return Optional.empty();
             }
+        }
+        if (LoginConnection.SAML_ADAPTER_KEY.equals(connection.getAdapterKey())) {
+            try {
+                var active = samlConnections.requireActive(organizationId, connection.getId());
+                return Optional.of(new LoginOption(active.displayName(),
+                        startUrl("saml/" + active.publicHandle(), "/".equals(returnTo) ? null : returnTo),
+                        LoginOption.Protocol.SAML));
+            } catch (DomainNotFoundException unavailable) {
+                return Optional.empty();
+            }
+        }
+        if (LoginConnection.FEISHU_ADAPTER_KEY.equals(connection.getAdapterKey()) && allowsOidcLogin(organizationId)) {
+            return Optional.of(new LoginOption(connection.getDisplayName(),
+                    startUrl(connection.getPublicHandle(), returnTo), LoginOption.Protocol.FEISHU));
         }
         if (LoginConnection.CAS_ADAPTER_KEY.equals(connection.getAdapterKey())) {
             try {

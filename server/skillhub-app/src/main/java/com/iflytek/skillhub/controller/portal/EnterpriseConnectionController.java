@@ -11,10 +11,18 @@ import com.iflytek.skillhub.dto.LoginConnectionCreateRequest;
 import com.iflytek.skillhub.dto.LoginConnectionManagementResponse;
 import com.iflytek.skillhub.dto.LoginConnectionResponse;
 import com.iflytek.skillhub.dto.LoginConnectionRevisionCreateRequest;
+import com.iflytek.skillhub.auth.federation.config.EnterpriseIdentityRolloutProperties;
+import com.iflytek.skillhub.controller.EnterpriseLoginDiscoveryController;
+import com.iflytek.skillhub.dto.FeishuLoginConnectionRequest;
 import com.iflytek.skillhub.dto.LoginConnectionSecretRequest;
 import com.iflytek.skillhub.dto.LoginConnectionTestResponse;
 import com.iflytek.skillhub.dto.PageResponse;
+import com.iflytek.skillhub.ratelimit.RateLimit;
 import com.iflytek.skillhub.service.EnterpriseConnectionAppService;
+import com.iflytek.skillhub.service.FeishuLoginStartService;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import jakarta.validation.Valid;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -31,12 +39,36 @@ import org.springframework.web.bind.annotation.RestController;
 @PreAuthorize("isAuthenticated()")
 public class EnterpriseConnectionController extends BaseApiController {
     private final EnterpriseConnectionAppService connections;
+    private final FeishuLoginStartService feishuStart;
+    private final EnterpriseIdentityRolloutProperties rollout;
 
     public EnterpriseConnectionController(
-            EnterpriseConnectionAppService connections, ApiResponseFactory responseFactory
+            EnterpriseConnectionAppService connections, FeishuLoginStartService feishuStart,
+            EnterpriseIdentityRolloutProperties rollout, ApiResponseFactory responseFactory
     ) {
         super(responseFactory);
         this.connections = connections;
+        this.feishuStart = feishuStart;
+        this.rollout = rollout;
+    }
+
+    @GetMapping("/{connectionId}/feishu-trial")
+    public ResponseEntity<Void> startFeishuTrial(
+            @PathVariable String organizationId, @PathVariable String connectionId,
+            @RequestParam String revisionId, @RequestParam(required = false) String returnTo,
+            @AuthenticationPrincipal PlatformPrincipal principal
+    ) {
+        try {
+            var trial = feishuStart.startTrial(organizationId, connectionId, revisionId, principal.userId(), returnTo);
+            return ResponseEntity.status(HttpStatus.FOUND)
+                    .header(HttpHeaders.LOCATION, trial.authorizationUri().toString())
+                    .header(HttpHeaders.SET_COOKIE, EnterpriseLoginDiscoveryController.authorizationBindingCookie(
+                            rollout.callbackBasePath(), trial.publicHandle(), trial.browserBinding()))
+                    .build();
+        } catch (RuntimeException rejected) {
+            return ResponseEntity.status(HttpStatus.FOUND)
+                    .header(HttpHeaders.LOCATION, "/dashboard/organizations?feishuTrial=unavailable").build();
+        }
     }
 
     @GetMapping("/management")
@@ -118,6 +150,24 @@ public class EnterpriseConnectionController extends BaseApiController {
                 connections.createCasRevision(organizationId, connectionId, request, principal.userId()));
     }
 
+    @PostMapping("/feishu")
+    public ApiResponse<LoginConnectionResponse> createFeishuLoginConnection(
+            @PathVariable String organizationId, @Valid @RequestBody FeishuLoginConnectionRequest.Create request,
+            @AuthenticationPrincipal PlatformPrincipal principal
+    ) {
+        return ok("response.success.created", connections.createFeishu(organizationId, request, principal.userId()));
+    }
+
+    @PostMapping("/{connectionId}/feishu-revisions")
+    public ApiResponse<LoginConnectionResponse> createFeishuLoginConnectionRevision(
+            @PathVariable String organizationId, @PathVariable String connectionId,
+            @Valid @RequestBody FeishuLoginConnectionRequest.Revision request,
+            @AuthenticationPrincipal PlatformPrincipal principal
+    ) {
+        return ok("response.success.created",
+                connections.createFeishuRevision(organizationId, connectionId, request, principal.userId()));
+    }
+
     @GetMapping("/{connectionId}/cas-revisions")
     public ApiResponse<PageResponse<LoginConnectionResponse.LoginConnectionRevisionResponse>> listCasLoginConnectionRevisions(
             @PathVariable String organizationId, @PathVariable String connectionId,
@@ -145,6 +195,17 @@ public class EnterpriseConnectionController extends BaseApiController {
     ) {
         return ok("response.success.updated",
                 connections.testRevision(organizationId, connectionId, revisionId, principal.userId()));
+    }
+
+    @PostMapping("/{connectionId}/revisions/{revisionId}/ldap-employee-check")
+    @RateLimit(category = "ldap-employee-check", authenticated = 20)
+    public ApiResponse<LoginConnectionTestResponse> checkLdapEmployee(
+            @PathVariable String organizationId, @PathVariable String connectionId, @PathVariable String revisionId,
+            @Valid @RequestBody LdapLoginConnectionRequest.LdapEmployeeCheckRequest request,
+            @AuthenticationPrincipal PlatformPrincipal principal
+    ) {
+        return ok("response.success.updated", connections.checkLdapEmployee(
+                organizationId, connectionId, revisionId, principal.userId(), request.username()));
     }
 
     @PostMapping("/{connectionId}/revisions/{revisionId}/activate")

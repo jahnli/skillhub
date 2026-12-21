@@ -88,7 +88,7 @@ for ($attempt = 0; $attempt -lt 15; $attempt++) {
         $health = Invoke-RestMethod -Uri "http://127.0.0.1:$scannerPort/health" -TimeoutSec 3
         if ($health.status -eq 'healthy' -and $health.version) {
             Write-Host "Scanner healthy on http://127.0.0.1:$scannerPort (version $($health.version))"
-            Write-Host "Backend setting: skillhub.security.scanner.base-url=http://127.0.0.1:$scannerPort"
+            Write-Host "Backend setting: aiasset.security.scanner.base-url=http://127.0.0.1:$scannerPort"
             return
         }
     } catch {

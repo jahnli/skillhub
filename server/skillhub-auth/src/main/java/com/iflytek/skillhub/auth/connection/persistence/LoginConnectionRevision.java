@@ -2,8 +2,10 @@ package com.iflytek.skillhub.auth.connection.persistence;
 
 import com.iflytek.skillhub.auth.connection.cas.CasConnectionConfiguration;
 import com.iflytek.skillhub.auth.connection.core.AdapterCapability;
+import com.iflytek.skillhub.auth.connection.feishu.FeishuConnectionConfiguration;
 import com.iflytek.skillhub.auth.connection.ldap.LdapConnectionConfiguration;
 import com.iflytek.skillhub.auth.connection.oidc.OidcConnectionConfiguration;
+import com.iflytek.skillhub.auth.connection.saml.SamlConnectionConfiguration;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
@@ -54,6 +56,14 @@ public class LoginConnectionRevision {
     @Column(name = "cas_config", columnDefinition = "jsonb")
     private CasConnectionConfiguration casConfiguration;
 
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(name = "saml_config", columnDefinition = "jsonb")
+    private SamlConnectionConfiguration samlConfiguration;
+
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(name = "feishu_config", columnDefinition = "jsonb")
+    private FeishuConnectionConfiguration feishuConfiguration;
+
     @Column(name = "secret_binding_version")
     private Long secretBindingVersion;
 
@@ -87,6 +97,28 @@ public class LoginConnectionRevision {
         var result = baseRevision(connectionId, revision, null, actorId, now);
         result.casConfiguration = Objects.requireNonNull(configuration);
         return result;
+    }
+
+    public static LoginConnectionRevision createSaml(String connectionId, long revision,
+            SamlConnectionConfiguration configuration, long signingKeyVersion, String actorId, Instant now) {
+        var result = baseRevision(connectionId, revision, signingKeyVersion, actorId, now);
+        result.samlConfiguration = Objects.requireNonNull(configuration);
+        return result;
+    }
+
+    public static LoginConnectionRevision createFeishu(String connectionId, long revision,
+            FeishuConnectionConfiguration configuration, Long secretBindingVersion, String actorId, Instant now) {
+        var result = baseRevision(connectionId, revision, secretBindingVersion, actorId, now);
+        result.feishuConfiguration = Objects.requireNonNull(configuration);
+        return result;
+    }
+
+    public SamlConnectionConfiguration getSamlConfiguration() {
+        return samlConfiguration;
+    }
+
+    public FeishuConnectionConfiguration getFeishuConfiguration() {
+        return feishuConfiguration;
     }
 
     private static LoginConnectionRevision baseRevision(String connectionId, long revision,

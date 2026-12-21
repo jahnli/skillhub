@@ -234,7 +234,7 @@ const organizationLoginConfirmationRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: 'login/organization-confirmation',
   validateSearch: (search: Record<string, unknown>) => ({
-    attempt: typeof search.attempt === 'string' && /^[abcl][A-Za-z0-9_-]{43}$/.test(search.attempt)
+    attempt: typeof search.attempt === 'string' && /^(?:[abcdl]|saml_)[A-Za-z0-9_-]{43}$/.test(search.attempt)
       ? search.attempt
       : undefined,
   }),
@@ -362,6 +362,7 @@ const dashboardPublishRoute = createRoute({
     visibility?: string
     updateName?: string
     updateSkill?: string
+    updateSkillId?: number
     resubmitSkill?: string
     resubmitVersion?: string
   } => ({
@@ -369,6 +370,7 @@ const dashboardPublishRoute = createRoute({
     visibility: typeof search.visibility === 'string' && search.visibility ? search.visibility : undefined,
     updateName: typeof search.updateName === 'string' && search.updateName ? search.updateName : undefined,
     updateSkill: typeof search.updateSkill === 'string' && search.updateSkill ? search.updateSkill : undefined,
+    updateSkillId: toOptionalNumber(search.updateSkillId),
     resubmitSkill: typeof search.resubmitSkill === 'string' && search.resubmitSkill
       ? search.resubmitSkill
       : undefined,
@@ -482,6 +484,8 @@ function parseOrganizationLinkStatus(value: unknown): OrganizationLinkStatus | u
 type OrganizationListSearch = {
   oidcLink?: OrganizationLinkStatus
   casLink?: OrganizationLinkStatus
+  samlLink?: OrganizationLinkStatus
+  feishuLink?: OrganizationLinkStatus
 }
 
 const dashboardOrganizationsRoute = createRoute({
@@ -491,6 +495,8 @@ const dashboardOrganizationsRoute = createRoute({
   validateSearch: (search: Record<string, unknown>): OrganizationListSearch => ({
     oidcLink: parseOrganizationLinkStatus(search.oidcLink),
     casLink: parseOrganizationLinkStatus(search.casLink),
+    samlLink: parseOrganizationLinkStatus(search.samlLink),
+    feishuLink: parseOrganizationLinkStatus(search.feishuLink),
   }),
   component: OrganizationsPage,
 })
@@ -507,6 +513,9 @@ export type OrganizationDetailSearch = {
   memberPage?: number
   fromMembers?: true
   fromList?: true
+  samlConnection?: string
+  samlPage?: number
+  samlTrial?: 'passed' | 'cancelled' | 'failed'
 }
 
 function organizationListPage(value: unknown): number | undefined {
@@ -544,6 +553,12 @@ const dashboardOrganizationMembersRoute = createRoute({
     if (section === 'runs') return { section: 'identity', view: 'feishu-history' }
     if (section === 'identity') {
       const view = allowedSearchValue(search.view, ['login', 'domains', 'directory', 'feishu-history', 'first-login', 'entitlements'])
+      if (view === 'login') {
+        const samlConnection = organizationResourceId(search.samlConnection)
+        const samlTrial = allowedSearchValue(search.samlTrial, ['passed', 'cancelled', 'failed'])
+        const samlPage = search.samlPage === 0 ? 0 : organizationListPage(search.samlPage)
+        return { section, view, ...(samlConnection && { samlConnection, samlPage, samlTrial }) }
+      }
       const sourceId = view === 'directory' ? organizationResourceId(search.sourceId) : undefined
       return view ? { section, view, ...(sourceId && { sourceId }) } : { section }
     }

@@ -44,11 +44,11 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
-import org.springframework.boot.test.autoconfigure.web.servlet.MockMvcPrint;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.boot.webmvc.test.autoconfigure.MockMvcPrint;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.test.mock.mockito.MockBean;
-import org.springframework.boot.test.mock.mockito.SpyBean;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockMultipartFile;
@@ -125,7 +125,7 @@ class TokenCapabilityFlowIntegrationTest {
     @Autowired UserAccountRepository users;
     @Autowired NamespaceRepository namespaces;
     @Autowired NamespaceMemberRepository memberships;
-    @SpyBean SkillRepository skills;
+    @MockitoSpyBean SkillRepository skills;
     @Autowired SkillVersionRepository versions;
     @Autowired SkillSuiteBundleExecutionOperationRepository operations;
     @Autowired SkillSuiteBundlePreviewSessionRepository previews;
@@ -135,9 +135,10 @@ class TokenCapabilityFlowIntegrationTest {
     @Autowired SkillSuiteBundleCoordinator coordinator;
     @Autowired SkillSuiteBundleConfirmationAppService confirmation;
     @Autowired org.springframework.jdbc.core.JdbcTemplate database;
-    @MockBean ObjectStorageService storage;
-    @MockBean SecurityScanService scanner;
-    @MockBean UserRoleBindingRepository roleBindings;
+    @MockitoBean ObjectStorageService storage;
+    @MockitoBean SecurityScanService scanner;
+    @MockitoBean UserRoleBindingRepository roleBindings;
+    @MockitoSpyBean com.iflytek.skillhub.domain.skill.service.SkillVisibilityService probeVisibility;
     @Autowired org.springframework.transaction.PlatformTransactionManager probeTransactions;
 
     private String actor;

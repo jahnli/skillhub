@@ -1,5 +1,7 @@
 # Contributing to AI Asset
 
+[中文贡献指南](./CONTRIBUTING.zh-CN.md)
+
 ## Scope
 
 AI Asset is a self-hosted registry for agent skills. Contributions should
@@ -144,10 +146,12 @@ privately to the maintainers.
 The **Migration Preflight** workflow reads file metadata for all open PRs on PR
 changes, every six hours, or via **Actions → Migration Preflight → Run workflow**.
 See its Actions run summary for migration numbers introduced by more than one PR.
-It checks `server/skillhub-app/src/main/resources/db/migration/V<n>__*.sql` additions,
-including renames that introduce a different migration number. Pure renames with
-the same number, modified/deleted migrations and conflicts with migrations already
-merged into the base branch are outside this advisory's scope.
+It checks additions of SQL migrations in
+`server/skillhub-app/src/main/resources/db/migration/V<n>__*.sql` and Java migrations in
+`server/skillhub-app/src/main/java/db/migration/V<n>__*.java` for shared version numbers.
+Renames that introduce a different migration number also count as additions. Pure
+renames with the same number, modified/deleted migrations and conflicts with migrations
+already merged into the base branch are outside this advisory's scope.
 
 This is a snapshot and a non-blocking warning, not a reservation or merge gate.
 If a scan is incomplete (for example API permissions, file-list truncation or a
@@ -157,7 +161,7 @@ the workflow keeps this advisory and explicitly adds an unavailable-scan warning
 reported as incomplete because GitHub caps the files endpoint at 3,000 entries.
 Coordinate numbering with the other PR's author, update your migration filename,
 and rerun the relevant database/migration tests before merging. The workflow does
-not renumber files, post comments, fetch raw SQL files or execute PR code. The
+not renumber files, post comments, fetch migration sources or execute PR code. The
 GitHub files API may include diff patches; the script ignores them and only uses
 file names/status, PR numbers and revision metadata. It uses only
 repository-content and pull-request read permissions and runs the default branch's

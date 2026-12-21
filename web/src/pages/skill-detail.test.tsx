@@ -301,9 +301,10 @@ function createSkillFile(filePath: string): SkillFile {
 }
 
 describe('SkillDetailPage', () => {
-  afterEach(() => cleanup())
+  afterEach(() => { cleanup(); vi.unstubAllGlobals() })
 
   beforeEach(() => {
+    vi.stubGlobal('matchMedia', vi.fn(() => ({ matches: false, addEventListener: vi.fn(), removeEventListener: vi.fn() })))
     useSkillDetailMock.mockReset()
     routeParams.namespace = 'semi'
     routeParams.slug = 'demo-skill'

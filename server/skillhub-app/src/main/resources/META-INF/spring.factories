@@ -1,4 +1,5 @@
 org.springframework.boot.autoconfigure.AutoConfigurationImportFilter=\
 com.iflytek.skillhub.observability.tracing.TracingModeAutoConfigurationImportFilter
-org.springframework.boot.env.EnvironmentPostProcessor=\
-com.iflytek.skillhub.config.ProductEnvironmentPostProcessor
+org.springframework.boot.EnvironmentPostProcessor=\
+com.iflytek.skillhub.config.ProductEnvironmentPostProcessor,\
+com.iflytek.skillhub.config.ProductPropertiesPostProcessor

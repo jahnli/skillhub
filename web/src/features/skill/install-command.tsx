@@ -6,6 +6,7 @@ import { useTranslation } from 'react-i18next'
 import { Check, Copy } from 'lucide-react'
 import { Button } from '@/shared/ui/button'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/shared/ui/tabs'
+import { getAppBaseUrl } from '@/api/client'
 import { useCopyToClipboard } from '@/shared/lib/clipboard'
 import { resolvePublicRegistryUrl } from '@/shared/lib/registry-url'
 
@@ -35,9 +36,8 @@ export function getBaseUrl(): string {
   if (typeof window === 'undefined') {
     return ''
   }
-  const runtimeConfig = window.__SKILLHUB_RUNTIME_CONFIG__
   return resolvePublicRegistryUrl(
-    runtimeConfig?.appBaseUrl,
+    getAppBaseUrl(),
     `${window.location.protocol}//${window.location.host}`,
   )
 }

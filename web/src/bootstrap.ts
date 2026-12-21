@@ -43,6 +43,7 @@ function ensureRuntimeConfigFallback() {
       authEnterpriseOidcEnabled: 'false',
       authEnterpriseLdapEnabled: '',
       authEnterpriseCasEnabled: '',
+      authEnterpriseSamlEnabled: '',
     }
   }
   window.__AI_ASSET_RUNTIME_CONFIG__ = window.__SKILLHUB_RUNTIME_CONFIG__

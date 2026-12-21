@@ -21,6 +21,8 @@ public class LoginConnection {
     public static final String OIDC_ADAPTER_KEY = "oidc-standard";
     public static final String LDAP_ADAPTER_KEY = "ldap";
     public static final String CAS_ADAPTER_KEY = "cas";
+    public static final String SAML_ADAPTER_KEY = "saml";
+    public static final String FEISHU_ADAPTER_KEY = "feishu";
 
     @Id
     @Column(length = 64)
@@ -58,6 +60,9 @@ public class LoginConnection {
     @Column(name = "cas_revoked_at")
     private Instant casRevokedAt;
 
+    @Column(name = "saml_revoked_at")
+    private Instant samlRevokedAt;
+
     @Column(name = "created_by", length = 128)
     private String createdBy;
 
@@ -87,6 +92,16 @@ public class LoginConnection {
     public static LoginConnection createOrganizationCas(String organizationId, String displayName,
                                                          String actorId, Instant now) {
         return createOrganization(organizationId, displayName, actorId, now, CAS_ADAPTER_KEY);
+    }
+
+    public static LoginConnection createOrganizationSaml(String organizationId, String displayName,
+                                                          String actorId, Instant now) {
+        return createOrganization(organizationId, displayName, actorId, now, SAML_ADAPTER_KEY);
+    }
+
+    public static LoginConnection createOrganizationFeishu(String organizationId, String displayName,
+                                                            String actorId, Instant now) {
+        return createOrganization(organizationId, displayName, actorId, now, FEISHU_ADAPTER_KEY);
     }
 
     private static LoginConnection createOrganization(String organizationId, String displayName,
@@ -141,7 +156,7 @@ public class LoginConnection {
         }
         status = LoginConnectionStatus.SUSPENDED;
         updatedAt = Objects.requireNonNull(now);
-        recordCasRevocation(now);
+        recordRevocation(now);
     }
 
     public boolean resume(String revisionId, Instant now) {
@@ -163,16 +178,27 @@ public class LoginConnection {
         if (status != LoginConnectionStatus.DISABLED) {
             status = LoginConnectionStatus.DISABLED;
             updatedAt = Objects.requireNonNull(now);
-            recordCasRevocation(now);
+            recordRevocation(now);
         }
     }
 
-    private void recordCasRevocation(Instant now) {
+    private void recordRevocation(Instant now) {
         if (isCas()) {
-            Instant timestamp = now.truncatedTo(ChronoUnit.MICROS);
-            casRevokedAt = casRevokedAt == null || timestamp.isAfter(casRevokedAt)
-                    ? timestamp : casRevokedAt.plus(1, ChronoUnit.MICROS);
+            casRevokedAt = nextWatermark(casRevokedAt, now);
+        } else if (isSaml()) {
+            revokeSamlTransactions(now);
         }
+    }
+
+    public void revokeSamlTransactions(Instant now) {
+        samlRevokedAt = nextWatermark(samlRevokedAt, now);
+        lastTestedRevisionId = null;
+        updatedAt = now;
+    }
+
+    private static Instant nextWatermark(Instant previous, Instant now) {
+        Instant timestamp = now.truncatedTo(ChronoUnit.MICROS);
+        return previous == null || timestamp.isAfter(previous) ? timestamp : previous.plus(1, ChronoUnit.MICROS);
     }
 
     private void requireMutable() {
@@ -215,6 +241,18 @@ public class LoginConnection {
 
     public Instant getCasRevokedAt() {
         return casRevokedAt;
+    }
+
+    public boolean isSaml() {
+        return SAML_ADAPTER_KEY.equals(adapterKey);
+    }
+
+    public boolean isFeishu() {
+        return FEISHU_ADAPTER_KEY.equals(adapterKey);
+    }
+
+    public Instant getSamlRevokedAt() {
+        return samlRevokedAt;
     }
 
     public String getActiveRevisionId() {

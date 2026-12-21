@@ -14,7 +14,7 @@ vi.mock('react-i18next', async () => {
 })
 
 const { cachedProfile } = vi.hoisted(() => ({
-  cachedProfile: { data: null as Partial<Awaited<ReturnType<typeof profileApi.getProfile>>> | null },
+  cachedProfile: { isLoading: false, data: null as Partial<Awaited<ReturnType<typeof profileApi.getProfile>>> | null },
 }))
 
 vi.mock('@tanstack/react-query', () => ({
@@ -45,6 +45,17 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { ProfileSettingsPage } from './profile'
 
 describe('ProfileSettingsPage', () => {
+  it('announces profile loading to screen readers without showing a spinner', () => {
+    cachedProfile.isLoading = true
+    try {
+      const html = renderToStaticMarkup(React.createElement(ProfileSettingsPage))
+      expect(html).toMatch(/<span[^>]*role="status"[^>]*>common\.loading<\/span>/)
+      expect(html).not.toContain('animate-spin')
+    } finally {
+      cachedProfile.isLoading = false
+    }
+  })
+
   it('uses the shared 3D badge and links activity totals, preserving zero and unavailable states', () => {
     const html = renderToStaticMarkup(React.createElement(ProfileSettingsPage))
     expect(html).toMatch(/data-comp="semi-intl\/avatar\/[^"/]+\/AvatarCard3D"/)
