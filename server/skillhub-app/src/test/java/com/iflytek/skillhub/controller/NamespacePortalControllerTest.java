@@ -294,7 +294,7 @@ class NamespacePortalControllerTest {
                         "user-2",
                         "alice",
                         "alice@example.com",
-                        "ACTIVE"
+                        "ACTIVE", "ou_alice"
                 )));
 
         mockMvc.perform(get("/api/v1/namespaces/team-a/member-candidates")
@@ -304,6 +304,7 @@ class NamespacePortalControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.code").value(0))
                 .andExpect(jsonPath("$.data[0].userId").value("user-2"))
+                .andExpect(jsonPath("$.data[0].feishuOpenId").value("ou_alice"))
                 .andExpect(jsonPath("$.data[0].displayName").value("alice"));
     }
 

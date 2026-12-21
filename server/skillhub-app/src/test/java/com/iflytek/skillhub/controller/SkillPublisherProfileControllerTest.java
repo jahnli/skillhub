@@ -61,6 +61,7 @@ class SkillPublisherProfileControllerTest {
         org.springframework.test.util.ReflectionTestUtils.setField(skill, "id", 7L);
         var publisher = new UserAccount("publisher", "Alice", "alice@example.test", "/alice.png");
         publisher.updateEmployeeProfile("Example", "Tools", "E100", "Engineer", "555-0100");
+        publisher.updateCasdoorProfile(Map.of("openId", "ou_alice"));
         when(search.search(any())).thenReturn(new com.iflytek.skillhub.search.SearchResult(List.of(7L), 1, 0, 20));
         when(skillRepository.findByIdIn(List.of(7L))).thenReturn(List.of(skill));
         when(users.findByIdIn(List.of("publisher"))).thenReturn(List.of(publisher));
@@ -72,6 +73,8 @@ class SkillPublisherProfileControllerTest {
                 .andExpect(header().string("Cache-Control", org.hamcrest.Matchers.containsString("no-store")))
                 .andExpect(jsonPath("$.data.items[0].ownerDisplayName").value("Alice"))
                 .andExpect(jsonPath("$.data.items[0].ownerAvatarUrl").value("/alice.png"))
+                .andExpect(jsonPath("$.data.items[0].publisherProfile.feishuOpenId").value("ou_alice"))
+                .andExpect(jsonPath("$.data.items[0].publisherProfile.openId").doesNotExist())
                 .andExpect(jsonPath("$.data.items[0].publisherProfile.username").value("alice"))
                 .andExpect(jsonPath("$.data.items[0].publisherProfile.phone").value("555-0100"))
                 .andExpect(jsonPath("$.data.items[0].publisherProfile.company").value("Example"));
@@ -145,6 +148,7 @@ class SkillPublisherProfileControllerTest {
                 .andExpect(jsonPath("$.data.ethnicity").value("Example ethnicity"))
                 .andExpect(jsonPath("$.data.externalUserId").doesNotExist())
                 .andExpect(jsonPath("$.data.openId").doesNotExist())
+                .andExpect(jsonPath("$.data.feishuOpenId").doesNotExist())
                 .andExpect(jsonPath("$.data.id").doesNotExist())
                 .andExpect(jsonPath("$.data.status").doesNotExist())
                 .andExpect(jsonPath("$.data.pendingChanges").doesNotExist());

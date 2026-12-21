@@ -23,6 +23,19 @@ afterEach(() => {
   vi.resetAllMocks()
 })
 
+it('links only the contributor avatar to their Feishu chat', async () => {
+  mocks.fetch.mockResolvedValueOnce({
+    ...overview(17),
+    contributors: [{ id: 'alice', name: 'Alice', department: 'eng', submissions: 1, pending: 0,
+      lastSubmission: '2026-12-10', card: { profile: { feishuOpenId: 'ou_alice' } } }],
+  } satisfies Overview)
+  await mount()
+  const link = await screen.findByRole('link', { name: 'Alice' })
+  expect(link.getAttribute('href')).toBe('https://applink.feishu.cn/client/chat/open?openId=ou_alice')
+  expect(screen.getByText('Alice').closest('a')).toBeNull()
+  expect(screen.getByText('alice').closest('a')).toBeNull()
+})
+
 function pendingRequest() {
   let resolve!: (data: Overview) => void
   const promise = new Promise<Overview>((done) => {

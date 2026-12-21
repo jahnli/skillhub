@@ -227,7 +227,7 @@ export interface NamespaceMember {
   createdAt: string
 }
 
-export interface NamespaceCandidateUser {
+export interface NamespaceCandidateUser extends Pick<components['schemas']['NamespaceCandidateUserResponse'], 'feishuOpenId'> {
   userId: string
   displayName: string
   email?: string

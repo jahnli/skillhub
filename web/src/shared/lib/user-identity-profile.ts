@@ -1,5 +1,4 @@
-import type { UserAvatarProfile } from '@semi-intl/avatar/avatar'
-import { avatarProfileRoles } from '@/shared/lib/avatar-profile'
+import { avatarProfileRoles, type ContactProfile } from '@/shared/lib/avatar-profile'
 import type { components } from '@/api/generated/schema'
 import type { NamespaceMember } from '@/api/types'
 
@@ -10,6 +9,7 @@ export function getUserIdentityProfile(user: ProfileSource) {
   const profile = user.profile
   return {
     name: user.name,
+    feishuOpenId: profile?.feishuOpenId,
     userId: user.userId,
     avatarUrl: user.avatarUrl,
     backgroundUrl: profile?.coverUrl,
@@ -28,5 +28,5 @@ export function getUserIdentityProfile(user: ProfileSource) {
     birthday: profile?.birthday,
     ethnicity: profile?.ethnicity,
     hometown: profile?.location,
-  } satisfies UserAvatarProfile
+  } satisfies ContactProfile
 }

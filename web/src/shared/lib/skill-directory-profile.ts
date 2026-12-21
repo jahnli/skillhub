@@ -1,13 +1,13 @@
-import type { UserAvatarProfile } from '@semi-intl/avatar/avatar'
 import { buildApiUrl } from '@/api/client'
 import type { components } from '@/api/generated/schema'
-import { avatarProfileRoles } from './avatar-profile'
+import { avatarProfileRoles, type ContactProfile } from './avatar-profile'
 
 /** Shared mapping for the authenticated directory fields on skill publisher and liker cards. */
-export function getSkillDirectoryProfile(profile: components['schemas']['SkillPublisherProfileResponse']): UserAvatarProfile {
+export function getSkillDirectoryProfile(profile: components['schemas']['SkillPublisherProfileResponse']): ContactProfile {
   const url = profile.avatarUrl?.trim()
   return {
     name: profile.displayName,
+    feishuOpenId: profile.feishuOpenId,
     userId: profile.username,
     avatarUrl: url?.startsWith('/') && !url.startsWith('//') ? buildApiUrl(url) : url || undefined,
     company: profile.company,

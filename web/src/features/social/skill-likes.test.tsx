@@ -92,6 +92,19 @@ describe('skill likes', () => {
     expect(within(card).queryByText('person2@example.test')).toBeNull()
   })
 
+  it('keeps the list accessible separately when every recent avatar links to Feishu', async () => {
+    const person = { ...people[0], profile: { ...people[0].profile, feishuOpenId: 'ou_one' } }
+    mocks.fetch.mockResolvedValueOnce({ total: 1, liked: false, recentUsers: [person] })
+    mount()
+    const avatar = await screen.findByRole('link', { name: 'Person 1' })
+    expect(avatar.getAttribute('href')).toBe('https://applink.feishu.cn/client/chat/open?openId=ou_one')
+    fireEvent.click(avatar)
+    expect(mocks.fetch).toHaveBeenCalledTimes(1)
+    fireEvent.click(screen.getByRole('button', { name: 'Likes (1)' }))
+    const dialog = await screen.findByRole('dialog', { name: /^Likes\s*1$/ })
+    expect(await within(dialog).findByText('Person 1')).toBeTruthy()
+  })
+
   it('keeps the full list reachable from a single avatar and restores its focus', async () => {
     count = 1
     mocks.fetch.mockImplementation(async (url: string) => url.includes('/users?')

@@ -11701,6 +11701,7 @@ export interface components {
             ethnicity?: string;
             coverUrl?: string;
             location?: string;
+            feishuOpenId?: string;
         };
         ApiResponseMemberResponse: {
             /** Format: int32 */
@@ -12220,6 +12221,7 @@ export interface components {
             ethnicity?: string;
             username?: string;
             platformRoles?: string[];
+            feishuOpenId?: string;
         };
         SkillSummaryResponse: {
             /** Format: int64 */
@@ -16417,6 +16419,7 @@ export interface components {
             displayName?: string;
             email?: string;
             status?: string;
+            feishuOpenId?: string;
         };
         ApiResponseInvitationHistoryPage: {
             /** Format: int32 */

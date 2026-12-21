@@ -22,7 +22,7 @@ const skill: SkillSummary = {
   updatedAt: '2026-12-05T00:00:00Z',
 }
 const full: SkillPublisherProfile = {
-  displayName: 'Alice', avatarUrl: '/alice.png', company: 'Example', department: 'Fallback',
+  displayName: 'Alice', feishuOpenId: 'ou_alice', avatarUrl: '/alice.png', company: 'Example', department: 'Fallback',
   departmentPaths: ['Engineering / Tools', 'Engineering / Platform'], employeeNumber: 'E100',
   jobTitle: 'Engineer', jobLevel: 'P6', hireDate: '2020-01-02', jobDescription: 'Build tools',
   bio: 'Hello\nWorld', email: 'alice@example.test', phone: '555-0100', gender: 'female',
@@ -51,12 +51,24 @@ afterEach(cleanup)
 describe('publisher directory card', () => {
   afterEach(() => expect(mocks.getProfile).not.toHaveBeenCalled())
 
+  it('opens Feishu only from the avatar and keeps the parent skill click separate', () => {
+    const onClick = vi.fn()
+    render(<div onClick={onClick}><SkillPublisher name="Alice" skill={{ ...skill, publisherProfile: full }} /></div>)
+    const link = screen.getByRole('link', { name: 'Alice' })
+    expect(link.getAttribute('href')).toBe('https://applink.feishu.cn/client/chat/open?openId=ou_alice')
+    expect(link.getAttribute('target')).toBe('_blank')
+    fireEvent.click(link)
+    expect(onClick).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByText('Alice'))
+    expect(onClick).toHaveBeenCalledOnce()
+  })
+
   it('opens only from the avatar, not from the publisher name or surrounding space', async () => {
     setup()
     vi.useFakeTimers()
     try {
       const name = screen.getByText('Alice')
-      const identity = name.closest<HTMLElement>('[data-comp$="/UserAvatar"]')!
+      const identity = name.closest<HTMLElement>('.si-identity')!
       fireEvent.mouseOver(identity)
       fireEvent.mouseEnter(identity)
       fireEvent.mouseOver(name)
@@ -146,6 +158,7 @@ describe('publisher directory card', () => {
     if (mode === 'anonymous') mocks.user = null
     setup({ ...skill, ownerId: mode === 'builtin' ? 'builtin-skill-publisher' : skill.ownerId,
       publisherProfile: mode === 'missing' ? undefined : full })
+    expect(screen.queryByRole('link')).toBeNull()
     const card = await focusPublisher()
     expect(within(card).getByText('Alice')).toBeDefined()
     expect(within(card).getByRole('img').getAttribute('src')).toBe('/registry/summary.png')
@@ -192,6 +205,7 @@ describe('skill detail publisher', () => {
     const photo = await screen.findByAltText('Alice')
     expect(photo.getAttribute('src')).toBe('/registry/alice.png')
     expect(photo.closest('.invisible')).toBeNull()
+    expect(photo.closest('a')?.getAttribute('href')).toBe('https://applink.feishu.cn/client/chat/open?openId=ou_alice')
     expect(screen.queryByText('A')).toBeNull()
   })
 
