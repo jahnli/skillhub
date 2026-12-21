@@ -6,16 +6,18 @@ import { ALL, ROOT, UNASSIGNED, departments, type Overview } from './model'
 
 export function DepartmentPicker({
   data,
+  disabled,
   value,
   onChange,
 }: {
-  data?: Overview
+  data: Overview
+  disabled?: boolean
   value: string
   onChange: (id: string) => void
 }) {
   const { t, i18n } = useTranslation()
   const { treeData, nodes } = useMemo(() => {
-    const { items } = departments(data ?? {})
+    const { items } = departments(data)
     const nodes = new Map<string, DepartmentTreeNode>()
     function addNode(value: string, label: string) {
       const node: DepartmentTreeNode = { value, label, children: [] }
@@ -42,6 +44,7 @@ export function DepartmentPicker({
   return (
     <DepartmentTreeSelect
       treeData={treeData}
+      disabled={disabled}
       value={value}
       onValueChange={(id) => onChange(id)}
       locale={i18n.language}
