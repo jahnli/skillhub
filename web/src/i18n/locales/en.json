@@ -40,8 +40,6 @@
       "age": "Oldest pending version"
     },
     "accessRequired": "Viewing department statistics and contributor details requires the Auditor or Super Admin role.",
-    "expand": "Browse subdepartments",
-    "noDepartments": "No matching departments",
     "title": "Data overview",
     "description": "Submissions follow the submitter. Skills and downloads follow the current owner. Totals include subdepartments and use each member’s primary Feishu department.",
     "all": "All departments",
@@ -65,7 +63,6 @@
     "noSubmissions": "No manual version submissions in this period",
     "top": "Top five skills by lifetime downloads",
     "noActivity": "No records",
-    "search": "Search department paths",
     "start": "Start date",
     "end": "End date",
     "week": "This week",
