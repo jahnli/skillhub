@@ -1,14 +1,13 @@
 import { useQuery } from '@tanstack/react-query'
-import type { UserAvatarProfile } from '@semi-intl/avatar/avatar'
 import { profileApi } from '@/api/client'
 import type { User } from '@/api/types'
-import { avatarProfileRoles } from '@/shared/lib/avatar-profile'
+import { avatarProfileRoles, type ContactProfile } from '@/shared/lib/avatar-profile'
 
-export function useSelfProfile(userId?: string, enabled = true) {
+export function useSelfProfile(userId?: string) {
   return useQuery({
     queryKey: ['profile', userId],
     queryFn: () => profileApi.getProfile(),
-    enabled: Boolean(userId) && enabled,
+    enabled: Boolean(userId),
     staleTime: 0,
   })
 }
@@ -41,7 +40,9 @@ export function getSelfIdentityProfile(user: User | null, details?: Awaited<Retu
     const value = directory?.[key]
     return typeof value === 'string' ? value.trim() : undefined
   }
+  const openId = text('openId')
   return {
+    feishuOpenId: openId && /^ou_[A-Za-z0-9_-]{1,125}$/.test(openId) ? openId : undefined,
     name: details?.displayName?.trim() || user?.displayName?.trim() || user?.userId || '',
     userId: user?.userId ?? '',
     avatarUrl: details?.avatarUrl ?? user?.avatarUrl,
@@ -61,5 +62,5 @@ export function getSelfIdentityProfile(user: User | null, details?: Awaited<Retu
     hometown: text('location'),
     description: text('bio'),
     backgroundUrl: text('coverUrl'),
-  } satisfies UserAvatarProfile
+  } satisfies ContactProfile
 }

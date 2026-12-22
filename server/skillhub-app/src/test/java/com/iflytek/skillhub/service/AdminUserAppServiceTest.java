@@ -65,6 +65,7 @@ class AdminUserAppServiceTest {
         when(userAccountRepository.findById("staff")).thenReturn(Optional.of(account));
         var standard = service.profile("staff", Set.of("USER_ADMIN"));
         assertThat(standard.departmentPaths()).containsExactly("Platform / Research");
+        assertThat(standard.feishuOpenId()).isNull();
         assertThat(standard.employeeNumber()).isEqualTo("007");
         assertThat(standard).extracting("phone", "birthday", "ethnicity").containsOnlyNulls();
         assertThat(service.profile("staff", Set.of("SUPER_ADMIN"))).extracting("phone", "birthday", "ethnicity")
@@ -78,7 +79,7 @@ class AdminUserAppServiceTest {
         user.updateEmployeeProfile(null, department, null, null, "555-0111");
         user.setAvatarUrl("/avatars/alice.png");
         user.updateCasdoorProfile(java.util.Map.of("departmentValue", List.of(java.util.Map.of("department_name", "Research")),
-                "jobLevel", "P4", "hireDate", "2024-06-01", "coverUrl", "/covers/alice.png", "location", "Hangzhou"));
+                "openId", " ou_alice ", "jobLevel", "P4", "hireDate", "2024-06-01", "coverUrl", "/covers/alice.png", "location", "Hangzhou"));
         PageRequest pageable = PageRequest.of(0, 20, Sort.by(Sort.Direction.DESC, "createdAt"));
         when(adminUserSearchRepository.search("ali", UserStatus.ACTIVE, "AUDITOR", pageable))
                 .thenReturn(new PageImpl<>(List.of(user), pageable, 1));
@@ -87,6 +88,7 @@ class AdminUserAppServiceTest {
 
         var response = service.listUsers("ali", "ACTIVE", "auditor", 0, 20, Set.of("USER_ADMIN"));
 
+        assertThat(response.items().get(0).profile().feishuOpenId()).isEqualTo("ou_alice");
         assertThat(response.items().get(0).profile().phone()).isNull();
         assertThat(response.items().get(0).profile().location()).isEqualTo("Hangzhou");
         assertThat(response.items().get(0).profile().coverUrl()).isEqualTo("/covers/alice.png");

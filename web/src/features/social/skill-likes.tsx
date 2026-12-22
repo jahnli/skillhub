@@ -1,7 +1,7 @@
 import { UserSummary } from '@/shared/components/user-summary'
 import { LoadingIndicator } from '@/shared/components/loading-indicator'
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
-import { UserAvatar as ProfileAvatar } from '@semi-intl/avatar/avatar'
+import { UserAvatarLink } from '@semi-intl/avatar/avatar'
 import '@semi-intl/avatar/styles.css'
 import { useTranslation } from 'react-i18next'
 import { ThumbsUp } from 'lucide-react'
@@ -85,11 +85,11 @@ function SkillLikeAvatar({ person, listOpen, onShowLikes }: {
   const avatarUrl = url?.startsWith('/') && !url.startsWith('//') ? buildApiUrl(url) : url
   const profile = user && person.profile ? getSkillDirectoryProfile(person.profile) : undefined
 
-  return <ProfileAvatar
+  return <UserAvatarLink
+    contact={{ platform: 'feishu', openId: profile?.feishuOpenId }}
     user={{ name, avatarUrl, userId: '' }}
     profile={{ ...profile, name: profile?.name || name, avatarUrl: profile?.avatarUrl || avatarUrl }}
     size="small"
-    className="!gap-0 [&>.si-identity-text]:hidden"
     locale={i18n.resolvedLanguage || i18n.language}
     preview={{
       open: previewOpen && !listOpen,
@@ -97,7 +97,7 @@ function SkillLikeAvatar({ person, listOpen, onShowLikes }: {
       container: getPortalContainer(),
       label: t('skillLikes.profile', { name }),
       side: 'bottom',
-      renderTrigger: content => <Button
+      renderTrigger: profile?.feishuOpenId ? undefined : content => <Button
         data-analytics-id="skill.likes.open"
         variant="ghost"
         className="h-7 w-7 rounded-full p-0 hover:bg-transparent"
@@ -214,6 +214,12 @@ export function SkillLikes({ skillId, canInteract, onRequireLogin }: SkillLikesP
   const displayedLiked = mutation.isPending && intent?.skillId === skillId && intent.userId === user?.userId
     ? intent.liked : liked
 
+  function showLikes(trigger: HTMLButtonElement) {
+    listTrigger.current = trigger
+    setPage(0)
+    setOpen(true)
+  }
+
   function toggle(button: HTMLButtonElement) {
     motion.release(button, !!user && !liked)
     if (!user) { onRequireLogin(); return }
@@ -278,11 +284,12 @@ export function SkillLikes({ skillId, canInteract, onRequireLogin }: SkillLikesP
       {mutation.isError && <p role="alert" className="mt-3 text-sm text-destructive">{t('skillLikes.saveFailed')}</p>}
       {!canInteract && !liked && <p className="mt-3 text-xs text-muted-foreground">{t('skillLikes.unavailable')}</p>}
       <Dialog open={open} onOpenChange={(value) => { setOpen(value); if (value) setPage(0) }}>
-        <SkillLikeAvatars key={`${skillId}:${user?.userId ?? 'anonymous'}`} people={recent} listOpen={open} onShowLikes={trigger => {
-          listTrigger.current = trigger
-          setPage(0)
-          setOpen(true)
-        }} />
+        <SkillLikeAvatars key={`${skillId}:${user?.userId ?? 'anonymous'}`} people={recent} listOpen={open} onShowLikes={showLikes} />
+        {user && recent.some(person => person.profile?.feishuOpenId) && (
+          <Button data-analytics-id="skill.likes.open" variant="ghost" size="sm" onClick={event => showLikes(event.currentTarget)}>
+            {t('skillLikes.details', { count: total })}
+          </Button>
+        )}
         <DialogContent closeAnalyticsId="skill.likes.close" onCloseAutoFocus={event => {
           if (listTrigger.current) {
             event.preventDefault()

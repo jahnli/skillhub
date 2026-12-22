@@ -119,7 +119,7 @@ describe('ProfileSettingsPage', () => {
       casdoorProfile: {
         gender: 'Female', birthday: '1990-05-06', ethnicity: 'Example ethnicity', location: 'Hangzhou',
         coverUrl: 'https://example.test/cover.png', jobDescription: 'Research team\nPlatform development',
-        id: 'private-oidc-id',
+        id: 'private-oidc-id', openId: 'ou_test_account',
       },
     }
     try {
@@ -132,6 +132,8 @@ describe('ProfileSettingsPage', () => {
         expect(html).toContain(text)
       }
       expect(html).not.toContain('private-oidc-id')
+      expect(html).not.toContain('applink.feishu.cn')
+      expect(html).not.toContain('ou_test_account')
     } finally {
       cachedProfile.data = null
     }

@@ -587,15 +587,20 @@ export function AdminNamespacesPage() {
               {candidatesQuery.data && candidatesQuery.data.length > 0 ? (
                 <div className="max-h-44 space-y-2 overflow-y-auto rounded-lg border border-border/60 p-2">
                   {candidatesQuery.data.map((candidate) => (
-                    <button data-analytics-id="admin.namespace.member.select"
-                      key={candidate.userId}
-                      type="button"
-                      className="w-full rounded-md px-3 py-2 text-left text-sm hover:bg-secondary"
-                      onClick={() => setAddMemberDialog((current) => ({ ...current, userId: candidate.userId }))}
-                    >
-                      <UserSummary name={candidate.displayName || candidate.userId} account={candidate.userId} />
-                      {candidate.email && <div className="text-xs text-muted-foreground">{candidate.email}</div>}
-                    </button>
+                    <div key={candidate.userId} className="flex items-center justify-between gap-3 rounded-md px-3 py-2 text-sm hover:bg-secondary">
+                      <div className="min-w-0">
+                        <UserSummary name={candidate.displayName || candidate.userId} account={candidate.userId} feishuOpenId={candidate.feishuOpenId} />
+                        {candidate.email && <div className="text-xs text-muted-foreground">{candidate.email}</div>}
+                      </div>
+                      <Button data-analytics-id="admin.namespace.member.select"
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        onClick={() => setAddMemberDialog((current) => ({ ...current, userId: candidate.userId }))}
+                      >
+                        {t('members.selectCandidate')}
+                      </Button>
+                    </div>
                   ))}
                 </div>
               ) : null}

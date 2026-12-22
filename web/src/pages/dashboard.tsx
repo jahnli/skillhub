@@ -160,7 +160,7 @@ export function DashboardSidebar({
   t: ReturnType<typeof useTranslation>['t']
   pathname: string
 }) {
-  const { data: profile, refetch: loadProfile } = useSelfProfile(user?.userId, false)
+  const { data: profile } = useSelfProfile(user?.userId)
   const [mobileOpen, setMobileOpen] = useState(false)
   const activeItem = groups.flatMap(group => group.items)
     .find(item => pathname === item.to || pathname.startsWith(item.to))
@@ -207,7 +207,6 @@ export function DashboardSidebar({
           <UserIdentity
             key={user.userId}
             profile={getSelfIdentityProfile(user, profile)}
-            onHoverOpen={profile ? undefined : async () => { await loadProfile({ cancelRefetch: false }) }}
           />
         </div>
       )}

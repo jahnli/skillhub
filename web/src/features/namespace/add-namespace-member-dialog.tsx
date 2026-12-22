@@ -165,7 +165,7 @@ export function AddNamespaceMemberDialog({ slug, children }: AddNamespaceMemberD
                       className="flex items-start justify-between gap-3 rounded-lg border border-border/50 bg-background/80 p-3"
                     >
                       <div className="min-w-0 space-y-1">
-                        <UserSummary name={candidate.displayName || candidate.userId} account={candidate.userId} />
+                        <UserSummary name={candidate.displayName || candidate.userId} account={candidate.userId} feishuOpenId={candidate.feishuOpenId} />
                         {candidate.email && <div className="text-sm text-muted-foreground">{candidate.email}</div>}
                       </div>
                       <Button data-analytics-id="namespace.member.select"

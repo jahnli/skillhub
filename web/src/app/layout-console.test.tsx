@@ -30,7 +30,7 @@ vi.mock('@/shared/hooks/use-namespace-queries', () => ({ useMyNamespaces: () => 
 vi.mock('@/features/auth/use-auth', () => ({ useAuth: () => ({ user: { userId: 'test-reader', displayName: 'Reader', platformRoles: roles, canChangePassword }, isLoading: false }) }))
 vi.mock('@/shared/components/language-switcher', () => ({ LanguageSwitcher: () => null }))
 vi.mock('@/shared/components/theme-toggle', () => ({ ThemeToggle: () => null }))
-vi.mock('@semi-intl/avatar/avatar', () => ({ UserAvatar: () => null }))
+vi.mock('@semi-intl/avatar/avatar', () => ({ UserAvatarLink: () => null }))
 vi.mock('@/shared/components/user-menu', () => ({ UserMenu: () => null }))
 vi.mock('@/features/notification/notification-bell', () => ({ NotificationBell: () => null }))
 
