@@ -394,6 +394,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/web/namespaces/{slug}/upload-visibilities": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["updateUploadVisibilities"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/namespaces/{slug}/upload-visibilities": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["updateUploadVisibilities_1"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/namespaces/{slug}/members/{userId}/team-auto-publication": {
         parameters: {
             query?: never;
@@ -11685,6 +11717,9 @@ export interface components {
             errorCode?: string;
             errorArgs?: string[];
         };
+        NamespaceUploadVisibilitiesRequest: {
+            uploadVisibilities?: ("PUBLIC" | "NAMESPACE_ONLY" | "PRIVATE")[];
+        };
         TeamAutoPublicationRequest: {
             granted: boolean;
         };
@@ -11767,6 +11802,7 @@ export interface components {
             /** @enum {string} */
             status?: "ACTIVE" | "FROZEN" | "ARCHIVED";
             description?: string;
+            uploadVisibilities?: ("PUBLIC" | "NAMESPACE_ONLY" | "PRIVATE")[];
             /** @enum {string} */
             type?: "GLOBAL" | "CATALOG" | "TEAM";
             avatarUrl?: string;
@@ -16776,6 +16812,7 @@ export interface components {
             /** @enum {string} */
             status?: "ACTIVE" | "FROZEN" | "ARCHIVED";
             description?: string;
+            uploadVisibilities?: ("PUBLIC" | "NAMESPACE_ONLY" | "PRIVATE")[];
             /** @enum {string} */
             type?: "GLOBAL" | "CATALOG" | "TEAM";
             avatarUrl?: string;
@@ -20648,6 +20685,58 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ApiResponseListNotificationEmailPreferenceResponse"];
+                };
+            };
+        };
+    };
+    updateUploadVisibilities: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NamespaceUploadVisibilitiesRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseNamespaceResponse"];
+                };
+            };
+        };
+    };
+    updateUploadVisibilities_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NamespaceUploadVisibilitiesRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseNamespaceResponse"];
                 };
             };
         };

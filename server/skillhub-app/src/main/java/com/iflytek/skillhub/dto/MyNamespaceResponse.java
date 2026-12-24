@@ -5,8 +5,10 @@ import com.iflytek.skillhub.domain.namespace.NamespaceAccessPolicy;
 import com.iflytek.skillhub.domain.namespace.NamespaceRole;
 import com.iflytek.skillhub.domain.namespace.NamespaceStatus;
 import com.iflytek.skillhub.domain.namespace.NamespaceType;
+import com.iflytek.skillhub.domain.skill.SkillVisibility;
 
 import java.time.Instant;
+import java.util.List;
 
 public record MyNamespaceResponse(
         Long id,
@@ -14,6 +16,7 @@ public record MyNamespaceResponse(
         String displayName,
         NamespaceStatus status,
         String description,
+        List<SkillVisibility> uploadVisibilities,
         NamespaceType type,
         String avatarUrl,
         String createdBy,
@@ -37,6 +40,7 @@ public record MyNamespaceResponse(
                 namespace.getDisplayName(),
                 namespace.getStatus(),
                 namespace.getDescription(),
+                namespace.getUploadVisibilities(),
                 namespace.getType(),
                 namespace.getAvatarUrl(),
                 namespace.getCreatedBy(),

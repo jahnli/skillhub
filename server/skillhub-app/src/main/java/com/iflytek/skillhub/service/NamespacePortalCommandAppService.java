@@ -18,6 +18,7 @@ import com.iflytek.skillhub.dto.MessageResponse;
 import com.iflytek.skillhub.dto.NamespaceLifecycleRequest;
 import com.iflytek.skillhub.dto.NamespaceRequest;
 import com.iflytek.skillhub.dto.NamespaceResponse;
+import com.iflytek.skillhub.dto.NamespaceUploadVisibilitiesRequest;
 import com.iflytek.skillhub.dto.MemberRequest;
 import com.iflytek.skillhub.dto.UpdateMemberRoleRequest;
 import com.iflytek.skillhub.exception.ForbiddenException;
@@ -84,6 +85,13 @@ public class NamespacePortalCommandAppService {
                 userId
         );
         return NamespaceResponse.from(updated);
+    }
+
+    @Transactional
+    public NamespaceResponse updateUploadVisibilities(String slug, NamespaceUploadVisibilitiesRequest request,
+                                                       String userId, AuditRequestContext auditContext) {
+        return NamespaceResponse.from(namespaceGovernanceService.updateUploadVisibilities(
+                slug, userId, request.uploadVisibilities(), auditContext.clientIp(), auditContext.userAgent()));
     }
 
     @Transactional

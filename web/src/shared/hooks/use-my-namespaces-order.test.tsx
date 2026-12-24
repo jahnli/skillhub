@@ -6,7 +6,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { namespaceApi } from '@/api/client'
 import type { ManagedNamespace } from '@/api/types'
 import { ApiError } from '@/shared/lib/api-error'
-import { useMyNamespacesPage } from './use-namespace-queries'
+import { useMyNamespacesPage, useUpdateNamespaceUploadVisibilities } from './use-namespace-queries'
 
 afterEach(() => {
   cleanup()
@@ -19,10 +19,24 @@ function namespace(id: number, slug: string, type: 'GLOBAL' | 'TEAM' = 'TEAM'): 
     canRestore: false, canDelete: false }
 }
 
-function wrapper() {
-  const client = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: 0 } } })
+function wrapper(client = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: 0 } } })) {
   return ({ children }: { children: ReactNode }) => createElement(QueryClientProvider, { client }, children)
 }
+
+it('immediately updates the upload choices without replacing membership or other namespaces', async () => {
+  const client = new QueryClient()
+  const team = { ...namespace(1, 'team'), canFreeze: true }
+  const other = namespace(2, 'other')
+  client.setQueryData(['namespaces', 'my'], [team, other])
+  const response = { ...namespace(1, 'team'), uploadVisibilities: ['PUBLIC'] } satisfies ManagedNamespace
+  const save = vi.spyOn(namespaceApi, 'updateUploadVisibilities').mockResolvedValue(response)
+  const { result } = renderHook(() => useUpdateNamespaceUploadVisibilities(), { wrapper: wrapper(client) })
+  await act(async () => { await result.current.mutateAsync({ slug: 'team', uploadVisibilities: ['PUBLIC'] }) })
+  expect(save).toHaveBeenCalledWith('team', { uploadVisibilities: ['PUBLIC'] })
+  expect(client.getQueryData(['namespaces', 'team'])).toEqual(response)
+  expect(client.getQueryData(['namespaces', 'my'])).toEqual([{ ...team, uploadVisibilities: ['PUBLIC'] }, other])
+  client.clear()
+})
 
 describe('my namespace ordering', () => {
   it('puts the public namespace first without mutating the API response or reordering teams', async () => {

@@ -3136,6 +3136,9 @@
     "namespace": "命名空间",
     "selectNamespace": "选择命名空间",
     "visibility": "可见性",
+    "visibilityAdjusted": "根据此命名空间的设置，可见性已调整为「{{visibility}}」。请在发布前确认。",
+    "noVisibility": "无可用选项",
+    "noVisibilityHint": "此命名空间没有你可用的可见性选项。请联系命名空间管理员。",
     "privateVisibilityRestricted": "只有超级管理员可以发布私有 Skill。",
     "visibilityOptions": {
       "public": "公开",
@@ -4314,6 +4317,15 @@
     "reloadStatus": "重新加载"
   },
   "namespaceManagement": {
+    "uploadVisibility": {
+      "title": "上传可见性",
+      "hint": "选择上传或更新 Skill 时允许的可见性。仅超级管理员可选择私有。",
+      "required": "请至少选择一种可见性。",
+      "privateOnly": "仅允许私有时，普通成员将无法上传或更新 Skill。",
+      "save": "保存设置",
+      "saved": "上传可见性已保存",
+      "failed": "无法保存上传可见性"
+    },
     "back": "返回我的空间",
     "enter": "进入空间",
     "navigation": "空间管理",

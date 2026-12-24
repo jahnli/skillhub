@@ -5,6 +5,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useNavigate, useSearch } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
 import { useAuth } from '@/features/auth/use-auth'
+import { resolveUploadVisibility } from '@/features/namespace/upload-visibilities'
 import { UploadZone } from '@/features/publish/upload-zone'
 import { usePublicationVersionPreview } from '@/features/publish/use-publication-version-preview'
 import { PublicationVersionPreview } from '@/features/publish/publication-version-preview'
@@ -87,6 +88,7 @@ function PublishForm({ onContinuePublish }: { onContinuePublish: () => void }) {
   const updateSkillId = isUpdate ? search.updateSkillId : undefined
   const queryClient = useQueryClient()
   const { overviewMaxLength } = useSitePresentation()
+  const confirmedVisibility = useRef<string | null>(null)
   const submitting = useRef(false)
   const [isSavingAvatar, setIsSavingAvatar] = useState(false)
   const [avatarEdit, setAvatarEdit] = useState<AvatarEdit>(KEEP_AVATAR)
@@ -117,7 +119,7 @@ function PublishForm({ onContinuePublish }: { onContinuePublish: () => void }) {
   const overviewEdited = useRef(false)
   const [selectedFile, setSelectedFile] = useState<File | null>(null)
   const [namespaceSlug, setNamespaceSlug] = useState<string>(prefill.namespace)
-  const [visibility, setVisibility] = useState<string>(prefill.visibility)
+  const [requestedVisibility, setVisibility] = useState<string>(prefill.visibility)
   const [warningDialogOpen, setWarningDialogOpen] = useState(false)
   const [precheckWarnings, setPrecheckWarnings] = useState<string[]>([])
   const [isPackaging, setIsPackaging] = useState(false)
@@ -235,12 +237,16 @@ function PublishForm({ onContinuePublish }: { onContinuePublish: () => void }) {
   const estimatedVersion = versionPreviewReady && !versionPreview.isFetching && !versionPreview.isError
     ? versionPreview.data?.version : undefined
   const publicationVersionPreview = <PublicationVersionPreview ready={versionPreviewReady} loading={versionPreview.isFetching} failed={versionPreview.isError} currentVersion={versionPreview.data?.currentVersion} version={estimatedVersion} onRetry={() => { void versionPreview.refetch() }} />
-  const privateVisibilityRestricted = visibility === 'PRIVATE' && !canChoosePrivate
-  const canSubmit = resourceReady && (avatarOnly || !privateVisibilityRestricted) && !ownerReadOnly && !isPackaging && (!selectedFile || packagePreview.isSuccess) && displayName.trim().length <= 200 && (avatarOnly || (!shortInvalid && !overviewInvalid && !readingOverview && !readingPublished && !publishedFailed)) && !!namespaceSlug && avatarEdit.ready && !avatarUnavailable && !isBusy && (selectedFile !== null || (isUpdate && avatarEdit.action !== 'KEEP'))
-  const selectedNamespace = namespaces?.find((ns) => ns.slug === namespaceSlug)
+  const selectedNamespace = namespaces?.find(ns => ns.slug === namespaceSlug)
+  const { options, visibility, privateRestricted } = resolveUploadVisibility(selectedNamespace, requestedVisibility, canChoosePrivate)
+  const visibilityInvalid = privateRestricted || !visibility || isLoadingNamespaces
+  const canSubmit = resourceReady && (avatarOnly || !visibilityInvalid) && !ownerReadOnly && !isPackaging && (!selectedFile || packagePreview.isSuccess) && displayName.trim().length <= 200 && (avatarOnly || (!shortInvalid && !overviewInvalid && !readingOverview && !readingPublished && !publishedFailed)) && !!namespaceSlug && avatarEdit.ready && !avatarUnavailable && !isBusy && (selectedFile !== null || (isUpdate && avatarEdit.action !== 'KEEP'))
   const namespaceOnlyLabel = selectedNamespace?.type === 'GLOBAL'
     ? t('publish.visibilityOptions.loggedInUsersOnly')
     : t('publish.visibilityOptions.namespaceOnly')
+  const visibilityLabel = visibility === 'PUBLIC' ? t('publish.visibilityOptions.public')
+    : visibility === 'PRIVATE' ? t('publish.visibilityOptions.private') : namespaceOnlyLabel
+  const visibilityAdjusted = !avatarOnly && !!visibility && requestedVisibility !== visibility
 
 
 
@@ -285,6 +291,13 @@ function PublishForm({ onContinuePublish }: { onContinuePublish: () => void }) {
     if (submitting.current) return
     if (!canSubmit) {
       toast.error(t(ownerReadOnly ? 'mySkills.ownerReadOnly' : 'publish.selectRequired'))
+      return
+    }
+
+    // A policy refresh during a precheck or target selection requires a new confirmation.
+    if (!avatarOnly && confirmedVisibility.current !== visibility) {
+      setWarningDialogOpen(false)
+      setConfirmOpen(true)
       return
     }
 
@@ -416,7 +429,7 @@ function PublishForm({ onContinuePublish }: { onContinuePublish: () => void }) {
   const missingFields = [
     { id: 'publish-package-section', invalid: !selectedFile, label: 'publish.file' },
     { id: 'namespace', invalid: !namespaceSlug, label: 'publish.namespace' },
-    { id: 'visibility', invalid: privateVisibilityRestricted, label: 'publish.visibility' },
+    { id: 'visibility', invalid: visibilityInvalid, label: 'publish.visibility' },
     { id: 'skill-short-description', invalid: shortInvalid, label: 'publish.shortDescription' },
     { id: 'skill-overview-label', invalid: overviewInvalid, label: 'publish.overview' },
   ].filter(field => field.invalid)
@@ -541,19 +554,22 @@ function PublishForm({ onContinuePublish }: { onContinuePublish: () => void }) {
               {!avatarOnly && <VersionBumpSelect value={versionBump} onChange={setVersionBump} disabled={ownerReadOnly || isBusy} preview={publicationVersionPreview} />}
               <div className="space-y-3">
                 <Label htmlFor="visibility">{t('publish.visibility')} <span className="text-destructive">*</span></Label>
-                <Select value={visibility} onValueChange={setVisibility} disabled={ownerReadOnly || isBusy || avatarOnly}>
-                  <SelectTrigger data-analytics-id="skill.publish.visibility.interact" id="visibility" aria-invalid={!avatarOnly && privateVisibilityRestricted} aria-describedby="publish-visibility-help"><SelectValue /></SelectTrigger>
+                <Select value={visibility} onValueChange={setVisibility} disabled={ownerReadOnly || isBusy || avatarOnly || isLoadingNamespaces || (options.length <= 1 && !privateRestricted)}>
+                  <SelectTrigger data-analytics-id="skill.publish.visibility.interact" id="visibility" aria-invalid={!avatarOnly && visibilityInvalid} aria-describedby="publish-visibility-help"><SelectValue placeholder={t('publish.noVisibility')} /></SelectTrigger>
                   <SelectContent>
-                    <SelectItem data-analytics-id="skill.publish.visibility.public" value="PUBLIC">{t('publish.visibilityOptions.public')}</SelectItem>
-                    <SelectItem data-analytics-id="skill.publish.visibility.namespace" value="NAMESPACE_ONLY">{namespaceOnlyLabel}</SelectItem>
-                    {(canChoosePrivate || privateVisibilityRestricted) && (
+                    {options.includes('PUBLIC') && <SelectItem data-analytics-id="skill.publish.visibility.public" value="PUBLIC">{t('publish.visibilityOptions.public')}</SelectItem>}
+                    {options.includes('NAMESPACE_ONLY') && <SelectItem data-analytics-id="skill.publish.visibility.namespace" value="NAMESPACE_ONLY">{namespaceOnlyLabel}</SelectItem>}
+                    {(options.includes('PRIVATE') || privateRestricted) && (
                       <SelectItem data-analytics-id="skill.publish.visibility.private" value="PRIVATE" disabled={!canChoosePrivate}>
                         {t('publish.visibilityOptions.private')}
                       </SelectItem>
                     )}
                   </SelectContent>
                 </Select>
-                <p id="publish-visibility-help" className="text-xs leading-5 text-muted-foreground">{t(!avatarOnly && privateVisibilityRestricted ? 'publish.privateVisibilityRestricted' : 'publish.reviewNotice.description')}</p>
+                <div id="publish-visibility-help" aria-live="polite" className="space-y-1 text-xs leading-5 text-muted-foreground">
+                  {visibilityAdjusted && <p className="font-medium text-foreground">{t('publish.visibilityAdjusted', { visibility: visibilityLabel })}</p>}
+                  <p>{t(!avatarOnly && !visibility ? 'publish.noVisibilityHint' : !avatarOnly && privateRestricted ? 'publish.privateVisibilityRestricted' : 'publish.reviewNotice.description')}</p>
+                </div>
               </div>
             </div>
           </aside>
@@ -649,7 +665,7 @@ function PublishForm({ onContinuePublish }: { onContinuePublish: () => void }) {
               if (canSubmit) { if (avatarOnly) void handlePublish(); else setConfirmOpen(true) }
               else focusField(missingFields[0]?.id ?? 'publish-form-heading')
             }}
-            disabled={ownerReadOnly || isBusy || isPackaging || !avatarEdit.ready || avatarUnavailable || (avatarOnly && !canSubmit) || readingOverview || readingPublished || (!!selectedFile && packagePreview.isPending)}
+            disabled={ownerReadOnly || isBusy || isPackaging || !avatarEdit.ready || avatarUnavailable || (avatarOnly && !canSubmit) || (!avatarOnly && !visibility) || readingOverview || readingPublished || (!!selectedFile && packagePreview.isPending)}
           >{isBusy ? t('publish.publishing') : t(avatarOnly ? 'publish.saveAvatar' : 'publish.nextConfirm')}</Button>
         </footer>
 
@@ -691,9 +707,14 @@ function PublishForm({ onContinuePublish }: { onContinuePublish: () => void }) {
           coordinate={packagePreview.data?.name ? formatSkillCoordinate(namespaceSlug, packagePreview.data.name) : ''}
           versionBump={versionBump}
           versionPreview={publicationVersionPreview}
-          visibilityLabel={visibility === 'PUBLIC' ? t('publish.visibilityOptions.public') : visibility === 'PRIVATE' ? t('publish.visibilityOptions.private') : namespaceOnlyLabel}
+          visibilityLabel={visibilityLabel}
           shortDescription={previewShortDescription}
-          onConfirm={() => { if (!canSubmit) return; setConfirmOpen(false); void handlePublish() }}
+          onConfirm={() => {
+            if (!canSubmit) return
+            confirmedVisibility.current = visibility
+            setConfirmOpen(false)
+            void handlePublish()
+          }}
         />
         <ConfirmDialog confirmAnalyticsId={avatarOnly ? undefined : 'skill.publish.confirm'} cancelAnalyticsId={avatarOnly ? undefined : 'skill.publish.cancel'}
           open={warningDialogOpen}

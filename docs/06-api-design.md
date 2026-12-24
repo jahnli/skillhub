@@ -512,10 +512,13 @@ Admin API 按最小权限拆分，不再统一要求 SUPER_ADMIN：
 
 ## 7.7 Namespace 管理 API（需命名空间 OWNER 或 ADMIN）
 
+命名空间详情、我的命名空间列表和分页响应均返回 `uploadVisibilities` 数组。允许值为 `PUBLIC`、`NAMESPACE_ONLY` 和 `PRIVATE`，未配置时返回全部三项。设置接口同样提供 `/api/web/namespaces/{slug}/upload-visibilities`，数组不能为空，保存后返回更新的空间详情。普通单包上传仍需满足已有权限，选择空间不允许的可见性时返回 HTTP 400，`msg` 含本地化的拒绝原因。
+
 | 方法 | 路径 | 说明 |
 |------|------|------|
 | POST | `/api/v1/namespaces` | 创建命名空间 |
 | PUT | `/api/v1/namespaces/{slug}` | 更新命名空间信息 |
+| PUT | `/api/v1/namespaces/{slug}/upload-visibilities` | 设置活跃团队空间的上传可见性，示例 `{"uploadVisibilities":["PUBLIC"]}`。仅网页会话和 CSRF 校验通过的 OWNER 或 ADMIN 可操作 |
 | GET | `/api/v1/namespaces/{slug}/members` | 成员列表 |
 | POST | `/api/v1/namespaces/{slug}/members` | 添加成员 |
 | PUT | `/api/v1/namespaces/{slug}/members/{userId}/role` | 修改成员角色 |

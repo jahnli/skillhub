@@ -30,6 +30,10 @@ public interface NamespaceJpaRepository
     @Lock(LockModeType.PESSIMISTIC_READ)
     @Query("select n from Namespace n where n.id = :id")
     Optional<Namespace> findSharedById(@Param("id") Long id);
+    @Override
+    @Lock(LockModeType.PESSIMISTIC_READ)
+    @Query("select n from Namespace n where n.slug = :slug")
+    Optional<Namespace> findSharedBySlug(@Param("slug") String slug);
     List<Namespace> findBySlugIn(List<String> slugs);
     Page<Namespace> findByIdIn(List<Long> ids, Pageable pageable);
     Optional<Namespace> findBySlug(String slug);

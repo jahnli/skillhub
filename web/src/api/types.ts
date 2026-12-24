@@ -164,8 +164,11 @@ export interface MergeConfirmRequest {
 export type NamespaceStatus = 'ACTIVE' | 'FROZEN' | 'ARCHIVED' | string
 export type NamespaceRole = 'OWNER' | 'ADMIN' | 'MEMBER' | string
 
+export type UploadVisibility = NonNullable<components['schemas']['NamespaceResponse']['uploadVisibilities']>[number]
+
 export interface Namespace {
   id: number
+  uploadVisibilities?: UploadVisibility[]
   slug: string
   displayName: string
   description?: string

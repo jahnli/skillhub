@@ -9,6 +9,8 @@ import com.iflytek.skillhub.domain.namespace.NamespaceMember;
 import com.iflytek.skillhub.domain.namespace.NamespaceMemberRepository;
 import com.iflytek.skillhub.domain.namespace.NamespaceRepository;
 import com.iflytek.skillhub.domain.namespace.NamespaceRole;
+import com.iflytek.skillhub.domain.shared.exception.DomainBadRequestException;
+import com.iflytek.skillhub.domain.skill.SkillVisibility;
 import com.iflytek.skillhub.domain.user.UserAccount;
 import com.iflytek.skillhub.domain.user.UserAccountRepository;
 import com.iflytek.skillhub.search.SearchEmbeddingService;
@@ -166,6 +168,42 @@ class TeamAutoPublicationGrantSecurityTest {
         namespaceId = namespace.getId();
         members.save(new NamespaceMember(namespaceId, owner, NamespaceRole.OWNER));
         members.save(new NamespaceMember(namespaceId, publisher, NamespaceRole.MEMBER));
+    }
+
+    @Test
+    void teamUploadVisibilityAppliesToTheMemberListAndPublication() throws Exception {
+        String route = "/api/web/namespaces/" + slug + "/upload-visibilities";
+        String publicOnly = "{\"uploadVisibilities\":[\"PUBLIC\"]}";
+        mockMvc.perform(put(route).session(session(publisher)).with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON).content(publicOnly))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(put(route).session(session(owner)).with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"uploadVisibilities\":[]}"))
+                .andExpect(status().isBadRequest());
+        mockMvc.perform(put(route).session(session(owner)).with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON).content(publicOnly))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.uploadVisibilities.length()").value(1))
+                .andExpect(jsonPath("$.data.uploadVisibilities[0]").value("PUBLIC"));
+        mockMvc.perform(get("/api/web/me/namespaces").session(session(publisher)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data[?(@.slug == '" + slug + "')].uploadVisibilities[*]")
+                        .value(org.hamcrest.Matchers.contains("PUBLIC")));
+
+        String upload = "/api/web/skills/" + slug + "/publish";
+        mockMvc.perform(multipart(upload).file(archive("1.0.0")).session(session(publisher)).with(csrf())
+                        .param("visibility", "NAMESPACE_ONLY").param("confirmWarnings", "true"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.msg").value(org.hamcrest.Matchers.containsString(slug)))
+                .andExpect(result -> assertThat(result.getResolvedException())
+                        .isInstanceOf(DomainBadRequestException.class)
+                        .hasMessage("error.skill.publish.visibilityNotAllowed"));
+        assertThat(skills.findByNamespaceIdAndSlugAndOwnerId(namespaceId, "auto-lifecycle", publisher)).isEmpty();
+        mockMvc.perform(multipart(upload).file(archive("1.0.0")).session(session(publisher)).with(csrf())
+                        .param("visibility", "PUBLIC").param("confirmWarnings", "true"))
+                .andExpect(status().isOk());
+        assertThat(skills.findByNamespaceIdAndSlugAndOwnerId(namespaceId, "auto-lifecycle", publisher)
+                .orElseThrow().getVisibility()).isEqualTo(SkillVisibility.PUBLIC);
     }
 
     @Test
