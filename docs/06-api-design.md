@@ -375,7 +375,7 @@ Token 写入需 `skill:manage`，仍需维护权限。扩大范围走统一审�
 发布状态约束：
 
 - Web 发布接口及其 `/api/v1/skills/{namespace}/publish` 别名只允许 `SUPER_ADMIN` 提交 `PRIVATE`，其他用户提交该值返回 HTTP 403。
-- Web、CLI 和兼容接口普通上传不触发安全扫描。`PUBLIC` / `NAMESPACE_ONLY` 校验通过后直接 `PUBLISHED`，不创建包审核任务。
+- Web、CLI 和兼容接口普通上传不触发安全扫描。`PUBLIC` / `NAMESPACE_ONLY` 在内置 `semi` 创建 `PENDING_REVIEW` 版本，平台管理员批准后才转为 `PUBLISHED`。其他空间仍直接 `PUBLISHED`。兼容接口沿用原有 ID 响应，提交成功不保证已发布。
 - 普通用户通过 CLI 或兼容接口上传 `PRIVATE` 候选返回 `UPLOADED`。`SUPER_ADMIN` 会话保留私有直发能力，Token 确认私有发布仍需 `skill:publish-private`。
 - GitHub 同步要求扫描器启用，版本进入 `SCANNING`，扫描完成后回到 `PENDING_REVIEW`，等待审核。
 - 撤回审核保留版本记录，将 `PENDING_REVIEW → UPLOADED`；`DRAFT` 是兼容状态，不是当前撤回目标。

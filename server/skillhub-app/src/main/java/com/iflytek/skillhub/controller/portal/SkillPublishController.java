@@ -153,7 +153,8 @@ public class SkillPublishController extends BaseApiController {
         );
         skillHubMetrics.incrementSkillPublish(namespace, publishResult.version().getStatus().name());
 
-        return ok("response.success.published", response);
+        return ok("PENDING_REVIEW".equals(response.status())
+                ? "response.success.pendingReview" : "response.success.published", response);
     }
 
 }

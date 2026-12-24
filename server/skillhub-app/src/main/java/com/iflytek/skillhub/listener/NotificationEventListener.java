@@ -3,7 +3,9 @@ package com.iflytek.skillhub.listener;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.iflytek.skillhub.domain.event.*;
+import com.iflytek.skillhub.domain.namespace.Namespace;
 import com.iflytek.skillhub.domain.namespace.NamespaceRepository;
+import com.iflytek.skillhub.domain.namespace.NamespaceType;
 import com.iflytek.skillhub.domain.skill.Skill;
 import com.iflytek.skillhub.domain.skill.SkillRepository;
 import com.iflytek.skillhub.domain.skill.SkillVersionRepository;
@@ -140,13 +142,19 @@ public class NotificationEventListener {
     @TransactionalEventListener
     public void onReviewSubmitted(ReviewSubmittedEvent event) {
         skillRepository.findById(event.skillId()).ifPresent(skill -> {
+            Namespace namespace = namespaceRepository.findById(event.namespaceId()).orElse(null);
+            if (namespace == null || !Objects.equals(event.namespaceId(), skill.getNamespaceId())) {
+                return;
+            }
             String title = "New review submitted for: " + skillDisplayName(skill);
-            Map<String, Object> body = bodyWithSkill(skill);
+            Map<String, Object> body = bodyWithSkill(skill, namespace);
             body.put("reviewId", event.reviewId());
             body.put("submitterId", event.submitterId());
             versionLabel(event.versionId(), body);
             String json = toJson(body);
-            List<String> admins = recipientResolver.resolveNamespaceAdmins(event.namespaceId());
+            List<String> admins = namespace.getType() == NamespaceType.GLOBAL
+                    ? recipientResolver.resolvePlatformSkillAdmins()
+                    : recipientResolver.resolveNamespaceAdmins(event.namespaceId());
             for (String admin : admins.stream().distinct().toList()) {
                 notificationService.create(admin, NotificationCategory.REVIEW,
                         "REVIEW_SUBMITTED", title, json, "REVIEW", event.reviewId(), event.eventId(), event.occurredAt());
@@ -289,12 +297,17 @@ public class NotificationEventListener {
     }
 
     private Map<String, Object> bodyWithSkill(Skill skill) {
+        return bodyWithSkill(skill, namespaceRepository.findById(skill.getNamespaceId()).orElse(null));
+    }
+
+    private Map<String, Object> bodyWithSkill(Skill skill, Namespace namespace) {
         Map<String, Object> map = new LinkedHashMap<>();
         map.put("skillId", skill.getId());
         map.put("skillName", skillDisplayName(skill));
         map.put("slug", skill.getSlug());
-        namespaceRepository.findById(skill.getNamespaceId())
-                .ifPresent(namespace -> map.put("namespace", namespace.getSlug()));
+        if (namespace != null) {
+            map.put("namespace", namespace.getSlug());
+        }
         return map;
     }
 

@@ -88,13 +88,15 @@ Status: contract reference with documented implementation exception
 
 | 上传路径 | 扫描与后续状态 | 审核任务 / latest |
 |---|---|---|
-| Web、CLI、兼容接口普通上传 `PUBLIC` / `NAMESPACE_ONLY` | 无需扫描，直接 `PUBLISHED` | 不创建包审核任务，更新发布指针并发出发布事件 |
+| Web、CLI、兼容接口向内置 `semi`（`GLOBAL`）普通上传 `PUBLIC` / `NAMESPACE_ONLY` | 无需扫描，进入 `PENDING_REVIEW` | 新建或更新均创建版本审核任务，批准后更新发布指针并发出发布事件 |
+| 其他空间普通上传 `PUBLIC` / `NAMESPACE_ONLY` | 无需扫描，直接 `PUBLISHED` | 不创建包审核任务，更新发布指针并发出发布事件 |
 | CLI 或兼容接口的普通 `PRIVATE` 候选 | 无需扫描，直接 `UPLOADED` | 不创建审核任务，原始指针例外见 3.1 |
 | `SUPER_ADMIN` 会话普通上传 `PRIVATE` | 无需扫描，直接 `PUBLISHED` | 不创建审核任务，更新发布指针 |
 | GitHub 同步 | 要求扫描器启用，初始 `PENDING_REVIEW`，触发扫描进入 `SCANNING`，扫描完成后回到 `PENDING_REVIEW` | 创建来源为 `GITHUB_SYNC` 的待审任务，批准前不更新发布指针 |
 | Bundle 成员和历史版本重新发布 | 共享版本要求扫描器启用，通常先扫描再待审。私有候选按扫描配置进入 `SCANNING` 或 `UPLOADED` | 共享版本创建审核任务，Bundle 保留特权直发例外 |
 | 内置初始化 | 共享版本要求扫描器启用，系统账号直接发布并扫描 | 不创建审核任务，更新发布指针 |
 
+- `semi` 直接上传使用技能审核中心，团队提升使用提升管理。两者均由 `SKILL_ADMIN` 或 `SUPER_ADMIN` 审核，仅 `SUPER_ADMIN` 可显式自审。管理员上传也须提交审核。直接上传没有团队来源关联，拒绝或撤回不替换原发布版。
 - Web 发布表单及 `/api/web/skills/{namespace}/publish`（含 `/api/v1/skills/{namespace}/publish` 别名）仅允许 `SUPER_ADMIN` 提交 `PRIVATE`。
 - 扫描执行失败可进入 `SCAN_FAILED`。扫描完成不代表无风险，风险发现、警告确认和审核门槛是独立检查；过期扫描结果不能完成新一轮扫描。
 - `submit-review` 接受 `UPLOADED`（兼容历史 `DRAFT`），设为 `PENDING_REVIEW` 并创建审核任务，保存请求的目标可见性。
@@ -224,7 +226,7 @@ API Token 权限是账号／空间权限、Token 能力、资源状态与治理�
 通过 CLI 或兼容接口，read + submit 可以上传 PRIVATE 候选、送审、查询状态，不能确认发布、管理或删除。Web 发布接口另有 §4.1 的角色要求。
 确认 PRIVATE 发布需 publish-private；改变已有技能可见性（包括上传组合操作）需 manage，
 在任何版本或技能写入前拒绝。PRIVATE rerelease 保持 `UPLOADED`，不因管理员身份直接发布。
-`SUPER_ADMIN` Token 上传 `PRIVATE` 候选时仍需显式确认，旧 publish 别名兼容该能力。普通上传共享版本时，具备 `skill:submit` 且通过权限和包校验即可直接发布。
+`SUPER_ADMIN` Token 上传 `PRIVATE` 候选时仍需显式确认，旧 publish 别名兼容该能力。普通上传共享版本时，具备 `skill:submit` 且通过权限和包校验后，在 `semi` 进入平台审核，在其他空间直接发布。
 完整 scope 名称与兼容策略见[认证文档](./03-authentication-design.md#51-token-能力上限与兼容)。
 
 Bundle 操作持久化发起方式与能力快照，恢复／重试不从 worker 或当前调用者继承权限。

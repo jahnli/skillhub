@@ -366,7 +366,7 @@ public class SkillPublishService {
     /**
      * Publishes an extracted package into the target namespace.
      *
-     * <p>Direct uploads publish shared versions immediately and retain private confirmation rules.
+     * <p>Shared uploads to the built-in namespace await platform review. Private confirmation rules remain unchanged.
      */
     @Transactional
     public PublishResult publishFromEntries(
@@ -795,8 +795,8 @@ public class SkillPublishService {
                     formatValidationMessages(publishWarnings));
         }
         // Rereleases check the locked visibility below. Only direct uploads skip scanning.
-        boolean publishOnUpload = directUpload && isSharedVisibility(visibility);
-        if (publishOnUpload) {
+        boolean sharedUpload = directUpload && isSharedVisibility(visibility);
+        if (sharedUpload) {
             SkillTokenCapabilityPolicy.require(tokenCapabilities, SkillTokenCapabilityPolicy.SUBMIT);
         }
         if (!directUpload && !rerelease && isSharedVisibility(visibility) && !securityScanService.isEnabled()) {
@@ -1045,7 +1045,10 @@ public class SkillPublishService {
         if (syncTarget != null) {
             version.setGithubSyncIngestionId(syncTarget.ingestionId());
         }
-        boolean autoPublish = publishOnUpload || (tokenCapabilities == null && isSuperAdmin);
+        // GLOBAL requires an explicit review decision even when the uploader can self-review.
+        boolean autoPublish = sharedUpload
+                ? namespace.getType() != NamespaceType.GLOBAL
+                : tokenCapabilities == null && isSuperAdmin;
         if (autoPublish) {
             version.setStatus(SkillVersionStatus.PUBLISHED);
             version.setPublishedAt(currentTime());
@@ -1215,7 +1218,8 @@ public class SkillPublishService {
                         skill.getId(),
                         version.getId(),
                         savedReviewTask.getSubmittedBy(),
-                        savedReviewTask.getNamespaceId()
+                        savedReviewTask.getNamespaceId(),
+                        directUpload
                 ));
             }
         }
