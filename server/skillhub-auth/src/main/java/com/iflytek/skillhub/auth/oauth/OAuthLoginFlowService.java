@@ -10,8 +10,6 @@ import com.iflytek.skillhub.auth.rbac.PlatformPrincipal;
 import com.iflytek.skillhub.domain.user.UserStatus;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpSession;
-import java.net.URLEncoder;
-import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -191,7 +189,7 @@ public class OAuthLoginFlowService {
         return value instanceof String str ? OAuthLoginRedirectSupport.sanitizeReturnTo(str) : null;
     }
 
-    public String resolveFailureRedirect(AuthenticationException exception, String returnTo) {
+    public String resolveAccountFailureRedirect(AuthenticationException exception) {
         if (exception instanceof AccountPendingException) {
             return "/pending-approval";
         }
@@ -206,9 +204,6 @@ public class OAuthLoginFlowService {
         if (exception instanceof OAuth2AuthenticationException oauth2Exception
                 && "access_denied".equals(oauth2Exception.getError().getErrorCode())) {
             return "/access-denied";
-        }
-        if (returnTo != null) {
-            return "/login?returnTo=" + URLEncoder.encode(returnTo, StandardCharsets.UTF_8);
         }
         return null;
     }

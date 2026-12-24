@@ -24,15 +24,21 @@ import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.mock.web.MockHttpSession;
 
+import org.springframework.web.util.UriComponentsBuilder;
+
+import java.net.URLDecoder;
+import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Set;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.hasItems;
 import static org.mockito.BDDMockito.given;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.authentication;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.cookie;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -89,7 +95,29 @@ class AuthControllerTest {
                         .sessionAttr(OAuthLoginRedirectSupport.SESSION_RETURN_TO_ATTRIBUTE, "/skills")
                         .param("code", "unused").param("state", "missing-session"))
                 .andExpect(status().is3xxRedirection())
-                .andExpect(header().string("Location", "/login?returnTo=%2Fskills"));
+                .andExpect(header().string("Location", "/login?oauthFailure=unknown&returnTo=%2Fskills"));
+    }
+
+    @Test
+    void providerDenialReturnsItsPublicDescriptionOnlyForAnAuthorizedCallback() throws Exception {
+        var start = mockMvc.perform(get("/oauth2/authorization/github").param("returnTo", "/skills"))
+                .andExpect(status().is3xxRedirection()).andReturn();
+        String state = URLDecoder.decode(UriComponentsBuilder.fromUriString(start.getResponse().getRedirectedUrl())
+                .build().getQueryParams().getFirst("state"), StandardCharsets.UTF_8);
+        String explanation = "该应用尚未获批 + 请联系管理员。";
+        var session = (MockHttpSession) start.getRequest().getSession(false);
+        var response = mockMvc.perform(get("/login/oauth2/code/github").session(session)
+                        .param("error", "access_denied").param("error_description", explanation).param("state", state))
+                .andExpect(status().is3xxRedirection()).andReturn().getResponse();
+        var message = response.getCookie("AI_ASSET_LOGIN_ERROR");
+        assertThat(message).isNotNull();
+        String[] parts = message.getValue().split("\\.", 2);
+        assertThat(URLDecoder.decode(parts[1], StandardCharsets.UTF_8)).isEqualTo(explanation);
+        assertThat(response.getRedirectedUrl()).isEqualTo("/login?oauthFailure=" + parts[0] + "&returnTo=%2Fskills");
+        mockMvc.perform(get("/login/oauth2/code/github").session(session)
+                        .param("error", "access_denied").param("error_description", explanation).param("state", state))
+                .andExpect(header().string("Location", "/login?oauthFailure=unknown"))
+                .andExpect(cookie().doesNotExist("AI_ASSET_LOGIN_ERROR"));
     }
 
     @Test

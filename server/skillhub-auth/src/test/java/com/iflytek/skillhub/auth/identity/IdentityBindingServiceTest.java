@@ -17,6 +17,7 @@ import com.iflytek.skillhub.auth.entity.UserRoleBinding;
 import com.iflytek.skillhub.auth.oauth.AccountDisabledException;
 import com.iflytek.skillhub.auth.oauth.AccountMergedException;
 import com.iflytek.skillhub.auth.oauth.CasdoorRegistration;
+import com.iflytek.skillhub.auth.oauth.LocalizedOAuthLoginException;
 import com.iflytek.skillhub.auth.oauth.OAuthClaims;
 import com.iflytek.skillhub.auth.oauth.AccountPendingException;
 import com.iflytek.skillhub.auth.oauth.SystemAccountLoginException;
@@ -227,8 +228,10 @@ class IdentityBindingServiceTest {
         when(userRepo.findById("alice")).thenReturn(Optional.of(new UserAccount("alice", "Alice", null, null)));
 
         assertThatThrownBy(() -> service.bindOrCreate(claims, UserStatus.ACTIVE))
-                .isInstanceOfSatisfying(OAuth2AuthenticationException.class,
-                        ex -> assertThat(ex.getError().getErrorCode()).isEqualTo("casdoor_username_unavailable"));
+                .isInstanceOfSatisfying(LocalizedOAuthLoginException.class, ex -> {
+                    assertThat(ex.getError().getErrorCode()).isEqualTo("casdoor_username_unavailable");
+                    assertThat(ex.messageKey()).isEqualTo("error.auth.casdoor.usernameTaken");
+                });
         verify(bindingRepo, never()).saveAndFlush(any());
     }
 

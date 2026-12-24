@@ -1,5 +1,8 @@
 import { createRouter, createRoute, createRootRoute, defaultParseSearch, defaultStringifySearch, redirect } from '@tanstack/react-router'
+import { useTranslation } from 'react-i18next'
 import { Layout } from './layout'
+import { LoadingIndicator } from '@/shared/components/loading-indicator'
+import { parseOAuthFailure } from '@/features/auth/oauth-login-failure'
 import { createLazyRouteComponent, createRoleProtectedRouteComponent } from './lazy-route-component'
 import { getCurrentUser, type GithubSyncRepositoryQuery, type GithubSyncRunQuery } from '@/api/client'
 import { RouteError } from '@/shared/components/route-error'
@@ -188,7 +191,20 @@ function DefaultNotFound() {
   )
 }
 
+function SessionPending() {
+  const { t } = useTranslation()
+  return (
+    <div className="flex min-h-dvh items-center justify-center gap-2 text-sm text-muted-foreground">
+      <LoadingIndicator label={t('login.checkingSession')} />
+      <span aria-hidden="true">{t('login.checkingSession')}</span>
+    </div>
+  )
+}
+
 const rootRoute = createRootRoute({
+  pendingComponent: SessionPending,
+  pendingMs: 300,
+  pendingMinMs: 0,
   beforeLoad: async ({ location }) => {
     await tryCasdoorSilentLogin(location.href)
   },
@@ -217,12 +233,14 @@ const loginRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: 'login',
   beforeLoad: (context) => {
+    if (context.search.oauthFailure) return
     const { organization, enterpriseError, enterpriseResume, reason } = context.search
     if (!organization && !enterpriseError && !enterpriseResume && reason !== 'enterpriseDiscovery') return redirectAuthenticated(context)
   },
   validateSearch: (search: Record<string, unknown>): LoginSearch => ({
     returnTo: isSafeAuthReturnTo(search.returnTo) ? search.returnTo : undefined,
     reason: typeof search.reason === 'string' ? search.reason : undefined,
+    oauthFailure: parseOAuthFailure(search.oauthFailure),
     organization: parseOrganizationSlug(search.organization),
     enterpriseError: search.enterpriseError === 'unavailable' ? 'unavailable' : undefined,
     enterpriseResume: search.enterpriseResume === 'cancelled' ? 'cancelled' : undefined,
