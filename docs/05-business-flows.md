@@ -317,3 +317,22 @@ Spring ApplicationEvent + @Async 存在 Pod 被杀时事件丢失的风险。补
 - Redis key 存在但 `idempotency_record` 无记录（进程在两步之间崩溃）：视为脏状态，删除 Redis key，允许请求正常重入
 - `idempotency_record.status = FAILED`：删除对应 Redis key，允许客户端用相同 `request_id` 重试
 - `idempotency_record.status = PROCESSING` 超过 5 分钟未更新：视为僵死，标记为 FAILED，删除 Redis key，允许重试
+
+## 9 Casdoor 部门与团队空间
+
+AI Asset 在首次 Casdoor 注册激活、待审账号批准时，使用 OIDC 返回的 `properties.department_value`，逐条读取 `department_path_infos` 和叶节点。待审账号只保存分配所需的部门资料，审批前没有部门授权。普通登录、恢复已禁用账号不会触发分配。没有定时同步，不预建账号或团队，不移除成员。只有受信任的 Casdoor 注册源可触发本规则，部署前应确保员工不能自行修改身份源的部门声明。
+
+`DepartmentNamespaces` 维护 27 个团队的名称和 slug。以 2027 年元旦公告为准，逐条遍历员工的全部部门路径，匹配每一级的完整名称，忽略空白，区分大小写。同一路径的上级和下级均命中时，加入全部匹配空间。跨路径及新旧名称命中同一空间时去重，每人每个空间最多新增一条 `MEMBER`，保留已有直接成员和有效授权。仅当结构化列为 SQL NULL 时，才尝试精确匹配单个部门名。旧 SPC、FDC、APC、YMS 归入 `yes`，旧 BIT 及 ERP 第一至十三事业部归入 `erp`，光伏事业部仅有明确交付部路径时转入 `xmes`。光伏研发保留原归属。AI 工程效率科、AI 工程效率部自身不匹配任何空间，包括 `eed`。路径中有上级 AI 应用技术部或 AI 应用事业部时按上级加入 `ai`，不改变原科室归属。繁竞、繁竞独立顾问根路径暂列复核，避免跨组织同名匹配。缺失、冻结或名称不一致的空间跳过并记录。
+
+### 存量账号一次性导入
+
+在仓库根目录使用 JDK 21 和 PowerShell。配置文件提供 `spring.datasource.url`、`spring.datasource.username`、`spring.datasource.password` 及与服务一致的 Casdoor 注册配置。脚本直接读取 properties 中的数据库值。报告包含姓名、账号和部门，请存放于仓库外受控目录，使用新文件名。
+
+```powershell
+.\scripts\import-department-members.ps1 -Config .env.local.properties -Report "$env:TEMP\department-preview.json"
+.\scripts\import-department-members.ps1 -Config .env.local.properties -Report "$env:TEMP\department-result.json" -Apply -ExpectedPreview "$env:TEMP\department-preview.json"
+```
+
+默认只读。`-ExpectedPreview` 指定预览文件，若实际处理清单与预览不一致则回滚。`-Apply` 会重新计算当时的活跃非系统、未合并账号，锁定账号和对应团队，在一个事务中补齐成员并写 `NAMESPACE_MEMBERSHIP_CHANGE`。`WOULD_ADD` 表示预览，`ADDED` 表示本次已新增，`ALREADY_MEMBER` 表示保留原授权。若只有 `.pending` 文件，请核对数据库和审计结果，不能据此判断已提交。重复执行会按当前数据重新匹配，包括之后新增或调岗的员工。
+
+脚本报告列出 `NO_CASDOOR_BINDING`（无受信任绑定）、`NO_DEPARTMENT`（无可用部门）、`REVIEW_ORGANIZATION`（需复核）、`UNMAPPED`（无匹配）及 `TEAM_UNAVAILABLE`（目标不可用）。新注册账号未命中的路径可按 `audit_log.action = 'DEPARTMENT_NAMESPACE_SKIPPED'` 查询，`target_ref` 为账号，`detail_json` 包含原因和可用的部门路径。同一人的其他有效路径照常加入。

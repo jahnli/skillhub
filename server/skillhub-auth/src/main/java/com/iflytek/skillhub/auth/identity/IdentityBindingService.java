@@ -185,6 +185,8 @@ public class IdentityBindingService {
         if (casdoor) {
             if (status == UserStatus.ACTIVE) {
                 updateCasdoorProfile(user, claims);
+            } else if (status == UserStatus.PENDING) {
+                CasdoorProfileClaims.applyPendingDepartment(user, claims.profileAttributes());
             }
             userRepo.insert(user);
             return user;
