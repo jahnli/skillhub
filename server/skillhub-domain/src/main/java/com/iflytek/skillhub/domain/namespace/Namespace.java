@@ -1,10 +1,18 @@
 package com.iflytek.skillhub.domain.namespace;
 
+import com.iflytek.skillhub.domain.shared.exception.DomainBadRequestException;
+import com.iflytek.skillhub.domain.skill.SkillVisibility;
 import jakarta.persistence.*;
+import org.hibernate.annotations.DynamicUpdate;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 import java.time.Clock;
 import java.time.Instant;
+import java.util.List;
+import java.util.Objects;
 
 @Entity
+@DynamicUpdate
 @Table(name = "namespace")
 public class Namespace {
     @Id
@@ -27,6 +35,10 @@ public class Namespace {
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 32)
     private NamespaceType type = NamespaceType.TEAM;
+
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(name = "upload_visibilities", columnDefinition = "jsonb")
+    private List<SkillVisibility> uploadVisibilities;
 
     @Column(name = "avatar_url", length = 512)
     private String avatarUrl;
@@ -69,6 +81,21 @@ public class Namespace {
     public void setStatus(NamespaceStatus status) { this.status = status; }
     public NamespaceType getType() { return type; }
     public void setType(NamespaceType type) { this.type = type; }
+    public List<SkillVisibility> getUploadVisibilities() {
+        return uploadVisibilities == null ? List.of(SkillVisibility.values()) : List.copyOf(uploadVisibilities);
+    }
+
+    public boolean allowsUploadVisibility(SkillVisibility visibility) {
+        return visibility != null && getUploadVisibilities().contains(visibility);
+    }
+
+    public void setUploadVisibilities(List<SkillVisibility> choices) {
+        if (choices == null || choices.isEmpty() || choices.stream().anyMatch(Objects::isNull)) {
+            throw new DomainBadRequestException("error.namespace.uploadVisibilities.required");
+        }
+        uploadVisibilities = choices.stream().distinct().sorted().toList();
+    }
+
     public String getAvatarUrl() { return avatarUrl; }
     public void setAvatarUrl(String avatarUrl) { this.avatarUrl = avatarUrl; }
     public String getCreatedBy() { return createdBy; }

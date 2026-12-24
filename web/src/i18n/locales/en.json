@@ -3141,6 +3141,9 @@
     "namespace": "Namespace",
     "selectNamespace": "Select namespace",
     "visibility": "Visibility",
+    "visibilityAdjusted": "This namespace changed the visibility to “{{visibility}}”. Check it before publishing.",
+    "noVisibility": "No available options",
+    "noVisibilityHint": "No visibility options are available to you in this namespace. Contact a namespace admin.",
     "privateVisibilityRestricted": "Only super admins can publish a private skill.",
     "visibilityOptions": {
       "public": "Public",
@@ -4322,6 +4325,15 @@
     "reloadStatus": "Reload"
   },
   "namespaceManagement": {
+    "uploadVisibility": {
+      "title": "Upload visibility",
+      "hint": "Choose the visibility options allowed for skill uploads and updates. Only super admins can choose private.",
+      "required": "Select at least one visibility option.",
+      "privateOnly": "If only private is allowed, regular members cannot upload or update skills.",
+      "save": "Save settings",
+      "saved": "Upload visibility saved",
+      "failed": "Could not save upload visibility"
+    },
     "back": "Back to my spaces",
     "enter": "Enter space",
     "navigation": "Space management",

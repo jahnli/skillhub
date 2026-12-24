@@ -3123,6 +3123,9 @@
     "namespace": "네임스페이스",
     "selectNamespace": "네임스페이스 선택",
     "visibility": "공개 범위",
+    "visibilityAdjusted": "네임스페이스 설정에 따라 공개 범위가 ‘{{visibility}}’(으)로 변경되었습니다. 게시하기 전에 확인하세요.",
+    "noVisibility": "선택 가능한 항목 없음",
+    "noVisibilityHint": "이 네임스페이스에서 선택할 수 있는 공개 범위가 없습니다. 네임스페이스 관리자에게 문의하세요.",
     "privateVisibilityRestricted": "슈퍼 관리자만 비공개 스킬을 게시할 수 있습니다.",
     "visibilityOptions": {
       "public": "공개",
@@ -4301,6 +4304,15 @@
     "reloadStatus": "다시 불러오기"
   },
   "namespaceManagement": {
+    "uploadVisibility": {
+      "title": "업로드 공개 범위",
+      "hint": "스킬을 업로드하거나 업데이트할 때 허용할 공개 범위를 선택하세요. 비공개는 슈퍼 관리자만 선택할 수 있습니다.",
+      "required": "공개 범위를 하나 이상 선택하세요.",
+      "privateOnly": "비공개만 허용하면 일반 멤버는 스킬을 업로드하거나 업데이트할 수 없습니다.",
+      "save": "설정 저장",
+      "saved": "업로드 공개 범위를 저장했습니다.",
+      "failed": "업로드 공개 범위를 저장하지 못했습니다."
+    },
     "back": "내 공간으로 돌아가기",
     "enter": "공간으로 이동",
     "navigation": "공간 관리",

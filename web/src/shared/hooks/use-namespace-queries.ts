@@ -1,5 +1,5 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
-import type { Namespace, NamespaceMember, ManagedNamespace, CreateNamespaceRequest, NamespaceCandidateUser, NamespaceRole, BatchMemberResponse, PagedResponse } from '@/api/types'
+import type { Namespace, UploadVisibility, NamespaceMember, ManagedNamespace, CreateNamespaceRequest, NamespaceCandidateUser, NamespaceRole, BatchMemberResponse, PagedResponse } from '@/api/types'
 import { namespaceApi } from '@/api/client'
 import { useAuth } from '@/features/auth/use-auth'
 import { ApiError } from '@/shared/lib/api-error'
@@ -219,6 +219,21 @@ export function useRemoveNamespaceMember() {
     mutationFn: removeNamespaceMember,
     onSuccess: (_data, variables) => {
       invalidateNamespaceQueries(queryClient, variables.slug)
+    },
+  })
+}
+
+export function useUpdateNamespaceUploadVisibilities() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: ({ slug, uploadVisibilities }: { slug: string; uploadVisibilities: UploadVisibility[] }) =>
+      namespaceApi.updateUploadVisibilities(slug, { uploadVisibilities }),
+    onSuccess: (namespace) => {
+      queryClient.setQueryData(['namespaces', namespace.slug], namespace)
+      queryClient.setQueryData<ManagedNamespace[]>(['namespaces', 'my'], current =>
+        current?.map(item => item.slug === namespace.slug ? { ...item, uploadVisibilities: namespace.uploadVisibilities } : item),
+      )
+      void queryClient.invalidateQueries({ queryKey: ['namespaces', 'my'] })
     },
   })
 }

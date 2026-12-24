@@ -4,7 +4,9 @@ import com.iflytek.skillhub.domain.audit.AuditDetail;
 import com.iflytek.skillhub.domain.audit.AuditLogService;
 import com.iflytek.skillhub.domain.shared.exception.DomainBadRequestException;
 import com.iflytek.skillhub.domain.shared.exception.DomainForbiddenException;
+import com.iflytek.skillhub.domain.skill.SkillVisibility;
 import com.iflytek.skillhub.domain.user.UserAccountRepository;
+import java.util.List;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -34,6 +36,26 @@ public class NamespaceGovernanceService {
         this.namespaceAccessPolicy = namespaceAccessPolicy;
         this.auditLogService = auditLogService;
         this.userAccountRepository = userAccountRepository;
+    }
+
+    @Transactional
+    public Namespace updateUploadVisibilities(String slug, String actorUserId, List<SkillVisibility> choices,
+                                              String clientIp, String userAgent) {
+        userAccountRepository.findLockedById(actorUserId);
+        Namespace namespace = loadNamespaceBySlug(slug);
+        NamespaceRole role = requireRole(namespace.getId(), actorUserId);
+        if (role != NamespaceRole.OWNER && role != NamespaceRole.ADMIN) {
+            throw new DomainForbiddenException("error.namespace.admin.required");
+        }
+        if (!namespaceAccessPolicy.canMutateSettings(namespace)) {
+            throw new DomainBadRequestException("error.namespace.readonly", slug);
+        }
+        var previous = namespace.getUploadVisibilities();
+        namespace.setUploadVisibilities(choices);
+        Namespace updated = namespaceRepository.save(namespace);
+        auditLogService.record(actorUserId, "UPDATE_NAMESPACE_UPLOAD_VISIBILITIES", "NAMESPACE", updated.getId(),
+                null, clientIp, userAgent, AuditDetail.of("previous", previous, "current", updated.getUploadVisibilities()));
+        return updated;
     }
 
     @Transactional
