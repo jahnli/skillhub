@@ -1,6 +1,6 @@
 import { useInfiniteQuery } from '@tanstack/react-query'
 import { fetchJson } from '@/api/client'
-import type { PagedResponse, SearchParams, SkillSummary } from '@/api/types'
+import type { PagedResponse, SearchParams, SkillSource, SkillSummary } from '@/api/types'
 import { buildSkillSearchUrl } from '@/shared/hooks/skill-query-helpers'
 
 export type MarketSearchParams = Omit<SearchParams, 'starredOnly'>
@@ -28,6 +28,26 @@ export function useMarketSkills(params: MarketSearchParams, viewer: string | nul
     refetchOnWindowFocus: newest,
     meta: { skipGlobalErrorHandler: true },
   })
+}
+
+export function getMarketSourceCounts(
+  source: SkillSource, total: number | undefined, otherTotal: number | undefined,
+): Partial<Record<SkillSource, number>> {
+  if (total === undefined) return {}
+  if (source === 'all' && total === 0) return { all: 0, platform: 0, github: 0 }
+  if (otherTotal === undefined) return { [source]: total }
+
+  // Every skill is either platform or GitHub managed. For "all" we query GitHub separately.
+  if (source === 'all') {
+    // Concurrent catalog updates can make two responses disagree.
+    if (otherTotal > total) return { all: total }
+    return { all: total, platform: total - otherTotal, github: otherTotal }
+  }
+  return {
+    all: total + otherTotal,
+    platform: source === 'platform' ? total : otherTotal,
+    github: source === 'github' ? total : otherTotal,
+  }
 }
 
 export function flattenMarketSkills(pages: PagedResponse<SkillSummary>[] | undefined) {

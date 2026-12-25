@@ -209,7 +209,7 @@ describe('SearchPage', () => {
     useSearchMock.mockReturnValue({ q: 'agent', source: 'github', view: 'repositories', sort: 'newest', page: 2,
       repositoryId: '42', repositoryPage: 3, memberQuery: 'writer', snapshotId: '7', repositoryTab: 'history' })
     const html = renderToStaticMarkup(<SearchPage />)
-    expect(searchEnabled).toEqual([false])
+    expect(searchEnabled).toEqual([false, false])
     expect(html).toContain('repository-results')
     expect(html).not.toContain('skill-card')
     expect(repositoryProps[0]).toMatchObject({ q: 'agent', page: 2, repositoryId: '42', repositoryPage: 3, memberQuery: 'writer', snapshotId: '7', repositoryTab: 'history' })
@@ -323,6 +323,20 @@ describe('SearchPage', () => {
       sort: 'downloads',
       size: 12,
     })
+    expect(searchSkillParams[1]).toMatchObject({
+      q: 'agent', namespace: 'team-ai', label: 'code-generation', source: 'github', page: 0, size: 1,
+    })
+  })
+
+  it('requests the platform total alongside a public GitHub search and skips both for favorites', () => {
+    useSearchMock.mockReturnValue({ q: 'code', publicOnly: true, source: 'github', page: 3 })
+    renderToStaticMarkup(<SearchPage />)
+    expect(searchSkillParams[1]).toMatchObject({
+      q: 'code', publicOnly: true, source: 'platform', page: 0, size: 1,
+    })
+    useSearchMock.mockReturnValue({ starredOnly: true })
+    renderToStaticMarkup(<SearchPage />)
+    expect(searchEnabled).toEqual([true, true, false, false])
   })
 
   it('extracts a leading namespace token from the search input', () => {
@@ -395,6 +409,14 @@ describe('SearchPage', () => {
     expect(html).toContain('empty-state')
     expect(html).toContain('search.noResults')
     expect(html).not.toContain('search.enterKeyword')
+  })
+
+  it('does not spend a second search request while loading or when all sources are empty', () => {
+    useSearchSkillsMock.mockReturnValue({ isLoading: true })
+    renderToStaticMarkup(<SearchPage />)
+    useSearchSkillsMock.mockReturnValue({ data: { items: [], total: 0, page: 0, size: 12 } })
+    renderToStaticMarkup(<SearchPage />)
+    expect(searchEnabled).toEqual([true, false, true, false])
   })
 
   it('clears query, namespace and labels while retaining the current source and sort', () => {

@@ -4,6 +4,7 @@ import { useEffect, useId, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { EnrollmentAuditEvent, EnrollmentAuditFilters, EnrollmentGrant } from '@/api/client'
 import { Pagination } from '@/shared/components/pagination'
+import { getNamespaceDisplay } from '@/shared/components/namespace-select'
 import { formatLocalDateTime } from '@/shared/lib/date-time'
 import { Button } from '@/shared/ui/button'
 import { DialogFooter } from '@/shared/ui/dialog'
@@ -373,7 +374,10 @@ function EnrollmentAudit({ scope, policy }: HistoryProps) {
               <Input id={fieldId + '-namespace'} data-testid="enrollment-audit-namespace" name="namespaceId" type="number"
                 min={1} max={Number.MAX_SAFE_INTEGER} step={1} list={fieldId + '-namespaces'} />
               <datalist id={fieldId + '-namespaces'}>
-                {policy.targets?.map((target) => <option key={target.id} value={target.id} label={target.displayName || target.slug} />)}
+                {policy.targets?.map(target => (
+                  <option key={target.id} value={target.id}
+                    label={target.slug ? getNamespaceDisplay({ slug: target.slug, displayName: target.displayName }, t('myNamespaces.globalDisplayName')).text : target.displayName} />
+                ))}
               </datalist>
             </div>
             <div className="flex min-w-0 flex-col gap-1.5">

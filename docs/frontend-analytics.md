@@ -19,6 +19,10 @@ need release notes and a reviewed [manifest](https://github.com/iflytek/skillhub
 The manifest is an AST source inventory, not a runtime closed enum or a count of
 users, pageviews, successful operations or exhaustive business coverage.
 
+UI change (2026-12-25): The namespace upload visibility save action uses
+`namespace.upload.visibility.save`. It replaces `namespace.upload-visibility.save`
+to follow the dotted ID format. It records a save attempt without the selected values.
+
 UI addition (2026-12-10): Skill likes use `skill.like.add` / `skill.like.remove`,
 with `skill.likes.open`, `skill.likes.close`, `skill.likes.previous` and `skill.likes.next`
 for the people dialog. Clicking an individual avatar or the “+N” button uses `skill.likes.open`;

@@ -35,15 +35,14 @@ test.describe('Publish Flow UI (Real API)', () => {
       const namespaceTrigger = page.locator('#namespace')
       await expect(namespaceTrigger).toBeVisible()
       await namespaceTrigger.click()
-      const namespaceOption = page.getByRole('option', {
-        name: new RegExp(`\\(@${namespace.slug}\\)`),
-      }).first()
+      const coordinate = namespace.slug === 'semi' ? '@semi' : `@semi/${namespace.slug}`
+      const namespaceOption = page.getByRole('option').filter({ has: page.getByText(coordinate, { exact: true }) })
       await expect(namespaceOption).toBeVisible()
       await namespaceOption.evaluate((element: HTMLElement) => {
         element.scrollIntoView({ block: 'center' })
         element.click()
       })
-      await expect(namespaceTrigger).toContainText(`@${namespace.slug}`)
+      await expect(namespaceTrigger).toContainText(coordinate)
 
       // The publish form also exposes a second file input for folder selection.
       // Scope this regression test to the existing ZIP picker.
@@ -54,7 +53,7 @@ test.describe('Publish Flow UI (Real API)', () => {
       await expect(nextButton).toBeEnabled()
       await nextButton.click()
       const confirmDialog = page.getByRole('dialog')
-      await expect(confirmDialog).toContainText(`@${namespace.slug}/${skillName}`)
+      await expect(confirmDialog).toContainText(`${coordinate}/${skillName}`)
       const confirmButton = confirmDialog.getByRole('button', { name: 'Confirm Publish' })
       await expect(confirmButton).toBeEnabled()
       const publishResponsePromise = page.waitForResponse(
@@ -74,7 +73,7 @@ test.describe('Publish Flow UI (Real API)', () => {
       await page.goto('/dashboard/skills')
       await expect(page.getByRole('heading', { name: 'My Skills' })).toBeVisible({ timeout: 30_000 })
       await expect(page.getByRole('heading', { name: skillName, exact: true })).toBeVisible({ timeout: 30_000 })
-      await expect(page.getByText(`@${publishBody.data.namespace}`).first()).toBeVisible()
+      await expect(page.getByText(`${coordinate}/${skillName}`, { exact: true }).first()).toBeVisible()
       await expect(page.getByText(`v${publishBody.data.version}`).first()).toBeVisible()
     } finally {
       await builder.cleanup()

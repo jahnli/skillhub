@@ -46,11 +46,16 @@ class SkillLikePostgresTest {
             jdbc.execute("INSERT INTO skill(id,namespace_id,slug,owner_id) "
                     + "SELECT 910001,id,'likes-test','likes-owner' FROM namespace WHERE slug='semi'");
             jdbc.execute("INSERT INTO skill_star(skill_id,user_id) VALUES (910001,'likes-owner')");
-            var flyway = Flyway.configure().dataSource(source).load();
+            var flyway = Flyway.configure().dataSource(source).target("163").load();
             assertThat(flyway.migrate().migrationsExecuted).isEqualTo(1);
             flyway.validate();
             assertThat(flyway.migrate().migrationsExecuted).isZero();
             assertThat(jdbc.queryForObject("SELECT count(*) FROM skill_star WHERE skill_id=910001", Long.class)).isEqualTo(1);
+
+            var latest = Flyway.configure().dataSource(source).load();
+            latest.migrate();
+            latest.validate();
+            assertThat(latest.migrate().migrationsExecuted).isZero();
 
             emf.setDataSource(source);
             emf.setPackagesToScan("com.iflytek.skillhub.domain.social");

@@ -1980,7 +1980,7 @@ class SkillPublishServiceTest {
         UUID ingestionId = UUID.randomUUID();
 
         var result = service.publishGithubSyncFromEntries(
-                "team", teamEntries("1.0.0"), visibility, ingestionId, "a".repeat(64), null);
+                "team", teamEntries("1.0.0"), visibility, ingestionId, "a".repeat(64), null, 42L);
 
         assertEquals(SkillVersionStatus.PENDING_REVIEW, result.version().getStatus());
         assertNull(result.version().getPublishedAt());
@@ -2002,7 +2002,7 @@ class SkillPublishServiceTest {
         when(securityScanService.isEnabled()).thenReturn(false);
 
         var exception = assertThrows(DomainBadRequestException.class, () -> service.publishGithubSyncFromEntries(
-                "team", teamEntries("1.0.0"), SkillVisibility.PUBLIC, UUID.randomUUID(), "a".repeat(64), null));
+                "team", teamEntries("1.0.0"), SkillVisibility.PUBLIC, UUID.randomUUID(), "a".repeat(64), null, 42L));
 
         assertEquals("error.security.scanner.required", exception.messageCode());
         verify(skillRepository, never()).save(any());

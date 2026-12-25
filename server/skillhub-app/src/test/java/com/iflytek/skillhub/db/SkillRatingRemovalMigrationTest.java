@@ -24,7 +24,7 @@ class SkillRatingRemovalMigrationTest {
                     .getContentAsString(java.nio.charset.StandardCharsets.UTF_8));
             var history = jdbc.queryForList("SELECT version, checksum FROM flyway_schema_history ORDER BY installed_rank");
 
-            var flyway = Flyway.configure().dataSource(source).locations("classpath:db/migration").load();
+            var flyway = Flyway.configure().dataSource(source).locations("classpath:db/migration").target("162").load();
             assertThat(flyway.migrate().migrationsExecuted).isEqualTo(1);
             jdbc.execute(new ClassPathResource("rating-removal/assert.sql")
                     .getContentAsString(java.nio.charset.StandardCharsets.UTF_8));
@@ -32,6 +32,11 @@ class SkillRatingRemovalMigrationTest {
                     + "WHERE version <> '162' ORDER BY installed_rank")).isEqualTo(history);
             flyway.validate();
             assertThat(flyway.migrate().migrationsExecuted).isZero();
+
+            var latest = Flyway.configure().dataSource(source).locations("classpath:db/migration").load();
+            latest.migrate();
+            latest.validate();
+            assertThat(latest.migrate().migrationsExecuted).isZero();
         }
     }
 }

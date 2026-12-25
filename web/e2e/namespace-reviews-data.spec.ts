@@ -17,8 +17,8 @@ test.describe('Namespace Reviews Data (Real API)', () => {
 
       await expect(page).toHaveURL((url) => url.pathname === '/dashboard/reviews' && url.searchParams.get('namespace') === seeded?.namespace.slug)
       await expect(page.getByRole('heading', { name: 'Review center', exact: true })).toBeVisible()
-      await expect(page.getByRole('combobox', { name: 'Review scope' })).toHaveText(seeded.namespace.displayName)
-      await expect(page.getByRole('table').getByText(`@${seeded.namespace.slug}/${seeded.skill.slug}`, { exact: true })).toBeVisible()
+      await expect(page.getByRole('combobox', { name: 'Review scope' })).toHaveText(`${seeded.namespace.displayName} @semi/${seeded.namespace.slug}`)
+      await expect(page.getByRole('table').getByText(`@semi/${seeded.namespace.slug}/${seeded.skill.slug}`, { exact: true })).toBeVisible()
       await expect(page.getByRole('combobox', { name: 'Review status' })).toHaveText('Pending')
     } finally {
       await seeded?.cleanup()

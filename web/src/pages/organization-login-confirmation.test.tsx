@@ -27,6 +27,7 @@ vi.mock('@/api/client', () => ({
     constructor(message: string, public status: number) { super(message) }
   },
   employeeSamlApi: { confirmation: effects.load, complete: effects.submit },
+  employeeGatewayApi: { confirmation: effects.load, complete: effects.submit },
   authApi: {
     getEnterpriseLoginConfirmation: effects.load,
     completeEnterpriseLoginConfirmation: effects.submit,
@@ -82,12 +83,45 @@ function renderConfirmation() {
 }
 
 describe('organization login confirmation', () => {
+  it.each([['WECOM', 'WeCom']])('confirms the %s identity and protected destination before sign-in', async (protocol, name) => {
+    const destination = '/space/team/private-skill'
+    effects.load.mockResolvedValue({ ...confirmation, protocol, destination, accountName: 'a***9' })
+    effects.submit.mockResolvedValue({ redirectTo: destination })
+    renderConfirmation()
+    expect(await screen.findByText(destination)).toBeTruthy()
+    expect(screen.getByRole('heading', { name: `Sign in with ${name}` })).toBeTruthy()
+    expect(screen.getByText('a***9')).toBeTruthy()
+    expect(effects.submit).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByRole('button', { name: 'Sign in' }))
+    await waitFor(() => expect(effects.replace).toHaveBeenCalledWith(`/skillhub${destination}`))
+    expect(effects.submit).toHaveBeenCalledExactlyOnceWith(attempt, 'continue')
+  })
+
   it.each([
     ['LOGIN', 'Sign in', '/space/team/private-skill'],
     ['TRIAL', 'Confirm trial', '/dashboard/organizations/org?section=identity&view=login&samlTrial=passed'],
     ['SELF_LINK', 'Link to my account', '/dashboard/organizations?samlLink=linked'],
   ])('confirms a SAML %s only after the employee chooses the action', async (purpose, label, returnTo) => {
     effects.attempt = `saml_${'a'.repeat(43)}`
+    effects.load.mockResolvedValue({ purpose, organizationName: 'Nebula', connectionName: 'Staff IdP',
+      subjectSummary: 'a***9', currentUserId: 'user-a', currentAccountName: 'Alice' })
+    effects.submit.mockResolvedValue({ returnTo })
+    renderConfirmation()
+    const button = await screen.findByRole('button', { name: label })
+    expect(screen.getByText('a***9')).toBeTruthy()
+    if (purpose === 'SELF_LINK') expect(screen.getByText('Alice')).toBeTruthy()
+    expect(effects.submit).not.toHaveBeenCalled()
+    fireEvent.click(button)
+    await waitFor(() => expect(effects.replace).toHaveBeenCalledWith(`/skillhub${returnTo}`))
+    expect(effects.submit).toHaveBeenCalledExactlyOnceWith(effects.attempt, 'accept')
+  })
+
+  it.each([
+    ['LOGIN', 'Sign in', '/space/team/private-skill'],
+    ['TRIAL', 'Confirm trial', '/dashboard/organizations/org?section=identity&view=login&gatewayTrial=passed'],
+    ['SELF_LINK', 'Link to my account', '/dashboard/organizations?gatewayLink=linked'],
+  ])('confirms a gateway %s only after the employee chooses the action', async (purpose, label, returnTo) => {
+    effects.attempt = `gateway_${'a'.repeat(43)}`
     effects.load.mockResolvedValue({ purpose, organizationName: 'Nebula', connectionName: 'Staff IdP',
       subjectSummary: 'a***9', currentUserId: 'user-a', currentAccountName: 'Alice' })
     effects.submit.mockResolvedValue({ returnTo })
@@ -222,6 +256,38 @@ describe('organization login confirmation', () => {
 
     await act(async () => { resolve({ redirectTo: '/' }) })
     await waitFor(() => expect(effects.replace).toHaveBeenCalledWith('/skillhub/'))
+  })
+
+  it('confirms a DingTalk sign-in with DingTalk-specific text', async () => {
+    const dingtalkAttempt = `a${'a'.repeat(43)}`
+    effects.attempt = dingtalkAttempt
+    effects.load.mockResolvedValue({ ...confirmation, protocol: 'DINGTALK' })
+    effects.submit.mockResolvedValue({ redirectTo: '/dashboard' })
+    renderConfirmation()
+
+    expect(await screen.findByRole('heading', { name: en.organizationDingtalk.signInTitle })).toBeTruthy()
+    expect(screen.getByText(en.organizationDingtalk.signInDescription)).toBeTruthy()
+    expect(screen.getByText(en.organizationDingtalk.account)).toBeTruthy()
+    expect(screen.getByText(en.organizationDingtalk.changeAccountHint)).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Use another account' })).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: en.organizationDingtalk.signInAction }))
+    await waitFor(() => expect(effects.replace).toHaveBeenCalledExactlyOnceWith('/skillhub/dashboard'))
+    expect(effects.submit).toHaveBeenCalledExactlyOnceWith(dingtalkAttempt, 'continue')
+  })
+
+  it('confirms a DingTalk account link distinctly from sign-in', async () => {
+    const dingtalkLinkAttempt = `b${'a'.repeat(43)}`
+    effects.attempt = dingtalkLinkAttempt
+    effects.load.mockResolvedValue({ ...confirmation, protocol: 'DINGTALK', linking: true })
+    effects.submit.mockResolvedValue({ redirectTo: '/dashboard/organizations?dingtalkLink=linked' })
+    renderConfirmation()
+
+    expect(await screen.findByRole('heading', { name: en.organizationDingtalk.linkTitle })).toBeTruthy()
+    expect(screen.getByText(en.organizationDingtalk.linkDescription)).toBeTruthy()
+    expect(screen.queryByRole('button', { name: en.organizationDingtalk.signInAction })).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: en.organizationDingtalk.linkAction }))
+    await waitFor(() => expect(effects.replace).toHaveBeenCalledExactlyOnceWith('/skillhub/dashboard/organizations?dingtalkLink=linked'))
+    expect(effects.submit).toHaveBeenCalledExactlyOnceWith(dingtalkLinkAttempt, 'continue')
   })
 
   it('waits for CAS sign-in confirmation and lets users cancel without switching upstream accounts', async () => {

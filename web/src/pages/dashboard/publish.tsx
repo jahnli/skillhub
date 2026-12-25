@@ -1,5 +1,5 @@
 import { VersionBumpSelect, type VersionBump } from '@/features/skill/version-bump-select'
-import { formatNamespaceCoordinate, formatSkillCoordinate } from '@/shared/lib/skill-coordinate'
+import { formatSkillCoordinate } from '@/shared/lib/skill-coordinate'
 import { isBuiltinNamespace } from '@/shared/lib/builtin-namespace'
 import { useEffect, useId, useRef, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
@@ -50,7 +50,7 @@ import { getSkillDetailQueryKey } from '@/shared/hooks/query-keys'
 import { useMyNamespaces } from '@/shared/hooks/use-namespace-queries'
 import { ConfirmDialog } from '@/shared/components/confirm-dialog'
 import { DashboardPageHeader } from '@/shared/components/dashboard-page-header'
-import { NamespaceBadge } from '@/shared/components/namespace-badge'
+import { NamespaceSelectItem, NamespaceSelectTrigger } from '@/shared/components/namespace-select'
 import { navigateAfterOverlays } from '@/shared/lib/navigate-after-overlays'
 import { toast } from '@/shared/lib/toast'
 import { refreshSkillPermissionsAfterForbidden } from '@/features/skill/refresh-skill-permissions'
@@ -545,16 +545,13 @@ function PublishForm({ onContinuePublish }: { onContinuePublish: () => void }) {
                   value={normalizeSelectValue(namespaceSlug) ?? EMPTY_NAMESPACE_VALUE}
                   onValueChange={value => { setNamespaceSlug(value === EMPTY_NAMESPACE_VALUE ? '' : value); setChosenSkillId(undefined) }}
                 >
-                  <SelectTrigger className="[&>span]:min-w-0 [&>span]:flex-1 [&>span]:text-left [&>span]:line-clamp-none" data-analytics-id="skill.publish.namespace.interact" id="namespace" aria-invalid={attempted && !namespaceSlug}><SelectValue /></SelectTrigger>
+                  <NamespaceSelectTrigger data-analytics-id="skill.publish.namespace.interact" id="namespace" aria-invalid={attempted && !namespaceSlug}>
+                    <SelectValue />
+                  </NamespaceSelectTrigger>
                   <SelectContent>
                     <SelectItem data-analytics-id="skill.publish.namespace.clear" value={EMPTY_NAMESPACE_VALUE}>{t('publish.selectNamespace')}</SelectItem>
                     {namespaces?.map(ns => (
-                      <SelectItem className="pr-3 [&>span:last-child]:min-w-0 [&>span:last-child]:w-full" data-analytics-id="skill.publish.namespace.select" key={ns.slug} value={ns.slug} textValue={`${ns.type === 'GLOBAL' ? t('myNamespaces.globalDisplayName') : ns.displayName} ${formatNamespaceCoordinate(ns.slug)}`}>
-                        <span className="flex min-w-0 w-full items-center justify-between gap-2">
-                          <span className="truncate">{ns.type === 'GLOBAL' ? t('myNamespaces.globalDisplayName') : ns.displayName}</span>{' '}
-                          <NamespaceBadge type={ns.type === 'GLOBAL' ? 'GLOBAL' : 'TEAM'} name={formatNamespaceCoordinate(ns.slug)} className="block max-w-[60%] shrink-0 truncate" />
-                        </span>
-                      </SelectItem>
+                      <NamespaceSelectItem key={ns.slug} namespace={ns} data-analytics-id="skill.publish.namespace.select" />
                     ))}
                   </SelectContent>
                 </Select>}

@@ -253,6 +253,7 @@ class SuiteDiscoveryIntegrationTest {
                 .containsExactlyInAnyOrder("SKILL", "SUITE");
         assertThat(result.items()).allSatisfy(item -> {
             assertThat(item.namespace()).isEqualTo("team-ai");
+            assertThat(item.namespaceDisplayName()).isEqualTo("AI Team");
             assertThat(item.slug()).isEqualTo("starter");
             assertThat(item.available()).isTrue();
         });

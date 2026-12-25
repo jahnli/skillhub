@@ -4,6 +4,7 @@ import type { SkillLifecycleVersion, SkillSummary } from '@/api/types'
 import { buildApiUrl } from '@/api/client'
 import { BUILTIN_SKILL_PUBLISHER_ID, SkillPublisher } from './skill-publisher'
 import { useTranslation } from 'react-i18next'
+import zhGithubSummaries from '@/i18n/locales/zh-github-skill-summaries.json'
 import { useAuth } from '@/features/auth/use-auth'
 import { useStarredIdSet } from '@/features/social/use-star'
 import { Card } from '@/shared/ui/card'
@@ -18,6 +19,9 @@ import { formatCompactCount } from '@/shared/lib/number-format'
 import { formatRelativeTime } from '@/shared/lib/format-relative-time'
 import { formatLocalDateTimeWithSeconds } from '@/shared/lib/date-time'
 import { GitBranch, LayoutGrid, Bookmark, Boxes, ShieldCheck, Clock, Copy, Check, Globe, Users, Lock } from 'lucide-react'
+
+// Match the upstream text so a new sync cannot inherit an outdated translation.
+const chineseSummaries = new Map(Object.entries(zhGithubSummaries))
 
 interface SkillCardProps {
   variant?: 'default' | 'market'
@@ -41,6 +45,9 @@ function formatCardVersion({ version, submissionDate }: SkillLifecycleVersion, s
 export function SkillCard({ skill, onClick, highlightStarred = true, analyticsId, labels, variant = 'default' }: SkillCardProps) {
   const { t, i18n } = useTranslation()
   const isMarket = variant === 'market'
+  const summary = isMarket && skill.source === 'github' && skill.summary && i18n.language.startsWith('zh')
+    ? chineseSummaries.get(skill.summary.trim()) ?? skill.summary
+    : skill.summary
   const [copied, copy] = useCopyToClipboard()
   const { isAuthenticated } = useAuth()
   // Batch highlight via shared ['skills','stars'] — never N× useStar per grid row.
@@ -117,20 +124,19 @@ export function SkillCard({ skill, onClick, highlightStarred = true, analyticsId
     >
       <div className="flex h-full flex-col">
         {isMarket ? (
-          <div className="mb-4 flex min-w-0 items-start gap-3">
-            <div className="flex min-w-0 flex-1 items-start gap-1">
-              <Tooltip text={skill.displayName}>
-                <h3 className="min-w-0 line-clamp-2 text-base font-semibold [overflow-wrap:anywhere]">
-                  {skill.displayName}
-                </h3>
-              </Tooltip>
-              {copyCoordinateButton}
-            </div>
-            <div className="flex max-w-[60%] shrink-0 flex-wrap items-center justify-end gap-1.5">
-              <NamespaceBadge className="block min-w-0 max-w-full truncate" type="TEAM" name={namespaceLabel} tooltip={namespaceLabel} />
+          <>
+            <div className="mb-1.5 flex min-w-0 items-start gap-3">
+              <div className="flex min-w-0 flex-1 items-start gap-1">
+                <Tooltip text={skill.displayName}>
+                  <h3 className="min-w-0 line-clamp-2 text-base font-semibold [overflow-wrap:anywhere]">
+                    {skill.displayName}
+                  </h3>
+                </Tooltip>
+                {copyCoordinateButton}
+              </div>
               {visibilityLabel && (
                 <span
-                  className={`badge-soft max-w-full gap-1 [overflow-wrap:anywhere] ${skill.visibility === 'PUBLIC' ? 'badge-soft-green' : skill.visibility === 'NAMESPACE_ONLY' ? 'badge-soft-blue' : 'bg-muted text-muted-foreground'}`}
+                  className={`badge-soft max-w-[60%] shrink-0 gap-1 [overflow-wrap:anywhere] ${skill.visibility === 'PUBLIC' ? 'badge-soft-green' : skill.visibility === 'NAMESPACE_ONLY' ? 'badge-soft-blue' : 'bg-muted text-muted-foreground'}`}
                   aria-label={`${t('publish.visibility')}: ${visibilityLabel}`}
                 >
                   <VisibilityIcon aria-hidden="true" className="h-3 w-3 shrink-0" />
@@ -138,7 +144,8 @@ export function SkillCard({ skill, onClick, highlightStarred = true, analyticsId
                 </span>
               )}
             </div>
-          </div>
+            <NamespaceBadge className="mb-2 block max-w-full self-start truncate" type="TEAM" name={namespaceLabel} tooltip={namespaceLabel} />
+          </>
         ) : (
           <div className="mb-3 flex min-w-0 items-start gap-3">
             <SkillAvatar name={skill.displayName} url={skill.avatarUrl} seed={`${skill.namespace}/${skill.slug}`} />
@@ -182,10 +189,10 @@ export function SkillCard({ skill, onClick, highlightStarred = true, analyticsId
           </div>
         )}
 
-        {skill.summary && (
-          <Tooltip text={skill.summary}>
+        {summary && (
+          <Tooltip text={summary}>
             <p className={`skill-card-summary mb-3 leading-5 text-muted-foreground [overflow-wrap:anywhere] ${isMarket ? 'text-sm' : 'text-xs'}`}>
-              {skill.summary}
+              {summary}
             </p>
           </Tooltip>
         )}

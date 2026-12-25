@@ -151,7 +151,7 @@ describe('MyNamespacesPage', () => {
     expect(html).toContain('@semi')
     expect(html).toContain('Custom Team')
     expect(html).toContain('User-provided description')
-    expect(html).toContain('@custom-team')
+    expect(html).toContain('@semi/custom-team')
     for (const role of roles) expect(html).toContain(role)
     if (language === 'zh') {
       expect(html).not.toContain('Platform-level public namespace')

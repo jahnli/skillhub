@@ -45,7 +45,9 @@ vi.mock('@/shared/hooks/use-user-queries', () => ({
   useMySkills: () => ({ data: { items: showEmpty ? [] : [skill], total: showEmpty ? 0 : 1, size: 10 }, isLoading: false }),
   useSubmitPromotion: () => ({ mutateAsync: vi.fn() }),
 }))
-vi.mock('@/shared/hooks/use-namespace-queries', () => ({ useMyNamespaces: () => ({ data: [] }) }))
+vi.mock('@/shared/hooks/use-namespace-queries', () => ({ useMyNamespaces: () => ({
+  data: [{ id: 4, slug: 'team', displayName: 'Design', type: 'TEAM' }],
+}) }))
 vi.mock('@/features/skill/use-my-skill-counts', () => ({ useMySkillCounts: (...args: unknown[]) => useMySkillCounts(...args) }))
 vi.mock('@/shared/hooks/use-skill-queries', () => ({
   useArchiveSkill: () => ({ mutateAsync: vi.fn() }),
@@ -100,6 +102,13 @@ afterEach(() => { cleanup(); vi.restoreAllMocks(); vi.unstubAllGlobals() })
 afterAll(() => vi.unstubAllEnvs())
 
 describe('My Skills interactions with real menu and dialog', () => {
+  it('shows the namespace coordinate but filters by the original slug', async () => {
+    render(<MySkillsPage />)
+    fireEvent.click(screen.getByRole('combobox', { name: 'mySkills.namespaceFilterLabel' }))
+    fireEvent.click(await screen.findByRole('option', { name: 'Design @semi/team' }))
+    expect(navigate.mock.calls.at(-1)?.[0].search({ page: 2 })).toMatchObject({ namespace: 'team', page: 0 })
+  })
+
   it('describes the effective private scope in a tooltip while a public request is pending', async () => {
     skill = makeSkill({ ownerReadOnly: false, requestedVisibility: 'PUBLIC' })
     render(<MySkillsPage />)

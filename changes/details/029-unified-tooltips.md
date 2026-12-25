@@ -1,10 +1,12 @@
-# 全站统一 Tooltip 提示
+# 共享 Tooltip 与空间选项提示
 
-日期：2026-12-10
+日期：2026-12-18
 
 ## 覆盖范围
 
-前端原来通过 HTML `title` 显示的悬浮说明统一使用共享 Tooltip，覆盖 Skill 卡片与详情、Suite 资源及版本记录、搜索筛选、审核与合规信息、邀请记录、成员与令牌列表，以及复制、主题切换等操作入口。名称、简介、空间层级、完整版本、坐标、时间和哈希等信息沿用原有文案或数据来源。
+Skill 卡片与详情、Suite 资源及版本记录、搜索筛选、审核与合规信息、邀请记录、成员与令牌列表，以及复制、主题切换等操作入口使用共享 Tooltip。
+
+[空间名称与坐标](013-namespace-localization.md)组件默认通过原生 `title` 提供完整名称与坐标。审核中心的空间选项显式启用共享 Tooltip。下述焦点和 Escape 交互仅适用于共享 Tooltip。
 
 Skill 卡片简介保留三行展示，鼠标悬停或键盘聚焦时可查看完整内容。Markdown 链接与图片的 `title` 同样作为 Tooltip 文案，保留原有链接地址、点击处理和图片替代文字。页面、弹窗及章节标题等用于内容结构的 `title` 属性保留原义。
 
@@ -24,6 +26,7 @@ Skill 卡片简介保留三行展示，鼠标悬停或键盘聚焦时可查看�
 
 - `web/src/shared/ui/tooltip.tsx`、`web/src/app/providers.tsx`：共享提示、全局配置、键盘与禁用状态处理。
 - `web/src/shared/components/namespace-badge.tsx`：空间标签通过 `tooltip` 属性提供提示内容。
+- `web/src/shared/components/namespace-select.tsx` 与 `web/src/features/review/review-center-filter-form.tsx` 区分默认原生提示和审核范围选项的共享提示。
 - `web/src/features/skill/skill-card.tsx`、`web/src/pages/skill-detail.tsx`、`web/src/features/skill/markdown-renderer.tsx`：Skill 信息及 Markdown 链接、图片说明。
 - `web/src/features/suite/`、`web/src/features/review/`、`web/src/features/search/`、`web/src/pages/dashboard/`：套件、审核、搜索及工作台入口的提示替换。
 - `web/src/shared/ui/tooltip.test.tsx`、`web/src/shared/ui/tooltip.test-utils.ts`：延迟、焦点、Escape、截断、空文案、禁用按钮、菜单与选择器组合的回归覆盖及测试辅助。

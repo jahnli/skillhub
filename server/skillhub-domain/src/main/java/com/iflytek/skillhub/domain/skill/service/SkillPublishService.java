@@ -91,10 +91,17 @@ public class SkillPublishService {
     private ReviewAvatarParticipant avatarParticipant;
     private SkillVisibilityService visibilityService;
     private TeamAutoPublicationPolicy teamAutoPublicationPolicy;
+    private com.iflytek.skillhub.domain.githubsync.GithubSyncAutoPublicationPolicy githubSyncAutoPublicationPolicy;
 
     @Autowired(required = false)
     public void setTeamAutoPublicationPolicy(TeamAutoPublicationPolicy policy) {
         this.teamAutoPublicationPolicy = policy;
+    }
+
+    @Autowired(required = false)
+    public void setGithubSyncAutoPublicationPolicy(
+            com.iflytek.skillhub.domain.githubsync.GithubSyncAutoPublicationPolicy policy) {
+        this.githubSyncAutoPublicationPolicy = policy;
     }
 
     @org.springframework.beans.factory.annotation.Autowired
@@ -480,7 +487,7 @@ public class SkillPublishService {
     @Transactional
     public PublishResult publishGithubSyncFromEntries(
             String namespaceSlug, List<PackageEntry> entries, SkillVisibility visibility,
-            UUID ingestionId, String contentSha256, Long expectedSkillId) {
+            UUID ingestionId, String contentSha256, Long expectedSkillId, Long sourceId) {
         if (ingestionId == null || contentSha256 == null || !contentSha256.matches("[0-9a-f]{64}")) {
             throw new IllegalArgumentException("Validated GitHub ingestion and content digest are required");
         }
@@ -489,7 +496,7 @@ public class SkillPublishService {
         }
         PublishResult result = publishFromEntriesInternal(namespaceSlug, entries, "github-sync-publisher", visibility,
                 Set.of(), true, PublicationSource.GITHUB_SYNC, null,
-                new GithubSyncPublicationTarget(expectedSkillId, ingestionId, contentSha256), null);
+                new GithubSyncPublicationTarget(expectedSkillId, ingestionId, contentSha256, sourceId), null);
         // The publication repository assigns the revision with JDBC in the same transaction.
         // Flush pending JPA updates (including SCANNING) first so they cannot overwrite it.
         skillVersionRepository.flush();
@@ -1202,13 +1209,18 @@ public class SkillPublishService {
                             namespace.getId(), version.getVersion(), publisherId,
                             syncTarget.ingestionId());
             reviewTask.captureOwnershipRevision(skill.getOwnershipRevision());
-            // Only rereleases can still qualify for scan-based team auto-publication.
+            // Team grants apply only to rereleases. GitHub sync uses a separate repository grant.
             boolean maySubmit = tokenCapabilities == null
                     || tokenCapabilities.contains(SkillTokenCapabilityPolicy.SUBMIT);
-            Optional<UUID> autoPublicationGrant = rerelease && teamAutoPublicationPolicy != null
-                    ? teamAutoPublicationPolicy.grantForSubmission(
-                            namespace, skill, newSkill, visibility, publisherId, maySubmit)
-                    : Optional.empty();
+            Optional<UUID> autoPublicationGrant = Optional.empty();
+            if (syncTarget != null && githubSyncAutoPublicationPolicy != null) {
+                UUID githubGrant = githubSyncAutoPublicationPolicy.grantForSubmission(
+                        syncTarget.sourceId(), skill, newSkill, visibility);
+                autoPublicationGrant = Optional.ofNullable(githubGrant);
+            } else if (rerelease && teamAutoPublicationPolicy != null) {
+                autoPublicationGrant = teamAutoPublicationPolicy.grantForSubmission(
+                        namespace, skill, newSkill, visibility, publisherId, maySubmit);
+            }
             autoPublicationGrant.ifPresent(grantId -> reviewTask.captureAutoPublicationEligibility(grantId, maySubmit));
             ReviewTask savedReviewTask = reviewTaskRepository.save(reviewTask);
             // Eligible tasks announce themselves to reviewers only if they fall back to normal review.
@@ -1444,7 +1456,7 @@ public class SkillPublishService {
     }
 
     private record GithubSyncPublicationTarget(Long expectedSkillId, UUID ingestionId,
-                                               String contentSha256) {}
+                                               String contentSha256, Long sourceId) {}
 
     private Instant currentTime() {
         return Instant.now(clock);

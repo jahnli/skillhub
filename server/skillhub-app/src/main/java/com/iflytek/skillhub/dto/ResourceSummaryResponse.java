@@ -9,6 +9,7 @@ public record ResourceSummaryResponse(
         String detailUrl,
         Long id,
         String namespace,
+        String namespaceDisplayName,
         String slug,
         String displayName,
         String summary,

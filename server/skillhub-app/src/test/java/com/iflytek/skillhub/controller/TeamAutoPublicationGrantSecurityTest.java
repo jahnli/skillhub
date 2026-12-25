@@ -19,7 +19,11 @@ import java.util.Set;
 import java.util.List;
 import java.time.Instant;
 import java.time.Duration;
+import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
+import java.io.InputStream;
+import java.util.HashMap;
+import java.util.Map;
 import java.nio.charset.StandardCharsets;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
@@ -48,6 +52,12 @@ import com.iflytek.skillhub.domain.review.ReviewDecisionMethod;
 import com.iflytek.skillhub.domain.event.SkillPublishedEvent;
 import com.iflytek.skillhub.domain.event.ReviewSubmittedEvent;
 import static org.awaitility.Awaitility.await;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
@@ -264,7 +274,7 @@ class TeamAutoPublicationGrantSecurityTest {
         var credential = apiTokenService.createToken(publisher, UUID.randomUUID().toString(),
                 "[\"skill:read\",\"skill:submit\"]",
                 invalidation.equals("EXPIRED") ? Instant.now().plusSeconds(8).toString() : null);
-        Submitted submitted = upload(prefix, credential.rawToken());
+        Submitted submitted = submitRerelease(prefix, credential.rawToken());
         var captured = reviews.findById(submitted.reviewId()).orElseThrow();
         assertThat(captured.isSubmissionMaySubmit()).isTrue();
         UUID grantId = captured.getAutoPublicationGrantId();
@@ -284,12 +294,12 @@ class TeamAutoPublicationGrantSecurityTest {
         mockMvc.perform(get("/api/cli/v1/auth/whoami")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + credential.rawToken()))
                 .andExpect(status().isUnauthorized());
-        // Real filters must also reject a new write, without creating a second version.
+        // Real filters must also reject a new write, without creating another version.
         mockMvc.perform(multipart(prefix + "/skills/" + slug + "/publish").file(archive("2.0.0"))
                         .param("visibility", "NAMESPACE_ONLY").param("confirmWarnings", "true")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + credential.rawToken()))
                 .andExpect(status().isUnauthorized());
-        assertThat(versions.findBySkillId(submitted.skillId())).hasSize(1);
+        assertThat(versions.findBySkillId(submitted.skillId())).hasSize(2);
         complete(submitted);
         complete(submitted);
         var approved = reviews.findById(submitted.reviewId()).orElseThrow();
@@ -313,7 +323,7 @@ class TeamAutoPublicationGrantSecurityTest {
         grant(true);
         var credential = apiTokenService.createToken(publisher, UUID.randomUUID().toString(),
                 "[\"skill:read\",\"skill:submit\"]");
-        Submitted submitted = upload("/api/v1", credential.rawToken());
+        Submitted submitted = submitRerelease("/api/v1", credential.rawToken());
         UUID originalGrant = reviews.findById(submitted.reviewId()).orElseThrow().getAutoPublicationGrantId();
         if (revokeToken) {
             apiTokenService.revokeToken(credential.entity().getId(), publisher);
@@ -340,7 +350,8 @@ class TeamAutoPublicationGrantSecurityTest {
         assertThat(pending.getReviewedBy()).isNull();
         assertThat(versions.findById(submitted.versionId()).orElseThrow().getStatus())
                 .isEqualTo(SkillVersionStatus.PENDING_REVIEW);
-        assertThat(skills.findById(submitted.skillId()).orElseThrow().getLatestVersionId()).isNull();
+        assertThat(skills.findById(submitted.skillId()).orElseThrow().getLatestVersionId())
+                .isEqualTo(submitted.sourceVersionId());
         assertThat(events.publications(submitted.versionId())).isZero();
         assertThat(events.handoffs(submitted.versionId())).isEqualTo(1);
     }
@@ -366,7 +377,16 @@ class TeamAutoPublicationGrantSecurityTest {
                 .andExpect(status().isOk());
     }
 
-    private Submitted upload(String prefix, String rawToken) throws Exception {
+    private Submitted submitRerelease(String prefix, String rawToken) throws Exception {
+        // Rerelease reads the original files back from object storage.
+        Map<String, byte[]> objects = new HashMap<>();
+        doAnswer(call -> {
+            objects.put(call.getArgument(0), call.getArgument(1, InputStream.class).readAllBytes());
+            return null;
+        }).when(storage).putObject(anyString(), any(), anyLong(), any());
+        when(storage.getObject(anyString())).thenAnswer(call ->
+                new ByteArrayInputStream(objects.get(call.getArgument(0))));
+
         mockMvc.perform(multipart(prefix + "/skills/" + slug + "/publish").file(archive("1.0.0"))
                         .param("visibility", "NAMESPACE_ONLY").param("confirmWarnings", "true")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + rawToken))
@@ -374,11 +394,25 @@ class TeamAutoPublicationGrantSecurityTest {
         var skill = skills.findByNamespaceIdAndSlugAndOwnerId(namespaceId, "auto-lifecycle", publisher).orElseThrow();
         var publishedVersions = versions.findBySkillId(skill.getId());
         assertThat(publishedVersions).hasSize(1);
-        var version = publishedVersions.getFirst();
+        var source = publishedVersions.getFirst();
+        assertThat(source.getStatus()).isEqualTo(SkillVersionStatus.PUBLISHED);
+        assertThat(skill.getLatestVersionId()).isEqualTo(source.getId());
+        assertThat(reviews.findBySkillVersionIdAndStatus(source.getId(), ReviewTaskStatus.PENDING)).isEmpty();
+
+        // Team grants apply to a rerelease, while the initial upload publishes directly.
+        mockMvc.perform(post(prefix + "/skills/{namespace}/{skill}/versions/{version}/rerelease",
+                        slug, skill.getSlug(), source.getVersion())
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + rawToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"confirmWarnings\":true}"))
+                .andExpect(status().isOk());
+        var allVersions = versions.findBySkillId(skill.getId());
+        assertThat(allVersions).hasSize(2);
+        var version = allVersions.stream().filter(v -> !v.getId().equals(source.getId())).findFirst().orElseThrow();
         var review = reviews.findBySkillVersionIdAndStatus(version.getId(), ReviewTaskStatus.PENDING).orElseThrow();
         var audit = audits.findLatestActiveByVersionIdAndScannerType(version.getId(), ScannerType.SKILL_SCANNER)
                 .orElseThrow();
-        return new Submitted(skill.getId(), version.getId(), review.getId(), audit.getTaskId());
+        return new Submitted(skill.getId(), source.getId(), version.getId(), review.getId(), audit.getTaskId());
     }
 
     private void complete(Submitted submitted) {
@@ -400,7 +434,7 @@ class TeamAutoPublicationGrantSecurityTest {
         return new MockMultipartFile("file", "skill.zip", "application/zip", bytes.toByteArray());
     }
 
-    private record Submitted(Long skillId, Long versionId, Long reviewId, String scanTaskId) {}
+    private record Submitted(Long skillId, Long sourceVersionId, Long versionId, Long reviewId, String scanTaskId) {}
 
     private MockHttpSession session(String userId) {
         PlatformPrincipal principal = new PlatformPrincipal(userId, userId, userId + "@example.com", null,

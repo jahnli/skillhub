@@ -5,7 +5,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { fetchJson } from '@/api/client'
 import type { PagedResponse, SkillSummary } from '@/api/types'
-import { flattenMarketSkills, useMarketSkills } from './use-market-skills'
+import { flattenMarketSkills, getMarketSourceCounts, useMarketSkills } from './use-market-skills'
 import { legacyGithubMarketSearch } from './market-route-search'
 import { announcePublication, listenForPublications } from '@/shared/lib/catalog-updates'
 
@@ -28,6 +28,23 @@ function deferred<T>() {
   return { promise, resolve }
 }
 const params = { q: '', source: 'platform' as const, sort: 'newest', size: 2 }
+
+describe('market source counts', () => {
+  it('preserves the same totals across the three source selections', () => {
+    const counts = { all: 42, platform: 26, github: 16 }
+    expect(getMarketSourceCounts('platform', 26, 16)).toEqual(counts)
+    expect(getMarketSourceCounts('github', 16, 26)).toEqual(counts)
+    expect(getMarketSourceCounts('all', 42, 16)).toEqual(counts)
+  })
+
+  it('distinguishes zero results from unavailable or inconsistent totals', () => {
+    expect(getMarketSourceCounts('github', 0, 26)).toEqual({ all: 26, platform: 26, github: 0 })
+    expect(getMarketSourceCounts('all', 0, undefined)).toEqual({ all: 0, platform: 0, github: 0 })
+    expect(getMarketSourceCounts('all', undefined, 16)).toEqual({})
+    expect(getMarketSourceCounts('platform', 26, undefined)).toEqual({ platform: 26 })
+    expect(getMarketSourceCounts('all', 14, 16)).toEqual({ all: 14 })
+  })
+})
 
 describe('incremental market discovery', () => {
   it('opens the requested legacy page, can load earlier results and keeps page-zero caches separate', async () => {

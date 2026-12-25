@@ -47,8 +47,8 @@ function values(node, sf, file) {
 }
 function eventFor(tag, prop, attrs, ids) {
   if (ids.includes('skill.detail.render')) return 'structural'
-  if (tag === 'SelectItem') return 'radix-item-intent'
-  if (tag === 'SelectTrigger') return 'click+keydown-intent'
+  if (tag === 'SelectItem' || tag === 'NamespaceSelectItem') return 'radix-item-intent'
+  if (tag === 'SelectTrigger' || tag === 'NamespaceSelectTrigger') return 'click+keydown-intent'
   if (tag === 'form' || tag === 'SearchBar') return 'submit'
   if (tag === 'UploadZone') return prop === 'pickerAnalyticsId' ? 'click' : prop === 'folderAnalyticsId' ? 'change' : 'click+keydown+change+drop'
   if (tag === 'SelectFilter') return 'change'

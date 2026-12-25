@@ -1,5 +1,6 @@
 package com.iflytek.skillhub.dto;
 
+import com.iflytek.skillhub.auth.connection.gateway.GatewayConnectionConfiguration;
 import java.time.Instant;
 
 public record LoginConnectionResponse(
@@ -15,8 +16,12 @@ public record LoginConnectionResponse(
         Instant updatedAt,
         String protocol,
         String casCallbackUrl,
+        String dingtalkCallbackUrl,
         String samlSpEntityId,
-        String samlAcsUrl
+        String samlAcsUrl,
+        String wecomCallbackUrl,
+        String gatewayCallbackUrl,
+        String oidcCallbackUrl
 ) {
     public record LoginConnectionRevisionResponse(
             String id,
@@ -29,6 +34,9 @@ public record LoginConnectionResponse(
             CasLoginConnectionRequest.Settings casConfiguration,
             SamlLoginConnection.Settings samlConfiguration,
             FeishuLoginConnectionRequest.Settings feishuConfiguration,
+            DingTalkLoginConnectionRequest.Settings dingtalkConfiguration,
+            WorkplaceLoginConnectionRequest.Settings wecomConfiguration,
+            GatewayConnectionConfiguration gatewayConfiguration,
             LoginConnectionTestResponse ldapConnectionCheck,
             LoginConnectionTestResponse ldapEmployeeCheck,
             Instant lastSuccessfulLoginAt

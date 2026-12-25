@@ -2,6 +2,7 @@ import { useMutation, useQuery } from '@tanstack/react-query'
 import { useId, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { EnrollmentImpact, EnrollmentImpactRequest, EnrollmentPolicy, EnrollmentTarget } from '@/api/client'
+import { NamespaceChoice } from '@/shared/components/namespace-select'
 import { Pagination } from '@/shared/components/pagination'
 import { formatLocalDateTime } from '@/shared/lib/date-time'
 import { Button } from '@/shared/ui/button'
@@ -14,6 +15,12 @@ import type { EnrollmentScope, ManagedEnrollmentPolicy } from './namespace-enrol
 export type RuleAction = 'edit' | 'enable' | 'pause' | 'archive'
 type Audience = NonNullable<EnrollmentPolicy['audience']>
 const MAX_RULE_SELECTION = 50
+
+function TargetLabel({ target }: { target: EnrollmentTarget }) {
+  return target.slug
+    ? <NamespaceChoice namespace={{ slug: target.slug, displayName: target.displayName }} />
+    : target.displayName || target.id
+}
 
 type Props = {
   scope: EnrollmentScope
@@ -200,8 +207,8 @@ export function RuleDialog(props: Props) {
                   <p className="text-sm font-medium">{t('namespaceEnrollment.selectedTargets', { count: targets.length })}</p>
                   {targets.map((target) => (
                     <EnrollmentChoice key={target.id} data-testid={'enrollment-selected-target-' + target.id} checked
-                      onChange={() => toggleTarget(target, false)} description={target.slug ? '@' + target.slug : undefined}>
-                      {target.displayName || target.slug || target.id}
+                      onChange={() => toggleTarget(target, false)}>
+                      <TargetLabel target={target} />
                     </EnrollmentChoice>
                   ))}
                 </div>
@@ -217,8 +224,8 @@ export function RuleDialog(props: Props) {
                 return typeof target.id === 'number' ? (
                   <EnrollmentChoice key={target.id} data-testid={'enrollment-target-' + target.id} checked={selected}
                     disabled={!selected && targets.length >= MAX_RULE_SELECTION}
-                    onChange={(event) => toggleTarget(target, event.target.checked)} description={target.slug ? '@' + target.slug : undefined}>
-                    {target.displayName || target.slug || target.id}
+                    onChange={(event) => toggleTarget(target, event.target.checked)}>
+                    <TargetLabel target={target} />
                   </EnrollmentChoice>
                 ) : null
               })}

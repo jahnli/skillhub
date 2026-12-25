@@ -67,6 +67,7 @@ public class ResourceDiscoveryAppService {
                                 + "/" + item.namespace() + "/" + item.slug(),
                         item.id(),
                         item.namespace(),
+                        item.namespaceDisplayName(),
                         item.slug(),
                         item.displayName(),
                         item.summary(),

@@ -14,6 +14,7 @@ const authMethodsFixture = vi.hoisted(() => ({
   reason: undefined as string | undefined,
   oauthFailure: undefined as string | undefined,
   enterpriseError: undefined as string | undefined,
+  enterpriseRequestId: undefined as string | undefined,
   enterpriseResume: undefined as string | undefined,
   organization: undefined as string | undefined,
   getMe: vi.fn(),
@@ -24,6 +25,7 @@ const authMethodsFixture = vi.hoisted(() => ({
   ldapEnabled: false,
   casEnabled: false,
   samlEnabled: false,
+  gatewayEnabled: false,
   directEnabled: false,
   isError: false,
   localCapabilitiesMissing: false,
@@ -46,6 +48,7 @@ vi.mock('@tanstack/react-router', () => ({
     reason: authMethodsFixture.reason,
     oauthFailure: authMethodsFixture.oauthFailure,
     enterpriseError: authMethodsFixture.enterpriseError,
+    enterpriseRequestId: authMethodsFixture.enterpriseRequestId,
     enterpriseResume: authMethodsFixture.enterpriseResume,
     organization: authMethodsFixture.organization,
   }),
@@ -55,10 +58,20 @@ vi.mock('react-i18next', async () => {
   const actual = await vi.importActual<typeof import('react-i18next')>('react-i18next')
   return {
     ...actual,
-    useTranslation: () => ({
-      t: (key: string) => authMethodsFixture.localize ? koreanI18n.t(key) : key,
-      i18n: { resolvedLanguage: 'en' },
-    }),
+    useTranslation: () => {
+      const t = (key: string, options?: unknown) => {
+        if (!authMethodsFixture.localize) return key
+        const requestId = options && typeof options === 'object' && 'requestId' in options
+          && typeof options.requestId === 'string'
+          ? options.requestId
+          : undefined
+        return requestId === undefined ? koreanI18n.t(key) : koreanI18n.t(key, { requestId })
+      }
+      return {
+        t,
+        i18n: { resolvedLanguage: 'en' },
+      }
+    },
   }
 })
 
@@ -79,6 +92,7 @@ vi.mock('@/api/client', () => ({
   getEnterpriseLdapRuntimeConfig: () => ({ enabled: authMethodsFixture.ldapEnabled }),
   getEnterpriseCasRuntimeConfig: () => ({ enabled: authMethodsFixture.casEnabled }),
   getEnterpriseSamlRuntimeConfig: () => ({ enabled: authMethodsFixture.samlEnabled }),
+  getEnterpriseGatewayRuntimeConfig: () => ({ enabled: authMethodsFixture.gatewayEnabled }),
 }))
 
 vi.mock('@/features/auth/auth-shell', () => ({
@@ -174,6 +188,7 @@ describe('LoginPage', () => {
     authMethodsFixture.ldapEnabled = false
     authMethodsFixture.casEnabled = false
     authMethodsFixture.samlEnabled = false
+    authMethodsFixture.gatewayEnabled = false
     authMethodsFixture.directEnabled = false
     authMethodsFixture.isError = false
     authMethodsFixture.localCapabilitiesMissing = false
@@ -252,6 +267,19 @@ describe('LoginPage', () => {
     expect(screen.getByRole('alert').textContent).toBe('login.enterpriseSignInUnavailable')
     expect(screen.queryByLabelText('login.password')).toBeNull()
     expect((await screen.findByText('organization discovery')).closest('[hidden]')).toBeNull()
+  })
+
+  it('shows a correlation request identifier on an unavailable enterprise callback', async () => {
+    authMethodsFixture.enterpriseEnabled = true
+    authMethodsFixture.enterpriseError = 'unavailable'
+    authMethodsFixture.enterpriseRequestId = 'abc-123'
+    authMethodsFixture.getMe.mockResolvedValue(null)
+    authMethodsFixture.localize = true
+    await koreanI18n.init({ lng: 'ko', resources: { ko: { translation: ko } } })
+    render(<I18nextProvider i18n={koreanI18n}><LoginPage /></I18nextProvider>)
+
+    expect(screen.getByRole('alert').textContent).toContain('조직 로그인을 완료하지 못했습니다')
+    expect(screen.getByText('요청 ID: abc-123')).toBeTruthy()
   })
 
   it('offers organization discovery when LDAP is enabled without OIDC', () => {
@@ -384,7 +412,7 @@ describe('LoginPage', () => {
     expect(screen.getByText('systemConfig.passwordDisabled')).toBeTruthy()
   })
 
-  it.each(['casEnabled', 'samlEnabled'] as const)('offers organization discovery with only %s', (flag) => {
+  it.each(['casEnabled', 'samlEnabled', 'gatewayEnabled'] as const)('offers organization discovery with only %s', (flag) => {
     authMethodsFixture[flag] = true
     render(<LoginPage />)
 

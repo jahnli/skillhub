@@ -30,6 +30,7 @@ interface MarketSearchControlsProps extends MarketScopeProps {
   }
   children?: ReactNode
   source: SkillSource
+  sourceCounts?: Partial<Record<SkillSource, number>>
   onSourceChange: (value: SkillSource) => void
   labels: LabelItem[]
   selectedLabel: string
@@ -60,6 +61,7 @@ export function MarketSearchControls(props: MarketSearchControlsProps) {
   const searchTerm = labelSearch.trim().toLocaleLowerCase()
   const matchingLabels = props.labels.filter(label => `${label.displayName} ${label.slug}`.toLocaleLowerCase().includes(searchTerm))
   const desktopLabels = searchTerm ? matchingLabels : props.labels.slice(6)
+  const badgeDigits = Math.max(2, ...Object.values(props.sourceCounts ?? {}).map(count => String(count).length))
 
   useEffect(() => {
     if ((!desktopOpen && !mobileOpen) || typeof window.matchMedia !== 'function') return
@@ -140,20 +142,29 @@ export function MarketSearchControls(props: MarketSearchControlsProps) {
           </>
         )}
 
-        <div className="mt-3.5 flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-5">
+        <div className={cn('flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-5', props.starredOnly || props.repositoryView ? 'mt-3.5' : 'mt-5')}>
           {!props.starredOnly ? (
             <>
               <span className="text-xs text-muted-foreground" id="market-source-label">{t('search.source.label')}</span>
-              <div role="group" aria-labelledby="market-source-label" className="grid grid-cols-3 gap-1 rounded-lg bg-secondary/60 p-1 sm:w-[348px]">
+              <div role="group" aria-labelledby="market-source-label" className="flex min-w-0 gap-1 rounded-lg bg-secondary/60 p-1 sm:w-[396px]">
                 {(['all', 'platform', 'github'] as const).map(value => {
                   const Icon = value === 'platform' ? LayoutGrid : value === 'github' ? GitBranch : Layers
+                  const count = props.sourceCounts?.[value]
+                  const active = props.source === value
                   return (
                     <Tooltip key={value} text={t(`search.source.${value}Hint`)}>
-                      <Button size="default" variant="ghost" data-analytics-id="search.source.filter" aria-pressed={props.source === value}
+                      <Button size="default" variant="ghost" data-analytics-id="search.source.filter" aria-pressed={active}
                         onClick={() => props.onSourceChange(value)}
-                        className={cn('h-8 min-w-0 gap-1.5 px-1 text-xs sm:text-[13px]', props.source === value && 'border border-border bg-card shadow-sm hover:bg-card')}>
-                        <Icon aria-hidden="true" className="h-4 w-4 shrink-0" />
+                        className={cn('relative h-9 min-w-0 flex-auto gap-1.5 border border-transparent px-0 text-xs min-[460px]:px-1 sm:text-[13px]', active && 'border-border bg-card shadow-sm hover:bg-card')}>
+                        <Icon aria-hidden="true" className="hidden h-4 w-4 shrink-0 min-[460px]:block" />
                         <span className="truncate">{t(`search.source.${value}`)}</span>
+                        {count !== undefined && (
+                          <span style={{ width: `calc(1.25rem + ${badgeDigits - 2}ch)` }}
+                            className={cn('absolute -top-3 right-0 inline-flex h-5 items-center justify-center rounded-full text-[11px] font-semibold leading-none tabular-nums',
+                            active ? 'bg-primary text-primary-foreground' : 'bg-accent text-accent-foreground')}>
+                            {count}
+                          </span>
+                        )}
                       </Button>
                     </Tooltip>
                   )

@@ -2,7 +2,8 @@ import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { namespaceApi } from '@/api/client'
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/shared/ui/select'
+import { NamespaceChoice, NamespaceSelectItem, NamespaceSelectTrigger } from '@/shared/components/namespace-select'
+import { Select, SelectContent, SelectItem, SelectValue } from '@/shared/ui/select'
 
 export interface MarketScopeProps {
   viewer: string | null
@@ -26,9 +27,11 @@ export function MarketScopeSelect({ viewer, namespace, publicOnly, onScopeChange
       if (next === 'retry') { void namespaces.refetch(); return }
       onScopeChange(next.startsWith('@') ? next.slice(1) : '', next === 'public' ? true : undefined)
     }}>
-      <SelectTrigger aria-label={t('search.market.scope')} className="h-[var(--control-sm-height)] w-auto min-w-24 max-w-48 px-2.5 py-0 font-medium sm:min-w-32">
-        <SelectValue>{namespace ? selected?.displayName || `@${namespace}` : t(publicOnly ? 'search.market.public' : 'search.market.all')}</SelectValue>
-      </SelectTrigger>
+      <NamespaceSelectTrigger aria-label={t('search.market.scope')} className="h-[var(--control-sm-height)] w-auto min-w-24 max-w-full px-2.5 py-0 font-medium sm:min-w-32 sm:max-w-72">
+        <SelectValue>
+          {namespace ? <NamespaceChoice namespace={selected ?? { slug: namespace }} /> : t(publicOnly ? 'search.market.public' : 'search.market.all')}
+        </SelectValue>
+      </NamespaceSelectTrigger>
       <SelectContent
         density="compact"
         align="start"
@@ -39,7 +42,7 @@ export function MarketScopeSelect({ viewer, namespace, publicOnly, onScopeChange
         </SelectItem>
         <SelectItem value="public">{t('search.market.public')}</SelectItem>
         {namespaces.data?.map(item => (
-          <SelectItem key={item.slug} value={`@${item.slug}`}>{item.displayName} (@{item.slug})</SelectItem>
+          <NamespaceSelectItem key={item.slug} namespace={item} value={`@${item.slug}`} />
         ))}
         {namespaces.isLoading && <SelectItem disabled value="loading">{t('common.loading')}</SelectItem>}
         {namespaces.isError && <SelectItem value="retry">{t('search.market.retryNamespaces')}</SelectItem>}

@@ -77,6 +77,9 @@ public class NotificationEventListener {
     @Async("skillhubEventExecutor")
     @TransactionalEventListener
     public void onSkillPublished(SkillPublishedEvent event) {
+        if ("github-sync-publisher".equals(event.publisherId())) {
+            return;
+        }
         skillRepository.findById(event.skillId()).ifPresent(skill -> {
             if (!ownerAccess.isResponsible(skill, event.publisherId())) {
                 return;
@@ -181,6 +184,9 @@ public class NotificationEventListener {
     @Async("skillhubEventExecutor")
     @TransactionalEventListener
     public void onReviewApproved(ReviewApprovedEvent event) {
+        if ("github-sync-publisher".equals(event.submitterId())) {
+            return;
+        }
         skillRepository.findById(event.skillId()).ifPresent(skill -> {
             String title = "Review approved: " + skillDisplayName(skill);
             Map<String, Object> body = bodyWithSkill(skill);

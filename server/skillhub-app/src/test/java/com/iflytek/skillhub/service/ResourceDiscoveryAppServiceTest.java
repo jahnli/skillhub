@@ -29,10 +29,10 @@ class ResourceDiscoveryAppServiceTest {
     void attachesLabelsToSuitesWithOneBatchAndNeverToSkills() {
         Instant now = Instant.parse("2026-09-11T00:00:00Z");
         ResourceHit suite = new ResourceHit(
-                "SUITE", 1L, "semi", "suite", "Suite", "Summary", "1.0.0",
+                "SUITE", 1L, "team-ai", "AI Team", "suite", "Suite", "Summary", "1.0.0",
                 "PUBLIC", 1, true, now);
         ResourceHit skill = new ResourceHit(
-                "SKILL", 2L, "semi", "skill", "Skill", "Summary", "1.0.0",
+                "SKILL", 2L, "semi", "semi", "skill", "Skill", "Summary", "1.0.0",
                 "PUBLIC", 2, true, now);
         when(queryService.search(anyQuery())).thenReturn(new ResourcePage(List.of(suite, skill), 2, 0, 20));
         SkillLabelDto label = new SkillLabelDto("automation", "RECOMMENDED", "Automation");
@@ -41,6 +41,8 @@ class ResourceDiscoveryAppServiceTest {
         var response = service.search(
                 null, null, "SUITE", "newest", 0, 20, Set.of(), List.of("Automation"));
 
+        assertThat(response.items().getFirst().namespaceDisplayName()).isEqualTo("AI Team");
+        assertThat(response.items().getFirst().detailUrl()).isEqualTo("/suite/team-ai/suite");
         assertThat(response.items()).filteredOn(item -> item.resourceType().equals("SUITE"))
                 .singleElement().extracting(item -> item.labels()).isEqualTo(List.of(label));
         assertThat(response.items()).filteredOn(item -> item.resourceType().equals("SKILL"))

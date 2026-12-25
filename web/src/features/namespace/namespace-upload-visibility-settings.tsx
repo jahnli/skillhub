@@ -46,7 +46,7 @@ export function NamespaceUploadVisibilitySettings({ namespace }: { namespace: Na
           <p role="status" className="text-sm text-muted-foreground">{t('namespaceManagement.uploadVisibility.privateOnly')}</p>
         )}
       </fieldset>
-      <Button type="button" data-analytics-id="namespace.upload-visibility.save" disabled={!changed || !choices.length || update.isPending} onClick={save}>
+      <Button type="button" data-analytics-id="namespace.upload.visibility.save" disabled={!changed || !choices.length || update.isPending} onClick={save}>
         {t('namespaceManagement.uploadVisibility.save')}
       </Button>
     </Card>

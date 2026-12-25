@@ -10,7 +10,7 @@ import { createRedirectAuthenticated, createRequireAuth, isSafeAuthReturnTo } fr
 import { captureInvitationFragment } from '@/shared/lib/namespace-invitation'
 import { validateReviewSearch } from '@/features/review/review-route-search'
 import { legacyGithubMarketSearch, validateMarketSearch } from '@/features/search/market-route-search'
-import { parseOrganizationSlug, type LoginSearch } from '@/features/auth/enterprise-login-recovery'
+import { parseEnterpriseRequestId, parseOrganizationSlug, type LoginSearch } from '@/features/auth/enterprise-login-recovery'
 import { tryCasdoorSilentLogin } from '@/features/auth/casdoor-silent-login'
 
 /**
@@ -42,6 +42,7 @@ const LandingPage = createLazyRouteComponent(() => import('@/pages/landing'), 'L
 const HomePage = createLazyRouteComponent(() => import('@/pages/home'), 'HomePage')
 const LoginPage = createLazyRouteComponent(() => import('@/pages/login'), 'LoginPage')
 const OrganizationLoginConfirmationPage = createLazyRouteComponent(() => import('@/pages/organization-login-confirmation'), 'OrganizationLoginConfirmationPage')
+const EnterpriseSetupPage = createLazyRouteComponent(() => import('@/pages/enterprise-setup'), 'EnterpriseSetupPage')
 const DeviceAuthPage = createLazyRouteComponent(() => import('@/pages/device'), 'DeviceAuthPage')
 const ResetPasswordPage = createLazyRouteComponent(() => import('@/pages/reset-password'), 'ResetPasswordPage')
 const PrivacyPolicyPage = createLazyRouteComponent(() => import('@/pages/privacy'), 'PrivacyPolicyPage')
@@ -136,6 +137,9 @@ const MySubscriptionsPage = createLazyRouteComponent(() => import('@/pages/dashb
 const NotificationsPage = createLazyRouteComponent(() => import('@/pages/notifications'), 'NotificationsPage')
 const TokensPage = createLazyRouteComponent(() => import('@/pages/dashboard/tokens'), 'TokensPage')
 const CliAuthPage = createLazyRouteComponent(() => import('@/pages/cli-auth'), 'CliAuthPage')
+const AccountSettingsPage = createLazyRouteComponent(
+  () => import('@/pages/settings/accounts'), 'AccountSettingsPage',
+)
 const SecuritySettingsPage = createLazyRouteComponent(
   () => import('@/pages/settings/security'),
   'SecuritySettingsPage',
@@ -175,6 +179,11 @@ const SystemConfigPage = createRoleProtectedRouteComponent(
 const AdminNamespaceEnrollmentPage = createRoleProtectedRouteComponent(
   () => import('@/pages/admin/namespace-enrollment'),
   'AdminNamespaceEnrollmentPage',
+  ['SUPER_ADMIN'],
+)
+const AdminOrganizationLoginPolicyPage = createRoleProtectedRouteComponent(
+  () => import('@/pages/admin/organization-login-policy'),
+  'AdminOrganizationLoginPolicyPage',
   ['SUPER_ADMIN'],
 )
 const AdminNamespacesPage = createRoleProtectedRouteComponent(
@@ -243,6 +252,7 @@ const loginRoute = createRoute({
     oauthFailure: parseOAuthFailure(search.oauthFailure),
     organization: parseOrganizationSlug(search.organization),
     enterpriseError: search.enterpriseError === 'unavailable' ? 'unavailable' : undefined,
+    enterpriseRequestId: parseEnterpriseRequestId(search.enterpriseRequestId),
     enterpriseResume: search.enterpriseResume === 'cancelled' ? 'cancelled' : undefined,
   }),
   component: LoginPage,
@@ -252,11 +262,20 @@ const organizationLoginConfirmationRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: 'login/organization-confirmation',
   validateSearch: (search: Record<string, unknown>) => ({
-    attempt: typeof search.attempt === 'string' && /^(?:[abcdl]|saml_)[A-Za-z0-9_-]{43}$/.test(search.attempt)
+    attempt: typeof search.attempt === 'string' && /^(?:[abcdl]|saml_|gateway_)[A-Za-z0-9_-]{43}$/.test(search.attempt)
       ? search.attempt
       : undefined,
   }),
   component: OrganizationLoginConfirmationPage,
+})
+
+const enterpriseSetupRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: 'enterprise-setup',
+  validateSearch: (search: Record<string, unknown>): { token?: string } => ({
+    token: typeof search.token === 'string' && search.token ? search.token : undefined,
+  }),
+  component: EnterpriseSetupPage,
 })
 
 const resetPasswordRoute = createRoute({
@@ -503,7 +522,11 @@ type OrganizationListSearch = {
   oidcLink?: OrganizationLinkStatus
   casLink?: OrganizationLinkStatus
   samlLink?: OrganizationLinkStatus
+  gatewayLink?: OrganizationLinkStatus
   feishuLink?: OrganizationLinkStatus
+  dingtalkLink?: OrganizationLinkStatus
+  wecomLink?: OrganizationLinkStatus
+  dingtalkTrial?: 'passed' | 'unavailable'
 }
 
 const dashboardOrganizationsRoute = createRoute({
@@ -514,7 +537,11 @@ const dashboardOrganizationsRoute = createRoute({
     oidcLink: parseOrganizationLinkStatus(search.oidcLink),
     casLink: parseOrganizationLinkStatus(search.casLink),
     samlLink: parseOrganizationLinkStatus(search.samlLink),
+    gatewayLink: parseOrganizationLinkStatus(search.gatewayLink),
     feishuLink: parseOrganizationLinkStatus(search.feishuLink),
+    dingtalkLink: parseOrganizationLinkStatus(search.dingtalkLink),
+    wecomLink: parseOrganizationLinkStatus(search.wecomLink),
+    dingtalkTrial: allowedSearchValue(search.dingtalkTrial, ['passed', 'unavailable']),
   }),
   component: OrganizationsPage,
 })
@@ -534,6 +561,9 @@ export type OrganizationDetailSearch = {
   samlConnection?: string
   samlPage?: number
   samlTrial?: 'passed' | 'cancelled' | 'failed'
+  gatewayConnection?: string
+  gatewayPage?: number
+  gatewayTrial?: 'passed' | 'cancelled' | 'failed'
 }
 
 function organizationListPage(value: unknown): number | undefined {
@@ -575,9 +605,13 @@ const dashboardOrganizationMembersRoute = createRoute({
         const samlConnection = organizationResourceId(search.samlConnection)
         const samlTrial = allowedSearchValue(search.samlTrial, ['passed', 'cancelled', 'failed'])
         const samlPage = search.samlPage === 0 ? 0 : organizationListPage(search.samlPage)
-        return { section, view, ...(samlConnection && { samlConnection, samlPage, samlTrial }) }
+        const gatewayConnection = organizationResourceId(search.gatewayConnection)
+        const gatewayTrial = allowedSearchValue(search.gatewayTrial, ['passed', 'cancelled', 'failed'])
+        const gatewayPage = search.gatewayPage === 0 ? 0 : organizationListPage(search.gatewayPage)
+        return { section, view, ...(samlConnection && { samlConnection, samlPage, samlTrial }),
+          ...(gatewayConnection && { gatewayConnection, gatewayPage, gatewayTrial }) }
       }
-      const sourceId = view === 'directory' ? organizationResourceId(search.sourceId) : undefined
+      const sourceId = view === 'directory' || view === 'feishu-history' ? organizationResourceId(search.sourceId) : undefined
       return view ? { section, view, ...(sourceId && { sourceId }) } : { section }
     }
     return {}
@@ -815,10 +849,8 @@ const settingsNotificationsRoute = createRoute({
 const settingsAccountsRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: 'settings/accounts',
-  beforeLoad: async (ctx) => {
-    await requireAuth(ctx)
-    throw redirect({ to: '/settings/security' })
-  },
+  beforeLoad: requireAuth,
+  component: AccountSettingsPage,
 })
 
 const skillOverviewRoute = createRoute({
@@ -863,6 +895,13 @@ const adminNamespaceEnrollmentRoute = createRoute({
   component: AdminNamespaceEnrollmentPage,
 })
 
+const adminOrganizationLoginPolicyRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: 'admin/organization-login-policy',
+  beforeLoad: requireAuth,
+  component: AdminOrganizationLoginPolicyPage,
+})
+
 const adminNamespacesRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: 'admin/namespaces',
@@ -880,6 +919,7 @@ const routeTree = rootRoute.addChildren([
   skillsRoute,
   loginRoute,
   organizationLoginConfirmationRoute,
+  enterpriseSetupRoute,
   resetPasswordRoute,
   privacyRoute,
   searchRoute,
@@ -936,6 +976,7 @@ const routeTree = rootRoute.addChildren([
   adminLabelsRoute,
   systemConfigRoute,
   adminNamespaceEnrollmentRoute,
+  adminOrganizationLoginPolicyRoute,
   adminNamespacesRoute,
 ])
 

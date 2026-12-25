@@ -35,24 +35,24 @@ public record SearchQuery(
 
 // 搜索可见范围投影，由应用服务层根据当前用户计算
 public record SearchVisibilityScope(
-    boolean includeAllPublic,        // 是否包含所有 PUBLIC 技能
-    Set<Long> memberNamespaceIds,    // 用户是 MEMBER 的 namespace（可见 NAMESPACE_ONLY）
-    Set<Long> adminNamespaceIds,     // 管理上下文，门户搜索不因此展示 PRIVATE
-    String userId                    // 当前用户 ID，匿名为 null；PRIVATE 在“我的技能”管理
+    String userId,
+    Set<Long> memberNamespaceIds,
+    Set<Long> adminNamespaceIds,
+    boolean platformWideAccess
 ) {}
 ```
 
-ACL 投影计算规则：
-- 匿名用户：`includeAllPublic=true`，其余为空集，`userId=null`
-- 已登录用户：`includeAllPublic=true`，`memberNamespaceIds` = 用户所属空间，`adminNamespaceIds` = 用户是 ADMIN 以上的空间，`userId` = 当前用户 ID
+门户市场根据当前 `skill.visibility` 过滤活跃且未隐藏的 Skill，避免依赖尚未刷新的索引权限。匿名访问或仅公开查询只展示公开结果。登录用户还可看到所属空间的成员可见结果。空间管理权限本身不授予私有结果的搜索权。
 
-一期 PostgreSQL 实现中，`SearchVisibilityScope` 转换为 WHERE 条件：
+仅门户市场的 `SUPER_ADMIN` 用户获得 `platformWideAccess`，可跨空间搜索成员可见和私有 Skill。兼容接口、可安装版本搜索和任务发现不启用此权限。PostgreSQL 查询的可见性条件可概括为
+
 ```sql
-WHERE (visibility = 'PUBLIC')
-   OR (visibility = 'NAMESPACE_ONLY' AND namespace_id IN (:memberNamespaceIds))
+WHERE s.visibility = 'PUBLIC'
+   OR (NOT :publicOnly AND :userId IS NOT NULL AND (
+       (s.visibility = 'NAMESPACE_ONLY' AND s.namespace_id IN (:memberNamespaceIds))
+       OR (:platformWideAccess AND s.visibility IN ('NAMESPACE_ONLY', 'PRIVATE'))
+   ))
 ```
-
-门户市场仅展示公开技能和当前用户所属空间的成员可见技能；即使本人或管理员有权访问 PRIVATE 详情，也不会将其列入市场。私有技能在“我的技能”管理。查询权限使用当前 `skill.visibility`，不信任可能尚未刷新的索引范围。
 
 迁移到 ES 时，`SearchVisibilityScope` 可直接映射为 bool query 的 should/filter 子句。
 

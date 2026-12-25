@@ -1,7 +1,6 @@
 /** @vitest-environment jsdom */
 
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
-import type { ReactNode } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { SkillSuite, SkillSuiteMemberCandidate } from '@/api/types'
 import { SuiteEditor } from './suite-editor'
@@ -49,7 +48,13 @@ vi.mock('@/features/suite/suite-bundle-import', async (importOriginal) => {
 })
 vi.mock('@/shared/hooks/use-debounce', () => ({ useDebounce: (value: string) => value }))
 vi.mock('@/shared/hooks/use-namespace-queries', () => ({
-  useMyNamespaces: () => ({ data: [{ id: 1, slug: 'semi' }] }),
+  useMyNamespaces: () => ({
+    data: [
+      { id: 1, slug: 'semi', type: 'GLOBAL', displayName: 'Global' },
+      { id: 2, slug: 'eed', type: 'TEAM', displayName: '  工程事业部  ' },
+      { id: 3, slug: 'hr', type: 'TEAM', displayName: ' ' },
+    ],
+  }),
 }))
 vi.mock('@/shared/hooks/use-suite-queries', () => ({
   useCreateSuite: () => mocks.create,
@@ -57,13 +62,6 @@ vi.mock('@/shared/hooks/use-suite-queries', () => ({
   useSuiteDetail: () => mocks.detail,
   useSuiteMemberCandidates: () => ({ data: mocks.candidates, isLoading: false }),
   useUpdateSuiteDraft: () => mocks.update,
-}))
-vi.mock('@/shared/ui/select', () => ({
-  Select: ({ children }: { children?: ReactNode }) => <div>{children}</div>,
-  SelectContent: ({ children }: { children?: ReactNode }) => <div>{children}</div>,
-  SelectItem: ({ children }: { children?: ReactNode }) => <div>{children}</div>,
-  SelectTrigger: ({ children, id }: { children?: ReactNode; id?: string }) => <div id={id}>{children}</div>,
-  SelectValue: () => null,
 }))
 
 function sourceSuite(allowedActions: SkillSuite['allowedActions']): SkillSuite {
@@ -105,6 +103,23 @@ describe('SuiteEditor', () => {
     window.sessionStorage.clear()
     mocks.detail = { data: undefined, isLoading: false, error: null }
     mocks.candidates = []
+  })
+
+  it('shows the group and division names with their full namespace coordinates', async () => {
+    Object.defineProperty(HTMLElement.prototype, 'scrollIntoView', { configurable: true, value: vi.fn() })
+    try {
+      render(<SuiteEditor />)
+      const trigger = screen.getByRole('combobox', { name: 'suite.namespace' })
+      expect(trigger.textContent).toBe('myNamespaces.globalDisplayName @semi')
+
+      fireEvent.click(trigger)
+      const division = await screen.findByRole('option', { name: '工程事业部 @semi/eed' })
+      expect(screen.getByRole('option', { name: 'hr @semi/hr' })).toBeTruthy()
+      fireEvent.click(division)
+      expect(trigger.textContent).toBe('工程事业部 @semi/eed')
+    } finally {
+      delete (HTMLElement.prototype as Partial<HTMLElement>).scrollIntoView
+    }
   })
 
   it('shows a source error instead of submitting with a zero Suite id', () => {

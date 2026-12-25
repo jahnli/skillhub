@@ -2,17 +2,19 @@ import { Tooltip } from '@/shared/ui/tooltip'
 import { useId, type FormEvent } from 'react'
 import { Search } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
+import type { ReviewScope } from '@/api/types'
 import type { ReviewCenterFilters } from './review-center-filters'
 import { REVIEW_KINDS, REVIEW_STATUSES, SCAN_VERDICTS } from './review-center-filters'
 import { Button } from '@/shared/ui/button'
 import { Input } from '@/shared/ui/input'
+import { NamespaceSelectItem, NamespaceSelectTrigger } from '@/shared/components/namespace-select'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/shared/ui/select'
 import './review-center-filter-form.css'
 
 interface ReviewFilterOption { value: string; label: string }
 interface ReviewCenterFilterFormProps {
   value: ReviewCenterFilters
-  namespaces: ReviewFilterOption[]
+  namespaces: ReviewScope[]
   namespaceLoading?: boolean
   onChange: (filters: ReviewCenterFilters) => void
   onApply: () => void
@@ -37,14 +39,19 @@ export function ReviewCenterFilterForm({ value, namespaces, namespaceLoading, on
   const id = useId()
   const setValue = <K extends keyof ReviewCenterFilters>(key: K, next: ReviewCenterFilters[K]) => onChange({ ...value, [key]: next })
   const submit = (event: FormEvent) => { event.preventDefault(); onApply() }
-  const field = (key: 'status' | 'namespace' | 'reviewKind' | 'scanVerdict', options: ReviewFilterOption[]) => (
-    <div className="min-w-0">
+  const field = (key: 'status' | 'reviewKind' | 'scanVerdict', options: ReviewFilterOption[]) => (
+    <div className={key === 'status' ? 'col-span-2 min-w-0' : 'min-w-0'}>
       <label htmlFor={`${id}-${key}`} className="mb-2 block text-xs font-medium text-muted-foreground">{t(`reviewCenter.filters.${key}`)}</label>
-      <Select value={value[key]} onValueChange={(next) => setValue(key, next as ReviewCenterFilters[typeof key])} disabled={key === 'namespace' && namespaceLoading}>
-        <SelectTrigger id={`${id}-${key}`} data-analytics-id={key === 'status' ? 'review.filter.status.interact' : key === 'namespace' ? 'review.filter.namespace.interact' : key === 'reviewKind' ? 'review.filter.kind.interact' : 'review.filter.verdict.interact'} className={REVIEW_FILTER_TRIGGER_CLASS_NAME}><SelectValue /></SelectTrigger>
-        <SelectContent sideOffset={8} align="start" className={`${REVIEW_FILTER_CONTENT_CLASS_NAME} ${key === 'namespace' ? 'review-scope-menu' : ''}`}
-          onKeyDownCapture={key === 'namespace' ? (event) => event.currentTarget.removeAttribute('data-pointer') : undefined}>
-          {options.map((option) => <Tooltip key={option.value} text={option.label}><SelectItem value={option.value} textValue={option.label} onPointerEnter={key === 'namespace' ? (event) => measureScopeLabel(event.currentTarget) : undefined} data-analytics-id={key === 'status' ? 'review.filter.status.select' : key === 'namespace' ? 'review.filter.namespace.select' : key === 'reviewKind' ? 'review.filter.kind.select' : 'review.filter.verdict.select'}><span className={key === 'namespace' ? 'review-scope-label' : 'block truncate'}>{key === 'namespace' ? <span>{option.label}</span> : option.label}</span></SelectItem></Tooltip>)}
+      <Select value={value[key]} onValueChange={(next) => setValue(key, next as ReviewCenterFilters[typeof key])}>
+        <SelectTrigger id={`${id}-${key}`} data-analytics-id={key === 'status' ? 'review.filter.status.interact' : key === 'reviewKind' ? 'review.filter.kind.interact' : 'review.filter.verdict.interact'} className={REVIEW_FILTER_TRIGGER_CLASS_NAME}><SelectValue /></SelectTrigger>
+        <SelectContent sideOffset={8} align="start" className={REVIEW_FILTER_CONTENT_CLASS_NAME}>
+          {options.map((option) => (
+            <Tooltip key={option.value} text={option.label}>
+              <SelectItem value={option.value} textValue={option.label} data-analytics-id={key === 'status' ? 'review.filter.status.select' : key === 'reviewKind' ? 'review.filter.kind.select' : 'review.filter.verdict.select'}>
+                <span className="block truncate">{option.label}</span>
+              </SelectItem>
+            </Tooltip>
+          ))}
         </SelectContent>
       </Select>
     </div>
@@ -59,7 +66,30 @@ export function ReviewCenterFilterForm({ value, namespaces, namespaceLoading, on
           <div className="relative"><Search aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" /><Input id={`${id}-q`} value={value.q} onChange={(event) => setValue('q', event.target.value)} placeholder={t('reviewCenter.filters.searchPlaceholder')} className="h-11 bg-background pl-9 md:h-8" /></div>
         </div>
         {field('status', REVIEW_STATUSES.map((status) => ({ value: status, label: t(`reviewCenter.status.${status}`) })))}
-        {field('namespace', [{ value: 'ALL', label: t('reviewCenter.filters.allScopes') }, ...namespaces])}
+        <div className="col-span-2 min-w-0 md:w-72">
+          <label htmlFor={`${id}-namespace`} className="mb-2 block text-xs font-medium text-muted-foreground">{t('reviewCenter.filters.namespace')}</label>
+          <Select value={value.namespace} onValueChange={next => setValue('namespace', next)} disabled={namespaceLoading}>
+            <NamespaceSelectTrigger id={`${id}-namespace`} data-analytics-id="review.filter.namespace.interact" className={`${REVIEW_FILTER_TRIGGER_CLASS_NAME} md:w-full`}>
+              <SelectValue />
+            </NamespaceSelectTrigger>
+            <SelectContent sideOffset={8} align="start" className={`${REVIEW_FILTER_CONTENT_CLASS_NAME} review-scope-menu`}
+              onKeyDownCapture={event => event.currentTarget.removeAttribute('data-pointer')}>
+              <Tooltip text={t('reviewCenter.filters.allScopes')}>
+                <SelectItem value="ALL" data-analytics-id="review.filter.namespace.select">{t('reviewCenter.filters.allScopes')}</SelectItem>
+              </Tooltip>
+              {namespaces.map(namespace => (
+                <NamespaceSelectItem
+                  key={namespace.slug}
+                  namespace={namespace}
+                  withTooltip
+                  nameClassName="review-scope-label"
+                  onPointerEnter={event => measureScopeLabel(event.currentTarget)}
+                  data-analytics-id="review.filter.namespace.select"
+                />
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
       </div>
       <div className="grid grid-cols-2 gap-4 md:flex md:flex-wrap md:items-end">
         {field('reviewKind', REVIEW_KINDS.map((kind) => ({ value: kind, label: t(`reviewCenter.kind.${kind}`) })))}

@@ -33,6 +33,7 @@ export interface EnterpriseLoginOrganization {
   slug: string
   displayName: string
   loginOptions: EnterpriseLoginOption[]
+  loginPolicyState?: string
 }
 
 export interface EnterpriseLoginDiscovery {
@@ -543,7 +544,7 @@ type RequiredGenerated<T, Optional extends keyof T = never> =
   Required<Omit<T, Optional>> & Pick<T, Optional>
 
 type GeneratedResourceSummary = components['schemas']['ResourceSummaryResponse']
-export type ResourceSummary = Omit<RequiredGenerated<GeneratedResourceSummary, 'summary' | 'labels'>, 'resourceType'> & {
+export type ResourceSummary = Omit<RequiredGenerated<GeneratedResourceSummary, 'namespaceDisplayName' | 'summary' | 'labels'>, 'resourceType'> & {
   resourceType: ResourceType
 }
 
