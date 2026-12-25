@@ -55,7 +55,7 @@ public class ClawHubRegistryFacade {
             String userId,
             Map<Long, NamespaceRole> userNsRoles) {
         int boundedLimit = clampLimit(limit);
-        List<SkillSummaryResponse> items = skillSearchAppService.search(
+        List<SkillSummaryResponse> items = skillSearchAppService.searchForCompatibility(
                         keyword,
                         null,
                         "relevance",

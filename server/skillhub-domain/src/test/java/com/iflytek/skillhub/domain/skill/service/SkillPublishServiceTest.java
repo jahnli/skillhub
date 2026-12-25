@@ -108,6 +108,8 @@ class SkillPublishServiceTest {
                     return user != null && (user.equals(skill.getOwnerId())
                             || (skill.isNamespaceOwned() && user.equals(skill.getMaintainerId())));
                 });
+        lenient().when(namespaceRepository.findSharedBySlug(anyString()))
+                .thenAnswer(call -> namespaceRepository.findBySlug(call.getArgument(0)));
         lenient().when(conversionRestriction.getIfAvailable()).thenReturn(null);
         service = new SkillPublishService(ownerAccess,
                 conversionRestriction,
@@ -142,6 +144,26 @@ class SkillPublishServiceTest {
         if (TransactionSynchronizationManager.isSynchronizationActive()) {
             TransactionSynchronizationManager.clearSynchronization();
         }
+    }
+
+    @Test
+    void restrictedUploadsAreRejectedBeforeAnyPackageOrStorageWorkEvenForSuperAdmins() throws Exception {
+        Namespace namespace = new Namespace("team", "Team", "owner");
+        setId(namespace, 1L);
+        namespace.setUploadVisibilities(List.of(SkillVisibility.PUBLIC));
+        when(namespaceRepository.findBySlug("team")).thenReturn(Optional.of(namespace));
+        when(namespaceMemberRepository.findByNamespaceIdAndUserId(1L, "publisher"))
+                .thenReturn(Optional.of(new NamespaceMember(1L, "publisher", NamespaceRole.MEMBER)));
+        for (var visibility : List.of(SkillVisibility.NAMESPACE_ONLY, SkillVisibility.PRIVATE)) {
+            Set<String> roles = visibility == SkillVisibility.PRIVATE ? Set.of("SUPER_ADMIN") : Set.of();
+            var error = assertThrows(DomainBadRequestException.class, () -> service.publishFromEntries(
+                    "team", teamEntries("1.0.0"), "publisher", visibility, roles));
+            assertEquals("error.skill.publish.visibilityNotAllowed", error.messageCode());
+        }
+        verifyNoInteractions(skillPackageValidator, objectStorageService, eventPublisher, skillRepository);
+        when(skillPackageValidator.validate(anyList())).thenReturn(ValidationResult.fail("invalid package"));
+        var preview = service.validateOnly("team", teamEntries("1.0.0"), "publisher", SkillVisibility.NAMESPACE_ONLY, Set.of());
+        assertTrue(preview.errors().contains("Upload visibility is not allowed in namespace: team"));
     }
 
     @Test

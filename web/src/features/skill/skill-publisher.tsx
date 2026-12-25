@@ -1,10 +1,10 @@
-import { UserAvatar, type UserAvatarProfile } from '@semi-intl/avatar/avatar'
-import '@semi-intl/avatar/styles.css'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { skillPublisherApi } from '@/api/client'
 import type { SkillDetail, SkillSummary } from '@/api/types'
 import { useAuth } from '@/features/auth/use-auth'
+import { UserAvatarWithText } from '@/shared/components/user-avatar-with-text'
+import type { ContactProfile } from '@/shared/lib/avatar-profile'
 import { getPortalContainer } from '@/shared/lib/portal-container'
 import { getSkillDirectoryProfile as getPublisherProfile } from '@/shared/lib/skill-directory-profile'
 import { cn } from '@/shared/lib/utils'
@@ -20,7 +20,7 @@ type PublisherProps = {
 export { getPublisherProfile }
 
 function PublisherAvatar({ name, avatarUrl, card, avatarPending }: Omit<PublisherProps, 'skill'> & {
-  card?: UserAvatarProfile
+  card?: ContactProfile
   avatarPending?: boolean
 }) {
   const { t, i18n } = useTranslation()
@@ -29,7 +29,8 @@ function PublisherAvatar({ name, avatarUrl, card, avatarPending }: Omit<Publishe
       // Portal clicks still bubble through React to the enclosing skill card.
       if (event.target instanceof Element && event.target.closest('.si-hover-card')) event.stopPropagation()
     }}>
-      <UserAvatar
+      <UserAvatarWithText
+        feishuOpenId={card?.feishuOpenId}
         user={{ name, avatarUrl, userId: '' }}
         locale={i18n.resolvedLanguage || i18n.language}
         avatarClassName={avatarPending ? 'invisible' : undefined}
@@ -47,7 +48,7 @@ export function SkillPublisher(props: PublisherProps) {
   const profile = user && !builtin ? props.skill.publisherProfile : undefined
   return <PublisherAvatar key={JSON.stringify([user?.userId, props.skill.id, props.skill.ownerId])}
     name={props.name} avatarUrl={props.avatarUrl}
-    card={profile ? getPublisherProfile(profile) : undefined} />
+    card={profile ? getPublisherProfile(profile, user?.platformRoles) : undefined} />
 }
 
 export function SkillDetailPublisher({ skill, className }: {
@@ -68,7 +69,7 @@ export function SkillDetailPublisher({ skill, className }: {
     meta: { skipGlobalErrorHandler: true },
   })
   if (!name) return null
-  const profile = canLoadProfile && data ? getPublisherProfile(data) : undefined
+  const profile = canLoadProfile && data ? getPublisherProfile(data, user?.platformRoles) : undefined
   // An unresolved directory lookup does not mean the publisher has no photo.
   const avatarPending = Boolean(ownerId && !builtin && (authLoading || (canLoadProfile && isPending)))
 

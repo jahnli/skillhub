@@ -2649,6 +2649,14 @@ export const namespaceApi = {
     return fetchJson<Namespace>(`${WEB_API_PREFIX}/namespaces/${normalizeNamespaceSlug(slug)}`)
   },
 
+  async updateUploadVisibilities(slug: string, request: Required<components['schemas']['NamespaceUploadVisibilitiesRequest']>): Promise<Namespace> {
+    return fetchJson<Namespace>(`${WEB_API_PREFIX}/namespaces/${normalizeNamespaceSlug(slug)}/upload-visibilities`, {
+      method: 'PUT',
+      headers: await ensureCsrfHeaders({ 'Content-Type': 'application/json' }),
+      body: JSON.stringify(request),
+    })
+  },
+
   async freeze(slug: string): Promise<Namespace> {
     return fetchJson<Namespace>(`${WEB_API_PREFIX}/namespaces/${normalizeNamespaceSlug(slug)}/freeze`, {
       method: 'POST',

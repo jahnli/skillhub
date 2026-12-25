@@ -203,6 +203,8 @@ public class RouteSecurityPolicyRegistry {
             RouteAuthorizationPolicy.authenticated(HttpMethod.GET, "/api/v1/namespaces/*"),
             RouteAuthorizationPolicy.authenticated(HttpMethod.GET, "/api/web/namespaces"),
             RouteAuthorizationPolicy.authenticated(HttpMethod.GET, "/api/web/namespaces/*"),
+            RouteAuthorizationPolicy.authenticated(HttpMethod.PUT, "/api/v1/namespaces/*/upload-visibilities"),
+            RouteAuthorizationPolicy.authenticated(HttpMethod.PUT, "/api/web/namespaces/*/upload-visibilities"),
             RouteAuthorizationPolicy.authenticated(HttpMethod.PUT, "/api/v1/namespaces/*/members/*/team-auto-publication"),
             RouteAuthorizationPolicy.authenticated(HttpMethod.PUT, "/api/web/namespaces/*/members/*/team-auto-publication"),
             RouteAuthorizationPolicy.authenticated(null, "/api/v1/admin/**"),
@@ -404,6 +406,8 @@ public class RouteSecurityPolicyRegistry {
             "POST /api/web/suites/reviews/*/reject",
             "DELETE /api/web/skills/id/*",
             "DELETE /api/web/skills/*/*",
+            "PUT /api/v1/namespaces/*/upload-visibilities",
+            "PUT /api/web/namespaces/*/upload-visibilities",
             "PUT /api/v1/namespaces/*/members/*/team-auto-publication",
             "PUT /api/web/namespaces/*/members/*/team-auto-publication"
     );

@@ -23,6 +23,7 @@ let count: number
 const people = Array.from({ length: 21 }, (_, index) => ({
   id: index + 1, displayName: `Person ${index + 1}`, avatarUrl: null, likedAt: '2026-12-10T01:00:00Z',
   profile: { displayName: `Person ${index + 1}`, company: 'Example Company', departmentPaths: ['Engineering / Tools'],
+    hireDate: '2020-01-02', phone: '555-0100', birthday: '1990-01-02',
     jobTitle: 'Engineer', jobLevel: 'P6', email: `person${index + 1}@example.test`, username: `person.${index + 1}`, platformRoles: ['USER'] },
 }))
 
@@ -59,6 +60,9 @@ describe('skill likes', () => {
     expect(within(card).getByText('Engineering / Tools')).toBeTruthy()
     expect(within(card).getByText('Engineer')).toBeTruthy()
     expect(within(card).getByText('P6')).toBeTruthy()
+    for (const text of ['2020-01-02', '555-0100', '1990-01-02']) {
+      expect(within(card).queryByText(text)).toBeNull()
+    }
     expect(within(card).getByText('person2@example.test')).toBeTruthy()
     expect(card.getAttribute('data-comp')).toContain('semi-intl/avatar/')
     expect(within(card).queryByText('Person 1')).toBeNull()
@@ -90,6 +94,19 @@ describe('skill likes', () => {
     act(() => anonymousAvatar.focus())
     const card = await screen.findByRole('dialog', { name: "View Person 2's profile" })
     expect(within(card).queryByText('person2@example.test')).toBeNull()
+  })
+
+  it('keeps the list accessible separately when every recent avatar links to Feishu', async () => {
+    const person = { ...people[0], profile: { ...people[0].profile, feishuOpenId: 'ou_one' } }
+    mocks.fetch.mockResolvedValueOnce({ total: 1, liked: false, recentUsers: [person] })
+    mount()
+    const avatar = await screen.findByRole('link', { name: 'Person 1' })
+    expect(avatar.getAttribute('href')).toBe('https://applink.feishu.cn/client/chat/open?openId=ou_one')
+    fireEvent.click(avatar)
+    expect(mocks.fetch).toHaveBeenCalledTimes(1)
+    fireEvent.click(screen.getByRole('button', { name: 'Likes (1)' }))
+    const dialog = await screen.findByRole('dialog', { name: /^Likes\s*1$/ })
+    expect(await within(dialog).findByText('Person 1')).toBeTruthy()
   })
 
   it('keeps the full list reachable from a single avatar and restores its focus', async () => {

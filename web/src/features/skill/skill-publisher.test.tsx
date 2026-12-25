@@ -22,7 +22,7 @@ const skill: SkillSummary = {
   updatedAt: '2026-12-05T00:00:00Z',
 }
 const full: SkillPublisherProfile = {
-  displayName: 'Alice', avatarUrl: '/alice.png', company: 'Example', department: 'Fallback',
+  displayName: 'Alice', feishuOpenId: 'ou_alice', avatarUrl: '/alice.png', company: 'Example', department: 'Fallback',
   departmentPaths: ['Engineering / Tools', 'Engineering / Platform'], employeeNumber: 'E100',
   jobTitle: 'Engineer', jobLevel: 'P6', hireDate: '2020-01-02', jobDescription: 'Build tools',
   bio: 'Hello\nWorld', email: 'alice@example.test', phone: '555-0100', gender: 'female',
@@ -51,12 +51,24 @@ afterEach(cleanup)
 describe('publisher directory card', () => {
   afterEach(() => expect(mocks.getProfile).not.toHaveBeenCalled())
 
+  it('opens Feishu only from the avatar and keeps the parent skill click separate', () => {
+    const onClick = vi.fn()
+    render(<div onClick={onClick}><SkillPublisher name="Alice" skill={{ ...skill, publisherProfile: full }} /></div>)
+    const link = screen.getByRole('link', { name: 'Alice' })
+    expect(link.getAttribute('href')).toBe('https://applink.feishu.cn/client/chat/open?openId=ou_alice')
+    expect(link.getAttribute('target')).toBe('_blank')
+    fireEvent.click(link)
+    expect(onClick).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByText('Alice'))
+    expect(onClick).toHaveBeenCalledOnce()
+  })
+
   it('opens only from the avatar, not from the publisher name or surrounding space', async () => {
     setup()
     vi.useFakeTimers()
     try {
       const name = screen.getByText('Alice')
-      const identity = name.closest<HTMLElement>('[data-comp$="/UserAvatar"]')!
+      const identity = name.closest<HTMLElement>('.si-identity')!
       fireEvent.mouseOver(identity)
       fireEvent.mouseEnter(identity)
       fireEvent.mouseOver(name)
@@ -75,7 +87,8 @@ describe('publisher directory card', () => {
     }
   })
 
-  it.each(['focus', 'hover'] as const)('shows all list-supplied personal fields on %s without a profile request', async trigger => {
+  it.each(['focus', 'hover'] as const)('shows all list-supplied personal fields to super admins on %s without a profile request', async trigger => {
+    mocks.user = { userId: 'viewer', displayName: 'Viewer', platformRoles: ['SUPER_ADMIN'] }
     setup()
     expect(mocks.getProfile).not.toHaveBeenCalled()
     const identity = screen.getByLabelText('Alice', { selector: '.si-identity-avatar' })
@@ -131,7 +144,21 @@ describe('publisher directory card', () => {
     expect(screen.queryByText('555-0100')).toBeNull()
   })
 
+  it.each(['USER', 'USER_ADMIN', 'AUDITOR', 'SKILL_ADMIN'])('hides private fields after switching to %s with the same cached profile', async role => {
+    mocks.user = { userId: 'viewer', displayName: 'Viewer', platformRoles: ['SUPER_ADMIN'] }
+    const view = setup()
+    const card = await focusPublisher()
+    expect(within(card).getByText('555-0100')).toBeDefined()
+    mocks.user = { ...mocks.user, platformRoles: [role] }
+    view.rerenderSkill({ ...skill, publisherProfile: full })
+    expect(within(screen.getByRole('dialog')).getByText('alice@example.test')).toBeDefined()
+    for (const text of ['入职日期', '手机号', '出生日期', '2020-01-02', '555-0100', '1990-01-02']) {
+      expect(screen.queryByText(text)).toBeNull()
+    }
+  })
+
   it('drops private fields when logged out even if old list props are still mounted', async () => {
+    mocks.user = { userId: 'viewer', displayName: 'Viewer', platformRoles: ['SUPER_ADMIN'] }
     const view = setup()
     await focusPublisher()
     expect(screen.getByText('555-0100')).toBeDefined()
@@ -146,6 +173,7 @@ describe('publisher directory card', () => {
     if (mode === 'anonymous') mocks.user = null
     setup({ ...skill, ownerId: mode === 'builtin' ? 'builtin-skill-publisher' : skill.ownerId,
       publisherProfile: mode === 'missing' ? undefined : full })
+    expect(screen.queryByRole('link')).toBeNull()
     const card = await focusPublisher()
     expect(within(card).getByText('Alice')).toBeDefined()
     expect(within(card).getByRole('img').getAttribute('src')).toBe('/registry/summary.png')
@@ -154,7 +182,7 @@ describe('publisher directory card', () => {
 
   it('passes raw fields to semi-intl and keeps the legacy department when paths are empty', () => {
     const card = getPublisherProfile({ displayName: ' Alice ', department: ' Tools ', departmentPaths: [' '],
-      phone: ' ', email: '', company: ' ', bio: '\n' })
+      phone: ' ', email: '', company: ' ', bio: '\n' }, ['SUPER_ADMIN'])
     expect(card.department).toBe(' Tools ')
     expect(card.phone).toBe(' ')
     expect(card.name).toBe(' Alice ')
@@ -192,6 +220,7 @@ describe('skill detail publisher', () => {
     const photo = await screen.findByAltText('Alice')
     expect(photo.getAttribute('src')).toBe('/registry/alice.png')
     expect(photo.closest('.invisible')).toBeNull()
+    expect(photo.closest('a')?.getAttribute('href')).toBe('https://applink.feishu.cn/client/chat/open?openId=ou_alice')
     expect(screen.queryByText('A')).toBeNull()
   })
 

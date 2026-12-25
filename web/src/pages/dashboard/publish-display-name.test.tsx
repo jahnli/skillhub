@@ -13,13 +13,14 @@ const snapshots = vi.hoisted(() => ({ values: {} as Record<string, {version:stri
 const publish = vi.hoisted(() => vi.fn())
 const navigate = vi.hoisted(() => vi.fn())
 const permissions = vi.hoisted(() => ({ ownerReadOnly: false }))
+const policy = vi.hoisted(() => ({ choices: undefined as string[] | undefined }))
 const searchParams = vi.hoisted(() => ({ value: { namespace: 'team-ai', updateSkill: undefined as string | undefined, visibility: undefined as string | undefined } }))
 const platform = vi.hoisted(() => ({ role: 'USER' }))
 vi.mock('@/features/auth/use-auth', () => ({ useAuth: () => ({ hasRole: (role: string) => platform.role === role }) }))
 vi.mock('@tanstack/react-router', () => ({ useNavigate: () => navigate, useSearch: () => searchParams.value }))
 vi.mock('react-i18next', async () => ({ ...await vi.importActual<typeof import('react-i18next')>('react-i18next'), useTranslation: () => ({ t: (key: string) => key === 'myNamespaces.globalDisplayName' ? zh.myNamespaces.globalDisplayName : key }) }))
 vi.mock('@/shared/hooks/use-skill-queries', () => ({ useSkillDetail: (_namespace: string, slug: string) => ({ data: slug ? {publishedVersion:{version:'1.0.0'},ownerReadOnly:permissions.ownerReadOnly} : undefined }), useSkillVersionDetail: (namespace: string, slug: string) => ({ data: snapshots.values[`${namespace}/${slug}`] ?? snapshots.values[slug], isLoading: false }), previewSkillPackage: preview, usePublishSkill: () => ({ mutateAsync: publish, isPending: false }) }))
-vi.mock('@/shared/hooks/use-namespace-queries', () => ({ useMyNamespaces: () => ({ data: [{ id: 1, slug: 'team-ai', displayName: 'Team', type: 'TEAM' }, { id: 2, slug: 'semi', displayName: 'semi', type: 'GLOBAL' }, { id: 3, slug: 'other-team', displayName: 'Operations', type: 'TEAM' }], isLoading: false }) }))
+vi.mock('@/shared/hooks/use-namespace-queries', () => ({ useMyNamespaces: () => ({ data: [{ id: 1, slug: 'team-ai', displayName: 'Team', type: 'TEAM' }, { id: 2, slug: 'semi', displayName: 'semi', type: 'GLOBAL' }, { id: 3, slug: 'other-team', displayName: 'Operations', type: 'TEAM', uploadVisibilities: policy.choices }], isLoading: false }) }))
 vi.mock('@/features/publish/upload-zone', () => ({ UploadZone: ({ onFileSelect, onFolderSelect, previewError }: { onFileSelect: (file: File) => void; onFolderSelect: (files: File[]) => void; previewError?: string }) => <><button onClick={() => onFolderSelect([new File(['folder'], 'SKILL.md')])}>select-folder</button><input aria-label="package" type="file" onChange={e => { if (e.target.files?.[0]) onFileSelect(e.target.files[0]) }} />{previewError && <p role="alert">{previewError}</p>}</> }))
 vi.mock('@/features/skill/skill-avatar-editor', () => ({
   KEEP_AVATAR: { action: 'KEEP', ready: true },
@@ -55,6 +56,7 @@ function select(name: string) {
 const metadata = (name: string) => ({ name: 'stable-slug', displayName: name, version: '1.0.0', description: 'summary' })
 
 beforeEach(() => {
+  policy.choices = undefined
   navigate.mockReset()
   Object.defineProperty(HTMLElement.prototype, 'scrollIntoView', { configurable: true, value: vi.fn() })
 })
@@ -133,6 +135,66 @@ describe('web presentation publishing', () => {
     expect(screen.getByText('publish.privateVisibilityRestricted')).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'publish.nextConfirm' }))
     expect(screen.queryByRole('dialog', { name: 'publish.confirmDetails' })).toBeNull()
+    expect(publish).not.toHaveBeenCalled()
+  })
+
+  it('switches to a public-only namespace and submits the locked value even for super admins', async () => {
+    policy.choices = ['PUBLIC']
+    platform.role = 'SUPER_ADMIN'
+    searchParams.value.visibility = 'PRIVATE'
+    preview.mockResolvedValue(metadata('Package title'))
+    mount()
+    select('private.zip')
+    await screen.findByDisplayValue('Package title')
+    fireEvent.keyDown(document.getElementById('namespace')!, { key: 'ArrowDown' })
+    fireEvent.keyDown(await screen.findByRole('option', { name: /Operations/ }), { key: 'Enter' })
+    const field = document.getElementById('visibility') as HTMLButtonElement
+    expect(field.textContent).toBe('publish.visibilityOptions.public')
+    expect(screen.getByText('publish.visibilityAdjusted')).toBeTruthy()
+    expect(field.disabled).toBe(true)
+    submitPackage()
+    await waitFor(() => expect(publish).toHaveBeenCalledWith(expect.objectContaining({ namespace: 'other-team', visibility: 'PUBLIC' })))
+  })
+
+  it('overrides disallowed prefill and restores the other namespace options when switching back', async () => {
+    policy.choices = ['NAMESPACE_ONLY']
+    searchParams.value.namespace = 'other-team'
+    searchParams.value.visibility = 'PUBLIC'
+    mount()
+    const field = document.getElementById('visibility') as HTMLButtonElement
+    expect(field.textContent).toBe('publish.visibilityOptions.namespaceOnly')
+    expect(field.disabled).toBe(true)
+    fireEvent.keyDown(document.getElementById('namespace')!, { key: 'ArrowDown' })
+    fireEvent.keyDown(await screen.findByRole('option', { name: /Team/ }), { key: 'Enter' })
+    expect(field.disabled).toBe(false)
+    expect(field.textContent).toBe('publish.visibilityOptions.public')
+  })
+
+  it('intersects the namespace list with the uploader role and keeps a valid choice', async () => {
+    policy.choices = ['PRIVATE', 'NAMESPACE_ONLY']
+    searchParams.value.namespace = 'other-team'
+    searchParams.value.visibility = 'PRIVATE'
+    platform.role = 'SUPER_ADMIN'
+    mount()
+    const field = document.getElementById('visibility') as HTMLButtonElement
+    expect(field.textContent).toBe('publish.visibilityOptions.private')
+    fireEvent.keyDown(field, { key: 'ArrowDown' })
+    const options = within(await screen.findByRole('listbox'))
+    expect(options.queryByRole('option', { name: 'publish.visibilityOptions.public' })).toBeNull()
+    expect(options.getByRole('option', { name: 'publish.visibilityOptions.namespaceOnly' })).toBeTruthy()
+    expect(options.getByRole('option', { name: 'publish.visibilityOptions.private' })).toBeTruthy()
+  })
+
+  it('blocks a regular member when the namespace permits only private uploads', async () => {
+    policy.choices = ['PRIVATE']
+    searchParams.value.namespace = 'other-team'
+    preview.mockResolvedValue(metadata('Package title'))
+    mount()
+    select('test.zip')
+    await screen.findByDisplayValue('Package title')
+    expect(screen.getByText('publish.noVisibilityHint')).toBeTruthy()
+    expect((screen.getByRole('button', { name: 'publish.nextConfirm' }) as HTMLButtonElement).disabled).toBe(true)
+    submitPackage()
     expect(publish).not.toHaveBeenCalled()
   })
 

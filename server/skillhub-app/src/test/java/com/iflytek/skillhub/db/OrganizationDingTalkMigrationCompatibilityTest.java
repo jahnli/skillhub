@@ -19,10 +19,10 @@ class OrganizationDingTalkMigrationCompatibilityTest {
     private final PostgreSQLContainer<?> postgres = new PostgreSQLContainer<>(PostgresTestImage.name());
 
     @Test
-    void upgradesV171DataAndKeepsOnlyProtocolExclusivityInV172() {
+    void upgradesV172DataAndKeepsOnlyProtocolExclusivityInV173() {
         var dataSource = new DriverManagerDataSource(postgres.getJdbcUrl(), postgres.getUsername(), postgres.getPassword());
         var flyway = Flyway.configure().dataSource(dataSource).locations("classpath:db/migration");
-        flyway.target("171").load().migrate();
+        flyway.target("172").load().migrate();
 
         var jdbc = new JdbcTemplate(dataSource);
         jdbc.update("INSERT INTO user_account (id, display_name) VALUES ('owner', 'Owner')");
@@ -75,7 +75,7 @@ class OrganizationDingTalkMigrationCompatibilityTest {
                     status = 'ACTIVE' WHERE id = 'oidc'
                 """);
 
-        flyway.target("172").load().migrate();
+        flyway.target("173").load().migrate();
 
         assertThat(jdbc.queryForObject("SELECT typed_config->>'issuer' FROM login_connection_revision WHERE id = 'oidc-rev'",
                 String.class)).isEqualTo("https://idp.example.test");
@@ -108,7 +108,7 @@ class OrganizationDingTalkMigrationCompatibilityTest {
         assertThatThrownBy(() -> jdbc.update(insert, "multi-rev", "dingtalk-multi",
                 "{}", null, null, null, null, "{}")).isInstanceOf(DataIntegrityViolationException.class);
 
-        // Secret-binding and JSON shape rules moved to the application layer; V172's DB
+        // Secret-binding and JSON shape rules moved to the application layer; V173's DB
         // constraint intentionally no longer rejects these combinations itself.
         connection(jdbc, "cas-bound", "cas");
         secret(jdbc, "cas-bound");
@@ -119,7 +119,7 @@ class OrganizationDingTalkMigrationCompatibilityTest {
                 VALUES ('cas-bound-rev', 'cas-bound', 1, '1.0', 1, '[]', '{}'::jsonb, 1)
                 """)).isEqualTo(1);
 
-        flyway.target("176").load().migrate();
+        flyway.target("177").load().migrate();
         assertThat(jdbc.queryForObject("""
                 SELECT count(*) FROM login_connection_revision WHERE id = 'dingtalk-rev'
                 """, Integer.class)).isEqualTo(1);

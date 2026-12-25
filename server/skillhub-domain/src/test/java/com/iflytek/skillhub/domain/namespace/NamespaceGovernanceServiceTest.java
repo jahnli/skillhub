@@ -1,8 +1,10 @@
 package com.iflytek.skillhub.domain.namespace;
 
+import com.iflytek.skillhub.domain.audit.AuditDetail;
 import com.iflytek.skillhub.domain.audit.AuditLogService;
 import com.iflytek.skillhub.domain.shared.exception.DomainBadRequestException;
 import com.iflytek.skillhub.domain.shared.exception.DomainForbiddenException;
+import com.iflytek.skillhub.domain.skill.SkillVisibility;
 import com.iflytek.skillhub.domain.user.UserAccountRepository;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.BeforeEach;
@@ -11,6 +13,7 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import java.util.List;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -45,6 +48,50 @@ class NamespaceGovernanceServiceTest {
     void lockResolvedNamespace() {
         org.mockito.Mockito.lenient().when(namespaceRepository.findLockedById(org.mockito.ArgumentMatchers.anyLong()))
                 .thenAnswer(call -> namespaceRepository.findBySlug("team-a"));
+    }
+
+    @Test
+    void adminCanRestrictUploadsAndChangesAreAudited() {
+        Namespace namespace = settingsFixture(NamespaceRole.ADMIN, NamespaceStatus.ACTIVE);
+        when(namespaceAccessPolicy.canMutateSettings(namespace)).thenReturn(true);
+        when(namespaceRepository.save(namespace)).thenReturn(namespace);
+        var publicOnly = List.of(SkillVisibility.PUBLIC);
+        var updated = governanceService.updateUploadVisibilities("team-a", "actor",
+                List.of(SkillVisibility.PUBLIC, SkillVisibility.PUBLIC), null, null);
+        assertEquals(publicOnly, updated.getUploadVisibilities());
+        verify(auditLogService).record("actor", "UPDATE_NAMESPACE_UPLOAD_VISIBILITIES", "NAMESPACE", 1L,
+                null, null, null, AuditDetail.of("previous", List.of(SkillVisibility.values()), "current", publicOnly));
+    }
+
+    @Test
+    void ownerCannotClearAllChoices() {
+        Namespace namespace = settingsFixture(NamespaceRole.OWNER, NamespaceStatus.ACTIVE);
+        when(namespaceAccessPolicy.canMutateSettings(namespace)).thenReturn(true);
+        assertThrows(DomainBadRequestException.class, () -> governanceService.updateUploadVisibilities(
+                "team-a", "actor", List.of(), null, null));
+        assertEquals(List.of(SkillVisibility.values()), namespace.getUploadVisibilities());
+    }
+
+    @Test
+    void memberCannotChangeUploadVisibilities() {
+        settingsFixture(NamespaceRole.MEMBER, NamespaceStatus.ACTIVE);
+        assertThrows(DomainForbiddenException.class, () -> governanceService.updateUploadVisibilities(
+                "team-a", "actor", List.of(SkillVisibility.PUBLIC), null, null));
+    }
+
+    @Test
+    void frozenNamespaceDoesNotAllowChanges() {
+        settingsFixture(NamespaceRole.OWNER, NamespaceStatus.FROZEN);
+        assertThrows(DomainBadRequestException.class, () -> governanceService.updateUploadVisibilities(
+                "team-a", "actor", List.of(SkillVisibility.PUBLIC), null, null));
+    }
+
+    private Namespace settingsFixture(NamespaceRole role, NamespaceStatus status) {
+        Namespace namespace = namespace(1L, "team-a", NamespaceType.TEAM, status);
+        when(namespaceRepository.findIdBySlug("team-a")).thenReturn(Optional.of(1L));
+        when(namespaceRepository.findBySlug("team-a")).thenReturn(Optional.of(namespace));
+        when(namespaceAccessService.findRole(1L, "actor")).thenReturn(Optional.of(role));
+        return namespace;
     }
 
     @Test

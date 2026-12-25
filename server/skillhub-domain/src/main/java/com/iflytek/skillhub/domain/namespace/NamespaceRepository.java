@@ -11,6 +11,7 @@ import java.util.Optional;
  */
 public interface NamespaceRepository {
     Optional<Namespace> findById(Long id);
+    Optional<Namespace> findSharedBySlug(String slug);
     Optional<Namespace> findSharedById(Long id);
     Optional<Namespace> findLockedById(Long id);
     List<Namespace> findAll();

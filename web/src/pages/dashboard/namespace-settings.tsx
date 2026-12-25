@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useNavigate, useParams } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
+import { NamespaceUploadVisibilitySettings } from '@/features/namespace/namespace-upload-visibility-settings'
 import { NamespaceHeader } from '@/features/namespace/namespace-header'
 import { NamespaceManagementBack, NamespaceManagementNav } from '@/features/namespace/namespace-management-nav'
 import { executeNamespaceAction, resolveNamespaceActionCopy, type PendingNamespaceAction } from '@/features/namespace/namespace-actions'
@@ -36,6 +37,9 @@ export function NamespaceSettingsPage() {
       <NamespaceManagementBack />
       <NamespaceHeader namespace={namespace} canEdit={canEdit} />
       <NamespaceManagementNav slug={slug} active="settings" />
+      {canEdit && (
+        <NamespaceUploadVisibilitySettings key={`${slug}/${namespace.uploadVisibilities?.join(',')}`} namespace={namespace} />
+      )}
       <Card className="space-y-4 p-5">
         <h2 className="font-semibold">{t('namespaceManagement.lifecycle')}</h2>
         <p className="text-sm text-muted-foreground">{t(namespace.type === 'GLOBAL' ? 'namespaceManagement.globalReadOnly' : 'namespaceManagement.lifecycleHint')}</p>

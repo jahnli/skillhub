@@ -12,6 +12,7 @@ import com.iflytek.skillhub.domain.namespace.NamespaceService;
 import com.iflytek.skillhub.domain.namespace.NamespaceStatus;
 import com.iflytek.skillhub.domain.namespace.NamespaceType;
 import com.iflytek.skillhub.domain.shared.exception.DomainForbiddenException;
+import com.iflytek.skillhub.domain.skill.SkillVisibility;
 import com.iflytek.skillhub.domain.user.UserAccount;
 import com.iflytek.skillhub.domain.user.UserAccountRepository;
 import com.iflytek.skillhub.dto.NamespaceCandidateUserResponse;
@@ -45,6 +46,7 @@ import static org.springframework.security.test.web.servlet.request.SecurityMock
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -98,6 +100,7 @@ class NamespacePortalControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.code").value(0))
                 .andExpect(jsonPath("$.data[0].slug").value("team-a"))
+                .andExpect(jsonPath("$.data[0].uploadVisibilities.length()").value(3))
                 .andExpect(jsonPath("$.data[0].status").value("ARCHIVED"))
                 .andExpect(jsonPath("$.data[0].currentUserRole").value("OWNER"))
                 .andExpect(jsonPath("$.data[0].canDelete").value(false));
@@ -175,6 +178,21 @@ class NamespacePortalControllerTest {
     void getNamespace_requiresAuthentication() throws Exception {
         mockMvc.perform(get("/api/v1/namespaces/team-a"))
                 .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void updateUploadVisibilities_returnsSavedChoices() throws Exception {
+        Namespace team = namespace(1L, "team-a", NamespaceStatus.ACTIVE, NamespaceType.TEAM);
+        team.setUploadVisibilities(List.of(SkillVisibility.PUBLIC));
+        given(namespaceGovernanceService.updateUploadVisibilities(eq("team-a"), eq("owner-1"),
+                eq(List.of(SkillVisibility.PUBLIC)), any(), any())).willReturn(team);
+        mockMvc.perform(put("/api/web/namespaces/team-a/upload-visibilities")
+                        .with(csrf()).with(auth("owner-1")).requestAttr("userId", "owner-1")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"uploadVisibilities\":[\"PUBLIC\"]}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.uploadVisibilities.length()").value(1))
+                .andExpect(jsonPath("$.data.uploadVisibilities[0]").value("PUBLIC"));
     }
 
     @Test
@@ -294,7 +312,7 @@ class NamespacePortalControllerTest {
                         "user-2",
                         "alice",
                         "alice@example.com",
-                        "ACTIVE"
+                        "ACTIVE", "ou_alice"
                 )));
 
         mockMvc.perform(get("/api/v1/namespaces/team-a/member-candidates")
@@ -304,6 +322,7 @@ class NamespacePortalControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.code").value(0))
                 .andExpect(jsonPath("$.data[0].userId").value("user-2"))
+                .andExpect(jsonPath("$.data[0].feishuOpenId").value("ou_alice"))
                 .andExpect(jsonPath("$.data[0].displayName").value("alice"));
     }
 

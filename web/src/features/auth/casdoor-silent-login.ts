@@ -5,6 +5,7 @@ import {
   isCasdoorSilentLoginSuppressed,
   resumeCasdoorSilentLogin,
 } from '@/shared/lib/casdoor-silent-preference'
+import { parseOAuthFailure } from './oauth-login-failure'
 
 export const CASDOOR_SILENT_CALLBACK_MESSAGE = 'skillhub:casdoor-silent-callback'
 export const CASDOOR_SILENT_CALLBACK_PATH = '/auth/casdoor/silent-callback'
@@ -45,8 +46,11 @@ export function isCasdoorSilentCallbackFrame(): boolean {
 }
 
 export async function postCasdoorSilentResult(): Promise<boolean> {
-  const attempt = new URLSearchParams(window.location.search).get('attempt') ?? ''
-  const user = await authApi.getMe({ timeoutMs: CALLBACK_CHECK_TIMEOUT_MS }).catch(() => null)
+  const params = new URLSearchParams(window.location.search)
+  const attempt = params.get('attempt') ?? ''
+  const user = params.get('failed') === 'true'
+    ? null
+    : await authApi.getMe({ timeoutMs: CALLBACK_CHECK_TIMEOUT_MS }).catch(() => null)
 
   if (window.parent !== window) {
     const message: SilentCallbackMessage = {
@@ -73,6 +77,7 @@ function isAutomaticLoginAllowed(locationHref: string): boolean {
       url.searchParams.has('organization')
       || url.searchParams.get('reason') === 'enterpriseDiscovery'
       || url.searchParams.get('reason') === 'accountDisabled'
+      || parseOAuthFailure(url.searchParams.get('oauthFailure'))
       || url.searchParams.has('enterpriseError')
       || url.searchParams.has('enterpriseResume')
     )) return false
@@ -114,6 +119,7 @@ function receiveCallback(
     iframe.setAttribute('sandbox', 'allow-scripts allow-same-origin allow-forms')
 
     const cleanup = () => {
+      iframe.removeEventListener('load', onLoad)
       window.removeEventListener('message', onMessage)
       signal.removeEventListener('abort', onAbort)
       iframe.remove()
@@ -121,6 +127,15 @@ function receiveCallback(
     const onAbort = () => {
       cleanup()
       reject(signal.reason)
+    }
+    // If the server session expired, Spring has lost the callback attempt. A same-origin
+    // failure page can only cancel this frame. Success still requires the matching message.
+    const onLoad = () => {
+      const location = iframe.contentDocument?.location
+      if (location?.origin !== window.location.origin || toRouterPath(location.pathname) !== '/login') return
+      if (!parseOAuthFailure(new URLSearchParams(location.search).get('oauthFailure'))) return
+      cleanup()
+      resolve(false)
     }
     const onMessage = (event: MessageEvent<unknown>) => {
       if (
@@ -141,6 +156,7 @@ function receiveCallback(
       resolve(message.authenticated)
     }
 
+    iframe.addEventListener('load', onLoad)
     window.addEventListener('message', onMessage)
     signal.addEventListener('abort', onAbort, { once: true })
     iframe.src = authorizationUrl

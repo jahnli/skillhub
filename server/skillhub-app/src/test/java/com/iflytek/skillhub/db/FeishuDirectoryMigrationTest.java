@@ -70,7 +70,7 @@ class FeishuDirectoryMigrationTest {
                 WHERE id = 'feishu-a'
                 """)).isInstanceOf(DataIntegrityViolationException.class);
 
-        migrate(dataSource, "176");
+        migrate(dataSource, "177");
         var repository = new JdbcDirectoryReconciliationRepository(new NamedParameterJdbcTemplate(dataSource));
         var sourceA = new Scope("org-a", "feishu-a");
         var sourceB = new Scope("org-b", "feishu-b");

@@ -92,7 +92,7 @@ class NamespaceWorkflowContractTest {
         given(governanceWorkflowAppService.archiveNamespace(eq("team-flow"), any(), eq("owner-1"), any()))
                 .willReturn(archivedResponse);
         given(namespaceMemberCandidateService.searchCandidates("team-flow", "admin", "owner-1", 10))
-                .willReturn(List.of(new NamespaceCandidateUserResponse("user-admin", "Admin", "admin@example.com", "ACTIVE")));
+                .willReturn(List.of(new NamespaceCandidateUserResponse("user-admin", "Admin", "admin@example.com", "ACTIVE", null)));
         given(namespacePortalCommandAppService.addMember("team-flow", "user-admin", NamespaceRole.ADMIN, "owner-1"))
                 .willReturn(adminMemberResponse);
         given(namespacePortalQueryAppService.listMembers(eq("team-flow"), any(org.springframework.data.domain.Pageable.class), eq("owner-1"), eq(Set.of())))

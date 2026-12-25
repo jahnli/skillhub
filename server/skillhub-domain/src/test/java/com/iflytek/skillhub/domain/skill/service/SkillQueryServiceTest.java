@@ -1358,24 +1358,51 @@ class SkillQueryServiceTest {
         assertEquals("PUBLISHED", result.resolutionMode());
     }
 
-    @Test
-    void testGetSkillDetail_ShouldNotGrantPrivateVisibilityToSuperAdminInPortal() throws Exception {
-        String namespaceSlug = "test-ns";
-        String skillSlug = "test-skill";
-        String userId = "super-1";
-
-        Namespace namespace = new Namespace(namespaceSlug, "Test NS", "owner-1");
-        setId(namespace, 1L);
-        Skill skill = new Skill(1L, skillSlug, "owner-1", SkillVisibility.PRIVATE);
-        setId(skill, 1L);
-        skill.setStatus(SkillStatus.ACTIVE);
+    @org.junit.jupiter.params.ParameterizedTest
+    @org.junit.jupiter.params.provider.EnumSource(value = SkillVisibility.class, names = {"PRIVATE", "NAMESPACE_ONLY"})
+    void superAdminCanReadPublishedContentOutsideTeamWithoutLifecycleRights(SkillVisibility visibility) throws Exception {
+        Namespace team = new Namespace("team", "Team", "owner");
+        setId(team, 1L);
+        Skill skill = new Skill(1L, "demo", "owner", visibility);
+        setId(skill, 7L);
         skill.setLatestVersionId(11L);
+        SkillVersion published = new SkillVersion(7L, "1.0.0", "owner");
+        setId(published, 11L);
+        published.setStatus(SkillVersionStatus.PUBLISHED);
+        var roles = Set.of("SUPER_ADMIN");
+        when(namespaceRepository.findBySlug("team")).thenReturn(Optional.of(team));
+        when(skillRepository.findByNamespaceIdAndSlug(1L, "demo")).thenReturn(List.of(skill));
+        when(skillVersionRepository.findById(11L)).thenReturn(Optional.of(published));
+        when(skillVersionRepository.findBySkillIdAndStatus(7L, SkillVersionStatus.PUBLISHED)).thenReturn(List.of(published));
+        when(skillVersionRepository.findBySkillIdAndVersion(7L, "1.0.0")).thenReturn(Optional.of(published));
 
-        when(namespaceRepository.findBySlug(namespaceSlug)).thenReturn(Optional.of(namespace));
-        when(skillRepository.findByNamespaceIdAndSlug(1L, skillSlug)).thenReturn(List.of(skill));
-
+        var detail = service.getSkillDetail("team", "demo", 7L, "admin", Map.of(), roles);
+        assertEquals(visibility.name(), detail.visibility());
+        assertFalse(detail.canManageLifecycle());
+        assertFalse(detail.canSubmitPromotion());
+        assertNull(detail.ownerPreviewVersion());
+        assertEquals(List.of(published), service.listVersions("team", "demo", 7L, "admin", Map.of(), roles,
+                PageRequest.of(0, 10), false).getContent());
+        assertEquals("1.0.0", service.getVersionDetail("team", "demo", "1.0.0", 7L, "admin", Map.of(), roles).version());
+        SkillFile file = new SkillFile(11L, "SKILL.md", 4L, "text/markdown", "hash", "key");
+        when(skillFileRepository.findByVersionId(11L)).thenReturn(List.of(file));
+        when(skillFileRepository.findByVersionIdAndFilePath(11L, "SKILL.md")).thenReturn(Optional.of(file));
+        when(objectStorageService.exists("key")).thenReturn(true);
+        when(objectStorageService.getObject("key")).thenReturn(new java.io.ByteArrayInputStream(new byte[]{1}));
+        assertEquals(List.of(file), service.listFiles("team", "demo", "1.0.0", 7L, "admin", Map.of(), roles));
+        try (var content = service.getFileContent("team", "demo", "1.0.0", "SKILL.md", 7L, "admin", Map.of(), roles)) {
+            assertEquals(1, content.read());
+        }
         assertThrows(DomainForbiddenException.class, () ->
-                service.getSkillDetail(namespaceSlug, skillSlug, userId, Map.of(), Set.of("SUPER_ADMIN")));
+                service.getSkillDetail("team", "demo", 7L, "other", Map.of(), Set.of("SKILL_ADMIN")));
+        assertThrows(DomainForbiddenException.class, () ->
+                service.listFiles("team", "demo", "1.0.0", 7L, "other", Map.of(), Set.of()));
+        published.setStatus(SkillVersionStatus.UPLOADED);
+        assertThrows(DomainBadRequestException.class, () ->
+                service.listFiles("team", "demo", "1.0.0", 7L, "admin", Map.of(), roles));
+        skill.setHidden(true);
+        assertThrows(DomainForbiddenException.class, () ->
+                service.getSkillDetail("team", "demo", 7L, "admin", Map.of(), roles));
     }
 
     @Test

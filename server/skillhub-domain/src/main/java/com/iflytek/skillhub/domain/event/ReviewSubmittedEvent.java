@@ -1,7 +1,17 @@
 package com.iflytek.skillhub.domain.event;
-public record ReviewSubmittedEvent(Long reviewId, Long skillId, Long versionId, String submitterId, Long namespaceId, String eventId, java.time.Instant occurredAt) {
+
+import java.time.Instant;
+import java.util.UUID;
+
+public record ReviewSubmittedEvent(Long reviewId, Long skillId, Long versionId, String submitterId,
+                                   Long namespaceId, boolean submittedOnUpload, String eventId, Instant occurredAt) {
     public ReviewSubmittedEvent(Long reviewId, Long skillId, Long versionId, String submitterId, Long namespaceId) {
-        this(reviewId,skillId,versionId,submitterId,namespaceId,java.util.UUID.randomUUID().toString(),java.time.Instant.now());
+        this(reviewId, skillId, versionId, submitterId, namespaceId, false);
+    }
+    public ReviewSubmittedEvent(Long reviewId, Long skillId, Long versionId, String submitterId,
+                                Long namespaceId, boolean submittedOnUpload) {
+        this(reviewId, skillId, versionId, submitterId, namespaceId, submittedOnUpload,
+                UUID.randomUUID().toString(), Instant.now());
     }
     public ReviewSubmittedEvent {
         java.util.Objects.requireNonNull(eventId);

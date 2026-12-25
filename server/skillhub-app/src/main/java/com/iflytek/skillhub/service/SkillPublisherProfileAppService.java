@@ -41,16 +41,17 @@ public class SkillPublisherProfileAppService {
     public SkillPublisherProfileResponse getProfile(String namespace, String slug, Long skillId,
             PlatformPrincipal viewer, Map<Long, NamespaceRole> namespaceRoles) {
         if (viewer == null) throw new UnauthorizedException("error.auth.required");
+        Set<String> viewerRoles = viewer.platformRoles() == null ? Set.of() : viewer.platformRoles();
         // Resolve the owner only after the existing skill visibility/namespace checks succeed.
         var skill = skills.getSkillDetail(namespace, slug, skillId, viewer.userId(),
-                namespaceRoles == null ? Map.of() : namespaceRoles,
-                viewer.platformRoles() == null ? Set.of() : viewer.platformRoles());
+                namespaceRoles == null ? Map.of() : namespaceRoles, viewerRoles);
         var account = users.findById(skill.ownerId())
                 .orElseThrow(() -> new DomainNotFoundException("error.admin.user.notFound", skill.ownerId()));
         // Explicit projection: no credentials, identity-provider IDs, account controls or pending changes.
         return SkillPublisherProfileResponse.fromAccount(account, username(account.getId()),
                 roles.findByUserId(account.getId()).stream()
-                        .map(binding -> binding.getRole().getCode()).collect(Collectors.toSet()));
+                        .map(binding -> binding.getRole().getCode()).collect(Collectors.toSet()),
+                viewerRoles.contains("SUPER_ADMIN"));
     }
 
     private String username(String userId) {

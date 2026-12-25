@@ -55,25 +55,28 @@ class SkillPublisherProfileControllerTest {
     @MockitoBean private com.iflytek.skillhub.domain.namespace.NamespaceRepository namespaces;
     @MockitoBean private com.iflytek.skillhub.repository.SkillPublisherProfileQueryRepository listProfiles;
 
-    @Test void listReturnsFullProfileWithNameAndAvatarOnlyForAuthenticatedViewers() throws Exception {
+    @Test void listReturnsFilteredProfileWithNameAndAvatarOnlyForAuthenticatedViewers() throws Exception {
         var skill = new com.iflytek.skillhub.domain.skill.Skill(1L, "demo", "publisher",
                 com.iflytek.skillhub.domain.skill.SkillVisibility.PUBLIC);
         org.springframework.test.util.ReflectionTestUtils.setField(skill, "id", 7L);
         var publisher = new UserAccount("publisher", "Alice", "alice@example.test", "/alice.png");
         publisher.updateEmployeeProfile("Example", "Tools", "E100", "Engineer", "555-0100");
+        publisher.updateCasdoorProfile(Map.of("openId", "ou_alice"));
         when(search.search(any())).thenReturn(new com.iflytek.skillhub.search.SearchResult(List.of(7L), 1, 0, 20));
         when(skillRepository.findByIdIn(List.of(7L))).thenReturn(List.of(skill));
         when(users.findByIdIn(List.of("publisher"))).thenReturn(List.of(publisher));
         when(listProfiles.findByOwners(anyCollection(), eq("viewer"))).thenReturn(Map.of("publisher",
-                com.iflytek.skillhub.dto.SkillPublisherProfileResponse.fromAccount(publisher, "alice", Set.of("USER"))));
+                com.iflytek.skillhub.dto.SkillPublisherProfileResponse.fromAccount(publisher, "alice", Set.of("USER"), false)));
 
         mvc.perform(get("/api/web/skills").with(authentication(viewer())))
                 .andExpect(status().isOk())
                 .andExpect(header().string("Cache-Control", org.hamcrest.Matchers.containsString("no-store")))
                 .andExpect(jsonPath("$.data.items[0].ownerDisplayName").value("Alice"))
                 .andExpect(jsonPath("$.data.items[0].ownerAvatarUrl").value("/alice.png"))
+                .andExpect(jsonPath("$.data.items[0].publisherProfile.feishuOpenId").value("ou_alice"))
+                .andExpect(jsonPath("$.data.items[0].publisherProfile.openId").doesNotExist())
                 .andExpect(jsonPath("$.data.items[0].publisherProfile.username").value("alice"))
-                .andExpect(jsonPath("$.data.items[0].publisherProfile.phone").value("555-0100"))
+                .andExpect(jsonPath("$.data.items[0].publisherProfile.phone").doesNotHaveJsonPath())
                 .andExpect(jsonPath("$.data.items[0].publisherProfile.company").value("Example"));
         verify(listProfiles).findByOwners(anyCollection(), eq("viewer"));
         clearInvocations(listProfiles);
@@ -93,19 +96,23 @@ class SkillPublisherProfileControllerTest {
     }
 
     private UsernamePasswordAuthenticationToken viewer() {
-        var principal = new PlatformPrincipal("viewer", "Viewer", "viewer@example.test", null, "local", Set.of("USER"));
-        return new UsernamePasswordAuthenticationToken(principal, null, List.of(new SimpleGrantedAuthority("ROLE_USER")));
+        return viewer("USER");
+    }
+
+    private UsernamePasswordAuthenticationToken viewer(String role) {
+        var principal = new PlatformPrincipal("viewer", "Viewer", "viewer@example.test", null, "local", Set.of(role));
+        return new UsernamePasswordAuthenticationToken(principal, null, List.of(new SimpleGrantedAuthority("ROLE_" + role)));
     }
 
     private void visibleSkill() {
         var detail = new SkillQueryService.SkillDetailDTO(7L, "demo", "Demo", "publisher", "Alice",
                 "Summary", "PUBLIC", "ACTIVE", 0L, 0, 0, false, 1L, null, null,
                 false, false, true, true, null, null, null, null, "PUBLISHED", null, null);
-        when(skills.getSkillDetail(eq("team"), eq("demo"), eq(7L), eq("viewer"), anyMap(), eq(Set.of("USER"))))
+        when(skills.getSkillDetail(eq("team"), eq("demo"), eq(7L), eq("viewer"), anyMap(), anySet()))
                 .thenReturn(detail);
     }
 
-    @Test void authenticatedViewerGetsAllPersonalFieldsButNoInternalIdentityData() throws Exception {
+    @Test void onlySuperAdminViewerGetsPrivateFieldsEvenWhenPublisherIsSuperAdmin() throws Exception {
         visibleSkill();
         var publisher = new UserAccount("publisher", "Alice", "alice@example.test", "/avatar.png");
         publisher.updateEmployeeProfile("Example", "Engineering", "E100", "Engineer", "555-0100");
@@ -123,7 +130,15 @@ class SkillPublisherProfileControllerTest {
         Role role = mock(Role.class);
         when(role.getCode()).thenReturn("SUPER_ADMIN");
         when(roles.findByUserId("publisher")).thenReturn(List.of(new UserRoleBinding("publisher", role)));
-        mvc.perform(get(ENDPOINT).param("skillId", "7").with(authentication(viewer())))
+        for (String viewerRole : List.of("USER", "USER_ADMIN", "AUDITOR", "SKILL_ADMIN")) {
+            mvc.perform(get(ENDPOINT).param("skillId", "7").with(authentication(viewer(viewerRole))))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.data.jobLevel").value("P6"))
+                    .andExpect(jsonPath("$.data.hireDate").doesNotHaveJsonPath())
+                    .andExpect(jsonPath("$.data.phone").doesNotHaveJsonPath())
+                    .andExpect(jsonPath("$.data.birthday").doesNotHaveJsonPath());
+        }
+        mvc.perform(get(ENDPOINT).param("skillId", "7").with(authentication(viewer("SUPER_ADMIN"))))
                 .andExpect(status().isOk()).andExpect(header().string("Cache-Control", "no-store"))
                 .andExpect(jsonPath("$.data.displayName").value("Alice"))
                 .andExpect(jsonPath("$.data.username").value("alice.account"))
@@ -145,6 +160,7 @@ class SkillPublisherProfileControllerTest {
                 .andExpect(jsonPath("$.data.ethnicity").value("Example ethnicity"))
                 .andExpect(jsonPath("$.data.externalUserId").doesNotExist())
                 .andExpect(jsonPath("$.data.openId").doesNotExist())
+                .andExpect(jsonPath("$.data.feishuOpenId").doesNotExist())
                 .andExpect(jsonPath("$.data.id").doesNotExist())
                 .andExpect(jsonPath("$.data.status").doesNotExist())
                 .andExpect(jsonPath("$.data.pendingChanges").doesNotExist());

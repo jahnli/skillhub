@@ -40,8 +40,6 @@
       "age": "가장 오래 대기한 버전"
     },
     "accessRequired": "부서 통계와 기여자 상세 정보를 보려면 감사자 또는 최고 관리자 권한이 필요합니다.",
-    "expand": "하위 부서 펼치기",
-    "noDepartments": "일치하는 부서가 없습니다",
     "title": "데이터 개요",
     "description": "제출은 제출자의 부서로, 스킬과 다운로드는 현재 소유자의 부서로 집계합니다. 하위 부서를 포함하며 겸직자는 Feishu의 주 소속 부서로 집계합니다.",
     "all": "전체 부서",
@@ -65,7 +63,6 @@
     "noSubmissions": "이 기간에 수동으로 제출한 버전이 없습니다",
     "top": "누적 다운로드 상위 스킬 5개",
     "noActivity": "기록 없음",
-    "search": "부서 경로 검색",
     "start": "시작일",
     "end": "종료일",
     "week": "이번 주",
@@ -588,6 +585,9 @@
     "tabEnterprise": "조직 로그인",
     "tabPersonal": "개인 로그인",
     "loginMode": "로그인 방식",
+    "oauthFailed": "로그인 실패",
+    "oauthRetry": "다시 시도하세요. 여전히 로그인할 수 없으면 시스템 관리자에게 문의하세요.",
+    "checkingSession": "로그인 상태를 확인하는 중…",
     "enterpriseSignInUnavailable": "조직 로그인을 완료하지 못했습니다. 조직 로그인을 다시 시작하세요. 문제가 계속되면 조직 관리자에게 문의하세요.",
     "enterpriseTitle": "기업 SSO",
     "enterpriseHint": "관리자가 제공한 짧은 이름으로 조직을 찾으세요.",
@@ -2996,12 +2996,12 @@
       "delete": "허용된 범위에서 스킬 삭제",
       "manage": "기존 권한 범위에서 스킬 관리",
       "publishPrivate": "비공개 스킬의 게시만 확인",
-      "submit": "스킬 업로드, 검토 요청 및 재게시. 직접 업로드한 공개 및 네임스페이스 전용 버전은 즉시 게시됩니다."
+      "submit": "스킬 업로드, 검토 요청 및 재게시. 공개 및 네임스페이스 전용 버전은 팀 공간에서 즉시 게시되며 semi에서는 플랫폼 관리자의 승인이 필요합니다."
     },
     "oneTimeHint": "전체 토큰은 생성 직후에만 표시됩니다",
     "presetDescriptions": {
       "private": "PRIVATE 스킬의 게시 확인도 허용",
-      "candidate": "스킬 업로드 및 공개·네임스페이스 전용 버전 즉시 게시",
+      "candidate": "스킬 업로드. semi의 공유 버전은 플랫폼 관리자의 승인이 필요합니다.",
       "readonly": "접근 가능한 스킬 탐색 및 다운로드",
       "custom": "필요한 권한을 하나씩 선택"
     },
@@ -3194,7 +3194,8 @@
     "subtitle": "AI Asset에 스킬 패키지 업로드",
     "reviewNotice": {
       "title": "게시 안내",
-      "description": "공개 또는 네임스페이스 전용 스킬은 유효성 검사를 통과하면 보안 스캔이나 수동 검토 없이 바로 게시됩니다. 비공개 버전은 제출 결과를 확인하세요."
+      "description": "팀 공간의 공개 및 네임스페이스 전용 버전은 유효성 검사를 통과하면 바로 게시됩니다. 비공개 버전은 제출 결과를 확인하세요.",
+      "global": "semi에 업로드한 버전은 플랫폼 관리자가 승인한 후 게시됩니다. 검토 중에도 기존 게시 버전을 계속 사용할 수 있습니다."
     },
     "resubmitNotice": {
       "title": "{{skill}} v{{version}} 재제출",
@@ -3203,6 +3204,9 @@
     "namespace": "네임스페이스",
     "selectNamespace": "네임스페이스 선택",
     "visibility": "공개 범위",
+    "visibilityAdjusted": "네임스페이스 설정에 따라 공개 범위가 ‘{{visibility}}’(으)로 변경되었습니다. 게시하기 전에 확인하세요.",
+    "noVisibility": "선택 가능한 항목 없음",
+    "noVisibilityHint": "이 네임스페이스에서 선택할 수 있는 공개 범위가 없습니다. 네임스페이스 관리자에게 문의하세요.",
     "privateVisibilityRestricted": "슈퍼 관리자만 비공개 스킬을 게시할 수 있습니다.",
     "visibilityOptions": {
       "public": "공개",
@@ -3247,6 +3251,7 @@
     "settings": "게시 설정",
     "cardPreview": "스킬 카드 미리보기",
     "confirmDetails": "제출 정보 확인",
+    "submitForReview": "검토 요청",
     "confirmHint": "제출 전에 버전, 공개 범위와 요약을 확인하세요.",
     "confirmProcessing": "공개 범위를 확인하세요. 공개 및 네임스페이스 전용 버전은 유효성 검사 통과 직후 게시됩니다.",
     "backToEdit": "편집으로 돌아가기",
@@ -3847,7 +3852,7 @@
     "processing": "처리하는 중…",
     "requiredForPublish": "게시에 필요",
     "publishReadinessTitle": "게시 준비 상태",
-    "publishReadinessDescription": "초안은 미완성이어도 되지만 검토나 직접 게시 전에는 요약과 개요를 작성해야 합니다.",
+    "publishReadinessDescription": "초안은 미완성이어도 되지만 게시 전에는 요약과 개요를 작성해야 합니다.",
     "summaryComplete": "요약 작성 완료",
     "summaryIncomplete": "요약 작성 필요",
     "overviewComplete": "개요 작성 완료",
@@ -3855,11 +3860,11 @@
     "unavailable": "사용 불가",
     "notFound": "스킬 모음이 존재하지 않거나 계정에 접근 권한이 없습니다.",
     "published": "스킬 모음을 게시했습니다",
-    "submitted": "스킬 모음의 검토를 요청했습니다",
+    "submitted": "스킬 모음을 게시했습니다",
     "actionFailed": "작업 실패",
     "editDraft": "초안 편집",
     "publishDirectly": "게시",
-    "submitReview": "검토 요청",
+    "submitReview": "게시",
     "version": "버전",
     "status": "상태",
     "visibility": "공개 범위",
@@ -4031,7 +4036,7 @@
         "WAITING_FOR_MEMBERS": "구성 스킬 검토 대기 중",
         "BLOCKED_RETRYABLE": "미완료 구성 스킬을 열어 재시도",
         "REPREVIEW_REQUIRED": "최신 변경 사항을 미리 보고 확인",
-        "SUITE_DRAFT_CREATED": "편집을 계속하거나 검토 요청",
+        "SUITE_DRAFT_CREATED": "편집을 계속하거나 바로 게시",
         "CANCELLED": "중지됨: 기록은 계속 조회 가능"
       },
       "statusLabel": {
@@ -4207,7 +4212,7 @@
     "myDescription": "초안, 검토 대기, 게시된 스킬 모음 버전을 관리하세요.",
     "view": "보기",
     "myEmpty": "아직 스킬 모음이 없습니다",
-    "myEmptyDescription": "스킬 모음을 만들어 편집을 계속하고 여기에서 검토 상태를 확인하세요.",
+    "myEmptyDescription": "스킬 모음을 만들면 여기에서 편집을 계속하고 게시 상태를 확인할 수 있습니다.",
     "updatePinnedVersion": "고정 버전 업데이트",
     "resourceTypeSuite": "스킬 모음",
     "resourceTypeSkill": "스킬",
@@ -4227,7 +4232,7 @@
         "publishing": "게시 내역 {{count}}개"
       },
       "previewMarket": "마켓플레이스 페이지 미리보기",
-      "draftDescription": "구성 스킬 버전이 고정되었습니다. 게시 정보를 작성하여 검토를 요청하세요.",
+      "draftDescription": "구성 스킬 버전이 고정되었습니다. 게시 정보를 작성하면 바로 게시할 수 있습니다.",
       "reviewDescription": "이 버전은 검토 중입니다. 추가로 제출할 필요가 없습니다.",
       "memberCountValue": "구성 스킬 {{count}}개",
       "membersSnapshotDescription": "이 버전은 다음 스킬을 고정합니다. 스킬 모음을 편집해도 구성 스킬은 수정되지 않습니다.",
@@ -4381,6 +4386,15 @@
     "reloadStatus": "다시 불러오기"
   },
   "namespaceManagement": {
+    "uploadVisibility": {
+      "title": "업로드 공개 범위",
+      "hint": "스킬을 업로드하거나 업데이트할 때 허용할 공개 범위를 선택하세요. 비공개는 슈퍼 관리자만 선택할 수 있습니다.",
+      "required": "공개 범위를 하나 이상 선택하세요.",
+      "privateOnly": "비공개만 허용하면 일반 멤버는 스킬을 업로드하거나 업데이트할 수 없습니다.",
+      "save": "설정 저장",
+      "saved": "업로드 공개 범위를 저장했습니다.",
+      "failed": "업로드 공개 범위를 저장하지 못했습니다."
+    },
     "back": "내 공간으로 돌아가기",
     "enter": "공간으로 이동",
     "navigation": "공간 관리",

@@ -307,9 +307,9 @@ Public API 的可见性规则：
 
 `GET /api/web/skills/{namespace}/{slug}/publisher?skillId=...` 用于技能发布者悬停资料卡。
 仅已登录且通过该技能现有可见性检查的查看者可读取；匿名返回 401，技能不可见或不存在沿用技能详情的拒绝语义。
-发布者由服务端解析技能所有者，不接受客户端指定其他用户。返回数据库中已保存的姓名、登录账号、平台角色、头像、邮箱、公司、部门与部门路径、工号、职位、职级、入职日期、职位描述、简介、性别、电话、生日和民族；未填写字段省略。登录账号优先取本地用户名，否则取身份绑定中保存的登录名，不以内部用户或 subject ID 兜底；多身份绑定按提供方代码和登录名排序取首项。无显式角色时沿用平台默认 USER 角色。
-这是技能目录的资料展示契约，允许有技能查看权限的已登录普通用户查看上述资料；管理员资料接口原有的角色过滤保持不变。
-不返回身份提供方内部标识、认证数据、账号控制字段或未审核变更。响应为 `Cache-Control: no-store`。
+发布者由服务端解析技能所有者，不接受客户端指定其他用户。返回数据库中已保存的姓名、登录账号、平台角色、头像、邮箱、公司、部门与部门路径、工号、职位、职级、职位描述、简介、性别和民族。仅查看者持有 `SUPER_ADMIN` 时额外返回入职日期、手机号和出生日期。未填写字段省略。登录账号优先取本地用户名，否则取身份绑定中保存的登录名，不以内部用户或 subject ID 兜底；多身份绑定按提供方代码和登录名排序取首项。无显式角色时沿用平台默认 USER 角色。
+所有头像弹窗（包括工作台本人头像和用户管理头像）都按当前查看者的平台角色控制这三项，不使用被查看者的角色。个人设置页和用户管理表格的独立任职信息沿用原有范围。
+飞书快捷联系使用可选的 `feishuOpenId`。仅在已有资料可见权限且通讯录 `openId` 符合飞书 `ou_` 格式时，发布者和点赞者资料卡、用户管理资料、成员及数据总览资料卡、空间成员候选项才返回该字段。其他身份提供方内部标识、认证数据、账号控制字段和未审核变更仍不返回。响应为 `Cache-Control: no-store`。
 
 市场搜索及收藏/订阅/个人可见列表在已认证响应的 `SkillSummaryResponse.publisherProfile` 中随姓名、头像一起返回上述资料。后端复用列表已经批量读取的发布者账户，按当前页去重批量读取登录名和角色；匿名、系统账户或账户缺失时省略 `publisherProfile`，不扩大技能可见范围。订阅记录即使保留了已不可访问的技能，也不得附带该技能的发布者资料；同一发布者的其他可访问技能不能绕过此检查。前端悬停直接展示随列表返回的资料，不再发送逐卡资料请求；登录、退出和切换身份时清理或重置含资料的列表缓存，迟到响应不得恢复旧身份资料。独立 publisher 端点保留兼容性。
 
@@ -413,7 +413,7 @@ Token 写入需 `skill:manage`，仍需维护权限。扩大范围走统一审�
 发布状态约束：
 
 - Web 发布接口及其 `/api/v1/skills/{namespace}/publish` 别名只允许 `SUPER_ADMIN` 提交 `PRIVATE`，其他用户提交该值返回 HTTP 403。
-- Web、CLI 和兼容接口普通上传不触发安全扫描。`PUBLIC` / `NAMESPACE_ONLY` 校验通过后直接 `PUBLISHED`，不创建包审核任务。
+- Web、CLI 和兼容接口普通上传不触发安全扫描。`PUBLIC` / `NAMESPACE_ONLY` 在内置 `semi` 创建 `PENDING_REVIEW` 版本，平台管理员批准后才转为 `PUBLISHED`。其他空间仍直接 `PUBLISHED`。兼容接口沿用原有 ID 响应，提交成功不保证已发布。
 - 普通用户通过 CLI 或兼容接口上传 `PRIVATE` 候选返回 `UPLOADED`。`SUPER_ADMIN` 会话保留私有直发能力，Token 确认私有发布仍需 `skill:publish-private`。
 - GitHub 同步要求扫描器启用，版本进入 `SCANNING`，扫描完成后回到 `PENDING_REVIEW`，默认等待人工审核。已显式授信的仓库更新满足[自动发布条件](./14-skill-lifecycle.md)时可由系统批准。
 - 撤回审核保留版本记录，将 `PENDING_REVIEW → UPLOADED`；`DRAFT` 是兼容状态，不是当前撤回目标。
@@ -569,10 +569,13 @@ Admin API 按最小权限拆分，不再统一要求 SUPER_ADMIN：
 
 ## 7.7 Namespace 管理 API（需命名空间 OWNER 或 ADMIN）
 
+命名空间详情、我的命名空间列表和分页响应均返回 `uploadVisibilities` 数组。允许值为 `PUBLIC`、`NAMESPACE_ONLY` 和 `PRIVATE`，未配置时返回全部三项。设置接口同样提供 `/api/web/namespaces/{slug}/upload-visibilities`，数组不能为空，保存后返回更新的空间详情。普通单包上传仍需满足已有权限，选择空间不允许的可见性时返回 HTTP 400，`msg` 含本地化的拒绝原因。
+
 | 方法 | 路径 | 说明 |
 |------|------|------|
 | POST | `/api/v1/namespaces` | 创建命名空间 |
 | PUT | `/api/v1/namespaces/{slug}` | 更新命名空间信息 |
+| PUT | `/api/v1/namespaces/{slug}/upload-visibilities` | 设置活跃团队空间的上传可见性，示例 `{"uploadVisibilities":["PUBLIC"]}`。仅网页会话和 CSRF 校验通过的 OWNER 或 ADMIN 可操作 |
 | GET | `/api/v1/namespaces/{slug}/members` | 成员列表 |
 | POST | `/api/v1/namespaces/{slug}/members` | 添加成员 |
 | PUT | `/api/v1/namespaces/{slug}/members/{userId}/role` | 修改成员角色 |
@@ -584,7 +587,7 @@ Admin API 按最小权限拆分，不再统一要求 SUPER_ADMIN：
 | POST | `/api/v1/promotions` | 首次提升或再次提交已发布团队版本；后者自动关联原全局技能，均需平台审核 |
 | POST | `/api/v1/promotion-revocations` | 来源 owner 或 namespace 管理员申请撤销提升 |
 
-成员列表在通过空间访问检查后，随每个已关联账号返回头像资料卡 `card`。其中 `platformRoles` 是平台角色，成员的空间角色仍在 `role` 字段。两页共用封面、公司、部门路径及任职资料的字段映射。探亲地仅向用户管理员和超级管理员返回，电话、生日和民族仅向超级管理员返回。账号缺失时省略 `card`。
+成员列表在通过空间访问检查后，随每个已关联账号返回头像资料卡 `card`。其中 `platformRoles` 是平台角色，成员的空间角色仍在 `role` 字段。两页共用封面、公司、部门路径及任职资料的字段映射。探亲地仅向用户管理员和超级管理员返回，入职日期、手机号、出生日期和民族仅向超级管理员返回。账号缺失时省略 `card`。
 
 ## 7.8 `latest` 语义说明
 

@@ -1,21 +1,22 @@
-import { UserAvatar, type UserAvatarProfile } from '@semi-intl/avatar/avatar'
-import '@semi-intl/avatar/styles.css'
 import { useTranslation } from 'react-i18next'
+import { UserAvatarWithText } from '@/shared/components/user-avatar-with-text'
+import { useAuth } from '@/features/auth/use-auth'
+import { avatarProfileForViewer, type ContactProfile } from '@/shared/lib/avatar-profile'
 import { getPortalContainer } from '@/shared/lib/portal-container'
 
 interface UserIdentityProps {
-  onHoverOpen?: () => void | Promise<void>
-  profile: UserAvatarProfile & { name: string; userId: string }
+  profile: ContactProfile & { name: string; userId: string }
 }
 
-export function UserIdentity({ profile, onHoverOpen }: UserIdentityProps) {
+export function UserIdentity({ profile }: UserIdentityProps) {
   const { t, i18n } = useTranslation()
+  const { user: viewer } = useAuth(false)
   const { name, userId, avatarUrl } = profile
   return (
-    <UserAvatar
+    <UserAvatarWithText
+      feishuOpenId={profile.feishuOpenId}
       user={{ name, userId, avatarUrl: avatarUrl ?? undefined }}
-      profile={profile}
-      onHoverOpen={onHoverOpen}
+      profile={avatarProfileForViewer(profile, viewer?.platformRoles)}
       locale={i18n.resolvedLanguage || i18n.language}
       preview={{
         container: getPortalContainer(),

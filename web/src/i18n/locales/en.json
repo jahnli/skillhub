@@ -40,8 +40,6 @@
       "age": "Oldest pending version"
     },
     "accessRequired": "Viewing department statistics and contributor details requires the Auditor or Super Admin role.",
-    "expand": "Browse subdepartments",
-    "noDepartments": "No matching departments",
     "title": "Data overview",
     "description": "Submissions follow the submitter. Skills and downloads follow the current owner. Totals include subdepartments and use each member’s primary Feishu department.",
     "all": "All departments",
@@ -65,7 +63,6 @@
     "noSubmissions": "No manual version submissions in this period",
     "top": "Top five skills by lifetime downloads",
     "noActivity": "No records",
-    "search": "Search department paths",
     "start": "Start date",
     "end": "End date",
     "week": "This week",
@@ -600,6 +597,9 @@
     "tabEnterprise": "Organization login",
     "tabPersonal": "Personal login",
     "loginMode": "Login method",
+    "oauthFailed": "Sign-in failed",
+    "oauthRetry": "Try again. If you still can’t sign in, contact your administrator.",
+    "checkingSession": "Checking your sign-in status…",
     "enterpriseSignInUnavailable": "Organization sign-in could not be completed. Start organization sign-in again. If the problem persists, contact your organization administrator.",
     "enterpriseTitle": "Enterprise SSO",
     "enterpriseHint": "Find your organization using the short name provided by your administrator.",
@@ -3023,7 +3023,7 @@
     "copied": "Copied",
     "presetDescriptions": {
       "readonly": "Browse and download accessible skills",
-      "candidate": "Upload Skills and publish public and namespace-only versions immediately",
+      "candidate": "Upload Skills. Shared versions in semi require platform admin approval.",
       "private": "Also allow PRIVATE confirmation and publication",
       "custom": "Select each required capability"
     },
@@ -3031,7 +3031,7 @@
       "namespaceRead": "View the roster of a team you belong to.",
       "namespaceManage": "Search for users, add or remove team members and change their roles. Includes roster access.",
       "read": "Read skills accessible to your account",
-      "submit": "Upload Skills, submit for review, or rerelease. Direct uploads of public and namespace-only versions publish immediately.",
+      "submit": "Upload Skills, submit for review, or rerelease. Public and namespace-only uploads publish immediately in team namespaces and require platform admin approval in semi.",
       "publishPrivate": "Confirm publication of private skills only",
       "manage": "Manage skills within existing permissions",
       "delete": "Perform permitted skill deletion operations",
@@ -3212,7 +3212,8 @@
     "subtitle": "Upload skill package to AI Asset",
     "reviewNotice": {
       "title": "Publication details",
-      "description": "Public and namespace-only Skills are published as soon as validation succeeds, without a security scan or manual review. Check the receipt for private versions."
+      "description": "In team namespaces, public and namespace-only versions go live after validation. Check the receipt for private versions.",
+      "global": "A platform admin must approve this version before it goes live in semi. Any previously published version stays available during review."
     },
     "resubmitNotice": {
       "title": "Resubmit {{skill}} v{{version}}",
@@ -3221,6 +3222,9 @@
     "namespace": "Namespace",
     "selectNamespace": "Select namespace",
     "visibility": "Visibility",
+    "visibilityAdjusted": "This namespace changed the visibility to “{{visibility}}”. Check it before publishing.",
+    "noVisibility": "No available options",
+    "noVisibilityHint": "No visibility options are available to you in this namespace. Contact a namespace admin.",
     "privateVisibilityRestricted": "Only super admins can publish a private skill.",
     "visibilityOptions": {
       "public": "Public",
@@ -3265,6 +3269,7 @@
     "settings": "Publishing settings",
     "cardPreview": "Skill card preview",
     "confirmDetails": "Confirm submission",
+    "submitForReview": "Submit for review",
     "confirmHint": "Review the version, visibility and summary before submitting.",
     "confirmProcessing": "Check the visibility. Public and namespace-only versions go live as soon as validation succeeds.",
     "backToEdit": "Back to editing",
@@ -3865,7 +3870,7 @@
     "processing": "Processing…",
     "requiredForPublish": "required to publish",
     "publishReadinessTitle": "Publishing readiness",
-    "publishReadinessDescription": "A draft may be incomplete, but summary and overview are required before review or direct publishing.",
+    "publishReadinessDescription": "Drafts can be incomplete. Add a summary and overview before publishing.",
     "summaryComplete": "Summary complete",
     "summaryIncomplete": "Summary needs content",
     "overviewComplete": "Overview complete",
@@ -3873,11 +3878,11 @@
     "unavailable": "Unavailable",
     "notFound": "The suite does not exist or your account cannot access it.",
     "published": "Suite published",
-    "submitted": "Suite submitted for review",
+    "submitted": "Suite published",
     "actionFailed": "Action failed",
     "editDraft": "Edit draft",
     "publishDirectly": "Publish",
-    "submitReview": "Submit for review",
+    "submitReview": "Publish",
     "version": "Version",
     "status": "Status",
     "visibility": "Visibility",
@@ -4052,7 +4057,7 @@
         "WAITING_FOR_MEMBERS": "Waiting for member reviews",
         "BLOCKED_RETRYABLE": "Open and retry unfinished members",
         "REPREVIEW_REQUIRED": "Preview and confirm the latest diff",
-        "SUITE_DRAFT_CREATED": "Continue editing or submit for review",
+        "SUITE_DRAFT_CREATED": "Continue editing or publish directly",
         "CANCELLED": "Stopped; record remains available"
       },
       "statusLabel": {
@@ -4228,7 +4233,7 @@
     "myDescription": "Manage draft, pending-review, and published suite versions.",
     "view": "View",
     "myEmpty": "No skill suites yet",
-    "myEmptyDescription": "Create a suite to continue editing it and track its review status here.",
+    "myEmptyDescription": "Create a suite to continue editing it and track its publication status here.",
     "updatePinnedVersion": "Update pinned version",
     "resourceTypeSuite": "Suite",
     "resourceTypeSkill": "Skill",
@@ -4248,7 +4253,7 @@
         "publishing": "Publishing history {{count}}"
       },
       "previewMarket": "Preview marketplace page",
-      "draftDescription": "Member versions are pinned. Complete the publishing details to submit for review.",
+      "draftDescription": "Member versions are pinned. Complete the publishing details to publish immediately.",
       "reviewDescription": "This version is under review. No additional submission is needed.",
       "memberCountValue": "{{count}} members",
       "membersSnapshotDescription": "This version pins the following skills. Editing the Suite does not modify member skills.",
@@ -4402,6 +4407,15 @@
     "reloadStatus": "Reload"
   },
   "namespaceManagement": {
+    "uploadVisibility": {
+      "title": "Upload visibility",
+      "hint": "Choose the visibility options allowed for skill uploads and updates. Only super admins can choose private.",
+      "required": "Select at least one visibility option.",
+      "privateOnly": "If only private is allowed, regular members cannot upload or update skills.",
+      "save": "Save settings",
+      "saved": "Upload visibility saved",
+      "failed": "Could not save upload visibility"
+    },
     "back": "Back to my spaces",
     "enter": "Enter space",
     "navigation": "Space management",

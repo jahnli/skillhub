@@ -47,4 +47,7 @@
 | 041 | 2026-12-19 | Skill 市场卡片在标题行右侧显示公开、仅空间成员或私有徽章，空间标签另起一行。徽章支持中、英、韩、俄四种语言，`visibility` 缺失或未知时隐藏，点击沿用卡片导航。 | [详情](details/041-market-visibility-badge.md) |
 | 042 | 2026-12-10 | 移除 Skill 星级评分、评分接口、聚合字段及评分排序，保留文字评价与治理记录。V162 将评分表转为文字评价表并删除分数，保留评价 ID 和审核信息；前后端须配套升级，旧应用不可直接回退到迁移后的数据库。 | [详情](details/042-remove-skill-ratings.md) |
 | 043 | 2026-12-12 | 新增独立于收藏、订阅和文字评价的 Skill 点赞。圆形按钮支持气泡星光与果冻按压，点赞及取消即时反馈；写入确认即可继续操作，名单后台刷新，失败恢复原状态。下方最多 5 个头像，平滑淡入淡出、居中移位，卡片随头像区域展开收起；不显示“+N”人数标记，悬停查看资料、点击查看使用公共身份组件的分页名单。完整目录资料仅向已登录且有 Skill 访问权的用户展示；V163 新增独立点赞表，支持幂等操作及并发去重。 | [详情](details/043-skill-likes.md) |
-| 044 | 2026-12-19 | 中文界面的 GitHub 同步 Skill 市场卡片及悬浮提示使用内置中文简介。去除首尾空白后按原文精确匹配，未匹配时保留原文。平台 Skill、其他卡片样式和其他语言沿用原简介。 | `web/src/features/skill/skill-card.tsx`、`web/src/i18n/locales/zh-github-skill-summaries.json`、`web/src/features/skill/skill-card-summary.test.tsx` |
+| 044 | 2026-12-21 | 「数据总览」使用共享部门树筛选统计范围。搜索结果按上级路径区分同名部门，选中后显示完整路径。默认选择「全部部门」，可单独选择「本部直属」或「未归属」。 | [详情](details/044-overview-department-picker.md) |
+| 045 | 2026-12-21 | 「数据总览」首次加载或切换到无缓存的日期范围时显示骨架屏。切换日期时保留已选部门路径，隐藏上一期统计。后台刷新保留当前结果，请求期间暂时禁用部门选择器。 | [详情](details/045-overview-loading.md) |
+| 046 | 2026-12-24 | 主动 OAuth 登录失败后，登录页显示可公开的原因或通用重试提示，保留安全的站内返回路径并跳过自动登录。Casdoor 静默登录期间显示验证状态，失败时结束等待，不弹出错误或跳转。 | [详情](details/046-oauth-login-failure.md) |
+| 047 | 2026-12-19 | 中文界面的 GitHub 同步 Skill 市场卡片及悬浮提示使用内置中文简介。去除首尾空白后按原文精确匹配，未匹配时保留原文。平台 Skill、其他卡片样式和其他语言沿用原简介。 | `web/src/features/skill/skill-card.tsx`、`web/src/i18n/locales/zh-github-skill-summaries.json`、`web/src/features/skill/skill-card-summary.test.tsx` |

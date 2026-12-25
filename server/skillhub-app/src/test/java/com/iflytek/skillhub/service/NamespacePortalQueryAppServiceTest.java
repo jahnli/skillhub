@@ -203,7 +203,7 @@ class NamespacePortalQueryAppServiceTest {
                 .thenReturn(new PageImpl<>(List.of(member), PageRequest.of(0, 20), 1));
         user.updateEmployeeProfile("Example", "Engineering", "007", "Engineer", "555-0100");
         user.updateCasdoorProfile(Map.of("coverUrl", "/cover.png", "location", "Shenzhen", "jobLevel", "P4",
-                "birthday", "2001-01-01", "ethnicity", "Example group"));
+                "hireDate", "2020-01-02", "birthday", "2001-01-01", "ethnicity", "Example group"));
         when(userAccountRepository.findByIdIn(List.of("user-2")))
                 .thenReturn(List.of(user));
 
@@ -218,11 +218,14 @@ class NamespacePortalQueryAppServiceTest {
         assertThat(mr.role()).isEqualTo(NamespaceRole.ADMIN);
         assertThat(mr.card().platformRoles()).containsExactly("USER");
         assertThat(mr.card().jobLevel()).isEqualTo("P4");
+        assertThat(mr.card().hireDate()).isNull();
         assertThat(mr.card().profile()).extracting("company", "employeeNumber", "coverUrl", "phone", "birthday", "ethnicity", "location")
                 .containsExactly("Example", "007", "/cover.png", null, null, null, null);
         var admin = service.listMembers("team-a", PageRequest.of(0, 20), "owner-1", Set.of("USER_ADMIN"));
+        assertThat(admin.items().get(0).card().hireDate()).isNull();
         assertThat(admin.items().get(0).card().profile()).extracting("location", "phone").containsExactly("Shenzhen", null);
         var privileged = service.listMembers("team-a", PageRequest.of(0, 20), "owner-1", Set.of("SUPER_ADMIN"));
+        assertThat(privileged.items().get(0).card().hireDate()).isEqualTo("2020-01-02");
         assertThat(privileged.items().get(0).card().profile()).extracting("location", "phone", "birthday", "ethnicity")
                 .containsExactly("Shenzhen", "555-0100", "2001-01-01", "Example group");
     }

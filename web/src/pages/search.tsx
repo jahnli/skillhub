@@ -237,7 +237,11 @@ export function SearchPage() {
           <div className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3" aria-busy={isFetchingMore || isFetchingPrevious}>
             {displayItems.map(skill => <SkillCard key={skill.id} variant="market" analyticsId="skill.card.open" skill={skill} highlightStarred onClick={() => {
               saveMarketScroll(scrollKey, favoritesVisible)
-              navigate({ to: `/space/${skill.namespace}/${encodeURIComponent(skill.slug)}`, search: { returnTo: toRouterPath(window.location.pathname, window.location.search) } })
+              navigate({
+                to: '/space/$namespace/$slug',
+                params: { namespace: skill.namespace, slug: skill.slug },
+                search: { returnTo: toRouterPath(window.location.pathname, window.location.search), skillId: skill.id },
+              })
             }} />)}
           </div>
           <div ref={sentinel} className="flex min-h-16 flex-wrap items-center justify-center gap-3 py-4 text-sm text-muted-foreground">

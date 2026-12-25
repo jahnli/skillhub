@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Check, ChevronRight, Copy, Download, FileText, Search } from 'lucide-react'
-import { buildApiUrl, WEB_API_PREFIX } from '@/api/client'
+import { buildApiUrl, getAppBaseUrl, WEB_API_PREFIX } from '@/api/client'
 import { copyToClipboard, useCopyToClipboard } from '@/shared/lib/clipboard'
 import { resolvePublicRegistryUrl } from '@/shared/lib/registry-url'
 import { toast } from '@/shared/lib/toast'
@@ -31,7 +31,7 @@ function getRegistryUrl(): string {
   }
 
   return resolvePublicRegistryUrl(
-    window.__SKILLHUB_RUNTIME_CONFIG__?.appBaseUrl,
+    getAppBaseUrl(),
     `${window.location.protocol}//${window.location.host}`,
   )
 }

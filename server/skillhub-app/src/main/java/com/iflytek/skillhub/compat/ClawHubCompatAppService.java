@@ -88,7 +88,7 @@ public class ClawHubCompatAppService {
                                         int limit,
                                         String userId,
                                         Map<Long, NamespaceRole> userNsRoles) {
-        SkillSearchAppService.SearchResponse response = skillSearchAppService.search(
+        SkillSearchAppService.SearchResponse response = skillSearchAppService.searchForCompatibility(
                 q,
                 null,
                 q == null || q.isBlank() ? "newest" : "relevance",
@@ -214,7 +214,7 @@ public class ClawHubCompatAppService {
                                                String userId,
                                                Map<Long, NamespaceRole> userNsRoles) {
         String sortBy = sort != null ? sort : "newest";
-        SkillSearchAppService.SearchResponse response = skillSearchAppService.search(
+        SkillSearchAppService.SearchResponse response = skillSearchAppService.searchForCompatibility(
                 "",
                 null,
                 sortBy,

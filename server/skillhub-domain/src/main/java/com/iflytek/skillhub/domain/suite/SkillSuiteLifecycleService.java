@@ -2,11 +2,9 @@ package com.iflytek.skillhub.domain.suite;
 
 import com.iflytek.skillhub.domain.audit.AuditDetail;
 import com.iflytek.skillhub.domain.audit.AuditLogService;
-import com.iflytek.skillhub.domain.event.SkillSuiteReviewSubmittedEvent;
 import com.iflytek.skillhub.domain.event.SkillSuiteReviewCompletedEvent;
 import com.iflytek.skillhub.domain.namespace.Namespace;
 import com.iflytek.skillhub.domain.namespace.NamespaceRepository;
-import com.iflytek.skillhub.domain.namespace.NamespaceRole;
 import com.iflytek.skillhub.domain.namespace.NamespaceStatus;
 import com.iflytek.skillhub.domain.review.ReviewPermissionChecker;
 import com.iflytek.skillhub.domain.review.ReviewSubjectType;
@@ -19,7 +17,6 @@ import com.iflytek.skillhub.domain.shared.exception.DomainNotFoundException;
 import com.iflytek.skillhub.domain.skill.SkillVisibility;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -47,7 +44,6 @@ public class SkillSuiteLifecycleService {
     private final AuditLogService auditLogService;
     private final ApplicationEventPublisher eventPublisher;
     private final Clock clock;
-    private final boolean reviewWritesEnabled;
 
     public SkillSuiteLifecycleService(
             SkillSuiteRepository suiteRepository,
@@ -58,8 +54,7 @@ public class SkillSuiteLifecycleService {
             SkillSuitePublicationValidator publicationValidator,
             AuditLogService auditLogService,
             ApplicationEventPublisher eventPublisher,
-            Clock clock,
-            @Value("${skillhub.suite.review-writes-enabled}") boolean reviewWritesEnabled
+            Clock clock
     ) {
         this.suiteRepository = suiteRepository;
         this.versionRepository = versionRepository;
@@ -70,39 +65,17 @@ public class SkillSuiteLifecycleService {
         this.auditLogService = auditLogService;
         this.eventPublisher = eventPublisher;
         this.clock = clock;
-        this.reviewWritesEnabled = reviewWritesEnabled;
-        if (!reviewWritesEnabled) {
-            log.warn("Suite review writes are disabled for a mixed-version rolling upgrade");
-        }
     }
 
     @Transactional
-    public ReviewTask submitForReview(Long suiteId, Long versionId, SkillSuiteActionContext context) {
-        if (!reviewWritesEnabled) {
-            throw new DomainBadRequestException("error.suite.review.rolloutDisabled");
-        }
+    public SkillSuiteVersion publishShared(Long suiteId, Long versionId, SkillSuiteActionContext context) {
         Loaded loaded = load(suiteId, versionId);
         assertNamespaceWritable(loaded.namespace());
         assertCanManageDraft(loaded.suite(), loaded.version(), context);
         if (loaded.version().getVisibility() == SkillVisibility.PRIVATE) {
             throw new DomainBadRequestException("error.suite.review.private");
         }
-        if (loaded.version().getStatus() != SkillSuiteVersionStatus.DRAFT) {
-            throw new DomainBadRequestException("error.suite.review.notDraft", loaded.version().getVersion());
-        }
-        publicationValidator.validateForPublication(loaded.suite(), loaded.version());
-
-        loaded.version().setStatus(SkillSuiteVersionStatus.PENDING_REVIEW);
-        versionRepository.save(loaded.version());
-        ReviewTask task = reviewTaskRepository.save(ReviewTask.forSuiteVersion(
-                versionId, suiteId, loaded.suite().getNamespaceId(),
-                loaded.version().getVersion(), context.actorUserId()));
-        audit(context, "SUBMIT_SKILL_SUITE_REVIEW", "SKILL_SUITE_VERSION", versionId, null);
-        eventPublisher.publishEvent(new SkillSuiteReviewSubmittedEvent(
-                task.getId(), suiteId, versionId, context.actorUserId(), loaded.suite().getNamespaceId()));
-        log.info("Suite review submitted [suiteId={}, versionId={}, actorId={}, requestId={}]",
-                suiteId, versionId, context.actorUserId(), context.requestId());
-        return task;
+        return publishDraft(loaded, context);
     }
 
     @Transactional
@@ -117,14 +90,18 @@ public class SkillSuiteLifecycleService {
         if (loaded.version().getVisibility() != SkillVisibility.PRIVATE) {
             throw new DomainBadRequestException("error.suite.publish.notPrivate");
         }
+        return publishDraft(loaded, context);
+    }
+
+    private SkillSuiteVersion publishDraft(Loaded loaded, SkillSuiteActionContext context) {
         if (loaded.version().getStatus() != SkillSuiteVersionStatus.DRAFT) {
             throw new DomainBadRequestException("error.suite.publish.notDraft", loaded.version().getVersion());
         }
         publicationValidator.validateForPublication(loaded.suite(), loaded.version());
         publish(loaded.suite(), loaded.version(), context.actorUserId());
-        audit(context, "PUBLISH_SKILL_SUITE_VERSION", "SKILL_SUITE_VERSION", versionId, null);
-        log.info("Private Suite published [suiteId={}, versionId={}, actorId={}, requestId={}]",
-                suiteId, versionId, context.actorUserId(), context.requestId());
+        audit(context, "PUBLISH_SKILL_SUITE_VERSION", "SKILL_SUITE_VERSION", loaded.version().getId(), null);
+        log.info("Suite published [suiteId={}, versionId={}, actorId={}, requestId={}]",
+                loaded.suite().getId(), loaded.version().getId(), context.actorUserId(), context.requestId());
         return loaded.version();
     }
 
@@ -322,7 +299,7 @@ public class SkillSuiteLifecycleService {
                 actions.add(SkillSuiteAllowedAction.EDIT);
                 if (version.getVisibility() == SkillVisibility.PRIVATE) {
                     actions.add(SkillSuiteAllowedAction.PUBLISH_PRIVATE);
-                } else if (reviewWritesEnabled) {
+                } else {
                     actions.add(SkillSuiteAllowedAction.SUBMIT);
                 }
             } else if (version.getStatus() == SkillSuiteVersionStatus.REJECTED) {

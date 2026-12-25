@@ -54,6 +54,10 @@ class Environment:
             if line.strip() and not line.lstrip().startswith('#') and '=' in line:
                 key, value = line.split('=', 1)
                 self.props[key.strip()] = value.strip()
+        self.props.update({
+            'skillhub.' + key.removeprefix('aiasset.'): value
+            for key, value in self.props.items() if key.startswith('aiasset.storage.s3.')
+        })
 
     def connect(self, readonly=True):
         import psycopg

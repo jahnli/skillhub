@@ -73,6 +73,8 @@ describe('Casdoor silent login', () => {
     '/login?organization=acme',
     '/login?reason=enterpriseDiscovery',
     '/login?reason=accountDisabled',
+    '/login?oauthFailure=unknown',
+    '/login?oauthFailure=8caf7948-ef02-42b1-9579-b740b5427c1d&returnTo=%2Fskills',
     '/login?enterpriseError=unavailable',
     '/login?enterpriseResume=cancelled',
   ])('leaves enterprise and recovery login at %s untouched', async (path) => {
@@ -208,8 +210,8 @@ describe('Casdoor silent login', () => {
     expect(authApi.getProviders).toHaveBeenCalledTimes(1)
   })
 
-  it('posts only the attempt and authentication result from the callback frame', async () => {
-    setLocation(`${CASDOOR_SILENT_CALLBACK_PATH}?attempt=callback-attempt`)
+  it.each([false, true])('posts the callback result without waiting for /me on explicit failure (failed=%s)', async (failed) => {
+    setLocation(`${CASDOOR_SILENT_CALLBACK_PATH}?attempt=callback-attempt${failed ? '&failed=true' : ''}`)
     const postMessage = vi.fn()
     const originalParent = window.parent
     Object.defineProperty(window, 'parent', {
@@ -220,12 +222,13 @@ describe('Casdoor silent login', () => {
 
     try {
       const { postCasdoorSilentResult } = await loadModule()
-      await expect(postCasdoorSilentResult()).resolves.toBe(true)
+      await expect(postCasdoorSilentResult()).resolves.toBe(!failed)
+      expect(authApi.getMe).toHaveBeenCalledTimes(failed ? 0 : 1)
       expect(postMessage).toHaveBeenCalledExactlyOnceWith(
         {
           type: CASDOOR_SILENT_CALLBACK_MESSAGE,
           attempt: 'callback-attempt',
-          authenticated: true,
+          authenticated: !failed,
         },
         window.location.origin,
       )
@@ -271,6 +274,22 @@ describe('Casdoor silent login', () => {
     await vi.advanceTimersByTimeAsync(1)
     await expect(result).resolves.toBeNull()
     expect(document.querySelector('iframe')).toBeNull()
+  })
+
+  it('stops waiting if an expired session sends the frame to the same-origin failure page', async () => {
+    vi.useFakeTimers()
+    vi.mocked(authApi.getMe).mockResolvedValue(null)
+    vi.mocked(authApi.getProviders).mockResolvedValue([
+      { id: 'oidc', name: 'Casdoor', silentSignIn: true, authorizationUrl: '/oauth2/authorization/oidc' },
+    ])
+    const { tryCasdoorSilentLogin } = await loadModule()
+    const result = tryCasdoorSilentLogin()
+    await vi.waitFor(() => expect(document.querySelector('iframe')).not.toBeNull())
+    const iframe = document.querySelector('iframe')!
+    iframe.src = '/login?oauthFailure=unknown'
+    iframe.dispatchEvent(new Event('load'))
+    expect(iframe.isConnected).toBe(false)
+    await expect(result).resolves.toBeNull()
   })
 
   it('ends a hanging iframe attempt on timeout', async () => {

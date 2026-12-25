@@ -83,6 +83,18 @@ describe('router', () => {
     expect(tryCasdoorSilentLogin).toHaveBeenCalledOnce()
   })
 
+  it('opens the failure page immediately and only accepts an opaque failure marker', async () => {
+    const { validateSearch, beforeLoad } = router.routesById['/login'].options
+    if (typeof validateSearch !== 'function' || !beforeLoad) throw new Error('Missing login guard')
+    const id = '8caf7948-ef02-42b1-9579-b740b5427c1d'
+    const search = validateSearch({ oauthFailure: id, returnTo: '/skills' })
+    expect(search).toMatchObject({ oauthFailure: id, returnTo: '/skills' })
+    expect(validateSearch({ oauthFailure: 'arbitrary text' })).toMatchObject({ oauthFailure: undefined })
+    vi.mocked(getCurrentUser).mockClear()
+    expect(await beforeLoad({ search } as never)).toBeUndefined()
+    expect(getCurrentUser).not.toHaveBeenCalled()
+  })
+
   it('only accepts the generic unavailable error on the login route', () => {
     const children = (router.routeTree.children ?? []) as Array<{
       fullPath?: string

@@ -14,6 +14,14 @@ public final class CasdoorProfileClaims {
 
     private CasdoorProfileClaims() {}
 
+    /** Pending registrations need their directory evidence when approved without another login. */
+    public static void applyPendingDepartment(UserAccount user, Map<String, Object> claims) {
+        if (!(claims.get("properties") instanceof Map<?, ?> properties)) return;
+        user.updateEmployeeProfile(null, text(properties, "department"), null, null, null);
+        Object value = departmentValue(properties.get("department_value"));
+        if (value != null) user.updateCasdoorProfile(Map.of("departmentValue", value));
+    }
+
     public static void applyTo(UserAccount user, Map<String, Object> claims) {
         Map<?, ?> properties = claims.get("properties") instanceof Map<?, ?> nested ? nested : Map.of();
         String displayName = text(claims, "displayName", "name");

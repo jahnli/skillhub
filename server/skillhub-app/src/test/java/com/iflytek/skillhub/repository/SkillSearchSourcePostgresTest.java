@@ -53,6 +53,7 @@ class SkillSearchSourcePostgresTest {
     private Skill platform;
     private Skill github;
     private Skill internal;
+    private Skill privateSkill;
 
     @BeforeEach
     void setup() {
@@ -66,7 +67,7 @@ class SkillSearchSourcePostgresTest {
         fixture("github-two", true, SkillVisibility.PUBLIC, false);
         internal = fixture("internal", true, SkillVisibility.NAMESPACE_ONLY, false);
         fixture("hidden", true, SkillVisibility.PUBLIC, true);
-        fixture("private", false, SkillVisibility.PRIVATE, false);
+        privateSkill = fixture("private", false, SkillVisibility.PRIVATE, false);
         em.flush();
     }
 
@@ -85,6 +86,24 @@ class SkillSearchSourcePostgresTest {
             assertThat(search(SkillSearchSource.PLATFORM, sort, 0, SearchVisibilityScope.anonymous()).skillIds())
                     .containsExactly(platform.getId());
             assertThat(search(SkillSearchSource.ALL, sort, 0, SearchVisibilityScope.anonymous()).total()).isEqualTo(3);
+        }
+    }
+
+    @Test
+    void platformWideMarketIncludesPrivateAndTeamSkillsWithoutMembershipAndRespectsPublicOnly() {
+        var admin = new SearchVisibilityScope("super-admin", Set.of(), Set.of(), true);
+        var member = new SearchVisibilityScope("source-owner", Set.of(team.getId()), Set.of(team.getId()));
+        for (String keyword : List.of("", "shared")) {
+            var all = query.search(new SearchQuery(keyword, team.getId(), admin, "newest", 0, 10));
+            assertThat(all.total()).isEqualTo(5);
+            assertThat(all.skillIds()).hasSize(5).contains(internal.getId(), privateSkill.getId());
+            var filtered = query.search(new SearchQuery(keyword, team.getId(), admin, "newest", 0, 10,
+                    List.of(), false, SkillSearchSource.ALL, true));
+            assertThat(filtered.total()).isEqualTo(3);
+            assertThat(filtered.skillIds()).doesNotContain(internal.getId(), privateSkill.getId());
+            var teamOnly = query.search(new SearchQuery(keyword, team.getId(), member, "newest", 0, 10));
+            assertThat(teamOnly.total()).isEqualTo(4);
+            assertThat(teamOnly.skillIds()).contains(internal.getId()).doesNotContain(privateSkill.getId());
         }
     }
 

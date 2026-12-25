@@ -40,8 +40,6 @@
       "age": "当前最早待审版本"
     },
     "accessRequired": "查看各部门的统计和贡献人明细需要审计员或超级管理员权限。",
-    "expand": "展开下级部门",
-    "noDepartments": "未找到匹配的部门",
     "title": "数据总览",
     "description": "提交按提审人归属，技能与下载按当前所有者归属。部门统计包含下级，跨部门成员按飞书主部门计入。",
     "all": "全部部门",
@@ -65,7 +63,6 @@
     "noSubmissions": "本期暂无人工版本提交",
     "top": "技能累计下载排行 · 前五",
     "noActivity": "暂无记录",
-    "search": "搜索部门名称或路径",
     "start": "开始日期",
     "end": "结束日期",
     "week": "本周",
@@ -598,6 +595,9 @@
     "tabEnterprise": "组织登录",
     "tabPersonal": "个人登录",
     "loginMode": "登录方式",
+    "oauthFailed": "登录失败",
+    "oauthRetry": "请重试。如果仍无法登录，请联系系统管理员。",
+    "checkingSession": "正在验证登录状态…",
     "enterpriseSignInUnavailable": "组织登录未能完成。请重新发起组织登录。如果仍无法登录，请联系组织管理员。",
     "enterpriseTitle": "企业单点登录",
     "enterpriseHint": "使用管理员提供的组织短名查找登录方式。",
@@ -3015,7 +3015,7 @@
     "copied": "已复制",
     "presetDescriptions": {
       "readonly": "浏览、下载有权访问的 Skills",
-      "candidate": "上传 Skill，公开和空间内可见版本直接发布",
+      "candidate": "上传 Skill，向 semi 提交共享版本时需平台管理员审核",
       "private": "额外允许 PRIVATE 确认发布",
       "custom": "分别选择需要的能力"
     },
@@ -3023,7 +3023,7 @@
       "namespaceRead": "查看所属团队的成员列表。",
       "namespaceManage": "搜索、添加、移除团队成员及修改角色，包含成员查看权限。",
       "read": "访问当前账号有权读取的 Skill",
-      "submit": "上传 Skill、提交审核或重新发版。普通上传的公开和空间内可见版本直接发布。",
+      "submit": "上传 Skill、提交审核或重新发版。公开和空间内可见版本在团队空间直接发布，在 semi 需平台管理员审核。",
       "publishPrivate": "仅用于私有 Skill 的确认发布",
       "manage": "在现有权限内管理 Skill",
       "delete": "执行允许的 Skill 删除操作",
@@ -3204,7 +3204,8 @@
     "subtitle": "上传 Skill 包到 AI Asset",
     "reviewNotice": {
       "title": "发布说明",
-      "description": "公开或空间内可见的 Skill 通过校验后直接发布，无需安全扫描或人工审核。私有版本请查看提交结果。"
+      "description": "团队空间的公开或空间内可见版本通过校验后直接发布。私有版本请查看提交结果。",
+      "global": "上传到 semi 的版本须经平台管理员审核通过后才会发布。审核期间，原发布版仍可使用。"
     },
     "resubmitNotice": {
       "title": "重新提交 {{skill}} v{{version}}",
@@ -3213,6 +3214,9 @@
     "namespace": "命名空间",
     "selectNamespace": "选择命名空间",
     "visibility": "可见性",
+    "visibilityAdjusted": "根据此命名空间的设置，可见性已调整为「{{visibility}}」。请在发布前确认。",
+    "noVisibility": "无可用选项",
+    "noVisibilityHint": "此命名空间没有你可用的可见性选项。请联系命名空间管理员。",
     "privateVisibilityRestricted": "只有超级管理员可以发布私有 Skill。",
     "visibilityOptions": {
       "public": "公开",
@@ -3257,6 +3261,7 @@
     "settings": "发布设置",
     "cardPreview": "使用者卡片预览",
     "confirmDetails": "确认提交信息",
+    "submitForReview": "提交审核",
     "confirmHint": "核对版本、可见范围与简介后提交。",
     "confirmProcessing": "公开或空间内可见的版本将在校验通过后立即发布，请确认可见范围。",
     "backToEdit": "返回编辑",
@@ -3857,7 +3862,7 @@
     "processing": "处理中…",
     "requiredForPublish": "发布必填",
     "publishReadinessTitle": "发布信息完整度",
-    "publishReadinessDescription": "草稿可以暂时不完整；提交审核或直接发布前必须补齐简介和概述。",
+    "publishReadinessDescription": "草稿可以暂时不完整，发布前请补齐简介和概述。",
     "summaryComplete": "简介已填写",
     "summaryIncomplete": "简介待补充",
     "overviewComplete": "概述已填写",
@@ -3865,11 +3870,11 @@
     "unavailable": "当前不可安装",
     "notFound": "套件不存在或当前账号无权查看。",
     "published": "套件已发布",
-    "submitted": "套件已提交审核",
+    "submitted": "套件已发布",
     "actionFailed": "操作失败",
     "editDraft": "编辑草稿",
     "publishDirectly": "直接发布",
-    "submitReview": "提交审核",
+    "submitReview": "直接发布",
     "version": "版本",
     "status": "状态",
     "visibility": "可见性",
@@ -4041,7 +4046,7 @@
         "WAITING_FOR_MEMBERS": "等待成员审核完成",
         "BLOCKED_RETRYABLE": "打开后重试未完成成员",
         "REPREVIEW_REQUIRED": "重新预览并确认差异",
-        "SUITE_DRAFT_CREATED": "可继续编辑或提交审核",
+        "SUITE_DRAFT_CREATED": "可继续编辑或直接发布",
         "CANCELLED": "任务已停止，可查看记录"
       },
       "statusLabel": {
@@ -4217,7 +4222,7 @@
     "myDescription": "管理草稿、审核中和已发布的套件版本。",
     "view": "查看",
     "myEmpty": "还没有 Skill 套件",
-    "myEmptyDescription": "创建套件后，可在这里继续编辑和查看审核状态。",
+    "myEmptyDescription": "创建套件后，可在这里继续编辑和查看发布状态。",
     "updatePinnedVersion": "更新固定版本",
     "resourceTypeSuite": "Skill 套件",
     "resourceTypeSkill": "Skill",
@@ -4237,7 +4242,7 @@
         "publishing": "发布记录 {{count}}"
       },
       "previewMarket": "预览市场页面",
-      "draftDescription": "成员版本已经固定；补齐发布信息后即可提交审核。",
+      "draftDescription": "成员版本已固定，补齐发布信息后即可直接发布。",
       "reviewDescription": "当前版本正在审核，审核完成前无需重复提交。",
       "memberCountValue": "{{count}} 个成员",
       "membersSnapshotDescription": "当前版本固定引用以下 Skills；修改套件不会修改成员 Skill 本身。",
@@ -4391,6 +4396,15 @@
     "reloadStatus": "重新加载"
   },
   "namespaceManagement": {
+    "uploadVisibility": {
+      "title": "上传可见性",
+      "hint": "选择上传或更新 Skill 时允许的可见性。仅超级管理员可选择私有。",
+      "required": "请至少选择一种可见性。",
+      "privateOnly": "仅允许私有时，普通成员将无法上传或更新 Skill。",
+      "save": "保存设置",
+      "saved": "上传可见性已保存",
+      "failed": "无法保存上传可见性"
+    },
     "back": "返回我的空间",
     "enter": "进入空间",
     "navigation": "空间管理",

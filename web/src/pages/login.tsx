@@ -6,6 +6,7 @@ import { useTranslation } from 'react-i18next'
 import { Building2, MoreHorizontal, LogIn, Eye, EyeOff } from 'lucide-react'
 import { authApi, getEnterpriseCasRuntimeConfig, getEnterpriseLdapRuntimeConfig, getEnterpriseOidcRuntimeConfig, getEnterpriseSamlRuntimeConfig, getEnterpriseGatewayRuntimeConfig, getSessionBootstrapRuntimeConfig } from '@/api/client'
 import { AuthShell } from '@/features/auth/auth-shell'
+import { clearOAuthFailure, readOAuthFailure } from '@/features/auth/oauth-login-failure'
 import { AuthMethodButtonList } from '@/features/auth/login-button'
 import { SessionBootstrapEntry } from '@/features/auth/session-bootstrap-entry'
 import { EnterpriseLoginEntry } from '@/features/auth/enterprise-login-entry'
@@ -31,7 +32,7 @@ import { useCopyToClipboard } from '@/shared/lib/clipboard'
  */
 export function LoginPage() {
   const search = useSearch({ from: '/login' })
-  const scope = JSON.stringify([search.organization, search.returnTo, search.reason, search.enterpriseError, search.enterpriseRequestId, search.enterpriseResume])
+  const scope = JSON.stringify([search.organization, search.returnTo, search.reason, search.oauthFailure, search.enterpriseError, search.enterpriseRequestId, search.enterpriseResume])
   return <LoginEntry key={scope} search={search} />
 }
 
@@ -40,6 +41,10 @@ function LoginEntry({ search }: { search: LoginSearch }) {
   const navigate = useNavigate()
   const queryClient = useQueryClient()
   const loginMutation = usePasswordLogin()
+  const [oauthMessage] = useState(() => search.oauthFailure && readOAuthFailure(search.oauthFailure))
+  useEffect(() => {
+    if (search.oauthFailure) clearOAuthFailure(search.oauthFailure)
+  }, [search.oauthFailure])
   const bootstrapConfig = getSessionBootstrapRuntimeConfig()
   const enterpriseOidcConfig = getEnterpriseOidcRuntimeConfig()
   const enterpriseLdapEnabled = getEnterpriseLdapRuntimeConfig().enabled
@@ -163,6 +168,12 @@ function LoginEntry({ search }: { search: LoginSearch }) {
           </p> : null}
         </div>
 
+        {search.oauthFailure ? (
+          <div role="alert" className="space-y-1 rounded-xl border border-destructive/30 bg-destructive/5 px-4 py-3 text-sm text-foreground [overflow-wrap:anywhere]">
+            <p className="font-semibold">{t('login.oauthFailed')}</p>
+            <p>{oauthMessage || t('login.oauthRetry')}</p>
+          </div>
+        ) : null}
         {disabledMessage ? (
           <div className="rounded-xl border border-destructive/20 bg-destructive/5 px-4 py-3 text-sm text-destructive">
             {disabledMessage}

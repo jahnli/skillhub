@@ -282,6 +282,10 @@ public class SkillPublishService {
             }
         }
 
+        if (!namespace.allowsUploadVisibility(visibility)) {
+            errors.add("Upload visibility is not allowed in namespace: " + namespaceSlug);
+        }
+
         // 3. Package validation
         ValidationResult packageValidation = skillPackageValidator.validate(entries);
         errors.addAll(packageValidation.errors());
@@ -369,7 +373,7 @@ public class SkillPublishService {
     /**
      * Publishes an extracted package into the target namespace.
      *
-     * <p>Direct uploads publish shared versions immediately and retain private confirmation rules.
+     * <p>Shared uploads to the built-in namespace await platform review. Private confirmation rules remain unchanged.
      */
     @Transactional
     public PublishResult publishFromEntries(
@@ -714,11 +718,9 @@ public class SkillPublishService {
             String shortDescription, String overview, boolean resetPresentation,
             Set<String> tokenCapabilities, Long requestedSkillId, SkillVersionBump versionBump) {
 
-        // 1. Find namespace by slug
-        Namespace namespace = namespaceRepository.findBySlug(namespaceSlug)
+        // Read settings under the same lock that protects coordinates against namespace moves.
+        Namespace namespace = namespaceRepository.findSharedBySlug(namespaceSlug)
                 .orElseThrow(() -> new DomainBadRequestException("error.namespace.slug.notFound", namespaceSlug));
-        // Coordinate resolution and creation must not interleave with a namespace move.
-        namespaceRepository.findSharedById(namespace.getId());
         assertNamespaceWritable(namespace);
         if (syncTarget != null && namespace.getType() != NamespaceType.CATALOG
                 && namespace.getType() != NamespaceType.TEAM) {
@@ -739,6 +741,11 @@ public class SkillPublishService {
                 throw new DomainBadRequestException(
                         "error.skill.publish.publisher.notMember", namespaceSlug);
             }
+        }
+
+        boolean directUpload = source == PublicationSource.UPLOAD;
+        if (directUpload && !namespace.allowsUploadVisibility(visibility)) {
+            throw new DomainBadRequestException("error.skill.publish.visibilityNotAllowed", namespaceSlug);
         }
 
         // 3. Validate package
@@ -795,9 +802,8 @@ public class SkillPublishService {
                     formatValidationMessages(publishWarnings));
         }
         // Rereleases check the locked visibility below. Only direct uploads skip scanning.
-        boolean directUpload = source == PublicationSource.UPLOAD;
-        boolean publishOnUpload = directUpload && isSharedVisibility(visibility);
-        if (publishOnUpload) {
+        boolean sharedUpload = directUpload && isSharedVisibility(visibility);
+        if (sharedUpload) {
             SkillTokenCapabilityPolicy.require(tokenCapabilities, SkillTokenCapabilityPolicy.SUBMIT);
         }
         if (!directUpload && !rerelease && isSharedVisibility(visibility) && !securityScanService.isEnabled()) {
@@ -1046,7 +1052,10 @@ public class SkillPublishService {
         if (syncTarget != null) {
             version.setGithubSyncIngestionId(syncTarget.ingestionId());
         }
-        boolean autoPublish = publishOnUpload || (tokenCapabilities == null && isSuperAdmin);
+        // GLOBAL requires an explicit review decision even when the uploader can self-review.
+        boolean autoPublish = sharedUpload
+                ? namespace.getType() != NamespaceType.GLOBAL
+                : tokenCapabilities == null && isSuperAdmin;
         if (autoPublish) {
             version.setStatus(SkillVersionStatus.PUBLISHED);
             version.setPublishedAt(currentTime());
@@ -1221,7 +1230,8 @@ public class SkillPublishService {
                         skill.getId(),
                         version.getId(),
                         savedReviewTask.getSubmittedBy(),
-                        savedReviewTask.getNamespaceId()
+                        savedReviewTask.getNamespaceId(),
+                        directUpload
                 ));
             }
         }

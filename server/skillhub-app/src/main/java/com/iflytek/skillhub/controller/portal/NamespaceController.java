@@ -15,6 +15,7 @@ import com.iflytek.skillhub.dto.NamespaceCandidateUserResponse;
 import com.iflytek.skillhub.dto.NamespaceLifecycleRequest;
 import com.iflytek.skillhub.dto.NamespaceRequest;
 import com.iflytek.skillhub.dto.NamespaceResponse;
+import com.iflytek.skillhub.dto.NamespaceUploadVisibilitiesRequest;
 import com.iflytek.skillhub.dto.PageResponse;
 import com.iflytek.skillhub.dto.ownership.DepartedSkillResponse;
 import com.iflytek.skillhub.dto.ownership.MemberRemovalImpactResponse;
@@ -115,6 +116,16 @@ public class NamespaceController extends BaseApiController {
             @RequestAttribute("userId") String userId) {
         return ok("response.success.updated",
                 namespacePortalCommandAppService.updateNamespace(slug, request, userId));
+    }
+
+    @PutMapping("/namespaces/{slug}/upload-visibilities")
+    public ApiResponse<NamespaceResponse> updateUploadVisibilities(
+            @PathVariable String slug,
+            @RequestBody NamespaceUploadVisibilitiesRequest request,
+            @RequestAttribute("userId") String userId,
+            HttpServletRequest httpRequest) {
+        return ok("response.success.updated", namespacePortalCommandAppService.updateUploadVisibilities(
+                slug, request, userId, AuditRequestContext.from(httpRequest)));
     }
 
     @DeleteMapping("/namespaces/{slug}")

@@ -84,7 +84,7 @@ class UserManagementControllerTest {
                                 Instant.parse("2026-03-13T09:00:00Z"),
                                 Instant.parse("2026-04-01T10:00:00Z"), "Engineering", "P4", "2025-02-01",
                                 new com.iflytek.skillhub.dto.AdminUserProfileResponse("Example Co", List.of("Engineering"),
-                                        "001", null, null, null, null, null, null, null, "/covers/alice.png", "Hangzhou"), 7L, new com.iflytek.skillhub.dto.AdminUserStatisticsResponse(3, 5, 120, Instant.parse("2026-12-01T10:00:00Z"), 2, 4, 6, 8, 1))),
+                                        "001", null, null, null, null, null, null, null, "/covers/alice.png", "Hangzhou", "ou_alice"), 7L, new com.iflytek.skillhub.dto.AdminUserStatisticsResponse(3, 5, 120, Instant.parse("2026-12-01T10:00:00Z"), 2, 4, 6, 8, 1))),
                         1,
                         0,
                         20));
@@ -95,6 +95,7 @@ class UserManagementControllerTest {
             .andExpect(jsonPath("$.data.items").isArray())
             .andExpect(jsonPath("$.data.total").value(1))
             .andExpect(jsonPath("$.data.items[0].skillCount").value(7))
+            .andExpect(jsonPath("$.data.items[0].profile.feishuOpenId").value("ou_alice"))
             .andExpect(jsonPath("$.data.items[0].statistics.publishedSkillCount").value(3))
             .andExpect(jsonPath("$.data.items[0].statistics.receivedLikeCount").value(5))
             .andExpect(jsonPath("$.data.items[0].statistics.downloadCount").value(120))

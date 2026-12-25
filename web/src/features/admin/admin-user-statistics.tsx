@@ -3,6 +3,8 @@ import '@semi-intl/avatar/styles.css'
 import { useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { BarChart3, Bell, Boxes, ClipboardCheck, Clock3, Download, GitBranch, Heart, Star } from 'lucide-react'
+import { useAuth } from '@/features/auth/use-auth'
+import { avatarProfileForViewer } from '@/shared/lib/avatar-profile'
 import skillStack from './skill-stack.svg'
 import type { AdminUser } from './use-admin-users'
 import { formatLocalDateTimeWithSeconds, parseServerDateTime } from '@/shared/lib/date-time'
@@ -27,6 +29,7 @@ export function AdminUserStatistics({ user, profile }: { user: AdminUser; profil
   const [container, setContainer] = useState<HTMLDivElement | null>(null)
   const [previewOpen, setPreviewOpen] = useState(false)
   const { t, i18n } = useTranslation()
+  const { user: viewer } = useAuth(false)
   const stats = user.statistics
   const numbers = new Intl.NumberFormat(i18n.language)
   const format = (value?: number) => value == null ? '—' : numbers.format(value)
@@ -73,7 +76,7 @@ export function AdminUserStatistics({ user, profile }: { user: AdminUser; profil
           <div className="min-w-0 max-w-full text-sm font-medium sm:border-l sm:pl-4">
             <UserAvatarInline
               user={{ name: user.username, userId: user.userId, avatarUrl: user.avatarUrl }}
-              profile={profile}
+              profile={avatarProfileForViewer(profile, viewer?.platformRoles)}
               size="medium"
               nameClassName="!text-inherit"
               locale={i18n.resolvedLanguage || i18n.language}

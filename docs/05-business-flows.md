@@ -2,7 +2,11 @@
 
 ## 1 发布流程
 
-服务端按发布入口区分来源。Web、CLI 和兼容接口的普通单包上传在一次请求内完成权限检查、包校验、对象存储写入和数据库持久化，不依赖扫描器，也不创建包审核任务。GitHub 同步仍需扫描和审核。具体状态及分发条件见[生命周期文档](./14-skill-lifecycle.md)。
+服务端按发布入口区分来源。Web、CLI 和兼容接口的普通单包上传在一次请求内完成权限检查、包校验、对象存储写入和数据库持久化，不依赖扫描器。系统内置 `semi` 的共享版本须经平台管理员审核。GitHub 同步仍需扫描和审核。具体状态及分发条件见[生命周期文档](./14-skill-lifecycle.md)。
+
+活跃团队命名空间的负责人或管理员可在「设置 → 上传可见性」中至少勾选一项。未设置时保留原有选项。上传页取空间配置与用户权限的交集，只有一项时自动选中并锁定，没有可用项时禁止提交。例如，空间只允许「公开」时，超级管理员也只能公开上传。
+
+设置适用于普通单包新建和更新。CLI 预检会报告不允许的选项，服务端在写入前再次校验，拒绝不符合配置的请求。保存设置会记录 `UPDATE_NAMESPACE_UPLOAD_VISIBILITIES` 审计事件及变更前后的值。已有 Skill 的可见性不会被批量修改。GitHub 同步、套件导入、历史版本重新发布及单独更新头像沿用原流程。
 
 ### 1.1 当前发布流程基线
 
@@ -27,7 +31,7 @@
     ▼
 ④ 持久化数据
    - 创建或关联 skill 记录（首次发布时创建 skill）
-   - 创建 skill_version（普通 PRIVATE 候选为 `UPLOADED`，普通 PUBLIC/NAMESPACE_ONLY 为 `PUBLISHED`，GitHub 同步初始为 `PENDING_REVIEW`）
+   - 创建 skill_version（普通 PRIVATE 候选为 `UPLOADED`，普通共享版本在 semi 为 `PENDING_REVIEW`，在其他空间为 `PUBLISHED`，GitHub 同步初始为 `PENDING_REVIEW`）
    - 创建 skill_file 记录
    - 解析 SKILL.md frontmatter → parsed_metadata_json
    - 生成 manifest_json
@@ -37,18 +41,24 @@
 ⑤ 同步写入审计日志
     │
     ▼
-⑥ 普通上传直接发布时发出发布事件。GitHub 同步创建审核任务并触发安全扫描
+⑥ semi 共享上传创建版本审核任务并通知平台审核人。发布事件仅在批准或直发时发出。GitHub 同步创建审核任务并触发安全扫描
 ```
 
 发布来源由后端调用入口确定，不读取客户端声明的员工身份或包的原始出处。
 
 - 普通 `PRIVATE` 上传创建 `UPLOADED` 版本，不创建审核任务；保存私有版本不等于公开发布。
-- 普通 `PUBLIC` / `NAMESPACE_ONLY` 上传直接创建 `PUBLISHED` 版本，更新展示信息、可见范围和 latest。Token 须有 `skill:submit`，变更现有可见性还需 `skill:manage`。
+- 普通 `PUBLIC` / `NAMESPACE_ONLY` 上传在 `GLOBAL` 创建待审版本并同步记录 `REVIEW_SUBMIT`，在其他空间直接发布。Token 须有 `skill:submit`，变更现有可见性还需 `skill:manage`。`semi` 直接上传和团队提升的审批权限一致，分别使用版本审核任务和提升申请。
 - 审核通过转为 `PUBLISHED`，审核拒绝转为 `REJECTED`；扫描与可分发条件仍需分别检查。
 - 撤回审核将 `PENDING_REVIEW` 版本变为 `UPLOADED`，删除关联待审任务。
 - `SUPER_ADMIN` 会话保留私有直发能力。Token 不因管理员身份直接发布私有候选。所有下载仍须满足分发条件。
 - GitHub 同步要求扫描器启用，创建 `GITHUB_SYNC` 审核任务后进入 `SCANNING`，扫描完成后回到 `PENDING_REVIEW`。默认人工审核。仅显式受信仓库的合格更新可按生命周期规则由系统批准。Bundle、内置初始化和历史版本重新发布各自保留原流程。
 - 普通重传遇到旧 `PENDING_REVIEW` 版本时，先撤回旧审核并将其改为 `UPLOADED`，再按新请求的可见性及直发条件创建版本。
+
+#### Skill 套件发布
+
+创建套件或导入 Bundle 仍会生成草稿。公开和空间内可见的草稿通过原 `POST /suites/{suiteId}/versions/{versionId}/submit` 提交，私有草稿通过 `/publish` 确认。两个入口都支持 `/api/web` 和 `/api/v1` 前缀。服务端检查命名空间可写性、管理权限、草稿状态、简介、概述和成员版本可用性。通过后直接将套件版本设为 `PUBLISHED`，更新发布时间、最新版本指针、名称和简介，并记录 `PUBLISH_SKILL_SUITE_VERSION`。发布不创建套件审核任务，也不发送待审通知。
+
+存量 `PENDING_REVIEW` 套件保留原审核和撤回流程。撤回或拒绝后重新打开的草稿再次提交时直接发布，既有拒绝记录仍可查询。Bundle 中各成员 Skill 的扫描、审核和发布流程独立执行。
 
 ### 1.2 生命周期读模型
 
@@ -105,7 +115,7 @@ Parts:
 
 一期同步响应：服务端同步完成上传、校验、存储、持久化，返回 `200 OK` + skill_version 信息。
 
-普通 CLI 上传和预检均不要求扫描器启用。`PUBLIC` / `NAMESPACE_ONLY` 上传成功返回 `PUBLISHED`，普通 `PRIVATE` 候选返回 `UPLOADED`。
+普通 CLI 上传和预检均不要求扫描器启用。`PUBLIC` / `NAMESPACE_ONLY` 上传成功后，`semi` 返回 `PENDING_REVIEW`，其他空间返回 `PUBLISHED`。普通 `PRIVATE` 候选返回 `UPLOADED`。
 
 `/api/cli/v1/skills/{namespace}/publish` 公开版本响应示例
 
@@ -235,7 +245,7 @@ Parts:
 也可撤回，不泄漏目标信息。读取人数、当前状态和人员列表先检查 Skill 可见性。
 页面在右侧信息卡“分享 / 安装到 Agent”下方，上方显示点赞按钮，下方最多 5 个头像及“+N”。
 悬停头像显示资料卡，点击头像或“+N”打开按时间倒序的分页名单。匿名只读名称、头像和时间；
-已认证且有 Skill 访问权时，按当前页批量附带与发布者资料卡相同的目录字段，未填写字段隐藏。
+已认证且有 Skill 访问权时，按当前页批量附带与发布者资料卡相同的目录字段。仅超级管理员可见入职日期、手机号和出生日期，未填写字段隐藏。
 不返回内部账户标识或认证数据。计数与名单直接查询，不依赖异步事件；
 点赞不会自动收藏、订阅或发送通知。物理删除 Skill 的原有审计不变，点赞关系由外键级联删除。
 
@@ -251,17 +261,16 @@ Parts:
 | 事件 | 触发时机 | 消费方 |
 |------|---------|--------|
 | `SkillPublishedEvent` | 审核通过或直发等产生已发布版本的路径 | 搜索索引写入 |
+| `ReviewSubmittedEvent` | 技能进入人工审核 | `semi` 的普通共享上传在提交事务内记录送审审计，提交后通知平台技能管理员和超级管理员 |
 | `SkillVersionYankedEvent` | 已发布版本撤回 | 提交后异步重建该 skill 的搜索文档；无剩余发布版本不代表物理移除索引行，见[索引写入时机](./04-search-architecture.md#4-索引写入时机) |
 | `SkillStatusChangedEvent` | 归档 / 取消归档 | 归档移除搜索文档，取消归档重建；hide/unhide 不走此事件 |
 | `SkillDownloadedEvent` | 已发布版本下载结果构建成功并完成同步计数后 | 当前未发现生产消费者；下载计数由下载服务同步完成 |
 | `SkillStarredEvent` | 收藏/取消 | 收藏计数 |
-| `SkillSuiteReviewSubmittedEvent` | PUBLIC 或 NAMESPACE_ONLY 套件版本进入待审核 | 事务提交后异步创建 `REVIEW` 类站内通知；团队空间通知其 Owner/Admin，全局空间通知平台技能管理员，通知目标为对应审核任务 |
+| `SkillSuiteReviewCompletedEvent` | 存量套件审核任务获批或被拒绝 | 向原提交人通知审核结果 |
 | `ReviewCompletedEvent` | 审核完成 | 预留给后续通知能力（当前可不消费） |
 | `SkillPublishedEvent`（提升路径） | 首次提升或提升更新审核通过 | 重建目标全局 skill 的搜索文档；不是独立的 `SkillPromotedEvent` |
 
 一期用 Spring ApplicationEvent + `@Async` 实现，后续可替换为消息队列。
-
-套件提交审核通知沿用用户的“审核通知”偏好，关闭该类别后不创建站内通知。通知从本次提交的套件版本读取名称和版本号，点击后进入统一审核中心的对应任务；进入详情和批准权限仍由审核接口校验，收到通知不等于获得审核权限。通知为提交后的 best-effort 副作用，不保证进程终止后的补发，也不新增邮件投递。
 
 ### 审计日志写入策略
 
@@ -308,3 +317,22 @@ Spring ApplicationEvent + @Async 存在 Pod 被杀时事件丢失的风险。补
 - Redis key 存在但 `idempotency_record` 无记录（进程在两步之间崩溃）：视为脏状态，删除 Redis key，允许请求正常重入
 - `idempotency_record.status = FAILED`：删除对应 Redis key，允许客户端用相同 `request_id` 重试
 - `idempotency_record.status = PROCESSING` 超过 5 分钟未更新：视为僵死，标记为 FAILED，删除 Redis key，允许重试
+
+## 9 Casdoor 部门与团队空间
+
+AI Asset 在首次 Casdoor 注册激活、待审账号批准时，使用 OIDC 返回的 `properties.department_value`，逐条读取 `department_path_infos` 和叶节点。待审账号只保存分配所需的部门资料，审批前没有部门授权。普通登录、恢复已禁用账号不会触发分配。没有定时同步，不预建账号或团队，不移除成员。只有受信任的 Casdoor 注册源可触发本规则，部署前应确保员工不能自行修改身份源的部门声明。
+
+`DepartmentNamespaces` 维护 27 个团队的名称和 slug。以 2027 年元旦公告为准，逐条遍历员工的全部部门路径，匹配每一级的完整名称，忽略空白，区分大小写。同一路径的上级和下级均命中时，加入全部匹配空间。跨路径及新旧名称命中同一空间时去重，每人每个空间最多新增一条 `MEMBER`，保留已有直接成员和有效授权。仅当结构化列为 SQL NULL 时，才尝试精确匹配单个部门名。旧 SPC、FDC、APC、YMS 归入 `yes`，旧 BIT 及 ERP 第一至十三事业部归入 `erp`，光伏事业部仅有明确交付部路径时转入 `xmes`。光伏研发保留原归属。AI 工程效率科、AI 工程效率部自身不匹配任何空间，包括 `eed`。路径中有上级 AI 应用技术部或 AI 应用事业部时按上级加入 `ai`，不改变原科室归属。繁竞、繁竞独立顾问根路径暂列复核，避免跨组织同名匹配。缺失、冻结或名称不一致的空间跳过并记录。
+
+### 存量账号一次性导入
+
+在仓库根目录使用 JDK 21 和 PowerShell。配置文件提供 `spring.datasource.url`、`spring.datasource.username`、`spring.datasource.password` 及与服务一致的 Casdoor 注册配置。脚本直接读取 properties 中的数据库值。报告包含姓名、账号和部门，请存放于仓库外受控目录，使用新文件名。
+
+```powershell
+.\scripts\import-department-members.ps1 -Config .env.local.properties -Report "$env:TEMP\department-preview.json"
+.\scripts\import-department-members.ps1 -Config .env.local.properties -Report "$env:TEMP\department-result.json" -Apply -ExpectedPreview "$env:TEMP\department-preview.json"
+```
+
+默认只读。`-ExpectedPreview` 指定预览文件，若实际处理清单与预览不一致则回滚。`-Apply` 会重新计算当时的活跃非系统、未合并账号，锁定账号和对应团队，在一个事务中补齐成员并写 `NAMESPACE_MEMBERSHIP_CHANGE`。`WOULD_ADD` 表示预览，`ADDED` 表示本次已新增，`ALREADY_MEMBER` 表示保留原授权。若只有 `.pending` 文件，请核对数据库和审计结果，不能据此判断已提交。重复执行会按当前数据重新匹配，包括之后新增或调岗的员工。
+
+脚本报告列出 `NO_CASDOOR_BINDING`（无受信任绑定）、`NO_DEPARTMENT`（无可用部门）、`REVIEW_ORGANIZATION`（需复核）、`UNMAPPED`（无匹配）及 `TEAM_UNAVAILABLE`（目标不可用）。新注册账号未命中的路径可按 `audit_log.action = 'DEPARTMENT_NAMESPACE_SKIPPED'` 查询，`target_ref` 为账号，`detail_json` 包含原因和可用的部门路径。同一人的其他有效路径照常加入。

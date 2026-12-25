@@ -80,6 +80,16 @@ class RouteSecurityPolicyRegistryTest {
     }
 
     @Test
+    void namespaceUploadVisibilitySettingsRequireAnAuthenticatedSession() {
+        for (String prefix : List.of("/api/v1", "/api/web")) {
+            String route = prefix + "/namespaces/team-a/upload-visibilities";
+            assertEquals(RouteSecurityPolicyRegistry.AccessLevel.AUTHENTICATED, registry.accessLevel("PUT", route));
+            assertTrue(registry.sessionOnlyRoutes().contains("PUT " + prefix + "/namespaces/*/upload-visibilities"));
+            assertFalse(registry.authorizeApiToken("PUT", route, Set.of("namespace:manage")).allowed());
+        }
+    }
+
+    @Test
     void teamAutoPublicationGrantsAreSessionOnlyForEveryTokenScope() {
         Set<String> everyScope = Set.of("skill:read", "skill:publish", "skill:delete", "token:manage",
                 "skill:submit", "skill:publish-private", "skill:manage");

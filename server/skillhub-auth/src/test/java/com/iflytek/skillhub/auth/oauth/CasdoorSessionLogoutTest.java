@@ -27,6 +27,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.security.oauth2.core.OAuth2AuthenticationException;
+import org.springframework.context.support.StaticMessageSource;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.data.redis.core.ValueOperations;
 import org.springframework.data.redis.core.script.RedisScript;
@@ -120,7 +121,7 @@ class CasdoorSessionLogoutTest {
         callback.addParameter("error", error);
         when(flow.consumeReturnTo(session)).thenReturn("/skills?tab=files");
         var response = new MockHttpServletResponse();
-        new OAuth2LoginFailureHandler(flow).onAuthenticationFailure(callback, response, new OAuth2AuthenticationException(error));
+        new OAuth2LoginFailureHandler(flow, new StaticMessageSource()).onAuthenticationFailure(callback, response, new OAuth2AuthenticationException(error));
 
         assertThat(session.isInvalid()).isEqualTo(shouldInvalidate);
         if (matchingState) {

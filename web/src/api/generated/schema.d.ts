@@ -394,6 +394,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/web/namespaces/{slug}/upload-visibilities": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["updateUploadVisibilities"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/namespaces/{slug}/upload-visibilities": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["updateUploadVisibilities_1"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/namespaces/{slug}/members/{userId}/team-auto-publication": {
         parameters: {
             query?: never;
@@ -1152,7 +1184,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Submit a public or namespace Suite draft for review */
+        /** Publish a public or namespace Suite draft directly */
         post: operations["submitSkillSuiteReview"];
         delete?: never;
         options?: never;
@@ -1169,7 +1201,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Submit a public or namespace Suite draft for review */
+        /** Publish a public or namespace Suite draft directly */
         post: operations["submitSkillSuiteReview_1"];
         delete?: never;
         options?: never;
@@ -12574,6 +12606,38 @@ export interface components {
             errorCode?: string;
             errorArgs?: string[];
         };
+        NamespaceUploadVisibilitiesRequest: {
+            uploadVisibilities?: ("PUBLIC" | "NAMESPACE_ONLY" | "PRIVATE")[];
+        };
+        ApiResponseNamespaceResponse: {
+            /** Format: int32 */
+            code?: number;
+            msg?: string;
+            data?: components["schemas"]["NamespaceResponse"];
+            /** Format: date-time */
+            timestamp?: string;
+            requestId?: string;
+            errorCode?: string;
+            errorArgs?: string[];
+        };
+        NamespaceResponse: {
+            /** Format: int64 */
+            id?: number;
+            slug?: string;
+            displayName?: string;
+            /** @enum {string} */
+            status?: "ACTIVE" | "FROZEN" | "ARCHIVED";
+            description?: string;
+            uploadVisibilities?: ("PUBLIC" | "NAMESPACE_ONLY" | "PRIVATE")[];
+            /** @enum {string} */
+            type?: "GLOBAL" | "CATALOG" | "TEAM";
+            avatarUrl?: string;
+            createdBy?: string;
+            /** Format: date-time */
+            createdAt?: string;
+            /** Format: date-time */
+            updatedAt?: string;
+        };
         TeamAutoPublicationRequest: {
             granted: boolean;
         };
@@ -12590,6 +12654,7 @@ export interface components {
             ethnicity?: string;
             coverUrl?: string;
             location?: string;
+            feishuOpenId?: string;
         };
         ApiResponseMemberResponse: {
             /** Format: int32 */
@@ -12635,34 +12700,6 @@ export interface components {
             slug: string;
             displayName: string;
             description?: string;
-        };
-        ApiResponseNamespaceResponse: {
-            /** Format: int32 */
-            code?: number;
-            msg?: string;
-            data?: components["schemas"]["NamespaceResponse"];
-            /** Format: date-time */
-            timestamp?: string;
-            requestId?: string;
-            errorCode?: string;
-            errorArgs?: string[];
-        };
-        NamespaceResponse: {
-            /** Format: int64 */
-            id?: number;
-            slug?: string;
-            displayName?: string;
-            /** @enum {string} */
-            status?: "ACTIVE" | "FROZEN" | "ARCHIVED";
-            description?: string;
-            /** @enum {string} */
-            type?: "GLOBAL" | "CATALOG" | "TEAM";
-            avatarUrl?: string;
-            createdBy?: string;
-            /** Format: date-time */
-            createdAt?: string;
-            /** Format: date-time */
-            updatedAt?: string;
         };
         GithubTeamSourceVisibilityRequest: {
             visibility: string;
@@ -13161,6 +13198,7 @@ export interface components {
             ethnicity?: string;
             username?: string;
             platformRoles?: string[];
+            feishuOpenId?: string;
         };
         SkillSummaryResponse: {
             /** Format: int64 */
@@ -16242,29 +16280,29 @@ export interface components {
             translations: components["schemas"]["LabelTranslationItemRequest"][];
         };
         JsonNode: {
-            number?: boolean;
-            floatingPointNumber?: boolean;
-            integralNumber?: boolean;
-            /** @enum {string} */
-            nodeType?: "ARRAY" | "BINARY" | "BOOLEAN" | "MISSING" | "NULL" | "NUMBER" | "OBJECT" | "POJO" | "STRING";
-            bigInteger?: boolean;
-            bigDecimal?: boolean;
-            valueNode?: boolean;
-            int?: boolean;
             double?: boolean;
-            binary?: boolean;
-            boolean?: boolean;
-            long?: boolean;
-            short?: boolean;
             textual?: boolean;
+            binary?: boolean;
+            int?: boolean;
             pojo?: boolean;
-            missingNode?: boolean;
-            containerNode?: boolean;
+            short?: boolean;
+            long?: boolean;
+            boolean?: boolean;
             array?: boolean;
             empty?: boolean;
             null?: boolean;
             float?: boolean;
             object?: boolean;
+            containerNode?: boolean;
+            number?: boolean;
+            /** @enum {string} */
+            nodeType?: "ARRAY" | "BINARY" | "BOOLEAN" | "MISSING" | "NULL" | "NUMBER" | "OBJECT" | "POJO" | "STRING";
+            integralNumber?: boolean;
+            missingNode?: boolean;
+            bigInteger?: boolean;
+            valueNode?: boolean;
+            bigDecimal?: boolean;
+            floatingPointNumber?: boolean;
         };
         GithubCuratedRepositoryRequest: {
             ownerLogin: string;
@@ -17738,6 +17776,7 @@ export interface components {
             displayName?: string;
             email?: string;
             status?: string;
+            feishuOpenId?: string;
         };
         ApiResponseInvitationHistoryPage: {
             /** Format: int32 */
@@ -18094,6 +18133,7 @@ export interface components {
             /** @enum {string} */
             status?: "ACTIVE" | "FROZEN" | "ARCHIVED";
             description?: string;
+            uploadVisibilities?: ("PUBLIC" | "NAMESPACE_ONLY" | "PRIVATE")[];
             /** @enum {string} */
             type?: "GLOBAL" | "CATALOG" | "TEAM";
             avatarUrl?: string;
@@ -21988,6 +22028,58 @@ export interface operations {
             };
         };
     };
+    updateUploadVisibilities: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NamespaceUploadVisibilitiesRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseNamespaceResponse"];
+                };
+            };
+        };
+    };
+    updateUploadVisibilities_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NamespaceUploadVisibilitiesRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseNamespaceResponse"];
+                };
+            };
+        };
+    };
     updateTeamAutoPublication: {
         parameters: {
             query?: never;
@@ -23852,7 +23944,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Suite draft submitted */
+            /** @description Suite published */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -23875,7 +23967,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Suite draft submitted */
+            /** @description Suite published */
             200: {
                 headers: {
                     [name: string]: unknown;

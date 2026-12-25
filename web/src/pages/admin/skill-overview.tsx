@@ -30,6 +30,7 @@ import { Button } from '@/shared/ui/button'
 import { Input } from '@/shared/ui/input'
 import { Table, TableHead, TableHeader, TableRow, TableBody, TableCell } from '@/shared/ui/table'
 import { DepartmentPicker } from '@/features/overview/department-picker'
+import { DepartmentPickerSkeleton, OverviewSkeleton } from '@/features/overview/overview-skeleton'
 import { Bars, Donut, Trend } from '@/features/overview/charts'
 import {
   ALL,
@@ -326,7 +327,13 @@ export function SkillOverviewPage() {
         <DashboardPageHeader title={t('skillOverview.title')} subtitle={t('skillOverview.accessRequired')} />
       </div>
     )
-  return <DepartmentStatistics key={user.userId} userId={user.userId} viewerRoles={user.platformRoles} />
+  return (
+    <DepartmentStatistics
+      key={JSON.stringify([user.userId, user.platformRoles])}
+      userId={user.userId}
+      viewerRoles={user.platformRoles}
+    />
+  )
 }
 
 function DepartmentStatistics({ userId, viewerRoles }: { userId: string; viewerRoles: string[] }) {
@@ -347,6 +354,8 @@ function DepartmentStatistics({ userId, viewerRoles }: { userId: string; viewerR
     queryKey: ['admin', 'skill-overview', userId, viewerRoles, period],
     queryFn: ({ signal }) =>
       fetchJson<Overview>(`/api/v1/admin/skill-overview?${new URLSearchParams(period)}`, { signal }),
+    // Only the directory can be reused across periods within this viewer's session.
+    placeholderData: (previous) => previous && { departments: previous.departments },
     enabled: valid,
     staleTime: 60_000,
     retry: false,
@@ -355,7 +364,16 @@ function DepartmentStatistics({ userId, viewerRoles }: { userId: string; viewerR
     <section className="ov-frame">
       <div className="ov-toolbar">
         <h1>{t('skillOverview.title')}</h1>
-        <DepartmentPicker data={query.data} value={scope} onChange={setScope} />
+        {query.data ? (
+          <DepartmentPicker
+            data={query.data}
+            value={scope}
+            onChange={setScope}
+            disabled={query.isFetching || query.isPlaceholderData}
+          />
+        ) : valid && query.isPending ? (
+          <DepartmentPickerSkeleton />
+        ) : null}
         <Popover.Root open={dateOpen} onOpenChange={setDateOpen}>
           <Popover.Trigger asChild>
             <Button className="ov-date" type="button" variant="outline">
@@ -412,7 +430,7 @@ function DepartmentStatistics({ userId, viewerRoles }: { userId: string; viewerR
             {t('skillOverview.retry')}
           </Button>
         </div>
-      ) : query.data ? (
+      ) : query.data && !query.isPlaceholderData ? (
         <Results
           key={`${scope}-${period.start}-${period.end}`}
           data={query.data}
@@ -421,7 +439,7 @@ function DepartmentStatistics({ userId, viewerRoles }: { userId: string; viewerR
           changeScope={setScope}
         />
       ) : (
-        <LoadingIndicator />
+        <OverviewSkeleton />
       )}
     </section>
   )

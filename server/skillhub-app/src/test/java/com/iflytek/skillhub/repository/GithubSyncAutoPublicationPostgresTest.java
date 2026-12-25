@@ -68,7 +68,7 @@ import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 
 /**
- * GitHub-sync automatic publication on real PostgreSQL: Flyway V178 schema, row locks, committed
+ * GitHub-sync automatic publication on real PostgreSQL: Flyway V179 schema, row locks, committed
  * state and the exact events produced by a {@code SAFE} scan, fallback, revocation and replay.
  *
  * <p>The scan result is injected through {@link SecurityScanService#processScanResult}, i.e. a

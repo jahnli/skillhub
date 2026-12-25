@@ -6,7 +6,8 @@ import { act, fireEvent, render, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { InstallForAgentButton, buildAgentInstallPrompt } from './install-for-agent-button'
 
-vi.mock('react-i18next', () => ({
+vi.mock('react-i18next', async () => ({
+  ...await vi.importActual<typeof import('react-i18next')>('react-i18next'),
   useTranslation: () => ({
     t: (key: string, values?: Record<string, string>) => key === 'skillDetail.installForAgent.prompt'
       ? `Connect with ${values?.guideUrl}; install ${values?.skill} version ${values?.version}.`

@@ -24,6 +24,7 @@ vi.mock('@/shared/lib/toast', () => ({ toast: { success: vi.fn(), error: vi.fn()
 vi.mock('@/shared/hooks/use-namespace-queries', () => ({
   useNamespaceDetail: () => ({ data: state.namespace, isLoading: false }),
   useMyNamespaces: () => ({ data: state.namespace ? [state.namespace] : [] }),
+  useUpdateNamespaceUploadVisibilities: () => ({ mutateAsync: vi.fn(), isPending: false }),
   useFreezeNamespace: () => ({ mutateAsync: state.namespaceMutate }),
   useUnfreezeNamespace: () => ({ mutateAsync: state.namespaceMutate }),
   useArchiveNamespace: () => ({ mutateAsync: state.namespaceMutate }),
