@@ -87,7 +87,8 @@ describe('publisher directory card', () => {
     }
   })
 
-  it.each(['focus', 'hover'] as const)('shows all list-supplied personal fields on %s without a profile request', async trigger => {
+  it.each(['focus', 'hover'] as const)('shows all list-supplied personal fields to super admins on %s without a profile request', async trigger => {
+    mocks.user = { userId: 'viewer', displayName: 'Viewer', platformRoles: ['SUPER_ADMIN'] }
     setup()
     expect(mocks.getProfile).not.toHaveBeenCalled()
     const identity = screen.getByLabelText('Alice', { selector: '.si-identity-avatar' })
@@ -143,7 +144,21 @@ describe('publisher directory card', () => {
     expect(screen.queryByText('555-0100')).toBeNull()
   })
 
+  it.each(['USER', 'USER_ADMIN', 'AUDITOR', 'SKILL_ADMIN'])('hides private fields after switching to %s with the same cached profile', async role => {
+    mocks.user = { userId: 'viewer', displayName: 'Viewer', platformRoles: ['SUPER_ADMIN'] }
+    const view = setup()
+    const card = await focusPublisher()
+    expect(within(card).getByText('555-0100')).toBeDefined()
+    mocks.user = { ...mocks.user, platformRoles: [role] }
+    view.rerenderSkill({ ...skill, publisherProfile: full })
+    expect(within(screen.getByRole('dialog')).getByText('alice@example.test')).toBeDefined()
+    for (const text of ['入职日期', '手机号', '出生日期', '2020-01-02', '555-0100', '1990-01-02']) {
+      expect(screen.queryByText(text)).toBeNull()
+    }
+  })
+
   it('drops private fields when logged out even if old list props are still mounted', async () => {
+    mocks.user = { userId: 'viewer', displayName: 'Viewer', platformRoles: ['SUPER_ADMIN'] }
     const view = setup()
     await focusPublisher()
     expect(screen.getByText('555-0100')).toBeDefined()
@@ -167,7 +182,7 @@ describe('publisher directory card', () => {
 
   it('passes raw fields to semi-intl and keeps the legacy department when paths are empty', () => {
     const card = getPublisherProfile({ displayName: ' Alice ', department: ' Tools ', departmentPaths: [' '],
-      phone: ' ', email: '', company: ' ', bio: '\n' })
+      phone: ' ', email: '', company: ' ', bio: '\n' }, ['SUPER_ADMIN'])
     expect(card.department).toBe(' Tools ')
     expect(card.phone).toBe(' ')
     expect(card.name).toBe(' Alice ')

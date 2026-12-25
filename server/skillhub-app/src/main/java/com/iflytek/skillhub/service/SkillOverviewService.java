@@ -5,7 +5,6 @@ import com.iflytek.skillhub.domain.user.UserAccount;
 import com.iflytek.skillhub.domain.user.UserAccountRepository;
 import com.iflytek.skillhub.domain.shared.exception.DomainBadRequestException;
 import com.iflytek.skillhub.domain.shared.exception.LocalizedDomainException;
-import com.iflytek.skillhub.dto.AdminUserProfileResponse;
 import com.iflytek.skillhub.dto.MemberResponse.MemberProfileCard;
 import com.iflytek.skillhub.dto.SkillOverview;
 import com.iflytek.skillhub.repository.SkillOverviewQueryRepository;
@@ -64,8 +63,7 @@ public class SkillOverviewService {
         var people = facts.submitters().stream().map(user -> {
             var member = user.openId() == null ? null : directory.members().get(user.openId());
             var account = accountsById.get(user.id());
-            var card = account == null ? null : new MemberProfileCard(account.getDepartment(), account.getJobLevel(),
-                    account.getHireDate(), roles.get(user.id()), AdminUserProfileResponse.from(account, viewerRoles));
+            var card = account == null ? null : MemberProfileCard.from(account, roles.get(user.id()), viewerRoles);
             return new SkillOverview.Contributor(user.id(), member == null ? user.name() : member.name(),
                     member == null ? "unassigned" : member.department(), user.submissions(), user.pending(),
                     user.lastSubmission(), user.oldestPending(), account == null ? null : account.getAvatarUrl(),

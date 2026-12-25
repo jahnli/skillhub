@@ -87,7 +87,7 @@ class JpaMySkillQueryRepositoryTest {
         ReflectionTestUtils.setField(repository, "publisherProfiles", profiles);
         var profile = com.iflytek.skillhub.dto.SkillPublisherProfileResponse.fromAccount(
                 new com.iflytek.skillhub.domain.user.UserAccount("user-1", "Alice", "alice@example.com", null),
-                "alice", java.util.Set.of("USER"));
+                "alice", java.util.Set.of("USER"), false);
         given(profiles.findByOwners(org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.eq("user-1")))
                 .willReturn(java.util.Map.of("user-1", profile));
 
@@ -178,7 +178,7 @@ class JpaMySkillQueryRepositoryTest {
         ReflectionTestUtils.setField(archived, "id", 102L);
         archived.setStatus(com.iflytek.skillhub.domain.namespace.NamespaceStatus.ARCHIVED);
         var account = new com.iflytek.skillhub.domain.user.UserAccount("publisher", "Publisher", "private@example.com", null);
-        var profile = com.iflytek.skillhub.dto.SkillPublisherProfileResponse.fromAccount(account, "publisher", java.util.Set.of());
+        var profile = com.iflytek.skillhub.dto.SkillPublisherProfileResponse.fromAccount(account, "publisher", java.util.Set.of(), false);
         given(namespaceRepository.findByIdIn(List.of(101L, 102L))).willReturn(List.of(active, archived));
         given(userAccountRepository.findByIdIn(List.of("publisher"))).willReturn(List.of(account));
         given(profiles.findByOwners(List.of(account), "viewer")).willReturn(java.util.Map.of("publisher", profile));

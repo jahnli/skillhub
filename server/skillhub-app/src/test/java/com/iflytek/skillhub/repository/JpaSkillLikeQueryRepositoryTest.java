@@ -58,8 +58,8 @@ class JpaSkillLikeQueryRepositoryTest {
         when(likes.findBySkillIdOrderByCreatedAtDescIdDesc(10L, page))
                 .thenReturn(new PageImpl<>(List.of(first, second, missing), page, 3));
         when(users.findByIdIn(List.of("bob-id", "alice-id", "missing-id"))).thenReturn(List.of(alice, bob));
-        var aliceProfile = SkillPublisherProfileResponse.fromAccount(alice, "alice", Set.of("USER"));
-        var bobProfile = SkillPublisherProfileResponse.fromAccount(bob, "bob", Set.of("USER"));
+        var aliceProfile = SkillPublisherProfileResponse.fromAccount(alice, "alice", Set.of("USER"), false);
+        var bobProfile = SkillPublisherProfileResponse.fromAccount(bob, "bob", Set.of("USER"), false);
         when(directory.findByOwners(anyCollection(), eq("viewer")))
                 .thenReturn(Map.of("alice-id", aliceProfile, "bob-id", bobProfile));
         var result = new JpaSkillLikeQueryRepository(likes, users, directory).list(10L, page, "viewer");

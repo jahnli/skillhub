@@ -29,7 +29,7 @@ class SkillPublisherProfileQueryRepositoryTest {
     @Test void batchesDirectoryFieldsAndUsesSavedLoginPrecedenceWithoutNPlusOneQueries() {
         var alice = new UserAccount("batch-alice", "Alice", "alice@example.test", "/alice.png");
         alice.updateEmployeeProfile("Example", "Engineering", "E100", "Engineer", "555-0100");
-        alice.updateCasdoorProfile(Map.of("birthday", "1990-01-02", "bio", "Hello", "externalUserId", "hidden-subject"));
+        alice.updateCasdoorProfile(Map.of("hireDate", "2020-01-02", "birthday", "1990-01-02", "bio", "Hello", "externalUserId", "hidden-subject"));
         var bob = new UserAccount("batch-bob", "Bob", null, null);
         var carol = new UserAccount("batch-carol", "Carol", null, null);
         List.of(alice, bob, carol).forEach(entities::persist);
@@ -43,6 +43,11 @@ class SkillPublisherProfileQueryRepositoryTest {
         ReflectionTestUtils.setField(role, "name", "User admin");
         entities.persist(role);
         entities.persist(new UserRoleBinding(alice.getId(), role));
+        var root = new Role();
+        ReflectionTestUtils.setField(root, "code", "SUPER_ADMIN");
+        ReflectionTestUtils.setField(root, "name", "Super admin");
+        entities.persist(root);
+        entities.persist(new UserRoleBinding(bob.getId(), root));
         entities.flush();
         entities.clear();
         var statistics = entities.getEntityManagerFactory().unwrap(SessionFactory.class).getStatistics();
@@ -53,12 +58,18 @@ class SkillPublisherProfileQueryRepositoryTest {
 
         assertThat(result).hasSize(3);
         assertThat(result.get(alice.getId()).username()).isEqualTo("local.alice");
-        assertThat(result.get(alice.getId()).phone()).isEqualTo("555-0100");
-        assertThat(result.get(alice.getId()).birthday()).isEqualTo("1990-01-02");
+        assertThat(result.get(alice.getId())).extracting("hireDate", "phone", "birthday").containsOnlyNulls();
         assertThat(result.get(alice.getId()).platformRoles()).contains("USER_ADMIN");
         assertThat(result.get(bob.getId()).username()).isEqualTo("a.login");
         assertThat(result.get(carol.getId()).username()).isNull();
         assertThat(result.get(carol.getId()).platformRoles()).containsExactly("USER");
+        assertThat(statistics.getPrepareStatementCount()).isEqualTo(3);
+
+        statistics.clear();
+        var privileged = profiles.findByOwners(List.of(alice), bob.getId());
+        assertThat(privileged).containsOnlyKeys(alice.getId());
+        assertThat(privileged.get(alice.getId())).extracting("hireDate", "phone", "birthday")
+                .containsExactly("2020-01-02", "555-0100", "1990-01-02");
         assertThat(statistics.getPrepareStatementCount()).isEqualTo(3);
     }
 

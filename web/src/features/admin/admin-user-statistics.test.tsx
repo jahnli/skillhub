@@ -1,11 +1,13 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { createInstance } from 'i18next'
 import { I18nextProvider, initReactI18next } from 'react-i18next'
 import { afterEach, beforeAll, expect, it, vi } from 'vitest'
 import en from '@/i18n/locales/en.json'
 import type { AdminUser } from './use-admin-users'
 import { AdminUserRow } from './admin-user-row'
+
+vi.mock('@/features/auth/use-auth', () => ({ useAuth: () => ({ user: { platformRoles: ['USER_ADMIN'] } }) }))
 
 const i18n = createInstance()
 beforeAll(async () => {
@@ -54,6 +56,17 @@ it('keeps core counts in the table and opens all statistics without requests', a
   await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
   await waitFor(() => expect(document.activeElement).toBe(trigger))
   expect(fetch).not.toHaveBeenCalled()
+})
+
+it('hides private fields on the nested avatar even when the user row has the full profile', async () => {
+  renderRow({ ...user, hireDate: '2020-01-02', profile: { company: 'Example', phone: '555-0100', birthday: '1990-01-02' } })
+  fireEvent.click(screen.getByRole('button', { name: /View statistics for Alice/ }))
+  const dialog = screen.getByRole('dialog', { name: 'User statistics' })
+  const avatar = within(dialog).getByText('Alice').closest<HTMLElement>('.si-identity-inline')!
+  act(() => avatar.focus())
+  const card = (await within(dialog).findByText('Example')).closest('[role="dialog"]')
+  expect(card).not.toBe(dialog)
+  expect(card?.textContent).not.toMatch(/2020-01-02|555-0100|1990-01-02/)
 })
 
 it('keeps missing statistics distinct from a real zero', () => {

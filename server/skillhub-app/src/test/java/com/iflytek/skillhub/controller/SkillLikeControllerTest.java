@@ -59,7 +59,7 @@ class SkillLikeControllerTest {
         var account = new com.iflytek.skillhub.domain.user.UserAccount("private-account-id", "Alice", "alice@example.test", "/avatar.png");
         account.updateEmployeeProfile("Example", "Engineering", "E100", "Engineer", "555-0100");
         var person = new SkillLikeUserResponse(2L, "Alice", "/avatar.png", Instant.EPOCH,
-                SkillPublisherProfileResponse.fromAccount(account, "alice", Set.of("USER")));
+                SkillPublisherProfileResponse.fromAccount(account, "alice", Set.of("USER"), false));
         when(service.summary(eq(10L), eq("real-viewer"), any(), eq(Set.of())))
                 .thenReturn(new SkillLikeSummaryResponse(1, false, List.of(person)));
         when(service.list(eq(10L), eq("real-viewer"), any(), eq(Set.of()), eq(0), eq(20)))
