@@ -434,7 +434,7 @@ class TokenCapabilityFlowIntegrationTest {
 
     @ParameterizedTest
     @ValueSource(strings = {"PRIVATE", "NAMESPACE_ONLY"})
-    void submitAndManageAllowVisibilityChangesWithoutBypassingReview(String target) throws Exception {
+    void submitAndManageApplyDirectUploadVisibilityWithoutCreatingReview(String target) throws Exception {
         SkillVersion uploaded = uploadPrivateCandidate(token("skill:read", "skill:submit"), "1.0.0");
         Skill skill = skills.findById(uploaded.getSkillId()).orElseThrow();
         skill.setVisibility(target.equals("PRIVATE") ? SkillVisibility.NAMESPACE_ONLY : SkillVisibility.PRIVATE);
@@ -443,9 +443,12 @@ class TokenCapabilityFlowIntegrationTest {
         cliPublish(token("skill:read", "skill:submit", "skill:manage"), "2.0.0", target)
                 .andExpect(status().isOk());
         SkillVisibility current = skills.findById(skill.getId()).orElseThrow().getVisibility();
-        assertThat(current).isEqualTo(SkillVisibility.PRIVATE);
-        assertThat(subsequentVersion(skill.getId(), uploaded.getId()).getStatus())
-                .isEqualTo(target.equals("PRIVATE") ? SkillVersionStatus.UPLOADED : SkillVersionStatus.PENDING_REVIEW);
+        assertThat(current).isEqualTo(SkillVisibility.valueOf(target));
+        var next = subsequentVersion(skill.getId(), uploaded.getId());
+        assertThat(next.getStatus())
+                .isEqualTo(current == SkillVisibility.PRIVATE ? SkillVersionStatus.UPLOADED : SkillVersionStatus.PUBLISHED);
+        assertThat(database.queryForObject("SELECT count(*) FROM review_task WHERE skill_version_id = ?",
+                Long.class, next.getId())).isZero();
     }
 
     @Test

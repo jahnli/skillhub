@@ -3,6 +3,9 @@ package com.iflytek.skillhub.service;
 import com.iflytek.skillhub.auth.connection.persistence.LoginConnection;
 import com.iflytek.skillhub.auth.connection.persistence.LoginConnectionRepository;
 import com.iflytek.skillhub.auth.connection.persistence.LoginConnectionStatus;
+import com.iflytek.skillhub.auth.policy.OrganizationLoginPolicy;
+import com.iflytek.skillhub.auth.policy.OrganizationLoginPolicyRepository;
+import com.iflytek.skillhub.auth.policy.OrganizationLoginPolicyState;
 import com.iflytek.skillhub.auth.federation.config.EnterpriseIdentityRolloutProperties;
 import com.iflytek.skillhub.auth.federation.core.IdentityCoreActivation;
 import com.iflytek.skillhub.auth.federation.core.IdentityCoreMode;
@@ -10,6 +13,7 @@ import com.iflytek.skillhub.domain.organization.Organization;
 import com.iflytek.skillhub.domain.organization.OrganizationDomainLookupService;
 import com.iflytek.skillhub.domain.organization.OrganizationRepository;
 import com.iflytek.skillhub.domain.organization.OrganizationStatus;
+import com.iflytek.skillhub.domain.shared.exception.DomainConflictException;
 import com.iflytek.skillhub.domain.shared.exception.DomainNotFoundException;
 import com.iflytek.skillhub.dto.AuthMethodResponse;
 import com.iflytek.skillhub.dto.EnterpriseLoginDiscoveryResponse;
@@ -31,33 +35,45 @@ public class EnterpriseLoginDiscoveryService {
     private final OrganizationRepository organizations;
     private final OrganizationDomainLookupService domains;
     private final LoginConnectionRepository connections;
+    private final OrganizationLoginPolicyRepository loginPolicies;
     private final AuthMethodCatalog publicMethods;
     private final EnterpriseIdentityRolloutProperties rollout;
     private final IdentityCoreActivation core;
     private final EnterpriseLdapConnectionService ldapConnections;
     private final EnterpriseCasConnectionService casConnections;
+    private final EnterpriseGatewayConnectionService gateway;
     private final EnterpriseSamlConnectionService samlConnections;
+    private final WorkplaceConnections workplaces;
+    private final EnterpriseDingTalkConnectionService dingtalkConnections;
 
     public EnterpriseLoginDiscoveryService(
             OrganizationRepository organizations,
             OrganizationDomainLookupService domains,
             LoginConnectionRepository connections,
+            OrganizationLoginPolicyRepository loginPolicies,
             AuthMethodCatalog publicMethods,
             EnterpriseIdentityRolloutProperties rollout,
             IdentityCoreActivation core,
             EnterpriseLdapConnectionService ldapConnections,
             EnterpriseCasConnectionService casConnections,
-            EnterpriseSamlConnectionService samlConnections
+            EnterpriseGatewayConnectionService gateway,
+            EnterpriseSamlConnectionService samlConnections,
+            WorkplaceConnections workplaces,
+            EnterpriseDingTalkConnectionService dingtalkConnections
     ) {
         this.organizations = organizations;
         this.domains = domains;
         this.connections = connections;
+        this.loginPolicies = loginPolicies;
         this.publicMethods = publicMethods;
         this.rollout = rollout;
         this.core = core;
         this.ldapConnections = ldapConnections;
         this.casConnections = casConnections;
         this.samlConnections = samlConnections;
+        this.workplaces = workplaces;
+        this.gateway = gateway;
+        this.dingtalkConnections = dingtalkConnections;
     }
 
     public EnterpriseLoginDiscoveryResponse discover(String identifier, String emailDomain, String returnTo) {
@@ -77,9 +93,13 @@ public class EnterpriseLoginDiscoveryService {
         if (options.isEmpty()) {
             return new EnterpriseLoginDiscoveryResponse(fallback, List.of());
         }
+        String policyState = loginPolicies.findById(item.getId())
+                .map(OrganizationLoginPolicy::getState)
+                .orElse(OrganizationLoginPolicyState.OPTIONAL)
+                .name();
         return new EnterpriseLoginDiscoveryResponse(
                 fallback,
-                List.of(new OrganizationLoginOptions(item.getSlug(), item.getDisplayName(), options))
+                List.of(new OrganizationLoginOptions(item.getSlug(), item.getDisplayName(), options, policyState))
         );
     }
 
@@ -94,6 +114,10 @@ public class EnterpriseLoginDiscoveryService {
 
     private List<LoginConnection> activeConnections(String organizationId) {
         return connections.findByOrganizationIdAndStatusOrderByDisplayNameAsc(organizationId, LoginConnectionStatus.ACTIVE);
+    }
+
+    boolean allowsGatewayLogin(String organizationId) {
+        return gateway.allowsOrganization(organizationId);
     }
 
     boolean allowsOidcLogin(String organizationId) {
@@ -118,6 +142,16 @@ public class EnterpriseLoginDiscoveryService {
                 return Optional.empty();
             }
         }
+        if (connection.isGateway()) {
+            try {
+                var active = gateway.requireActive(organizationId, connection.getId());
+                return Optional.of(new LoginOption(active.displayName(),
+                        startUrl("gateway/" + active.publicHandle(), "/".equals(returnTo) ? null : returnTo),
+                        LoginOption.Protocol.GATEWAY));
+            } catch (DomainNotFoundException unavailable) {
+                return Optional.empty();
+            }
+        }
         if (LoginConnection.SAML_ADAPTER_KEY.equals(connection.getAdapterKey())) {
             try {
                 var active = samlConnections.requireActive(organizationId, connection.getId());
@@ -128,9 +162,28 @@ public class EnterpriseLoginDiscoveryService {
                 return Optional.empty();
             }
         }
+        var workplace = connection.workplace();
+        if (workplace != null) {
+            try {
+                workplaces.requireActive(connection, connection.getActiveRevisionId(), connection.getWorkplaceRevokedAt());
+            } catch (DomainNotFoundException | DomainConflictException unavailable) {
+                return Optional.empty();
+            }
+            return Optional.of(new LoginOption(connection.getDisplayName(), startUrl(connection.getPublicHandle(), returnTo),
+                    LoginOption.Protocol.valueOf(workplace.name())));
+        }
         if (LoginConnection.FEISHU_ADAPTER_KEY.equals(connection.getAdapterKey()) && allowsOidcLogin(organizationId)) {
             return Optional.of(new LoginOption(connection.getDisplayName(),
                     startUrl(connection.getPublicHandle(), returnTo), LoginOption.Protocol.FEISHU));
+        }
+        if (LoginConnection.DINGTALK_ADAPTER_KEY.equals(connection.getAdapterKey()) && allowsOidcLogin(organizationId)) {
+            try {
+                var active = dingtalkConnections.requireActive(organizationId, connection.getId());
+                return Optional.of(new LoginOption(active.displayName(),
+                        startUrl(active.publicHandle(), returnTo), LoginOption.Protocol.DINGTALK));
+            } catch (DomainNotFoundException unavailable) {
+                return Optional.empty();
+            }
         }
         if (LoginConnection.CAS_ADAPTER_KEY.equals(connection.getAdapterKey())) {
             try {

@@ -217,6 +217,7 @@ export const diagnosticMessages: Record<string, string> = {
   'cannot determine version order': '无法确定版本顺序',
   'registry resolved a different skill identity': '注册中心解析出了不同的技能标识',
   'remote version unavailable': '远程版本不可用',
+  'installed metadata does not match the inventory record': '安装元数据与清单记录不一致',
   'installed metadata has no file baseline': '安装元数据缺少文件基线',
   'local files could not be inspected': '无法检查本地文件',
   'skill not found locally: {0}': '本地未找到技能：{0}',

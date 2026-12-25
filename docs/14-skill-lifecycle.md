@@ -91,7 +91,7 @@ Status: contract reference with documented implementation exception
 | Web、CLI、兼容接口普通上传 `PUBLIC` / `NAMESPACE_ONLY` | 无需扫描，直接 `PUBLISHED` | 不创建包审核任务，更新发布指针并发出发布事件 |
 | CLI 或兼容接口的普通 `PRIVATE` 候选 | 无需扫描，直接 `UPLOADED` | 不创建审核任务，原始指针例外见 3.1 |
 | `SUPER_ADMIN` 会话普通上传 `PRIVATE` | 无需扫描，直接 `PUBLISHED` | 不创建审核任务，更新发布指针 |
-| GitHub 同步 | 要求扫描器启用，初始 `PENDING_REVIEW`，触发扫描进入 `SCANNING`，扫描完成后回到 `PENDING_REVIEW` | 创建来源为 `GITHUB_SYNC` 的待审任务，批准前不更新发布指针 |
+| GitHub 同步 | 要求扫描器启用，初始 `PENDING_REVIEW`，触发扫描进入 `SCANNING`，扫描完成后回到 `PENDING_REVIEW` | 创建来源为 `GITHUB_SYNC` 的待审任务，默认人工审核，批准前不更新发布指针 |
 | Bundle 成员和历史版本重新发布 | 共享版本要求扫描器启用，通常先扫描再待审。私有候选按扫描配置进入 `SCANNING` 或 `UPLOADED` | 共享版本创建审核任务，Bundle 保留特权直发例外 |
 | 内置初始化 | 共享版本要求扫描器启用，系统账号直接发布并扫描 | 不创建审核任务，更新发布指针 |
 
@@ -106,6 +106,7 @@ Status: contract reference with documented implementation exception
 - review task 标记为 `APPROVED`
 - `Skill.latestVersionId` 指向该版本
 - review task 记录结构化决定方式 `decision_method`：人工审核为 `HUMAN` 并记录实际审核人；团队内自动发布为 `SYSTEM_AUTOMATIC`，记录依据的 `decision_scan_task_id`，`reviewed_by` 为空
+- GitHub 同步自动发布：管理员按仓库显式授信。首次发布、可见性变化、非托管或隐藏的 Skill 不适用。系统在完成扫描时复核授权、当前同步目标、上一发布版本的许可证证据与本次一致且存在、当前轮扫描为 `SAFE` 等条件。通过后以 `SYSTEM_AUTOMATIC` 批准并记录审计。资格丢失时回到人工审核，重新授权不会恢复旧任务的资格。
 - 团队内自动发布：普通上传无需授权。符合条件的 `NAMESPACE_ONLY` 历史版本重新发布仍记录成员当前授权标识（`auto_publication_grant_id`）；当前一轮扫描完成且为 `SAFE`、授权标识仍等于成员当前有效授权时，由系统走本节同一迁移。资格丢失时任务不可逆地转入普通审核（`auto_publication_cancelled`），并只发一次待审通知（`manual_review_notified`）。既有待审任务继续按原资格判断。详见[使用指南](./skillhub/guide/team-auto-publication.md)
 - skill 展示元数据从发布版本刷新，摘要采用该版本有效 `short-description`（自定义覆盖优先，其次包内值，再退回 `description`）；`overview` 仅在选中版本详情展示。提交时的自定义继承冻结在版本快照，审核期间不随其他版本发布而变化。
 

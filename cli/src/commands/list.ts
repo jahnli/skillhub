@@ -1,9 +1,9 @@
-import { translate } from '../shared/i18n'
+import { outputLanguage, translate, translateDiagnostic } from '../shared/i18n'
 import { formatSkillCoordinate } from '../shared/skill-name-parser'
-import { stat } from 'node:fs/promises'
 import { ConfigStore } from '../stores/config-store'
 import { InventoryStore } from '../stores/inventory-store'
 import { resolveRegistry } from '../services/registry-service'
+import { inspectInstalledTarget } from '../services/local-inspection'
 import { matchesTargetFilters } from '../services/upgrade-service'
 
 export interface ListCommandOptions {
@@ -20,7 +20,17 @@ export async function listCommand(options: ListCommandOptions): Promise<string> 
   const inventory = await store.read()
 
   // Flatten targets
-  type FlatTarget = { namespace: string; slug: string; version: string; agent: string; installDir: string; installedAt: string; status: string }
+  type FlatTarget = {
+    namespace: string
+    slug: string
+    version: string
+    agent: string
+    installDir: string
+    installedAt: string
+    status: string
+    changedFiles?: string[]
+    reason?: string
+  }
   const flat: FlatTarget[] = []
 
   for (const item of inventory.items) {
@@ -28,12 +38,10 @@ export async function listCommand(options: ListCommandOptions): Promise<string> 
     for (const target of item.targets) {
       if (!matchesTargetFilters(target, options.agent, options.dir)) continue
 
-      let status = 'ok'
-      try {
-        await stat(target.installDir)
-      } catch {
-        status = 'missing'
-      }
+      const inspection = await inspectInstalledTarget(item, target)
+      const status = inspection.status
+      const changedFiles = inspection.changedFiles
+      const reason = inspection.reason
 
       flat.push({
         namespace: item.namespace,
@@ -42,7 +50,9 @@ export async function listCommand(options: ListCommandOptions): Promise<string> 
         agent: target.agent,
         installDir: target.installDir,
         installedAt: target.installedAt,
-        status
+        status,
+        ...(changedFiles ? { changedFiles } : {}),
+        ...(reason ? { reason } : {})
       })
     }
   }
@@ -54,6 +64,9 @@ export async function listCommand(options: ListCommandOptions): Promise<string> 
   if (flat.length === 0) return translate('No skills installed.')
 
   return flat.map(t =>
-    `${formatSkillCoordinate(t.namespace, t.slug)}@${t.version}  ${t.agent}  ${t.installDir}  ${t.installedAt}  ${translate(t.status)}`
+    `${formatSkillCoordinate(t.namespace, t.slug)}@${t.version}  ${t.agent}  ${t.installDir}  ${t.installedAt}  ${translate(t.status)}` +
+    (t.status === 'modified' && t.changedFiles?.length
+      ? translate(' [local changes: {0} file{1}]', t.changedFiles.length, outputLanguage() === 'en' && t.changedFiles.length !== 1 ? 's' : '')
+      : t.status === 'unverified' && t.reason ? ` (${translateDiagnostic(t.reason)})` : '')
   ).join('\n')
 }

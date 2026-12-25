@@ -58,6 +58,7 @@ describe('Casdoor silent login', () => {
     '/cli/auth',
     '/reset-password',
     '/setup',
+    '/enterprise-setup?token=example',
     CASDOOR_SILENT_CALLBACK_PATH,
   ])('does not probe on %s', async (path) => {
     setLocation(path)

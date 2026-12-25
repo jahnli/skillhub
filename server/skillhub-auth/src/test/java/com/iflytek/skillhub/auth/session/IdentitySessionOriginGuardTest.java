@@ -1,16 +1,19 @@
 package com.iflytek.skillhub.auth.session;
 
+import com.iflytek.skillhub.auth.federation.config.EnterpriseIdentityRolloutProperties;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 import com.iflytek.skillhub.auth.connection.cas.CasAccessProperties;
+import com.iflytek.skillhub.auth.connection.gateway.GatewayAccessProperties;
 import com.iflytek.skillhub.auth.connection.ldap.LdapAccessProperties;
 import com.iflytek.skillhub.auth.connection.persistence.LoginConnection;
 import com.iflytek.skillhub.auth.connection.persistence.LoginConnectionRepository;
 import com.iflytek.skillhub.auth.connection.persistence.LoginConnectionStatus;
 import com.iflytek.skillhub.auth.federation.association.ExternalIdentity;
 import com.iflytek.skillhub.auth.federation.association.ExternalIdentityRepository;
+import com.iflytek.skillhub.auth.federation.config.EnterpriseIdentityRolloutProperties;
 import com.iflytek.skillhub.auth.federation.core.IdentityCoreMode;
 import com.iflytek.skillhub.auth.rbac.PlatformPrincipal;
 import com.iflytek.skillhub.domain.organization.Organization;
@@ -57,7 +60,8 @@ class IdentitySessionOriginGuardTest {
 
         IdentitySessionOriginGuard guard = new IdentitySessionOriginGuard(origins, organizations, memberships,
                 connections, externalIdentities, new LdapAccessProperties(), new CasAccessProperties(), new SamlAccessProperties(),
-                ignored -> IdentityCoreMode.LEGACY);
+                new GatewayAccessProperties(),
+                ignored -> IdentityCoreMode.LEGACY, new EnterpriseIdentityRolloutProperties());
 
         assertThat(guard.isAllowed(session, principal)).isFalse();
     }
@@ -68,7 +72,8 @@ class IdentitySessionOriginGuardTest {
                 mock(IdentitySessionOriginRepository.class), mock(OrganizationRepository.class),
                 mock(OrganizationMembershipRepository.class), mock(LoginConnectionRepository.class),
                 mock(ExternalIdentityRepository.class), new LdapAccessProperties(), new CasAccessProperties(), new SamlAccessProperties(),
-                ignored -> IdentityCoreMode.LEGACY);
+                new GatewayAccessProperties(),
+                ignored -> IdentityCoreMode.LEGACY, new EnterpriseIdentityRolloutProperties());
         PlatformPrincipal principal = new PlatformPrincipal("user-1", "User", null, null,
                 "github", java.util.Set.of("USER"));
 
@@ -157,6 +162,21 @@ class IdentitySessionOriginGuardTest {
     }
 
     @Test
+    void dingtalkPauseInvalidatesOldSessionAfterResumeAndActiveRevisionMismatchIsRejected() {
+        var old = fixture("dingtalk");
+        assertThat(old.guard().isAllowed(old.session(), old.principal())).isTrue();
+        Instant pausedAt = Instant.parse("2026-11-25T23:59:00Z");
+        when(old.connection().getDingtalkRevokedAt()).thenReturn(pausedAt);
+        assertThat(old.guard().isAllowed(old.session(), old.principal())).isFalse();
+
+        var renewed = fixture("dingtalk", pausedAt);
+        when(renewed.connection().getDingtalkRevokedAt()).thenReturn(pausedAt);
+        assertThat(renewed.guard().isAllowed(renewed.session(), renewed.principal())).isTrue();
+        when(renewed.connection().getActiveRevisionId()).thenReturn("revision-other");
+        assertThat(renewed.guard().isAllowed(renewed.session(), renewed.principal())).isFalse();
+    }
+
+    @Test
     void samlPauseInvalidatesOldSessionAfterResumeAndMemberSuspensionBlocksRenewedSession() {
         var old = fixture("saml");
         assertThat(old.guard().isAllowed(old.session(), old.principal())).isTrue();
@@ -168,6 +188,17 @@ class IdentitySessionOriginGuardTest {
         assertThat(renewed.guard().isAllowed(renewed.session(), renewed.principal())).isTrue();
         when(renewed.membership().getStatus()).thenReturn(OrganizationMembershipStatus.SUSPENDED);
         assertThat(renewed.guard().isAllowed(renewed.session(), renewed.principal())).isFalse();
+    }
+
+    @Test
+    void gatewaySessionsRequireTheOriginalRevisionAndNeverReviveAfterSuspension() {
+        var old = fixture("gateway");
+        assertThat(old.guard().isAllowed(old.session(), old.principal())).isTrue();
+        when(old.connection().getActiveRevisionId()).thenReturn("revision-2");
+        assertThat(old.guard().isAllowed(old.session(), old.principal())).isFalse();
+        when(old.connection().getActiveRevisionId()).thenReturn("revision-1");
+        when(old.connection().getGatewayRevokedAt()).thenReturn(Instant.parse("2026-11-26T00:01:00Z"));
+        assertThat(old.guard().isAllowed(old.session(), old.principal())).isFalse();
     }
 
     private static Fixture fixture() {
@@ -182,6 +213,7 @@ class IdentitySessionOriginGuardTest {
         HttpSession session = mock(HttpSession.class);
         String originKey = "saml".equals(protocol) ? "server-side-origin" : "session-1";
         when(session.getAttribute(IdentitySessionOriginService.SAML_ORIGIN_KEY_ATTRIBUTE)).thenReturn(originKey);
+        when(session.getAttribute(IdentitySessionOriginService.GATEWAY_ORIGIN_KEY_ATTRIBUTE)).thenReturn(originKey);
         when(session.getId()).thenReturn("session-1");
         when(session.getAttribute("enterprise.organizationId")).thenReturn("org-1");
         when(session.getAttribute("enterprise.membershipId")).thenReturn("membership-1");
@@ -196,11 +228,13 @@ class IdentitySessionOriginGuardTest {
         ExternalIdentityRepository externalIdentities = mock(ExternalIdentityRepository.class);
         IdentitySessionOrigin origin = IdentitySessionOrigin.create("origin-1",
                 IdentitySessionOriginService.hash(originKey), "user-1", "org-1", "membership-1",
-                "connection-1", null, "external-1", Instant.parse("2026-11-26T00:00:00Z"),
+                "connection-1", "revision-1", "external-1", Instant.parse("2026-11-26T00:00:00Z"),
                 switch (protocol) {
                     case "ldap" -> IdentitySessionOriginService.LDAP_ASSURANCE;
                     case "saml" -> IdentitySessionOriginService.SAML_ASSURANCE;
+                    case "gateway" -> IdentitySessionOriginService.GATEWAY_ASSURANCE;
                     case "cas" -> IdentitySessionOriginService.CAS_ASSURANCE;
+                    case "dingtalk" -> IdentitySessionOriginService.DINGTALK_ASSURANCE;
                     default -> "oidc.id_token";
                 }, 1, 1, connectionRevokedAt);
         when(origins.findBySessionKeyHash(IdentitySessionOriginService.hash(originKey)))
@@ -229,6 +263,8 @@ class IdentitySessionOriginGuardTest {
         if (!"oidc".equals(protocol)) {
             when(connection.getActiveRevisionId()).thenReturn("revision-1");
             when(connection.isSaml()).thenReturn("saml".equals(protocol));
+            when(connection.isGateway()).thenReturn("gateway".equals(protocol));
+            when(connection.isDingtalk()).thenReturn("dingtalk".equals(protocol));
             when(connection.getAdapterKey()).thenReturn(protocol);
             when(externalIdentity.getUserId()).thenReturn("user-1");
             when(externalIdentity.getConnectionId()).thenReturn("connection-1");
@@ -245,8 +281,15 @@ class IdentitySessionOriginGuardTest {
         casAccess.setAllowedOrganizations(Set.of("acme"));
         SamlAccessProperties samlAccess = mock(SamlAccessProperties.class);
         when(samlAccess.allowsOrganization("acme")).thenReturn("saml".equals(protocol));
+        GatewayAccessProperties gateway = new GatewayAccessProperties();
+        gateway.setEnabled("gateway".equals(protocol));
+        gateway.setAllowedOrganizations(Set.of("acme"));
+        EnterpriseIdentityRolloutProperties rollout = new EnterpriseIdentityRolloutProperties();
+        rollout.setOidcLoginEnabled("dingtalk".equals(protocol));
+        rollout.setOrganizationAllowlist("dingtalk".equals(protocol) ? Set.of("org-1") : Set.of());
         IdentitySessionOriginGuard guard = new IdentitySessionOriginGuard(origins, organizations, memberships,
-                connections, externalIdentities, ldapAccess, casAccess, samlAccess, ignored -> IdentityCoreMode.ACTIVE);
+                connections, externalIdentities, ldapAccess, casAccess, samlAccess, gateway, ignored -> IdentityCoreMode.ACTIVE,
+                rollout);
         return new Fixture(session, principal, membership, connection, externalIdentity, guard, ldapAccess, casAccess);
     }
 

@@ -18,7 +18,7 @@ const PROVIDER_LOOKUP_TIMEOUT_MS = 2_000
 const CALLBACK_CHECK_TIMEOUT_MS = 5_000
 const LOCK_NAME = 'skillhub:casdoor-silent-login'
 
-const EXCLUDED_PATH = /^\/(?:api|oauth2|login\/oauth2|device|cli|reset-password|pending-approval|access-denied|register|setup)(?:\/|$)/i
+const EXCLUDED_PATH = /^\/(?:api|oauth2|login\/oauth2|device|cli|reset-password|pending-approval|access-denied|register|setup|enterprise-setup)(?:\/|$)/i
 
 interface SilentCallbackMessage {
   type: typeof CASDOOR_SILENT_CALLBACK_MESSAGE

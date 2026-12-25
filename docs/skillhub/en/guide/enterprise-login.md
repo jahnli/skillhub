@@ -10,6 +10,8 @@ Every enterprise protocol is disabled by default. While disabled, the login page
 | --- | --- | --- |
 | Standard OIDC: Keycloak, Casdoor, Okta, Azure AD | Organization OIDC | Register the callback and provide a client secret |
 | A Feishu custom app | Organization Feishu | Register the callback, enable sign-in scopes, provide App ID / Secret |
+| A DingTalk internal enterprise app | Organization DingTalk | Register the callback in the DingTalk developer console, enable contact user info read permission, provide AppKey / AppSecret |
+| An internal WeCom app | WeCom QR sign-in | Configure CorpId, numeric AgentId, trusted domain, trusted IPs and app visibility |
 | OpenLDAP, Windows AD or authentik LDAP Outpost | Organization LDAP / AD | Provide a read-only bind account, user search base and approved directory URL |
 | Apereo CAS or Casdoor in CAS mode | Organization CAS | Register the connection-specific callback in the Service Registry |
 | An IdP that only speaks SAML 2.0 | Organization SAML | Exchange metadata, approve signing certificates, run a trial sign-in |
@@ -43,6 +45,8 @@ Then enable only the protocols you need. The organization allowlist always uses 
 | --- | --- | --- |
 | OIDC | `SKILLHUB_ENTERPRISE_OIDC_ENABLED`, `SKILLHUB_ENTERPRISE_OIDC_LOGIN_ENABLED` | `SKILLHUB_ENTERPRISE_ORGANIZATION_ALLOWLIST` |
 | Feishu | Same as OIDC; tenant allowlist lives in the connection | Same as OIDC |
+| DingTalk | Same as OIDC; reuses enterprise OIDC login switches, allowlist, and callback prefix | Same as OIDC |
+| WeCom | `SKILLHUB_ENTERPRISE_OIDC_ENABLED`, `SKILLHUB_ENTERPRISE_WECOM_LOGIN_ENABLED` | `SKILLHUB_ENTERPRISE_ORGANIZATION_ALLOWLIST` |
 | LDAP / AD | `SKILLHUB_AUTH_ENTERPRISE_LDAP_ENABLED` | `SKILLHUB_AUTH_ENTERPRISE_LDAP_ALLOWED_ORGANIZATIONS` |
 | CAS | `SKILLHUB_AUTH_ENTERPRISE_CAS_ENABLED` | `SKILLHUB_AUTH_ENTERPRISE_CAS_ALLOWED_ORGANIZATIONS` |
 | SAML | `SKILLHUB_AUTH_ENTERPRISE_SAML_ENABLED` | `SKILLHUB_AUTH_ENTERPRISE_SAML_ALLOWED_ORGANIZATIONS` |
@@ -71,11 +75,21 @@ What to register on the other side:
 | --- | --- | --- |
 | OIDC | Callback `/api/v1/auth/enterprise/{publicHandle}/callback`; Authorization Code with PKCE | issuer, audience, JWKS, stable `sub` |
 | Feishu | The same callback; scopes such as `contact:user.base:readonly` | `tenant_key` matches, `open_id` present |
+| DingTalk | The same callback; request member read and contact user info read (`Contact.User.Read`) permissions | `unionId` only, `getbyunionid` confirms an internal enterprise employee; email and mobile stay unverified |
+| WeCom | Enable internal app QR sign-in and member lookup | Pre-register the internal `UserId`. A visitor `OpenId` is ineligible |
 | LDAP / AD | A read-only bind account; LDAPS or enforced StartTLS | certificate chain, hostname, search base, unique result |
 | CAS | Connection-specific callback in the Service Registry, allowing a SkillHub `state` | principal or one immutable attribute, stable and non-reusable |
 | SAML | SP metadata: Entity ID, ACS, signing certificate | exact ACS, signature algorithm, persistent NameID |
 
 SAML specifics: SkillHub generates the SP signing certificate (RSA 3072, 730 days); the IdP must sign with at least 2048-bit RSA. When the IdP rotates certificates, first publish metadata carrying both old and new certificates, approve both fingerprints, run a trial, then narrow to the new one. Protocol validation allows a 5-minute maximum age and 60-second clock skew, so keep the IdP, Redis, and every application node in sync.
+
+### Organization DingTalk sign-in essentials
+
+DingTalk sign-in targets internal enterprise apps and reuses the enterprise OIDC login switches, organization allowlist, identity core, and secret envelope. It adds no separate switch and does not use the public DingTalk `OAUTH2_DINGTALK_*` settings. An administrator creates a DingTalk connection in the organization enterprise identity page with an `appKey`; a secret administrator enters the `appSecret`. The authorization, token, user-info, enterprise-token, and `topapi/user/getbyunionid` endpoints default to the official DingTalk services; private gateways or the local reference service may override them with HTTPS (HTTP only for loopback test addresses).
+
+Register the connection callback under `SKILLHUB_ENTERPRISE_OIDC_CALLBACK_BASE_URI` (including a Web sub-path) in the DingTalk developer console security settings, and request member read plus `Contact.User.Read` contact user info permission. The browser authorization request uses `scope=openid` and `prompt=consent`. After the callback, AI Asset exchanges the authorization code for a user token, reads `unionId`, then obtains an enterprise access token with the app credentials and calls the membership query to confirm the contact is an internal enterprise employee (`contact_type` 0). `unionId` is the only stable subject; `openId` and `userId` are never used as a fallback. Email and mobile stay unverified and never merge or take over accounts. First sign-in still requires an administrator to pre-register the `unionId`; an existing account must prove local password or original organization OIDC freshly and confirm explicitly. The enterprise access token is cached shortly in process memory per connection revision only; it is never persisted or written to logs, audit, or pages.
+
+Before enabling it, run one live trial with the reference service or a real internal enterprise app and verify first sign-in, repeated sign-in, account binding, pause/resume, local sign-out, and multi-node revocation. Real enterprise acceptance requires the enterprise administrator's registered `appKey`/`appSecret` and actual enterprise members; a reference service or protocol fixture proves the protocol path only and is not real-enterprise acceptance.
 
 ## LDAP and AD directory sync
 
@@ -91,7 +105,7 @@ Open the organization’s identity settings and choose a directory source. An or
 
 1. **Open the organization link.** It contains only the public organization slug and re-reads the available options on each visit, so switching protocols or pausing a connection needs no new link.
 2. **Or enter a work email on the login page.** When an organization enables email discovery, `name@example.com` lists matching organizations and their sign-in options; only the domain leaves the browser, never the full address.
-3. **Pick an option and authenticate.** The browser goes to the IdP, Feishu, or directory login and returns to the SkillHub confirmation page.
+3. **Pick an option and authenticate.** For DingTalk, start from the organization entry. The public DingTalk button signs you into a platform account only. For WeCom, scan with your company account. After authentication, return to AI Asset.
 4. **Press "Continue".** Even with an existing IdP session, the SkillHub session is created only after that explicit confirmation. "Use another account" forces a fresh IdP authentication.
 5. **Start from a private skill if that is where you were.** The skill page offers sign-in and returns to the same resource; access is re-checked against that resource afterwards.
 6. **Link an existing account.** An employee with a local account uses **My organizations → Link enterprise account**, proves it with the local password or a fresh organization OIDC authentication, and confirms. No directory password is shared with administrators.
@@ -103,6 +117,14 @@ Two common misunderstandings: being discoverable by email does not grant access,
 `SKILLHUB_NAMESPACE_ENROLLMENT_ENABLED` is off by default and never enrolls existing accounts on upgrade. Create a policy under the organization's **Default team namespace enrollment**: choose the team namespaces, the audience (organization members, selected external identity sources, or all accounts), and enable it. New accounts then join on first activation or first qualifying enterprise binding, always as `MEMBER`. LDAP / AD sign-in and binding do not trigger default enrollment; use directory group mappings or manual grants instead.
 
 Preview existing accounts before confirming. A preview expires after 30 minutes, and unconfirmed previews and their details are purged after 24 hours. Manual, directory, and default-enrollment grants keep separate sources; suspending a member, a departure, rebinding, or removing a policy target revokes only the affected source. To replace a policy, create a successor and backfill instead of editing the old scope.
+
+## Enforced enterprise login and temporary setup links
+
+- **Enforced enterprise login**: After an organization administrator enables it in Identity & sign-in, members accessing organization APIs must use a session created by an active enterprise connection of that organization. Local passwords, public OAuth and other organization sessions are rejected. Enabling requires at least one active connection, a passed probe and a live trial on the active revision, and the administrator must verify the current session with enterprise login. Enforcement does not change member roles or Namespace permissions.
+- **Automatic and emergency suspension**: In the enforced state, activating a new revision, pausing, resuming or disabling a connection automatically suspends the policy and falls back to optional login; it is never automatically re-enabled. A platform `SUPER_ADMIN` can emergency-suspend or restore optional login with a reason on the Organization login emergency suspension page. All actions are audited.
+- **Machine credential boundary**: API tokens, CLI and service credentials are not covered by browser enterprise login enforcement. Review and revoke unneeded credentials separately; the UI and audit do not claim a machine-credential policy.
+- **Temporary setup links**: Organization administrators can create time-limited, organization-scoped links for domain verification, enterprise login configuration, write-only connection secrets, directory reads and reserved directory secret writes. Only one active link exists per organization and scope; only a SHA-256 digest is stored, the full link is shown once, and links support expiry, revocation and one-time exchange for a scoped session.
+- **Setup link boundary**: The setup workspace can read directory sources, create and verify domains, create and probe an OIDC draft and write a secret. It cannot activate connections, enable or disable enforcement, manage members or roles, read existing secrets, access audit history or reach another organization. The token is submitted only on exchange and then removed from the address bar; the setup session becomes invalid when the link expires or is revoked.
 
 ## Acceptance checklist
 
@@ -116,6 +138,9 @@ Complete these before widening the pilot:
 - [ ] Suspending a member or connection blocks new sign-ins and invalidates existing protected requests as intended.
 - [ ] Accounts outside the allowed organizations see no entry and cannot use one.
 - [ ] A private-skill sign-in returns to the original resource; a cancelled confirmation can be retried in the same tab.
+- [ ] Local or public-OAuth sessions are rejected on an enforced organization API and redirected to enterprise login with a safe return target.
+- [ ] Changing a connection revision, pausing or disabling an active connection auto-suspends enforcement without automatic re-enable; platform administrators can emergency-suspend and restore with a reason.
+- [ ] A setup link shows its full URL once; expired, revoked, replayed and cross-organization use are rejected, and it cannot activate connections or read existing secrets.
 - [ ] Audit and logs locate the event by organization, connection, and request ID without exposing secrets, codes, assertions, or full identity claims.
 
 ## Troubleshooting order

@@ -86,12 +86,14 @@ describe('router', () => {
   it('only accepts the generic unavailable error on the login route', () => {
     const children = (router.routeTree.children ?? []) as Array<{
       fullPath?: string
-      options?: { validateSearch?: (search: Record<string, unknown>) => { enterpriseError?: string } }
+      options?: { validateSearch?: (search: Record<string, unknown>) => { enterpriseError?: string, enterpriseRequestId?: string } }
     }>
     const validate = children.find((route) => route.fullPath === '/login')?.options?.validateSearch
     expect(validate).toBeDefined()
     expect(validate?.({ enterpriseError: 'unavailable' }).enterpriseError).toBe('unavailable')
     expect(validate?.({ enterpriseError: 'private details' }).enterpriseError).toBeUndefined()
+    expect(validate?.({ enterpriseRequestId: 'abc-123' }).enterpriseRequestId).toBe('abc-123')
+    expect(validate?.({ enterpriseRequestId: '../private' }).enterpriseRequestId).toBeUndefined()
   })
 
   it.each(['acme', 'true', 'null', '0002', '99999999999999999999'])('preserves the public short name %s exactly', (slug) => {
@@ -151,6 +153,13 @@ describe('router', () => {
     expect(validate({ samlLink: 'restart' })).toEqual({ samlLink: 'restart' })
     expect(validate({ casLink: 'unavailable' })).toEqual({ casLink: 'unavailable' })
     expect(validate({ oidcLink: 'linked', casLink: 'internal details' })).toEqual({ oidcLink: 'linked' })
+    expect(validate({ dingtalkLink: 'linked' })).toEqual({ dingtalkLink: 'linked' })
+    expect(validate({ dingtalkLink: 'restart' })).toEqual({ dingtalkLink: 'restart' })
+    expect(validate({ dingtalkLink: 'unavailable' })).toEqual({ dingtalkLink: 'unavailable' })
+    expect(validate({ dingtalkLink: 'internal details' })).toEqual({ dingtalkLink: undefined })
+    expect(validate({ dingtalkTrial: 'passed' })).toEqual({ dingtalkTrial: 'passed' })
+    expect(validate({ dingtalkTrial: 'unavailable' })).toEqual({ dingtalkTrial: 'unavailable' })
+    expect(validate({ dingtalkTrial: 'failed' })).toEqual({ dingtalkTrial: undefined })
   })
 
   it.each([

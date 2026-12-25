@@ -8,7 +8,7 @@ import { UserIdentity } from '@/shared/components/user-identity'
 import { getSelfIdentityProfile, useSelfProfile } from '@/features/auth/self-profile'
 import {
   Star, Heart, Package, Boxes, Key, Shield, Flag, Globe,
-  UserCog, Lock, Bell, Clock, ChevronDown, ChevronRight, Github, Building2,
+  UserCog, Lock, Bell, Clock, ChevronDown, ChevronRight, Github, Building2, Link2,
   Users, Tags, Settings, ScrollText, BarChart3,
 } from 'lucide-react'
 
@@ -45,6 +45,7 @@ export const SIDEBAR_GROUPS: SidebarGroup[] = [
     items: [
       { key: 'profile', icon: UserCog, label: 'sidebar.profile', to: '/settings/profile', analyticsId: 'account.profile.open' },
       { key: 'security', icon: Lock, label: 'sidebar.security', to: '/settings/security', analyticsId: 'account.security.open', passwordCapability: true },
+      { key: 'accounts', icon: Link2, label: 'sidebar.accounts', to: '/settings/accounts', analyticsId: 'account.merge.open' },
       { key: 'notifications', icon: Bell, label: 'sidebar.notifications', to: '/settings/notifications', analyticsId: 'notification.settings.open' },
     ],
   },
@@ -71,6 +72,7 @@ export const SIDEBAR_GROUPS: SidebarGroup[] = [
       { key: 'adminUsers', icon: Users, label: 'user.menu.users', to: '/admin/users', analyticsId: 'admin.users.open', userAdmin: true },
       { key: 'adminLabels', icon: Tags, label: 'user.menu.labels', to: '/admin/labels', analyticsId: 'admin.labels.open', superAdmin: true },
       { key: 'systemConfig', icon: Settings, label: 'user.menu.systemConfig', to: '/admin/system-config', analyticsId: 'admin.settings.open', superAdmin: true },
+      { key: 'organizationLoginPolicy', icon: Shield, label: 'adminOrganizationLoginPolicy.title', to: '/admin/organization-login-policy', superAdmin: true },
       { key: 'namespaceEnrollment', icon: Users, label: 'namespaceEnrollment.title', to: '/admin/namespace-enrollment', superAdmin: true },
       { key: 'adminNamespaces', icon: Globe, label: 'user.menu.namespacesAdmin', to: '/admin/namespaces', analyticsId: 'admin.namespaces.open', superAdmin: true },
       { key: 'auditLog', icon: ScrollText, label: 'user.menu.auditLog', to: '/admin/audit-log', analyticsId: 'admin.audit.open', auditor: true },

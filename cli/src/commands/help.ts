@@ -106,6 +106,11 @@ export const commands = {
     usage: 'ai-asset list [--agent <profile>] [--dir <path>] [--registry <url>] [--json]',
     examples: ['ai-asset list', 'ai-asset list --agent codex']
   },
+  verify: {
+    summary: 'Verify installed skills against recorded content hashes (read-only)',
+    usage: 'ai-asset verify [--agent <profile>] [--dir <path>] [--registry <url>] [--json]',
+    examples: ['ai-asset verify', 'ai-asset verify --json', 'ai-asset verify --agent codex']
+  },
   remove: {
     summary: 'Remove local or remote skill',
     usage: 'ai-asset remove <coordinate> [--agent <profile>] [--all] [--remote] [--hard] [--namespace <slug>] [--registry <url>] [--token <token>] [--json]',

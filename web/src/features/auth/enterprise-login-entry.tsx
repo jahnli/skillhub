@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react'
 import { skipToken, useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
-import { ArrowRight, ChevronDown, Search } from 'lucide-react'
+import { ArrowRight, Building2, ChevronDown, KeyRound, Search, Users } from 'lucide-react'
 import { ApiError, authApi } from '@/api/client'
 import type { EnterpriseLoginOption } from '@/api/types'
 import { Button } from '@/shared/ui/button'
@@ -15,6 +15,7 @@ const OIDC_ACTION = /^\/api\/v1\/auth\/enterprise\/[A-Za-z0-9_-]+\/start(?:\?[^#
 const LDAP_ACTION = /^\/api\/v1\/auth\/enterprise\/ldap\/([A-Za-z0-9_-]+)\/login$/
 const CAS_ACTION = /^\/api\/v1\/auth\/enterprise\/cas\/[A-Za-z0-9_-]+\/start(?:\?[^#]*)?$/
 const SAML_ACTION = /^\/api\/v1\/auth\/enterprise\/saml\/[A-Za-z0-9_-]+\/start(?:\?[^#]*)?$/
+const GATEWAY_ACTION = /^\/api\/v1\/auth\/enterprise\/gateway\/[A-Za-z0-9_-]+\/start(?:\?[^#]*)?$/
 
 function domainFromWorkEmail(input: string): string | undefined {
   const parts = input.trim().split('@')
@@ -33,10 +34,12 @@ interface EnterpriseLoginEntryProps {
   ldapEnabled?: boolean
   casEnabled?: boolean
   samlEnabled?: boolean
+  gatewayEnabled?: boolean
   active?: boolean
   organization?: string
   requiresSignOut?: boolean
   reauthenticateOidc?: boolean
+  onOrganizationResolved?: (organization: { displayName?: string; slug: string; loginPolicyState?: string }) => void
 }
 
 export function EnterpriseLoginEntry(props: EnterpriseLoginEntryProps) {
@@ -44,8 +47,8 @@ export function EnterpriseLoginEntry(props: EnterpriseLoginEntryProps) {
 }
 
 function EnterpriseLookup({
-  returnTo: destination, oidcEnabled = true, ldapEnabled = true, casEnabled = false, samlEnabled = false, organization,
-  requiresSignOut = false, reauthenticateOidc = false,
+  returnTo: destination, oidcEnabled = true, ldapEnabled = true, casEnabled = false, samlEnabled = false, gatewayEnabled = false, organization,
+  requiresSignOut = false, reauthenticateOidc = false, onOrganizationResolved,
 }: EnterpriseLoginEntryProps) {
   const { t } = useTranslation()
   const returnTo = validateEnterpriseReturnTo(destination)
@@ -81,9 +84,12 @@ function EnterpriseLookup({
         const handle = ldapEnabled ? LDAP_ACTION.exec(option.actionUrl)?.[1] : undefined
         return handle ? [{ ...option, handle }] : []
       }
-      if (option.protocol === 'FEISHU') return oidcEnabled && OIDC_ACTION.test(option.actionUrl) ? [option] : []
+      if (option.protocol === 'FEISHU' || option.protocol === 'DINGTALK' || option.protocol === 'WECOM') {
+        return oidcEnabled && OIDC_ACTION.test(option.actionUrl) ? [option] : []
+      }
       if (option.protocol === 'CAS') return casEnabled && CAS_ACTION.test(option.actionUrl) ? [option] : []
       if (option.protocol === 'SAML') return samlEnabled && SAML_ACTION.test(option.actionUrl) ? [option] : []
+      if (option.protocol === 'GATEWAY') return gatewayEnabled && GATEWAY_ACTION.test(option.actionUrl) ? [option] : []
       return oidcEnabled && (option.protocol === 'OIDC' || option.protocol === undefined)
         && OIDC_ACTION.test(option.actionUrl) ? [option] : []
     })
@@ -93,6 +99,16 @@ function EnterpriseLookup({
   useEffect(() => {
     if (reauthenticateOidc) identifierInput.current?.focus()
   }, [reauthenticateOidc])
+
+  useEffect(() => {
+    if (!linkedOrganization || !onOrganizationResolved || !submittedIdentifier) return
+    const resolved = discovery.data?.organizations.find((item) => item.slug === submittedIdentifier)
+    if (resolved) onOrganizationResolved({
+      displayName: resolved.displayName,
+      slug: resolved.slug,
+      loginPolicyState: resolved.loginPolicyState,
+    })
+  }, [discovery.data, linkedOrganization, onOrganizationResolved, submittedIdentifier])
 
   useEffect(() => {
     if (!focusResults.current || discovery.isFetching) return
@@ -165,7 +181,7 @@ function EnterpriseLookup({
                   <Button
                     type="button"
                     variant="outline"
-                    className="h-auto min-h-11 w-full gap-3 whitespace-normal py-2 text-left"
+                    className="h-auto min-h-14 w-full gap-3 whitespace-normal rounded-xl px-3.5 py-3 text-left"
                     aria-label={option.displayName}
                     aria-describedby={protocolId}
                     aria-expanded={isLdap ? expanded : undefined}
@@ -175,12 +191,19 @@ function EnterpriseLookup({
                       else startRedirect(organization.slug, option.actionUrl, option.protocol === 'OIDC' || option.protocol === undefined)
                     }}
                   >
+                    <span className="grid size-10 shrink-0 place-items-center rounded-lg bg-primary text-primary-foreground" aria-hidden="true">
+                      {isLdap ? <Users className="size-4" />
+                        : option.protocol === 'FEISHU' || option.protocol === 'DINGTALK' || option.protocol === 'WECOM' ? <Users className="size-4" />
+                          : option.protocol === 'CAS' || option.protocol === 'SAML' ? <KeyRound className="size-4" />
+                            : <Building2 className="size-4" />}
+                    </span>
                     <span className="min-w-0 flex-1 break-words">
-                      <span className="block">{option.displayName}</span>
+                      <span className="block font-medium">{option.displayName}</span>
                       <span id={protocolId} className="block text-xs text-muted-foreground">
                         {t(isLdap ? 'login.ldapProtocol' : option.protocol === 'CAS' ? 'organizationCas.protocol'
                           : option.protocol === 'FEISHU' ? 'organizationFeishu.protocol'
-                            : `organizationOnboardingOverview.protocol.${option.protocol ?? 'OIDC'}`)}
+                            : option.protocol === 'DINGTALK' ? 'organizationDingtalk.protocol'
+                              : `organizationOnboardingOverview.protocol.${option.protocol ?? 'OIDC'}`)}
                       </span>
                     </span>
                     {isLdap ? <ChevronDown aria-hidden="true" className={expanded ? 'size-4 shrink-0 rotate-180' : 'size-4 shrink-0'} />

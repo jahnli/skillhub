@@ -370,7 +370,7 @@ class SkillAvatarUploadPostgresTest {
             versions.saveAndFlush(pending);
             ReviewTask task = new ReviewTask(pending.getId(), skill.getId(), namespaceId(), version, "owner");
             task.captureOwnershipRevision(skill.getOwnershipRevision());
-            reviewRows.saveAndFlush(task);
+            task = reviewRows.saveAndFlush(task);
             switch (action) {
                 case REPLACE -> uploads.submitForReview(namespace, "skill", "owner", uploadId,
                         SkillVisibility.PUBLIC, context, task);
