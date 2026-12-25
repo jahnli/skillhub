@@ -104,6 +104,7 @@ export function HandoverRequestsList({ direction }: { direction: HandoverDirecti
                   <Link
                     to="/space/$namespace/$slug"
                     params={{ namespace: item.namespaceSlug!, slug: item.skillSlug! }}
+                    search={{ skillId: item.skillId }}
                     data-analytics-id="handover.request.open.skill"
                     className="block truncate text-sm font-medium text-foreground hover:underline"
                   >
@@ -116,6 +117,7 @@ export function HandoverRequestsList({ direction }: { direction: HandoverDirecti
                   <Link
                     to="/space/$namespace/$slug"
                     params={{ namespace: item.namespaceSlug!, slug: item.skillSlug! }}
+                    search={{ skillId: item.skillId }}
                     className="block truncate font-mono text-xs text-muted-foreground hover:underline"
                   >
                     {coordinate}
@@ -128,6 +130,7 @@ export function HandoverRequestsList({ direction }: { direction: HandoverDirecti
                       ? t('handover.fromLabel', { name: item.initiatedByName ?? item.initiatedBy ?? '—' })
                       : t('handover.toLabel', { name: item.toUserDisplayName ?? item.toUserId ?? '—' })}
                   </span>
+                  {item.kind && <span>{t(`handover.kind.${item.kind}`)}</span>}
                   <span className={`rounded-full px-2 py-0.5 font-medium ${statusClass(item.status)}`}>
                     {t(`handover.status.${item.status ?? 'PENDING'}`)}
                   </span>

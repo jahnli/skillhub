@@ -1,5 +1,6 @@
 package com.iflytek.skillhub.domain.skill.service;
 
+import com.iflytek.skillhub.domain.shared.exception.DomainConflictException;
 import com.iflytek.skillhub.domain.event.BusinessEventSnapshot;
 
 import com.iflytek.skillhub.domain.skill.SkillOwnerAccessPolicy;
@@ -964,7 +965,11 @@ public class SkillPublishService {
         }
 
         if (visibilityService != null) {
+            int authorizedRevision = skill.getOwnershipRevision();
             Skill locked = visibilityService.lockedSkill(skill.getId());
+            if (!newSkill && locked != null && locked.getOwnershipRevision() != authorizedRevision) {
+                throw new DomainConflictException("error.skill.handover.stale");
+            }
             if (tokenCapabilities != null && !newSkill && locked != null && locked.getVisibility() != visibility) {
                 SkillTokenCapabilityPolicy.require(tokenCapabilities, SkillTokenCapabilityPolicy.MANAGE);
             }

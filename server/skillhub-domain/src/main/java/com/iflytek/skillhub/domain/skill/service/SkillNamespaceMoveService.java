@@ -5,6 +5,7 @@ import com.iflytek.skillhub.domain.namespace.*;
 import com.iflytek.skillhub.domain.review.*;
 import com.iflytek.skillhub.domain.shared.exception.*;
 import com.iflytek.skillhub.domain.skill.*;
+import com.iflytek.skillhub.domain.skill.handover.SkillHandoverKind;
 import com.iflytek.skillhub.domain.skill.handover.SkillHandoverRequestRepository;
 import java.util.Comparator;
 import java.util.List;
@@ -101,7 +102,7 @@ public class SkillNamespaceMoveService {
         if (skill.getPendingAvatarId() != null || !reviews.findBySkillIdAndStatus(id, ReviewTaskStatus.PENDING).isEmpty()
                 || !versions.findBySkillIdAndStatus(id, SkillVersionStatus.SCANNING).isEmpty()
                 || !versions.findBySkillIdAndStatus(id, SkillVersionStatus.PENDING_REVIEW).isEmpty()
-                || handovers.findPendingBySkillId(id).isPresent()
+                || handovers.findPendingBySkillId(id).filter(request -> request.getKind() != SkillHandoverKind.TRANSFER).isPresent()
                 || promotions.findBySourceSkillIdAndStatus(id, ReviewTaskStatus.PENDING).isPresent()) {
             throw new DomainConflictException("error.skill.move.pending");
         }

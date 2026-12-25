@@ -17,6 +17,14 @@ export function resolveNotificationTarget(item: NotificationItem): string {
   }
 }
 
+export function notificationNavigation(item: NotificationItem) {
+  const to = resolveNotificationTarget(item)
+  if (to === '/dashboard/handover' && item.eventType !== 'SKILL_HANDOVER_REQUESTED') {
+    return { to, search: { tab: 'sent' } } as const
+  }
+  return { to }
+}
+
 function isSafeInternalRoute(targetRoute?: string | null): targetRoute is string {
   if (!targetRoute) {
     return false

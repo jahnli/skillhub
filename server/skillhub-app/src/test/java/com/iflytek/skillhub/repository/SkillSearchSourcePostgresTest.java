@@ -7,9 +7,13 @@ import com.iflytek.skillhub.domain.skill.SkillVersionStatus;
 import com.iflytek.skillhub.domain.skill.SkillVisibility;
 import com.iflytek.skillhub.domain.user.UserAccount;
 import com.iflytek.skillhub.infra.jpa.SkillSearchDocumentEntity;
+import com.iflytek.skillhub.infra.jpa.SkillSearchDocumentJpaRepository;
+import com.iflytek.skillhub.search.HashingSearchEmbeddingService;
 import com.iflytek.skillhub.search.SearchQuery;
 import com.iflytek.skillhub.search.SearchVisibilityScope;
 import com.iflytek.skillhub.search.SkillSearchSource;
+import com.iflytek.skillhub.search.SkillSearchDocument;
+import com.iflytek.skillhub.search.postgres.PostgresFullTextIndexService;
 import com.iflytek.skillhub.search.postgres.PostgresFullTextQueryService;
 import com.iflytek.skillhub.support.PostgresTestImage;
 import jakarta.persistence.EntityManager;
@@ -51,6 +55,7 @@ class SkillSearchSourcePostgresTest {
     }
 
     @Autowired private EntityManager em;
+    @Autowired private SkillSearchDocumentJpaRepository documents;
     private PostgresFullTextQueryService query;
     private Namespace team;
     private Skill platform;
@@ -163,6 +168,20 @@ class SkillSearchSourcePostgresTest {
                 }
             }
         }
+    }
+
+    @Test
+    void reindexAfterOwnerRemovalClearsTheFormerOwnerAndKeepsTheSkillSearchable() {
+        platform.convertToNamespaceOwned();
+        var index = new PostgresFullTextIndexService(documents, new HashingSearchEmbeddingService());
+        index.index(new SkillSearchDocument(platform.getId(), team.getId(), team.getSlug(), platform.getOwnerId(),
+                "Shared skill", "Shared content", "shared", "shared skill", null, "PUBLIC", "ACTIVE"));
+        em.flush();
+        em.clear();
+
+        assertThat(documents.findBySkillId(platform.getId()).orElseThrow().getOwnerId()).isNull();
+        assertThat(search(SkillSearchSource.PLATFORM, "newest", 0, SearchVisibilityScope.anonymous()).skillIds())
+                .containsExactly(platform.getId());
     }
 
     @Test

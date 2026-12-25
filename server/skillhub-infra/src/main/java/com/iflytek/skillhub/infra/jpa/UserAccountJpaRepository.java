@@ -49,6 +49,17 @@ public interface UserAccountJpaRepository
     @Query("""
         SELECT u FROM UserAccount u
         WHERE u.status = com.iflytek.skillhub.domain.user.UserStatus.ACTIVE
+          AND u.systemAccount = false AND u.id <> :excludedId
+          AND (locate(lower(:keyword), lower(u.displayName)) > 0 OR locate(lower(:keyword), lower(u.id)) > 0)
+        ORDER BY lower(u.displayName), u.id
+        """)
+    Page<UserAccount> searchTransferRecipients(@Param("excludedId") String excludedId,
+                                               @Param("keyword") String keyword, Pageable pageable);
+
+    @Override
+    @Query("""
+        SELECT u FROM UserAccount u
+        WHERE u.status = com.iflytek.skillhub.domain.user.UserStatus.ACTIVE
           AND NOT EXISTS (SELECT m.id FROM NamespaceMember m WHERE m.namespaceId = :namespaceId AND m.userId = u.id)
           AND (locate(lower(:keyword), lower(u.displayName)) > 0
             OR locate(lower(:keyword), lower(coalesce(u.email, ''))) > 0

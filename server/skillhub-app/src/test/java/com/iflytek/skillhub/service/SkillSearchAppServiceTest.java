@@ -92,6 +92,41 @@ class SkillSearchAppServiceTest {
         org.mockito.Mockito.verifyNoMoreInteractions(profiles);
     }
 
+    @Test
+    void namespaceOwnedPrivateSkillHasNoPersonalProfileOrPrivateAvatar() {
+        var skill = Skill.namespaceOwned(2L, "private-team-skill", SkillVisibility.PRIVATE);
+        setField(skill, "id", 11L);
+        skill.activateAvatar(42L, SkillVisibility.PRIVATE);
+        when(skillRepository.findByIdIn(List.of(11L))).thenReturn(List.of(skill));
+
+        var item = service.mapVisibleSkillSummaries(List.of(11L), "admin").getFirst();
+
+        assertEquals(11L, item.id());
+        assertNull(item.ownerId());
+        assertNull(item.ownerDisplayName());
+        assertNull(item.publisherProfile());
+        assertNull(item.avatarUrl());
+        verify(userAccountRepository, times(0)).findByIdIn(anyList());
+    }
+
+    @Test
+    void mixedOwnershipPageOnlyLoadsPersonalOwnersAndKeepsTeamSkills() {
+        var teamSkill = Skill.namespaceOwned(2L, "team-skill", SkillVisibility.NAMESPACE_ONLY);
+        var personalSkill = new Skill(2L, "personal-skill", "owner", SkillVisibility.PUBLIC);
+        setField(teamSkill, "id", 11L);
+        setField(personalSkill, "id", 12L);
+        when(skillRepository.findByIdIn(List.of(11L, 12L))).thenReturn(List.of(teamSkill, personalSkill));
+        when(userAccountRepository.findByIdIn(List.of("owner")))
+                .thenReturn(List.of(new UserAccount("owner", "Alice", "alice@example.test", null)));
+
+        var items = service.mapVisibleSkillSummaries(List.of(11L, 12L), "viewer");
+
+        assertEquals(2, items.size());
+        assertNull(items.getFirst().publisherProfile());
+        assertEquals("Alice", items.getLast().ownerDisplayName());
+        verify(userAccountRepository).findByIdIn(List.of("owner"));
+    }
+
     @BeforeEach
     void setUp() {
         service = new SkillSearchAppService(

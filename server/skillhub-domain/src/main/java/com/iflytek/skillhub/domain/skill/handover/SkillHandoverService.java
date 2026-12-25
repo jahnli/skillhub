@@ -1,5 +1,8 @@
 package com.iflytek.skillhub.domain.skill.handover;
 
+import com.iflytek.skillhub.domain.event.SkillOwnershipTransferredEvent;
+import com.iflytek.skillhub.domain.event.SkillResponsibilityChangedEvent;
+import com.iflytek.skillhub.domain.namespace.NamespaceType;
 import com.iflytek.skillhub.domain.namespace.Namespace;
 import com.iflytek.skillhub.domain.namespace.NamespaceAccessService;
 import com.iflytek.skillhub.domain.namespace.NamespaceRepository;
@@ -21,6 +24,7 @@ import com.iflytek.skillhub.domain.skill.service.SkillResponsibilityResolver;
 import com.iflytek.skillhub.domain.user.UserAccount;
 import com.iflytek.skillhub.domain.user.UserAccountRepository;
 import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -32,7 +36,6 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
-import java.util.Map;
 import java.util.Optional;
 
 /**
@@ -59,6 +62,7 @@ public class SkillHandoverService {
     private final AuditLogService auditLogService;
     private final ApplicationEventPublisher eventPublisher;
     private final ReviewAutoPublicationHandoff autoPublicationHandoff;
+    private final PersonalSkillTransferPolicy transfers;
     private final Clock clock;
 
     public SkillHandoverService(SkillRepository skillRepository,
@@ -70,6 +74,7 @@ public class SkillHandoverService {
                                 AuditLogService auditLogService,
                                 ApplicationEventPublisher eventPublisher,
                                 ReviewAutoPublicationHandoff autoPublicationHandoff,
+                                PersonalSkillTransferPolicy transfers,
                                 Clock clock) {
         this.skillRepository = skillRepository;
         this.requestRepository = requestRepository;
@@ -80,15 +85,39 @@ public class SkillHandoverService {
         this.auditLogService = auditLogService;
         this.eventPublisher = eventPublisher;
         this.autoPublicationHandoff = autoPublicationHandoff;
+        this.transfers = transfers;
         this.clock = clock;
     }
 
+    /** A personal transfer commits immediately under the current owner's authority. */
     @Transactional
-    public SkillHandoverRequest start(Long skillId,
-                                      SkillHandoverKind kind,
-                                      String toUserId,
-                                      String initiatorId,
-                                      String reason) {
+    public void transfer(Long skillId, String toUserId, String initiatorId, String reason) {
+        Prepared prepared = prepare(skillId, SkillHandoverKind.TRANSFER, toUserId, initiatorId, reason);
+        Skill source = prepared.skill();
+        var targets = transfers.lockAndValidate(source, prepared.namespace(), toUserId);
+        Instant now = Instant.now(clock);
+        for (var target : targets) {
+            Skill current = target.skill();
+            Snapshot before = Snapshot.of(current);
+            current.transferOwnership(toUserId);
+            try {
+                skillRepository.save(current);
+                skillRepository.flush();
+            } catch (DataIntegrityViolationException ex) {
+                if (String.valueOf(ex.getMostSpecificCause().getMessage()).contains("skill_namespace_id_slug_owner_id_key")) {
+                    throw target.conflict();
+                }
+                throw ex;
+            }
+            auditConversion(initiatorId, null, reason, before, current);
+            eventPublisher.publishEvent(new SkillResponsibilityChangedEvent(current.getId(),
+                    current.getNamespaceId(), toUserId, null, now));
+        }
+        eventPublisher.publishEvent(new SkillOwnershipTransferredEvent(source.getId(), source.getSlug(),
+                toUserId, source.getOwnershipRevision(), now));
+    }
+
+    private Prepared prepare(Long skillId, SkillHandoverKind kind, String toUserId, String initiatorId, String reason) {
         if (kind == null || toUserId == null || initiatorId == null) {
             throw new DomainBadRequestException("error.skill.handover.request.invalid");
         }
@@ -97,14 +126,31 @@ public class SkillHandoverService {
         Skill skill = skillRepository.findById(skillId)
                 .orElseThrow(() -> new DomainBadRequestException("error.skill.notFound", skillId));
         Namespace namespace = lockActiveNamespace(skill.getNamespaceId());
+        // Retire obsolete personal invitations only as part of a
+        // successful replacement operation, before locking the Skill (request -> Skill).
+        Optional<SkillHandoverRequest> pending = requestRepository.findPendingBySkillId(skillId);
+        pending.filter(SkillHandoverRequest::usesRetiredTransferFlow)
+                .map(request -> lockRequest(request.getId()))
+                .filter(SkillHandoverRequest::isPending)
+                .ifPresent(request -> {
+                    invalidate(request, "error.skill.transfer.directOnly", Instant.now(clock));
+                    // Release the unique pending slot before a replacement team request is inserted.
+                    skillRepository.flush();
+                });
         // A move may have committed while we waited for the original namespace lock.
-        if (entityManager != null) entityManager.refresh(skill);
+        if (entityManager != null) {
+            if (kind == SkillHandoverKind.TRANSFER) {
+                entityManager.refresh(skill, jakarta.persistence.LockModeType.PESSIMISTIC_WRITE);
+            } else {
+                entityManager.refresh(skill);
+            }
+        }
         if (!namespace.getId().equals(skill.getNamespaceId())) {
             throw new DomainConflictException("error.skill.move.source");
         }
 
         assertHandoverAllowed(skill);
-        requireRecipient(namespace.getId(), toUserId);
+        requireRecipient(namespace, kind, toUserId);
         // A governance assignment is how a namespace-owned Skill left without a maintainer, for
         // example by a member's removal, gets one again (REQ-HO-01, REQ-DEP-01). The other kinds
         // hand over an existing responsibility, so they still need one.
@@ -116,11 +162,28 @@ public class SkillHandoverService {
             throw new DomainBadRequestException("error.skill.handover.recipient.isResponsible");
         }
         requireReason(kind, reason);
-        assertInitiatorCondition(skill, namespace.getId(), kind, initiatorId);
-        assertNoSameSlugConflict(skill, toUserId);
-        if (requestRepository.findPendingBySkillId(skillId).isPresent()) {
+        assertInitiatorCondition(skill, namespace, kind, initiatorId);
+        if (pending.filter(request -> !request.usesRetiredTransferFlow()).isPresent()) {
             throw new DomainConflictException("error.skill.handover.pendingExists", skill.getSlug());
         }
+        return new Prepared(skill, namespace);
+    }
+
+    private record Prepared(Skill skill, Namespace namespace) {}
+
+    @Transactional
+    public SkillHandoverRequest start(Long skillId,
+                                      SkillHandoverKind kind,
+                                      String toUserId,
+                                      String initiatorId,
+                                      String reason) {
+        if (kind == SkillHandoverKind.TRANSFER) {
+            throw new DomainBadRequestException("error.skill.transfer.directOnly");
+        }
+        Prepared prepared = prepare(skillId, kind, toUserId, initiatorId, reason);
+        Skill skill = prepared.skill();
+        Namespace namespace = prepared.namespace();
+        assertNoSameSlugConflict(skill, toUserId);
 
         Instant now = Instant.now(clock);
         SkillHandoverRequest request = SkillHandoverRequest.start(
@@ -135,7 +198,7 @@ public class SkillHandoverService {
 
         // A recovery/governance request that assigns the Skill to the initiator replaces
         // acceptance with one explicit confirmation (REQ-HO-01).
-        if (kind != SkillHandoverKind.VOLUNTARY && toUserId.equals(initiatorId)) {
+        if (kind.isAdministrative() && toUserId.equals(initiatorId)) {
             Skill locked = lockSkill(skill.getId());
             assertCompletionStillValid(locked, request, namespace, now);
             String previousResponsible = responsibilityResolver.responsibleUser(locked).orElse(null);
@@ -146,7 +209,7 @@ public class SkillHandoverService {
             saved.accept(initiatorId, now);
             saved = requestRepository.save(saved);
             audit(initiatorId, "SKILL_HANDOVER_ACCEPTED", saved, locked, null);
-            auditConversion(initiatorId, saved, before, locked);
+            auditConversion(initiatorId, saved.getId(), null, before, locked);
             publishDecided(saved, previousResponsible, now);
         }
         return saved;
@@ -162,6 +225,9 @@ public class SkillHandoverService {
         Skill skill = lockSkill(request.getSkillId());
         Instant now = Instant.now(clock);
 
+        if (request.usesRetiredTransferFlow()) {
+            throw new DomainBadRequestException("error.skill.transfer.directOnly");
+        }
         if (!recipientId.equals(request.getToUserId())) {
             throw new DomainForbiddenException("error.skill.handover.recipient.notYou");
         }
@@ -171,10 +237,10 @@ public class SkillHandoverService {
         convert(skill, recipientId);
         skillRepository.save(skill);
         autoPublicationHandoff.handOffSkill(skill.getId());
+        auditConversion(recipientId, request.getId(), null, before, skill);
         request.accept(recipientId, now);
         SkillHandoverRequest saved = requestRepository.save(request);
         audit(recipientId, "SKILL_HANDOVER_ACCEPTED", saved, skill, null);
-        auditConversion(recipientId, saved, before, skill);
         publishDecided(saved, previousResponsible, now);
         return saved;
     }
@@ -183,6 +249,9 @@ public class SkillHandoverService {
     public SkillHandoverRequest reject(Long requestId, String recipientId, String note) {
         lockUsers(List.of(recipientId));
         SkillHandoverRequest request = lockRequest(requestId);
+        if (request.usesRetiredTransferFlow()) {
+            throw new DomainBadRequestException("error.skill.transfer.directOnly");
+        }
         if (!recipientId.equals(request.getToUserId())) {
             throw new DomainForbiddenException("error.skill.handover.recipient.notYou");
         }
@@ -204,7 +273,7 @@ public class SkillHandoverService {
         lockUsers(List.of(actorId));
         SkillHandoverRequest request = lockRequest(requestId);
         boolean initiator = actorId.equals(request.getInitiatedBy());
-        boolean namespaceOwner = request.getKind() != SkillHandoverKind.VOLUNTARY
+        boolean namespaceOwner = request.getKind().isAdministrative()
                 && hasRole(request.getNamespaceId(), actorId, NamespaceRole.OWNER);
         if (!initiator && !namespaceOwner) {
             throw new DomainForbiddenException("error.skill.handover.cancel.denied");
@@ -222,10 +291,8 @@ public class SkillHandoverService {
         return saved;
     }
 
-    private void assertCompletionStillValid(Skill skill,
-                                            SkillHandoverRequest request,
-                                            Namespace namespace,
-                                            Instant now) {
+    private void assertCompletionStillValid(
+            Skill skill, SkillHandoverRequest request, Namespace namespace, Instant now) {
         if (request.isExpired(now)) {
             request.expire(now);
             requestRepository.save(request);
@@ -249,10 +316,13 @@ public class SkillHandoverService {
             invalidate(request, "error.skill.handover.recipient.isResponsible", now);
             throw new DomainConflictException("error.skill.handover.recipient.isResponsible");
         }
-        requireRecipient(namespace.getId(), request.getToUserId());
+        if (namespace.getStatus() != NamespaceStatus.ACTIVE) {
+            throw new DomainBadRequestException("error.skill.handover.namespaceInactive");
+        }
+        requireRecipient(namespace, request.getKind(), request.getToUserId());
         assertNoSameSlugConflict(skill, request.getToUserId());
         try {
-            assertInitiatorCondition(skill, namespace.getId(), request.getKind(), request.getInitiatedBy());
+            assertInitiatorCondition(skill, namespace, request.getKind(), request.getInitiatedBy());
         } catch (DomainBadRequestException | DomainForbiddenException ex) {
             invalidate(request, "error.skill.handover.initiator.invalid", now);
             throw new DomainConflictException("error.skill.handover.initiator.invalid");
@@ -320,11 +390,25 @@ public class SkillHandoverService {
     }
 
     private void assertInitiatorCondition(Skill skill,
-                                          Long namespaceId,
+                                          Namespace namespace,
                                           SkillHandoverKind kind,
                                           String initiatorId) {
+        Long namespaceId = namespace.getId();
         switch (kind) {
+            case TRANSFER -> {
+                if (namespace.getStatus() != NamespaceStatus.ACTIVE || !namespaceId.equals(skill.getNamespaceId())
+                        || namespace.getType() == NamespaceType.CATALOG || skill.isNamespaceOwned()
+                        || !initiatorId.equals(skill.getOwnerId())
+                        || userAccountRepository.findById(initiatorId).filter(UserAccount::isActive).isEmpty()
+                        || !responsibilityResolver.isResponsible(skill, initiatorId)) {
+                    throw new DomainForbiddenException("error.skill.transfer.ineligible");
+                }
+            }
             case VOLUNTARY -> {
+                // Only an existing namespace maintainer may hand off maintenance.
+                if (!skill.isNamespaceOwned()) {
+                    throw new DomainBadRequestException("error.skill.transfer.directOnly");
+                }
                 boolean responsible = responsibilityResolver.isResponsible(skill, initiatorId);
                 boolean activeMember = isActiveMember(namespaceId, initiatorId);
                 if (!responsible || !activeMember) {
@@ -353,11 +437,14 @@ public class SkillHandoverService {
         return isActiveMember(namespaceId, ownerId);
     }
 
-    private void requireRecipient(Long namespaceId, String userId) {
+    private void requireRecipient(Namespace namespace, SkillHandoverKind kind, String userId) {
         UserAccount user = userAccountRepository.findById(userId)
                 .filter(account -> account.isActive() && !account.isSystemAccount())
                 .orElseThrow(() -> new DomainBadRequestException("error.skill.handover.recipient.ineligible", userId));
-        if (!isActiveMember(namespaceId, user.getId())) {
+        if (kind == SkillHandoverKind.TRANSFER && namespace.getType() == NamespaceType.GLOBAL) {
+            return;
+        }
+        if (!namespaceAccessService.isMember(namespace.getId(), user.getId())) {
             throw new DomainBadRequestException("error.skill.handover.recipient.notMember", userId);
         }
     }
@@ -381,7 +468,7 @@ public class SkillHandoverService {
     }
 
     private void requireReason(SkillHandoverKind kind, String reason) {
-        if (kind != SkillHandoverKind.VOLUNTARY && (reason == null || reason.isBlank())) {
+        if (kind.isAdministrative() && (reason == null || reason.isBlank())) {
             throw new DomainBadRequestException("error.skill.handover.reason.required");
         }
     }
@@ -424,11 +511,20 @@ public class SkillHandoverService {
     public Page<SkillHandoverRecipient> searchRecipients(Long skillId,
                                                          String requesterId,
                                                          String keyword,
-                                                         Pageable pageable) {
+                                                         Pageable pageable,
+                                                         SkillHandoverKind kind) {
         Skill skill = skillRepository.findById(skillId)
                 .orElseThrow(() -> new DomainBadRequestException("error.skill.notFound", skillId));
         Namespace namespace = namespaceRepository.findById(skill.getNamespaceId())
                 .orElseThrow(() -> new DomainBadRequestException("error.namespace.notFound", skill.getNamespaceId()));
+        if (kind == SkillHandoverKind.TRANSFER || kind == SkillHandoverKind.VOLUNTARY) {
+            assertHandoverAllowed(skill);
+            assertInitiatorCondition(skill, namespace, kind, requesterId);
+            if (kind == SkillHandoverKind.TRANSFER && namespace.getType() == NamespaceType.GLOBAL) {
+                return userAccountRepository.searchTransferRecipients(requesterId, keyword == null ? "" : keyword.strip(), pageable)
+                        .map(user -> new SkillHandoverRecipient(user.getId(), user.getDisplayName(), user.getAvatarUrl(), null));
+            }
+        }
         boolean responsible = responsibilityResolver.isResponsible(skill, requesterId);
         boolean governance = hasRole(namespace.getId(), requesterId, NamespaceRole.OWNER, NamespaceRole.ADMIN);
         if (!responsible && !governance) {
@@ -464,14 +560,14 @@ public class SkillHandoverService {
         List<SkillHandoverKind> kinds = new ArrayList<>();
         for (SkillHandoverKind kind : SkillHandoverKind.values()) {
             try {
-                assertInitiatorCondition(skill, namespace.getId(), kind, userId);
+                assertInitiatorCondition(skill, namespace, kind, userId);
                 kinds.add(kind);
             } catch (DomainBadRequestException | DomainForbiddenException | DomainConflictException ignored) {
                 // Not available to this user right now; the next kind may still be.
             }
         }
         // A Skill with a pending request cannot start another one (REQ-HO-03).
-        if (requestRepository.findPendingBySkillId(skillId).isPresent()) {
+        if (pendingForSkill(skillId).isPresent()) {
             return List.of();
         }
         return List.copyOf(kinds);
@@ -480,7 +576,8 @@ public class SkillHandoverService {
     /** The pending request for one Skill, if any (REQ-HO-03 keeps it to one). */
     @Transactional(readOnly = true)
     public Optional<SkillHandoverRequest> pendingForSkill(Long skillId) {
-        return requestRepository.findPendingBySkillId(skillId);
+        return requestRepository.findPendingBySkillId(skillId)
+                .filter(request -> !request.usesRetiredTransferFlow());
     }
 
     /** Requests awaiting this user's decision, newest first. */
@@ -572,11 +669,13 @@ public class SkillHandoverService {
         auditLogService.record(actor, action, "SKILL_HANDOVER_REQUEST", request.getId(), null, null, null, detail);
     }
 
-    private void auditConversion(String actor, SkillHandoverRequest request, Snapshot before, Skill after) {
-        String action = before.ownershipType == SkillOwnershipType.USER
-                ? "SKILL_OWNERSHIP_CONVERTED" : "SKILL_MAINTAINER_CHANGED";
+    private void auditConversion(String actor, Long requestId, String reason, Snapshot before, Skill after) {
+        String action = after.getOwnershipType() == SkillOwnershipType.USER ? "SKILL_OWNERSHIP_TRANSFERRED"
+                : before.ownershipType == SkillOwnershipType.USER ? "SKILL_OWNERSHIP_CONVERTED" : "SKILL_MAINTAINER_CHANGED";
         String detail = AuditDetail.builder()
-                .put("requestId", request.getId())
+                .put("requestId", requestId)
+                .put("reason", reason)
+                .put("namespaceId", after.getNamespaceId())
                 .put("skillId", after.getId())
                 .put("fromOwnershipType", before.ownershipType.name())
                 .put("fromOwnerId", before.ownerId)

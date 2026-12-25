@@ -895,7 +895,7 @@ export interface AuditLogItem {
 // Notification types
 export interface NotificationItem {
   id: number
-  category: 'PUBLISH' | 'REVIEW' | 'PROMOTION' | 'REPORT'
+  category: 'PUBLISH' | 'REVIEW' | 'PROMOTION' | 'REPORT' | 'OWNERSHIP'
   eventType: string
   title: string
   bodyJson?: string

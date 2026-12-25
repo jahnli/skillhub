@@ -77,6 +77,18 @@ class SkillHandoverControllerTest {
     }
 
     @Test
+    void directTransferUsesTheSessionOwnerWithoutStartingAHandover() throws Exception {
+        authenticate(session("owner-1"));
+        mvc(true).perform(post("/api/web/skills/10/ownership-transfer")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"toUserId\":\"recipient-1\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data").value(10));
+        verify(service).transfer(10L, "recipient-1", "owner-1", null);
+        verifyNoMoreInteractions(service);
+    }
+
+    @Test
     void startsARequestForASession() throws Exception {
         authenticate(session("owner-1"));
         when(service.start(10L, SkillHandoverKind.VOLUNTARY, "recipient-1", "owner-1", "please take over"))
@@ -116,7 +128,7 @@ class SkillHandoverControllerTest {
     @Test
     void searchesRecipientsForASessionWithBoundedPaging() throws Exception {
         authenticate(session("owner-1"));
-        when(service.searchRecipients(10L, "owner-1", "rec", PageRequest.of(0, 100)))
+        when(service.searchRecipients(10L, "owner-1", "rec", PageRequest.of(0, 100), null))
                 .thenReturn(new PageImpl<>(List.of(
                         new SkillHandoverRecipient("recipient-1", "Recipient One", null, NamespaceRole.MEMBER))));
 

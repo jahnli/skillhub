@@ -125,15 +125,12 @@ export function SkillHandoverPanel({
         </div>
       ) : (
         <>
-          <p className="text-sm text-muted-foreground">{t('handover.detailHint')}</p>
+          <p className="text-sm text-muted-foreground">{t(kinds.includes('TRANSFER') ? 'handover.transfer.hint' : 'handover.detailHint')}</p>
           <div className="flex flex-wrap gap-2">
             <Button size="sm" variant="outline" data-analytics-id="skill.handover.open" onClick={() => setDialogOpen(true)}>
-              {t('handover.startAction')}
+              {t(kinds.includes('TRANSFER') ? 'handover.kind.TRANSFER' : 'handover.title')}
             </Button>
           </div>
-          <Link to="/dashboard/handover" data-analytics-id="skill.handover.view.all.requests" className="inline-block text-xs text-muted-foreground hover:text-foreground hover:underline">
-            {t('handover.viewAllRequests')}
-          </Link>
         </>
       )}
 

@@ -3730,7 +3730,7 @@
       "report": "Report Notifications",
       "reportDesc": "Notify on report submission or resolution",
       "ownership": "Handover Notifications",
-      "ownershipDesc": "Notify when a skill handover is requested or decided"
+      "ownershipDesc": "Skill ownership changes, team handover requests and outcomes"
     }
   },
   "adminNamespaces": {
@@ -5146,8 +5146,23 @@
     "reselect": "Select again"
   },
   "handover": {
+    "transfer": {
+      "intro": "Choose a new owner for {{skill}}. The transfer is immediate, requires no acceptance and cannot be undone.",
+      "owner": "New owner",
+      "search": "Search by display name or user ID",
+      "note": "Any linked global copy transfers with the Skill. You lose owner permissions. The namespace, versions, visibility and history stay the same.",
+      "send": "Confirm transfer",
+      "sent": "{{skill}} was transferred to {{user}}.",
+      "failed": "Ownership transfer failed",
+      "success": "Ownership transferred",
+      "hint": "Transfer ownership to another user. Any linked global copy transfers with the source.",
+      "requested": "Legacy transfer requests are no longer active",
+      "accepted": "Personal ownership transfer accepted",
+      "received": "You now own this Skill"
+    },
     "kind": {
-      "VOLUNTARY": "Hand over to another member",
+      "TRANSFER": "Transfer personal ownership",
+      "VOLUNTARY": "Maintainer handover",
       "RECOVERY": "Recover a departed owner's skill",
       "GOVERNANCE": "Reassign a namespace skill"
     },
@@ -5201,10 +5216,9 @@
     "receivedTab": "Received",
     "sentTab": "Sent",
     "requestsTitle": "Handover requests",
-    "startAction": "Hand over",
+    "startAction": "Transfer Skill",
     "capabilitiesLoading": "Checking what you can do…",
     "capabilitiesFailed": "Could not load handover options.",
-    "kindLabel": "Handover type",
     "unavailable": "A handover is already pending, or you cannot start one for this skill right now.",
     "requestsSubtitle": "Skills waiting for your decision, and handovers you started.",
     "disabledSubtitle": "Skill handover is not enabled on this deployment.",

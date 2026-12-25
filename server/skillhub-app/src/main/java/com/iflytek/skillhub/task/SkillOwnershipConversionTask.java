@@ -26,7 +26,7 @@ public class SkillOwnershipConversionTask {
     private final int batchSize;
 
     public SkillOwnershipConversionTask(SkillOwnershipConversionService conversionService,
-                                        @Value("${skillhub.ownership-conversion.enabled:false}") boolean enabled,
+                                        @Value("${skillhub.ownership-conversion.enabled:true}") boolean enabled,
                                         @Value("${skillhub.ownership-conversion.batch-size:50}") int batchSize) {
         this.conversionService = conversionService;
         this.enabled = enabled;

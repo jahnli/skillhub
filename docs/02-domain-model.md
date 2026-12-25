@@ -64,7 +64,7 @@
 | slug | varchar(128) | URL 友好标识 |
 | display_name | varchar(256) | |
 | summary | varchar(512) | |
-| owner_id | varchar(128) | 当前技能所有者；不等同于命名空间 OWNER，当前无独立技能转让入口 |
+| owner_id | varchar(128) | 个人 Skill 的当前所有者，可直接转让给另一用户。命名空间所有的 Skill 此字段为空，维护者由 `maintainer_id` 记录 |
 | source_skill_id | bigint | 派生来源（团队技能提升到全局时记录原 skill ID），nullable |
 | visibility | enum | `PUBLIC` / `NAMESPACE_ONLY` / `PRIVATE` |
 | status | enum | `ACTIVE` / `ARCHIVED` |
@@ -86,8 +86,8 @@
   - `PRIVATE`：仅 skill owner 或该 namespace 的 `ADMIN` / `OWNER` 可读，普通 `MEMBER` 不可读
 - `owner_id` 表示当前技能所有者，空间角色与技能所有权分别参与授权：
   - 正常账号且仍为 TEAM 空间成员的 owner 按既有规则维护自己的 skill。
-  - 被移出 TEAM 空间但仍是当前 owner 时，不能再凭 owner 身份读取或写入：PRIVATE / NAMESPACE_ONLY 内容、未发布版本、草稿和受保护文件均不可访问，公开已发布内容按普通用户读取；不自动转移技能或所有权。
-  - 账号正常、重新加入且仍为 owner 时恢复正常维护权限；停用账号继续服从认证层限制。
+  - 被移出 TEAM 空间但仍是当前 owner 时，不能再凭 owner 身份读取或写入：PRIVATE / NAMESPACE_ONLY 内容、未发布版本、草稿和受保护文件均不可访问，公开已发布内容按普通用户读取。移除成员后的责任转换按[生命周期 §4.10](./14-skill-lifecycle.md)执行。
+  - 重新加入不会解除尚未处理的责任转换限制。停用账号继续服从认证层限制。
   - namespace ADMIN/OWNER 与平台角色的既有独立治理、审核权限保持不变，不因本条成为内容作者，也不新增全员覆盖能力。
   - 历史提交人不是当前 owner 时，按普通可见性与已有角色判断访问，不获得永久私有内容读取权。
 - `slug`：面向用户的 URL 标识，来自 SKILL.md 的 `name` 字段，首次发布后不可变更。slug 格式校验规则与 namespace slug 相同：`[a-z0-9]([a-z0-9-]*[a-z0-9])?`，同样适用保留词限制，且不得包含连续两个以上的连字符 `--`（为兼容层坐标映射保留）。全局空间（`@semi`）下的 skill slug 额外禁止包含 `--`，以避免与兼容层 canonical slug 产生歧义

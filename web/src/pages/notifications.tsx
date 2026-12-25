@@ -6,7 +6,7 @@ import type { NotificationItem } from '@/api/types'
 import { useAuth } from '@/features/auth/use-auth'
 import { resolveNotificationDisplay } from '@/features/notification/notification-content'
 import { getNotificationItems, getNotificationTotal, shouldShowNotificationPagination } from '@/features/notification/notification-page'
-import { resolveNotificationTarget } from '@/features/notification/notification-target'
+import { notificationNavigation } from '@/features/notification/notification-target'
 import { useDeleteReadNotification, useNotificationList, useMarkAllRead, useMarkRead } from '@/features/notification/use-notifications'
 import { DashboardPageHeader } from '@/shared/components/dashboard-page-header'
 import { Pagination } from '@/shared/components/pagination'
@@ -16,9 +16,9 @@ import { formatRelativeTime } from '@/shared/lib/format-relative-time'
 
 const PAGE_SIZE = 20
 
-type Category = 'ALL' | 'PUBLISH' | 'REVIEW' | 'PROMOTION' | 'REPORT'
+type Category = 'ALL' | NotificationItem['category']
 
-const CATEGORIES: Category[] = ['ALL', 'PUBLISH', 'REVIEW', 'PROMOTION', 'REPORT']
+const CATEGORIES: Category[] = ['ALL', 'PUBLISH', 'REVIEW', 'PROMOTION', 'REPORT', 'OWNERSHIP']
 
 function getCategoryKey(cat: Category): string {
   switch (cat) {
@@ -27,6 +27,7 @@ function getCategoryKey(cat: Category): string {
     case 'REVIEW': return 'notification.review'
     case 'PROMOTION': return 'notification.promotion'
     case 'REPORT': return 'notification.report'
+    case 'OWNERSHIP': return 'notification.preferences.ownership'
   }
 }
 
@@ -37,10 +38,11 @@ function CategoryBadge({ category }: { category: NotificationItem['category'] })
     REVIEW: 'bg-warning/10 text-warning',
     PROMOTION: 'bg-success/10 text-success',
     REPORT: 'bg-destructive/10 text-destructive',
+    OWNERSHIP: 'bg-muted text-muted-foreground',
   }
   return (
     <span className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium ${colorMap[category]}`}>
-      {t(`notification.${category.toLowerCase()}`)}
+      {t(getCategoryKey(category))}
     </span>
   )
 }
@@ -70,7 +72,7 @@ export function NotificationsPage() {
     if (item.status === 'UNREAD') {
       markRead.mutate(item.id)
     }
-    void navigate({ to: resolveNotificationTarget(item) })
+    void navigate(notificationNavigation(item))
   }
 
   function handleDelete(item: NotificationItem) {
@@ -99,7 +101,7 @@ export function NotificationsPage() {
       {/* Category tabs */}
       <div className="flex flex-wrap gap-1 border-b">
         {CATEGORIES.map((cat) => (
-          <button data-analytics-id={cat === 'PUBLISH' ? 'notification.category.publish' : cat === 'REVIEW' ? 'notification.category.review' : cat === 'PROMOTION' ? 'notification.category.promotion' : cat === 'REPORT' ? 'notification.category.report' : 'notification.category.all'}
+          <button data-analytics-id={cat === 'PUBLISH' ? 'notification.category.publish' : cat === 'REVIEW' ? 'notification.category.review' : cat === 'PROMOTION' ? 'notification.category.promotion' : cat === 'REPORT' ? 'notification.category.report' : cat === 'OWNERSHIP' ? 'notification.category.ownership' : 'notification.category.all'}
             key={cat}
             type="button"
             onClick={() => handleCategoryChange(cat)}

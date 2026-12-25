@@ -38,7 +38,7 @@ vi.mock('@/features/notification/notification-content', () => ({
 }))
 
 vi.mock('@/features/notification/notification-target', () => ({
-  resolveNotificationTarget: () => '/dashboard/notifications',
+  notificationNavigation: () => ({ to: '/dashboard/notifications' }),
 }))
 
 import { NotificationsPage } from './notifications'

@@ -151,9 +151,9 @@ skillhub:
     api-key: ${SKILLHUB_AI_API_KEY:}
     timeout: ${SKILLHUB_AI_TIMEOUT:30s}
   handover:
-    enabled: ${SKILLHUB_HANDOVER_ENABLED:false}
+    enabled: ${SKILLHUB_HANDOVER_ENABLED:true}
   ownership-conversion:
-    enabled: ${SKILLHUB_OWNERSHIP_CONVERSION_ENABLED:false}
+    enabled: ${SKILLHUB_OWNERSHIP_CONVERSION_ENABLED:true}
     batch-size: ${SKILLHUB_OWNERSHIP_CONVERSION_BATCH_SIZE:50}
     interval-ms: ${SKILLHUB_OWNERSHIP_CONVERSION_INTERVAL_MS:60000}
     initial-delay-ms: ${SKILLHUB_OWNERSHIP_CONVERSION_INITIAL_DELAY_MS:30000}

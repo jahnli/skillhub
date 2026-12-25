@@ -1719,6 +1719,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/web/skills/{skillId}/ownership-transfer": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["transferOwnership"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/skills/{skillId}/ownership-transfer": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["transferOwnership_1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/web/skills/{skillId}/handover-requests": {
         parameters: {
             query?: never;
@@ -2800,7 +2832,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["transferOwnership"];
+        post: operations["transferOwnership_2"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2816,7 +2848,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["transferOwnership_1"];
+        post: operations["transferOwnership_3"];
         delete?: never;
         options?: never;
         head?: never;
@@ -6349,7 +6381,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["transferOwnership_2"];
+        post: operations["transferOwnership_4"];
         delete?: never;
         options?: never;
         head?: never;
@@ -13783,9 +13815,25 @@ export interface components {
             /** @enum {string} */
             visibility?: "PUBLIC" | "NAMESPACE_ONLY" | "PRIVATE";
         };
+        SkillOwnershipTransferRequest: {
+            toUserId: string;
+            reason?: string;
+        };
+        ApiResponseLong: {
+            /** Format: int32 */
+            code?: number;
+            msg?: string;
+            /** Format: int64 */
+            data?: number;
+            /** Format: date-time */
+            timestamp?: string;
+            requestId?: string;
+            errorCode?: string;
+            errorArgs?: string[];
+        };
         SkillHandoverStartRequest: {
             /** @enum {string} */
-            kind: "VOLUNTARY" | "RECOVERY" | "GOVERNANCE";
+            kind: "TRANSFER" | "VOLUNTARY" | "RECOVERY" | "GOVERNANCE";
             toUserId: string;
             reason?: string;
         };
@@ -13808,7 +13856,7 @@ export interface components {
             /** Format: int64 */
             namespaceId?: number;
             /** @enum {string} */
-            kind?: "VOLUNTARY" | "RECOVERY" | "GOVERNANCE";
+            kind?: "TRANSFER" | "VOLUNTARY" | "RECOVERY" | "GOVERNANCE";
             toUserId?: string;
             initiatedBy?: string;
             reason?: string;
@@ -16698,7 +16746,7 @@ export interface components {
             skillSlug?: string;
             namespaceSlug?: string;
             /** @enum {string} */
-            kind?: "VOLUNTARY" | "RECOVERY" | "GOVERNANCE";
+            kind?: "TRANSFER" | "VOLUNTARY" | "RECOVERY" | "GOVERNANCE";
             /** @enum {string} */
             status?: "PENDING" | "ACCEPTED" | "REJECTED" | "CANCELLED" | "EXPIRED" | "INVALIDATED";
             reason?: string;
@@ -16759,7 +16807,7 @@ export interface components {
             errorArgs?: string[];
         };
         SkillHandoverCapabilities: {
-            kinds?: ("VOLUNTARY" | "RECOVERY" | "GOVERNANCE")[];
+            kinds?: ("TRANSFER" | "VOLUNTARY" | "RECOVERY" | "GOVERNANCE")[];
             /** Format: int64 */
             pendingRequestId?: number;
         };
@@ -24702,6 +24750,58 @@ export interface operations {
             };
         };
     };
+    transferOwnership: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                skillId: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SkillOwnershipTransferRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseLong"];
+                };
+            };
+        };
+    };
+    transferOwnership_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                skillId: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SkillOwnershipTransferRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseLong"];
+                };
+            };
+        };
+    };
     start: {
         parameters: {
             query?: never;
@@ -26702,7 +26802,7 @@ export interface operations {
             };
         };
     };
-    transferOwnership: {
+    transferOwnership_2: {
         parameters: {
             query?: never;
             header?: never;
@@ -26728,7 +26828,7 @@ export interface operations {
             };
         };
     };
-    transferOwnership_1: {
+    transferOwnership_3: {
         parameters: {
             query?: never;
             header?: never;
@@ -33153,7 +33253,7 @@ export interface operations {
             };
         };
     };
-    transferOwnership_2: {
+    transferOwnership_4: {
         parameters: {
             query?: never;
             header?: never;
@@ -34575,6 +34675,7 @@ export interface operations {
     recipients: {
         parameters: {
             query?: {
+                kind?: "TRANSFER" | "VOLUNTARY" | "RECOVERY" | "GOVERNANCE";
                 q?: string;
                 page?: number;
                 size?: number;
@@ -34601,6 +34702,7 @@ export interface operations {
     recipients_1: {
         parameters: {
             query?: {
+                kind?: "TRANSFER" | "VOLUNTARY" | "RECOVERY" | "GOVERNANCE";
                 q?: string;
                 page?: number;
                 size?: number;

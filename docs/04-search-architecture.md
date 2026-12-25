@@ -65,7 +65,7 @@ WHERE s.visibility = 'PUBLIC'
 | id | bigint | |
 | skill_id | bigint | 唯一，一 skill 一条 |
 | namespace_id | bigint | 用于空间过滤 |
-| owner_id | VARCHAR(128) | 用于 PRIVATE 可见性判定 |
+| owner_id | VARCHAR(128) | 个人所有者 ID。命名空间所有的 Skill 为空，搜索授权以当前 Skill 为准 |
 | title | varchar(256) | |
 | summary | varchar(512) | |
 | keywords | varchar(512) | |

@@ -4,6 +4,8 @@ import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.iflytek.skillhub.domain.event.SkillHandoverDecidedEvent;
 import com.iflytek.skillhub.domain.event.SkillHandoverRequestedEvent;
+import com.iflytek.skillhub.domain.event.SkillOwnershipTransferredEvent;
+import com.iflytek.skillhub.domain.skill.handover.SkillHandoverKind;
 import com.iflytek.skillhub.domain.user.UserAccount;
 import com.iflytek.skillhub.domain.user.UserAccountRepository;
 import com.iflytek.skillhub.notification.domain.NotificationCategory;
@@ -38,6 +40,17 @@ public class SkillHandoverNotificationListener {
 
     @Async("skillhubEventExecutor")
     @TransactionalEventListener
+    public void onTransferred(SkillOwnershipTransferredEvent event) {
+        if (active(event.recipientId())) {
+            notificationService.create(event.recipientId(), NotificationCategory.OWNERSHIP,
+                    "SKILL_OWNERSHIP_TRANSFERRED", "Skill ownership transferred to you",
+                    toJson(Map.of("skillId", event.skillId(), "skillName", event.slug())),
+                    "SKILL", event.skillId(), "transfer:" + event.skillId() + ":" + event.revision(), event.occurredAt());
+        }
+    }
+
+    @Async("skillhubEventExecutor")
+    @TransactionalEventListener
     public void onRequested(SkillHandoverRequestedEvent event) {
         if (!active(event.recipientId())) {
             return;
@@ -55,6 +68,9 @@ public class SkillHandoverNotificationListener {
     @Async("skillhubEventExecutor")
     @TransactionalEventListener
     public void onDecided(SkillHandoverDecidedEvent event) {
+        if (event.kind() == SkillHandoverKind.TRANSFER) {
+            return; // Retiring a legacy invitation requires no action or decision.
+        }
         Map<String, Object> body = new LinkedHashMap<>();
         body.put("skillId", event.skillId());
         body.put("kind", event.kind().name());

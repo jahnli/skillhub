@@ -387,6 +387,9 @@ const dashboardHandoverRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: 'dashboard/handover',
   beforeLoad: requireAuth,
+  validateSearch: (search: Record<string, unknown>): { tab?: 'sent' } => ({
+    tab: search.tab === 'sent' ? 'sent' : undefined,
+  }),
   component: HandoverRequestsPage,
 })
 

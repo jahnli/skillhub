@@ -17,6 +17,7 @@ describe('getNotificationQueryKeyScope', () => {
 describe('clearSessionScopedQueries', () => {
   it('clears viewer-specific skill summaries while keeping unrelated public data', () => {
     const queryClient = new QueryClient()
+    queryClient.setQueryData(['handover', 'received'], { items: [{ id: 7 }] })
     queryClient.setQueryData(['profile', 'user-a'], { employeeNumber: '00123' })
     queryClient.setQueryData(['notifications', 'user-a', 'unread-count'], { count: 3 })
     queryClient.setQueryData(['notifications', 'user-a', 'email', 'contact'], { email: 'a***@example.test' })
@@ -55,6 +56,7 @@ describe('clearSessionScopedQueries', () => {
     expect(queryClient.getQueryData(['skills', 'subscriptions'])).toBeUndefined()
     expect(queryClient.getQueryData(['skills', 'subscriptions', 'page', { page: 0 }])).toBeUndefined()
     expect(queryClient.getQueryData(['catalog', 'metadata'])).toEqual({ title: 'AI Asset' })
+    expect(queryClient.getQueryData(['handover', 'received'])).toBeUndefined()
     queryClient.clear()
   })
 

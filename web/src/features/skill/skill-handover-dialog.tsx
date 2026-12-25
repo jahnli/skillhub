@@ -1,6 +1,7 @@
+import { TransferFailureDialog } from './transfer-failure-dialog'
 import { UserSummary } from '@/shared/components/user-summary'
 import { LoadingIndicator } from '@/shared/components/loading-indicator'
-import { useEffect, useMemo, useState } from 'react'
+import { useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from '@tanstack/react-router'
 import { Search } from 'lucide-react'
@@ -9,7 +10,6 @@ import { useHandoverCapabilities, useHandoverRecipients, useStartHandover } from
 import { Button } from '@/shared/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/shared/ui/dialog'
 import { Input } from '@/shared/ui/input'
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/shared/ui/select'
 import { Textarea } from '@/shared/ui/textarea'
 import { toast } from '@/shared/lib/toast'
 import type { HandoverKind, HandoverRecipient } from '@/api/handover'
@@ -25,7 +25,7 @@ export interface HandoverDialogTarget {
  * Starts a handover for one Skill (REQ-HO-01).
  *
  * The server decides which kinds this user may start and which members may receive the Skill; the
- * dialog only renders those answers. Eligibility is re-checked again when the request is created.
+ * dialog only renders those answers. Eligibility is re-checked again when the owner confirms.
  */
 export function SkillHandoverDialog({
   target,
@@ -37,49 +37,52 @@ export function SkillHandoverDialog({
   onCloseAutoFocus?: (event: Event) => void
 }) {
   const { t } = useTranslation()
+  const submitButton = useRef<HTMLButtonElement>(null)
   const [keyword, setKeyword] = useState('')
   const [reason, setReason] = useState('')
-  const [selected, setSelected] = useState<HandoverRecipient | null>(null)
-  const [kind, setKind] = useState<HandoverKind | ''>('')
+  const [selection, setSelection] = useState<{ kind: HandoverKind; user: HandoverRecipient } | null>(null)
   const [error, setError] = useState('')
   const debouncedKeyword = useDebounce(keyword.trim(), 300)
   const capabilities = useHandoverCapabilities(target?.skillId, Boolean(target))
-  const recipients = useHandoverRecipients(target?.skillId, debouncedKeyword, 0, Boolean(target))
   const mutation = useStartHandover()
 
-  const kinds = useMemo(() => capabilities.data?.kinds ?? [], [capabilities.data])
-  const effectiveKind = (kind || kinds[0] || '') as HandoverKind | ''
-  const reasonRequired = effectiveKind !== '' && REASON_REQUIRED_KINDS.includes(effectiveKind)
-  const options = useMemo(() => recipients.data?.items ?? [], [recipients.data])
-  const canSubmit = Boolean(target && selected && effectiveKind && (!reasonRequired || reason.trim()))
-
-  useEffect(() => {
-    setKind('')
-  }, [target?.skillId])
+  const kinds = capabilities.data?.kinds ?? []
+  // Older servers can also advertise a namespace handover for a personal Skill.
+  const effectiveKind = kinds.includes('TRANSFER') ? 'TRANSFER' : kinds[0]
+  const transfer = effectiveKind === 'TRANSFER'
+  const selected = selection && selection.kind === effectiveKind ? selection.user : null
+  const canSearch = Boolean(target && effectiveKind) && !mutation.isPending && !mutation.isSuccess
+  const recipients = useHandoverRecipients(target?.skillId, debouncedKeyword, 0, canSearch, effectiveKind)
+  const reasonRequired = REASON_REQUIRED_KINDS.includes(effectiveKind)
+  const options = recipients.data?.items ?? []
+  const canSubmit = Boolean(target && selected?.userId && effectiveKind && (!reasonRequired || reason.trim()))
 
   const close = () => {
     setKeyword('')
     setReason('')
-    setSelected(null)
-    setKind('')
+    setSelection(null)
     setError('')
     onClose()
   }
 
   const submit = async () => {
-    if (!target || !selected || !effectiveKind) return
+    if (!target || !selected?.userId || !effectiveKind || mutation.isPending) return
     setError('')
     try {
       await mutation.mutateAsync({
         skillId: target.skillId,
         kind: effectiveKind,
-        toUserId: selected.userId ?? '',
+        toUserId: selected.userId,
         reason: reason.trim() || undefined,
       })
-      toast.success(t('handover.requestSentTitle'), t('handover.requestSentDescription', { skill: target.skillName }))
+      if (transfer) {
+        toast.success(t('handover.transfer.success'), t('handover.transfer.sent', { skill: target.skillName, user: selected.userId }))
+      } else {
+        toast.success(t('handover.requestSentTitle'), t('handover.requestSentDescription', { skill: target.skillName }))
+      }
       close()
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : t('handover.requestFailed'))
+      setError(cause instanceof Error ? cause.message : t(transfer ? 'handover.transfer.failed' : 'handover.requestFailed'))
     }
   }
 
@@ -92,8 +95,8 @@ export function SkillHandoverDialog({
     <Dialog open={Boolean(target)} onOpenChange={(open) => { if (!open && !mutation.isPending) close() }}>
       <DialogContent onCloseAutoFocus={onCloseAutoFocus} closeAnalyticsId="skill.handover.cancel">
         <DialogHeader>
-          <DialogTitle>{t('handover.title')}</DialogTitle>
-          <DialogDescription>{t('handover.dialogDescription', { skill: target?.skillName ?? '' })}</DialogDescription>
+          <DialogTitle>{t(transfer ? 'handover.kind.TRANSFER' : 'handover.title')}</DialogTitle>
+          <DialogDescription>{effectiveKind && t(transfer ? 'handover.transfer.intro' : 'handover.dialogDescription', { skill: target?.skillName ?? '' })}</DialogDescription>
         </DialogHeader>
 
         {capabilities.isLoading ? (
@@ -118,42 +121,28 @@ export function SkillHandoverDialog({
           </div>
         ) : (
           <div className="space-y-3">
-            {kinds.length > 1 && (
-              <div className="space-y-1 text-sm">
-                <span className="font-medium">{t('handover.kindLabel')}</span>
-                <Select value={effectiveKind} onValueChange={(value) => setKind(value as HandoverKind)}>
-                  <SelectTrigger data-analytics-id="skill.handover.kind" aria-label={t('handover.kindLabel')}>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {kinds.map((option) => (
-                      <SelectItem data-analytics-id="skill.handover.kind.option" key={option} value={option as string}>
-                        {t(`handover.kind.${option}`)}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-            )}
-
             <label className="block space-y-1 text-sm">
-              <span className="font-medium">{t('handover.recipientLabel')}</span>
+              <span className="font-medium">{t(transfer ? 'handover.transfer.owner' : 'handover.recipientLabel')}</span>
               <span className="relative block">
                 <Search aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
                 <Input
                   data-analytics-id="skill.handover.recipient.search"
+                  disabled={mutation.isPending}
                   type="search"
                   className="pl-9"
                   value={keyword}
-                  onChange={(event) => setKeyword(event.target.value)}
-                  placeholder={t('handover.recipientPlaceholder')}
-                  aria-label={t('handover.recipientPlaceholder')}
+                  onChange={(event) => {
+                    setKeyword(event.target.value)
+                    setSelection(null)
+                  }}
+                  placeholder={t(transfer ? 'handover.transfer.search' : 'handover.recipientPlaceholder')}
+                  aria-label={t(transfer ? 'handover.transfer.search' : 'handover.recipientPlaceholder')}
                 />
               </span>
             </label>
 
-            <div role="listbox" aria-label={t('handover.recipientLabel')} className="max-h-56 overflow-y-auto rounded-lg border border-border/70">
-              {recipients.isLoading ? <p className="p-3 text-sm text-muted-foreground"><LoadingIndicator label={t('handover.recipientsLoading')} /></p>
+            <div role="listbox" aria-label={t(transfer ? 'handover.transfer.owner' : 'handover.recipientLabel')} className="max-h-56 overflow-y-auto rounded-lg border border-border/70">
+              {recipients.isLoading || keyword.trim() !== debouncedKeyword ? <p className="p-3 text-sm text-muted-foreground"><LoadingIndicator label={t('handover.recipientsLoading')} /></p>
                 : recipients.isError ? (
                   <div className="space-y-2 p-3">
                     <p role="alert" className="text-sm text-destructive">{t('handover.recipientsFailed')}</p>
@@ -172,13 +161,15 @@ export function SkillHandoverDialog({
                           role="option"
                           aria-selected={active}
                           data-analytics-id="skill.handover.recipient"
-                          onClick={() => setSelected(option)}
+                          disabled={mutation.isPending}
+                          onClick={() => setSelection({ kind: effectiveKind, user: option })}
                           className={`flex w-full items-center gap-2 px-3 py-2 text-left text-sm hover:bg-muted/60 ${active ? 'bg-muted' : ''}`}
                         >
                           <UserSummary name={option.displayName || option.userId} inline />
-                          <span className="shrink-0 text-xs text-muted-foreground">
+                          {transfer && <span className="min-w-0 break-all text-xs text-muted-foreground">{option.userId}</span>}
+                          {option.role && <span className="shrink-0 text-xs text-muted-foreground">
                             {t(`members.role${option.role === 'OWNER' ? 'Owner' : option.role === 'ADMIN' ? 'Admin' : 'Member'}`)}
-                          </span>
+                          </span>}
                         </button>
                       )
                     })}
@@ -190,25 +181,43 @@ export function SkillHandoverDialog({
               </span>
               <Textarea
                 data-analytics-id="skill.handover.reason"
+                disabled={mutation.isPending}
                 value={reason}
                 onChange={(event) => setReason(event.target.value)}
                 maxLength={4000}
-                placeholder={t('handover.reasonPlaceholder')}
+                placeholder={transfer ? undefined : t('handover.reasonPlaceholder')}
                 aria-required={reasonRequired}
               />
             </label>
 
-            {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
-            <p className="text-xs text-muted-foreground">{t('handover.acceptanceNote')}</p>
+            {transfer && selected && (
+              <p className="break-all text-sm font-medium" aria-live="polite">
+                {t('handover.transfer.owner')} · {selected.displayName && `${selected.displayName} `}({selected.userId})
+              </p>
+            )}
+            {error && transfer && (
+              <TransferFailureDialog
+                message={error}
+                onClose={() => setError('')}
+                onCloseAutoFocus={(event) => {
+                  event.preventDefault()
+                  submitButton.current?.focus()
+                }}
+              />
+            )}
+            {error && !transfer && <p role="alert" className="text-sm text-destructive">{error}</p>}
+            <p className="text-xs text-muted-foreground">{t(transfer ? 'handover.transfer.note' : 'handover.acceptanceNote')}</p>
           </div>
         )}
 
         <DialogFooter>
           <Button type="button" variant="outline" onClick={close} disabled={mutation.isPending}>{t('dialog.cancel')}</Button>
-          <Button type="button" data-analytics-id="skill.handover.submit" onClick={submit}
-            disabled={unavailable || !canSubmit || mutation.isPending}>
-            {mutation.isPending ? t('handover.sending') : t('handover.send')}
-          </Button>
+          {effectiveKind && (
+            <Button ref={submitButton} type="button" data-analytics-id="skill.handover.submit" onClick={submit}
+              disabled={!canSubmit || mutation.isPending}>
+              {mutation.isPending ? t(transfer ? 'dialog.processing' : 'handover.sending') : t(transfer ? 'handover.transfer.send' : 'handover.send')}
+            </Button>
+          )}
         </DialogFooter>
       </DialogContent>
     </Dialog>

@@ -60,7 +60,7 @@ class PromotionRevocationServiceTest {
 
     @Test
     void submitRejectsUnrelatedActorBeforeFindingTarget() {
-        when(skillRepository.findById(10L)).thenReturn(Optional.of(source));
+        when(skillRepository.findLockedById(10L)).thenReturn(Optional.of(source));
 
         assertThatThrownBy(() -> service.submit(10L, "other", Map.of(), Set.of(), "reason"))
                 .isInstanceOf(DomainForbiddenException.class);

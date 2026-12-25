@@ -1,5 +1,7 @@
 package com.iflytek.skillhub.domain.skill.handover;
 
+import com.iflytek.skillhub.domain.shared.exception.DomainBadRequestException;
+import com.iflytek.skillhub.domain.namespace.NamespaceType;
 import com.iflytek.skillhub.domain.audit.AuditLogService;
 import com.iflytek.skillhub.domain.namespace.EffectiveNamespaceMember;
 import com.iflytek.skillhub.domain.namespace.Namespace;
@@ -60,6 +62,7 @@ class SkillHandoverServiceTest {
     private ApplicationEventPublisher eventPublisher;
     private ReviewAutoPublicationHandoff autoPublicationHandoff;
     private SkillHandoverService service;
+    private final PersonalSkillTransferPolicy transfers = mock(PersonalSkillTransferPolicy.class);
 
     private Skill skill;
     private Namespace namespace;
@@ -80,7 +83,7 @@ class SkillHandoverServiceTest {
         Clock clock = Clock.fixed(Instant.parse("2026-12-01T00:00:00Z"), ZoneOffset.UTC);
         service = new SkillHandoverService(skillRepository, requestRepository, namespaceRepository,
                 namespaceAccessService, userAccountRepository, responsibilityResolver,
-                auditLogService, eventPublisher, autoPublicationHandoff, clock);
+                auditLogService, eventPublisher, autoPublicationHandoff, transfers, clock);
 
         skill = new Skill(NAMESPACE_ID, "demo", OWNER, SkillVisibility.PUBLIC);
         setId(skill, SKILL_ID);
@@ -105,19 +108,35 @@ class SkillHandoverServiceTest {
     }
 
     @Test
+    void personalOwnershipCannotBeHandedToTheNamespace() {
+        when(namespaceRepository.findById(NAMESPACE_ID)).thenReturn(Optional.of(namespace));
+        assertEquals(List.of(SkillHandoverKind.TRANSFER), service.eligibleKinds(SKILL_ID, OWNER));
+        DomainBadRequestException error = assertThrows(DomainBadRequestException.class, () -> service.start(
+                SKILL_ID, SkillHandoverKind.VOLUNTARY, RECIPIENT, OWNER, null));
+        assertEquals("error.skill.transfer.directOnly", error.messageCode());
+        assertThrows(DomainBadRequestException.class, () -> service.searchRecipients(
+                SKILL_ID, OWNER, null, PageRequest.of(0, 20), SkillHandoverKind.VOLUNTARY));
+        assertEquals(OWNER, skill.getOwnerId());
+        verify(requestRepository, never()).save(any());
+    }
+
+    @Test
     void voluntaryStartCreatesAPendingRequestWithTheOwnershipSnapshot() {
+        useMaintainedSkill();
         SkillHandoverRequest request = service.start(SKILL_ID, SkillHandoverKind.VOLUNTARY,
                 RECIPIENT, OWNER, "please maintain");
 
         assertEquals(SkillHandoverStatus.PENDING, request.getStatus());
-        assertEquals(SkillOwnershipType.USER, request.getFromOwnershipType());
-        assertEquals(OWNER, request.getFromOwnerId());
+        assertEquals(SkillOwnershipType.NAMESPACE, request.getFromOwnershipType());
+        assertNull(request.getFromOwnerId());
+        assertEquals(OWNER, request.getFromMaintainerId());
         assertEquals(3, request.getFromOwnershipRevision());
         assertEquals(RECIPIENT, request.getToUserId());
     }
 
     @Test
     void aNonResponsibleUserCannotStartAVoluntaryRequest() {
+        useMaintainedSkill();
         when(responsibilityResolver.isResponsible(skill, RECIPIENT)).thenReturn(false);
 
         assertThrows(DomainForbiddenException.class, () -> service.start(SKILL_ID,
@@ -194,6 +213,7 @@ class SkillHandoverServiceTest {
 
     @Test
     void voluntaryHandoverStillNeedsAResponsibleUser() {
+        useMaintainedSkill();
         when(responsibilityResolver.responsibleUser(skill)).thenReturn(Optional.empty());
 
         DomainForbiddenException error = assertThrows(DomainForbiddenException.class, () -> service.start(
@@ -210,7 +230,7 @@ class SkillHandoverServiceTest {
     }
 
     @Test
-    void acceptConvertsTheSkillAndRecordsTheDecision() {
+    void acceptChangesTheMaintainerAndRecordsTheDecision() {
         SkillHandoverRequest request = pendingRequest();
         when(requestRepository.findRoutingById(1L)).thenReturn(Optional.of(routing(request)));
         when(requestRepository.findLockedById(1L)).thenReturn(Optional.of(request));
@@ -245,8 +265,8 @@ class SkillHandoverServiceTest {
         assertThrows(DomainConflictException.class, () -> service.accept(1L, RECIPIENT));
 
         assertEquals(SkillHandoverStatus.INVALIDATED, request.getStatus());
-        assertEquals(SkillOwnershipType.USER, skill.getOwnershipType());
-        assertEquals(OWNER, skill.getOwnerId());
+        assertEquals(SkillOwnershipType.NAMESPACE, skill.getOwnershipType());
+        assertEquals(OWNER, skill.getMaintainerId());
     }
 
     @Test
@@ -257,8 +277,8 @@ class SkillHandoverServiceTest {
         when(requestRepository.findLockedById(1L)).thenReturn(Optional.of(request));
 
         assertThrows(DomainConflictException.class, () -> service.accept(1L, RECIPIENT));
-        assertEquals(SkillOwnershipType.USER, skill.getOwnershipType());
-        assertEquals(OWNER, skill.getOwnerId());
+        assertEquals(SkillOwnershipType.NAMESPACE, skill.getOwnershipType());
+        assertEquals(OWNER, skill.getMaintainerId());
         assertEquals(3, skill.getOwnershipRevision());
     }
 
@@ -295,7 +315,7 @@ class SkillHandoverServiceTest {
 
         verify(auditLogService).record(eq(RECIPIENT), eq("SKILL_HANDOVER_ACCEPTED"),
                 eq("SKILL_HANDOVER_REQUEST"), eq(1L), isNull(), isNull(), isNull(), anyString());
-        verify(auditLogService).record(eq(RECIPIENT), eq("SKILL_OWNERSHIP_CONVERTED"),
+        verify(auditLogService).record(eq(RECIPIENT), eq("SKILL_MAINTAINER_CHANGED"),
                 eq("SKILL"), eq(SKILL_ID), isNull(), isNull(), isNull(), anyString());
         verify(eventPublisher).publishEvent(any(com.iflytek.skillhub.domain.event.SkillHandoverDecidedEvent.class));
     }
@@ -340,7 +360,7 @@ class SkillHandoverServiceTest {
                         RECIPIENT, "Recipient Name", null, NamespaceRole.MEMBER))));
 
         Page<SkillHandoverRecipient> page = service.searchRecipients(
-                SKILL_ID, OWNER, "   ", PageRequest.of(0, 20));
+                SKILL_ID, OWNER, "   ", PageRequest.of(0, 20), null);
 
         assertEquals(1, page.getTotalElements());
         assertEquals(RECIPIENT, page.getContent().get(0).userId());
@@ -356,7 +376,7 @@ class SkillHandoverServiceTest {
                 .thenReturn(new PageImpl<>(List.of(new EffectiveNamespaceMember(
                         RECIPIENT, "Recipient Name", null, NamespaceRole.MEMBER))));
 
-        service.searchRecipients(SKILL_ID, OWNER, "  rec  ", PageRequest.of(0, 20));
+        service.searchRecipients(SKILL_ID, OWNER, "  rec  ", PageRequest.of(0, 20), null);
 
         verify(grants).searchMembers(NAMESPACE_ID, OWNER, "  rec  ", PageRequest.of(0, 20));
     }
@@ -369,12 +389,13 @@ class SkillHandoverServiceTest {
                 .thenReturn(Optional.of(member(RECIPIENT, NamespaceRole.MEMBER)));
 
         assertThrows(DomainForbiddenException.class, () -> service.searchRecipients(
-                SKILL_ID, RECIPIENT, null, PageRequest.of(0, 20)));
+                SKILL_ID, RECIPIENT, null, PageRequest.of(0, 20), null));
         verifyNoInteractions(userAccountRepository);
     }
 
     @Test
     void startWritesTheRequestedAuditAndEvent() {
+        useMaintainedSkill();
         service.start(SKILL_ID, SkillHandoverKind.VOLUNTARY, RECIPIENT, OWNER, null);
 
         verify(auditLogService).record(eq(OWNER), eq("SKILL_HANDOVER_REQUESTED"),
@@ -415,6 +436,7 @@ class SkillHandoverServiceTest {
 
     @Test
     void aHiddenSkillCanBeHandedOverWithoutBeingUnhiddenFirst() {
+        useMaintainedSkill();
         // REQ-HO-08: starting a handover on a hidden Skill is allowed; hiding is not a blocker.
         skill.setHidden(true);
         when(requestRepository.findPendingBySkillId(SKILL_ID)).thenReturn(Optional.empty());
@@ -428,7 +450,8 @@ class SkillHandoverServiceTest {
 
     @Test
     void aHandoverThatWouldLeaveTheRecipientWithSameSlugRecordsIsRefused() {
-        // REQ-ADDR-04: completion makes the Skill namespace-owned, so a personal record of the same
+        useMaintainedSkill();
+        // REQ-ADDR-04: the Skill is namespace-owned, so a personal record of the same
         // slug held by the recipient would force slug-only resolution to choose between them.
         Skill recipientRecord = new Skill(NAMESPACE_ID, "demo", RECIPIENT, SkillVisibility.PRIVATE);
         setId(recipientRecord, 99L);
@@ -444,6 +467,7 @@ class SkillHandoverServiceTest {
 
     @Test
     void aHandoverThatWouldLeaveTheFormerOwnerWithSameSlugRecordsIsRefused() {
+        useMaintainedSkill();
         // The former owner keeps a personal record under the same slug, so the same ambiguity applies.
         Skill formerOwnerRecord = new Skill(NAMESPACE_ID, "demo", OWNER, SkillVisibility.PRIVATE);
         setId(formerOwnerRecord, 98L);
@@ -458,6 +482,7 @@ class SkillHandoverServiceTest {
 
     @Test
     void anUnrelatedSameSlugRecordDoesNotBlockTheHandover() {
+        useMaintainedSkill();
         // A third party's same-slug record is exactly the case exact addressing already resolves.
         Skill unrelated = new Skill(NAMESPACE_ID, "demo", "stranger", SkillVisibility.PRIVATE);
         setId(unrelated, 97L);
@@ -486,13 +511,78 @@ class SkillHandoverServiceTest {
                 () -> service.accept(1L, RECIPIENT));
 
         assertEquals("error.skill.handover.sameSlugConflict", conflict.messageCode());
-        assertEquals(SkillOwnershipType.USER, skill.getOwnershipType());
+        assertEquals(SkillOwnershipType.NAMESPACE, skill.getOwnershipType());
+    }
+
+    @Test
+    void onlyTheEffectivePersonalOwnerCanStartATransfer() {
+        when(responsibilityResolver.isResponsible(skill, OWNER)).thenReturn(false);
+        assertThrows(DomainForbiddenException.class, () -> service.transfer(SKILL_ID, RECIPIENT, OWNER, null));
+        when(responsibilityResolver.isResponsible(skill, OWNER)).thenReturn(true);
+        namespace.setType(NamespaceType.CATALOG);
+        assertThrows(DomainForbiddenException.class, () -> service.transfer(SKILL_ID, RECIPIENT, OWNER, null));
+        namespace.setType(NamespaceType.TEAM);
+        assertThrows(DomainBadRequestException.class, () -> service.transfer(SKILL_ID, OWNER, OWNER, null));
+        when(memberRepository.findByNamespaceIdAndUserId(NAMESPACE_ID, RECIPIENT)).thenReturn(Optional.empty());
+        assertThrows(DomainBadRequestException.class, () -> service.transfer(SKILL_ID, RECIPIENT, OWNER, null));
+        verify(requestRepository, never()).save(any());
+    }
+
+    @Test
+    void ownerTransfersImmediatelyWithoutAnyDecisionOrInvitation() {
+        when(transfers.lockAndValidate(skill, namespace, RECIPIENT))
+                .thenReturn(List.of(new PersonalSkillTransferPolicy.Target(skill, namespace.getSlug())));
+        service.transfer(SKILL_ID, RECIPIENT, OWNER, "new owner");
+        assertEquals(RECIPIENT, skill.getOwnerId());
+        assertEquals(4, skill.getOwnershipRevision());
+        verify(requestRepository, never()).save(any());
+        verify(eventPublisher, never()).publishEvent(any(com.iflytek.skillhub.domain.event.SkillHandoverRequestedEvent.class));
+        verify(eventPublisher).publishEvent(any(com.iflytek.skillhub.domain.event.SkillOwnershipTransferredEvent.class));
+    }
+
+    @Test
+    void legacyTransferRequestsCannotBeCreatedOrAccepted() {
+        assertThrows(DomainBadRequestException.class, () -> service.start(SKILL_ID,
+                SkillHandoverKind.TRANSFER, RECIPIENT, OWNER, null));
+        var request = requestForCurrentSkill(SkillHandoverKind.TRANSFER);
+        when(requestRepository.findRoutingById(1L)).thenReturn(Optional.of(routing(request)));
+        when(requestRepository.findLockedById(1L)).thenReturn(Optional.of(request));
+        assertThrows(DomainBadRequestException.class, () -> service.accept(1L, RECIPIENT));
+        assertThrows(DomainBadRequestException.class, () -> service.reject(1L, RECIPIENT, null));
+        assertEquals(OWNER, skill.getOwnerId());
+        verify(requestRepository, never()).save(any());
+    }
+
+    @Test
+    void legacyNamespaceInvitationCannotBeAcceptedOrBlockDirectTransfer() {
+        var request = requestForCurrentSkill(SkillHandoverKind.VOLUNTARY);
+        when(requestRepository.findPendingBySkillId(SKILL_ID)).thenReturn(Optional.of(request));
+        when(requestRepository.findRoutingById(1L)).thenReturn(Optional.of(routing(request)));
+        when(requestRepository.findLockedById(1L)).thenReturn(Optional.of(request));
+        assertTrue(service.pendingForSkill(SKILL_ID).isEmpty());
+        assertThrows(DomainBadRequestException.class, () -> service.accept(1L, RECIPIENT));
+        assertEquals(OWNER, skill.getOwnerId());
+        when(transfers.lockAndValidate(skill, namespace, RECIPIENT))
+                .thenReturn(List.of(new PersonalSkillTransferPolicy.Target(skill, namespace.getSlug())));
+        service.transfer(SKILL_ID, RECIPIENT, OWNER, null);
+        assertEquals(SkillHandoverStatus.INVALIDATED, request.getStatus());
+        assertEquals(RECIPIENT, skill.getOwnerId());
+    }
+
+    private void useMaintainedSkill() {
+        skill.convertToNamespaceOwned(OWNER);
+        setField(skill, "ownershipRevision", 3);
     }
 
     private SkillHandoverRequest pendingRequest() {
+        useMaintainedSkill();
+        return requestForCurrentSkill(SkillHandoverKind.VOLUNTARY);
+    }
+
+    private SkillHandoverRequest requestForCurrentSkill(SkillHandoverKind kind) {
         SkillHandoverRequest request = SkillHandoverRequest.start(
-                SKILL_ID, NAMESPACE_ID, SkillHandoverKind.VOLUNTARY, SkillOwnershipType.USER,
-                OWNER, null, 3, RECIPIENT, OWNER, "please maintain",
+                SKILL_ID, NAMESPACE_ID, kind, skill.getOwnershipType(),
+                skill.getOwnerId(), skill.getMaintainerId(), skill.getOwnershipRevision(), RECIPIENT, OWNER, "please maintain",
                 Instant.parse("2026-12-01T00:00:00Z"), Instant.parse("2026-12-15T00:00:00Z"));
         setId(request, 1L);
         return request;

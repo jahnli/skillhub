@@ -1,14 +1,14 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { handoverApi, type HandoverPageQuery } from '@/api/handover'
+import { handoverApi, type HandoverKind, type HandoverPageQuery, type StartHandoverInput } from '@/api/handover'
 
 const HANDOVER_KEY = ['handover'] as const
+const RECIPIENTS_KEY = [...HANDOVER_KEY, 'recipients'] as const
 
-export function useHandoverRecipients(skillId: number | undefined, keyword: string, page: number, enabled: boolean) {
+export function useHandoverRecipients(skillId: number | undefined, keyword: string, page: number, enabled: boolean, kind?: HandoverKind) {
   return useQuery({
-    queryKey: [...HANDOVER_KEY, 'recipients', skillId, keyword, page],
-    queryFn: () => handoverApi.searchRecipients(skillId as number, { q: keyword, page, size: 20 }),
+    queryKey: [...RECIPIENTS_KEY, skillId, kind, keyword, page],
+    queryFn: ({ signal }) => handoverApi.searchRecipients(skillId as number, { kind, q: keyword, page, size: 20 }, signal),
     enabled: enabled && skillId != null,
-    placeholderData: keepPreviousData,
     staleTime: 10_000,
   })
 }
@@ -48,10 +48,12 @@ export function useSkillHandoverRequest(skillId: number | undefined, enabled: bo
 }
 
 /** Every decision changes the request list, the Skill and the My Skills cards. */
-function useHandoverInvalidation() {
+export function useHandoverInvalidation() {
   const queryClient = useQueryClient()
   return () => Promise.all([
-    queryClient.invalidateQueries({ queryKey: HANDOVER_KEY }),
+    // The former owner may no longer list recipients. Refresh only when the picker is opened again.
+    queryClient.invalidateQueries({ queryKey: RECIPIENTS_KEY, refetchType: 'none' }),
+    queryClient.invalidateQueries({ queryKey: HANDOVER_KEY, predicate: query => query.queryKey[1] !== 'recipients' }),
     queryClient.invalidateQueries({ queryKey: ['skills'] }),
     queryClient.invalidateQueries({ queryKey: ['skill'] }),
     queryClient.invalidateQueries({ queryKey: ['my-skills'] }),
@@ -60,11 +62,19 @@ function useHandoverInvalidation() {
 }
 
 export function useStartHandover() {
+  const queryClient = useQueryClient()
   const invalidate = useHandoverInvalidation()
   return useMutation({
-    mutationFn: handoverApi.start,
+    onMutate: ({ skillId }) => queryClient.cancelQueries({ queryKey: [...RECIPIENTS_KEY, skillId] }),
+    mutationFn: async ({ kind, ...input }: StartHandoverInput) => {
+      if (kind === 'TRANSFER') await handoverApi.transfer(input)
+      else await handoverApi.start({ ...input, kind })
+    },
     meta: { skipGlobalErrorHandler: true },
-    onSuccess: invalidate,
+    onSuccess: () => {
+      // Close the dialog on write success without waiting for unrelated list refreshes.
+      void invalidate()
+    },
   })
 }
 

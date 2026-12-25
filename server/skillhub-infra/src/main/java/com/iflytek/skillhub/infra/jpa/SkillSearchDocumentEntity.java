@@ -20,7 +20,7 @@ public class SkillSearchDocumentEntity {
     @Column(name = "namespace_slug", nullable = false, length = 64)
     private String namespaceSlug;
 
-    @Column(name = "owner_id", nullable = false, length = 128)
+    @Column(name = "owner_id", length = 128)
     private String ownerId;
 
     @Column(length = 512)

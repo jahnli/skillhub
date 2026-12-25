@@ -3722,7 +3722,7 @@
       "report": "举报通知",
       "reportDesc": "举报提交或处理完成时通知",
       "ownership": "交接通知",
-      "ownershipDesc": "技能交接请求或处理结果通知"
+      "ownershipDesc": "技能所有权变更、团队交接请求及处理结果通知"
     }
   },
   "adminNamespaces": {
@@ -5133,8 +5133,23 @@
     "reselect": "重新选择"
   },
   "handover": {
+    "transfer": {
+      "intro": "请选择 {{skill}} 的新所有者。确认后立即生效，无需对方同意，无法撤回。",
+      "owner": "新所有者",
+      "search": "按显示名或用户 ID 搜索",
+      "note": "关联的全局副本将一起转让。你将失去个人所有者权限，命名空间、版本、可见性和历史记录保持不变。",
+      "send": "确认转让",
+      "sent": "{{skill}} 已转让给 {{user}}。",
+      "failed": "个人所有权转让失败",
+      "success": "所有权已转让",
+      "hint": "可以将个人所有权转让给其他用户。已提升的 Skill 会连同全局副本一起转让。",
+      "requested": "旧版个人转让请求已停用",
+      "accepted": "对方已接受个人所有权转让",
+      "received": "你已成为 Skill 的新所有者"
+    },
     "kind": {
-      "VOLUNTARY": "交接给其他成员",
+      "TRANSFER": "转让个人所有权",
+      "VOLUNTARY": "维护人交接",
       "RECOVERY": "接管已离开所有者的技能",
       "GOVERNANCE": "重新分配命名空间技能"
     },
@@ -5188,10 +5203,9 @@
     "receivedTab": "收到的",
     "sentTab": "发起的",
     "requestsTitle": "交接请求",
-    "startAction": "交接",
+    "startAction": "转让 Skill",
     "capabilitiesLoading": "正在检查可执行的操作…",
     "capabilitiesFailed": "无法加载交接选项。",
-    "kindLabel": "交接类型",
     "unavailable": "该技能已有待处理的交接，或你当前无法发起交接。",
     "requestsSubtitle": "等待你决定的技能，以及你发起的交接。",
     "disabledSubtitle": "当前部署未启用技能交接。",

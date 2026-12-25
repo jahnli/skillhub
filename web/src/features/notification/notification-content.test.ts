@@ -3,6 +3,19 @@ import { resolveNotificationDisplay } from './notification-content'
 
 describe('resolveNotificationDisplay', () => {
   it.each([
+    ['SKILL_HANDOVER_REQUESTED', '旧版个人转让请求已停用'],
+    ['SKILL_OWNERSHIP_TRANSFERRED', '你已成为 Skill 的新所有者'],
+    ['SKILL_HANDOVER_ACCEPTED', '对方已接受个人所有权转让'],
+  ])('distinguishes personal ownership in %s', (eventType, title) => {
+    const display = resolveNotificationDisplay({
+      id: 1, category: 'OWNERSHIP', eventType, title: 'Skill handover',
+      bodyJson: JSON.stringify({ kind: 'TRANSFER', skillId: 17 }),
+      status: 'UNREAD', createdAt: '2026-12-01T00:00:00Z',
+    }, 'zh')
+    expect(display.title).toBe(title)
+  })
+
+  it.each([
     ['zh-CN', '套件审核提交'],
     ['en', 'Suite review submitted'],
     ['ko-KR', '스킬 모음 검토 제출'],
