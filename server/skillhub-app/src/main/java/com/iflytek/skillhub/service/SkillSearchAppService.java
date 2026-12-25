@@ -161,7 +161,7 @@ public class SkillSearchAppService {
             SkillSearchSource source, boolean publicOnly) {
         Long namespaceId = resolveNamespaceId(namespaceSlug, userId, userNsRoles);
         SearchVisibilityScope scope = buildVisibilityScope(userId, userNsRoles);
-        return searchVisibleSkills(keyword, namespaceId, sortBy != null ? sortBy : "newest", page, size, labelSlugs, scope, false, source, publicOnly);
+        return searchVisibleSkills(keyword, namespaceId, sortBy != null ? sortBy : "newest", page, size, labelSlugs, scope, source, publicOnly);
     }
 
     public SearchResponse searchInstallableLatest(
@@ -172,9 +172,7 @@ public class SkillSearchAppService {
             int size,
             String userId,
             Map<Long, NamespaceRole> userNsRoles) {
-        Long namespaceId = resolveNamespaceId(namespaceSlug, userId, userNsRoles);
-        SearchVisibilityScope scope = buildVisibilityScope(userId, userNsRoles);
-        return searchVisibleSkills(keyword, namespaceId, sortBy != null ? sortBy : "newest", page, size, List.of(), scope, true, SkillSearchSource.ALL, false);
+        return search(keyword, namespaceSlug, sortBy, page, size, userId, userNsRoles);
     }
 
     SearchQuery discoveryQuery(String task, String namespace, int limit, String userId,
@@ -229,9 +227,9 @@ public class SkillSearchAppService {
             int size,
             List<String> labelSlugs,
             SearchVisibilityScope scope,
-            boolean requireInstallableLatest,
             SkillSearchSource source,
             boolean publicOnly) {
+        // A search document can outlive the last published version. Filter before paging and counting.
         SearchResult result = searchQueryService.search(new SearchQuery(
                 keyword,
                 namespaceId,
@@ -240,7 +238,7 @@ public class SkillSearchAppService {
                 page,
                 size,
                 normalizeLabelSlugs(labelSlugs),
-                requireInstallableLatest,
+                true,
                 source,
                 publicOnly
         ));

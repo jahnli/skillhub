@@ -37,6 +37,7 @@ import java.util.Set;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.Mockito.times;
@@ -117,11 +118,25 @@ class SkillSearchAppServiceTest {
                 Map.of(7L, NamespaceRole.MEMBER), SkillSearchSource.GITHUB);
         ArgumentCaptor<SearchQuery> query = ArgumentCaptor.forClass(SearchQuery.class);
         verify(searchQueryService).search(query.capture());
+        assertTrue(query.getValue().requireInstallableLatest());
         assertEquals(SkillSearchSource.GITHUB, query.getValue().source());
         assertEquals(7L, query.getValue().namespaceId());
         assertEquals(List.of("official"), query.getValue().labelSlugs());
         assertEquals(Set.of(7L), query.getValue().visibilityScope().memberNamespaceIds());
         assertEquals(2, query.getValue().page());
+    }
+
+    @Test
+    void anonymousMarketRequiresInstallableLatestBeforePagination() {
+        when(searchQueryService.search(any())).thenReturn(new SearchResult(List.of(), 0, 0, 12));
+
+        service.search(null, null, "newest", 0, 12, List.of(), null, Map.of(), SkillSearchSource.PLATFORM, true);
+
+        ArgumentCaptor<SearchQuery> query = ArgumentCaptor.forClass(SearchQuery.class);
+        verify(searchQueryService).search(query.capture());
+        assertTrue(query.getValue().requireInstallableLatest());
+        assertTrue(query.getValue().publicOnly());
+        assertEquals(SkillSearchSource.PLATFORM, query.getValue().source());
     }
 
     @Test

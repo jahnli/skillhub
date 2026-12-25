@@ -2,6 +2,8 @@ package com.iflytek.skillhub.repository;
 
 import com.iflytek.skillhub.domain.namespace.Namespace;
 import com.iflytek.skillhub.domain.skill.Skill;
+import com.iflytek.skillhub.domain.skill.SkillVersion;
+import com.iflytek.skillhub.domain.skill.SkillVersionStatus;
 import com.iflytek.skillhub.domain.skill.SkillVisibility;
 import com.iflytek.skillhub.domain.user.UserAccount;
 import com.iflytek.skillhub.infra.jpa.SkillSearchDocumentEntity;
@@ -11,6 +13,7 @@ import com.iflytek.skillhub.search.SkillSearchSource;
 import com.iflytek.skillhub.search.postgres.PostgresFullTextQueryService;
 import com.iflytek.skillhub.support.PostgresTestImage;
 import jakarta.persistence.EntityManager;
+import java.time.Instant;
 import java.util.List;
 import java.util.Set;
 import org.junit.jupiter.api.BeforeEach;
@@ -86,6 +89,45 @@ class SkillSearchSourcePostgresTest {
                     .containsExactly(platform.getId());
             assertThat(search(SkillSearchSource.ALL, sort, 0, SearchVisibilityScope.anonymous()).total()).isEqualTo(3);
         }
+    }
+
+    @Test
+    void marketExcludesWithdrawnLastVersionFromPagesAndTotalEvenWithAnActiveIndex() {
+        publishLatest(platform, "1.0.0");
+        SkillVersion last = publishLatest(github, "1.0.0");
+        em.flush();
+        var firstPage = new SearchQuery(null, team.getId(), SearchVisibilityScope.anonymous(),
+                "newest", 0, 1, List.of(), true);
+        assertThat(query.search(firstPage).total()).isEqualTo(2);
+
+        // The index still has both documents when the last published version is withdrawn.
+        last.setStatus(SkillVersionStatus.YANKED);
+        last.setYankedAt(Instant.now());
+        last.setDownloadReady(false);
+        github.setLatestVersionId(null);
+        em.flush();
+
+        var remaining = query.search(firstPage);
+        assertThat(remaining.skillIds()).containsExactly(platform.getId());
+        assertThat(remaining.total()).isOne();
+        var secondPage = query.search(new SearchQuery("shared", team.getId(), SearchVisibilityScope.anonymous(),
+                "relevance", 1, 1, List.of(), true));
+        assertThat(secondPage.skillIds()).isEmpty();
+        assertThat(secondPage.total()).isOne();
+
+        publishLatest(github, "1.0.1");
+        em.flush();
+        assertThat(query.search(firstPage).total()).isEqualTo(2);
+    }
+
+    private SkillVersion publishLatest(Skill skill, String number) {
+        SkillVersion version = new SkillVersion(skill.getId(), number, skill.getOwnerId());
+        version.setStatus(SkillVersionStatus.PUBLISHED);
+        version.setPublishedAt(Instant.now());
+        version.setDownloadReady(true);
+        em.persist(version);
+        skill.setLatestVersionId(version.getId());
+        return version;
     }
 
     @Test
