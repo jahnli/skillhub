@@ -65,7 +65,7 @@ class PostgresFullTextQueryServiceTest {
         when(rows.getResultList()).thenReturn(List.of());
         when(count.getSingleResult()).thenReturn(0L);
 
-        var scope = new SearchVisibilityScope("viewer", Set.of(7L), Set.of());
+        var scope = new SearchVisibilityScope("viewer", Set.of(7L), Set.of(), true);
         new PostgresFullTextQueryService(entityManager).search(new SearchQuery(
                 null, null, scope, "newest", 1, 12, List.of("design"), false, SkillSearchSource.PLATFORM, true));
 
@@ -73,7 +73,7 @@ class PostgresFullTextQueryServiceTest {
         verify(entityManager, org.mockito.Mockito.times(2)).createNativeQuery(sql.capture());
         for (String statement : sql.getAllValues()) {
             assertThat(statement).contains("s.visibility = 'PUBLIC'", ":labelSlugs", "s.github_sync_managed = FALSE",
-                    "n.status <> 'ARCHIVED' OR s.namespace_id IN :memberNamespaceIds").doesNotContain("NAMESPACE_ONLY");
+                    "n.status <> 'ARCHIVED' OR s.namespace_id IN :memberNamespaceIds").doesNotContain("NAMESPACE_ONLY", "PRIVATE");
         }
     }
 
@@ -563,7 +563,7 @@ class PostgresFullTextQueryServiceTest {
     }
 
     @Test
-    void platformWideAccessShouldNotBypassVisibilityInPortalSearch() {
+    void platformWideAccessIncludesPrivateAndTeamSkillsInResultsAndCount() {
         EntityManager entityManager = mock(EntityManager.class);
         Query nativeQuery = mock(Query.class);
         Query countQuery = mock(Query.class);
@@ -588,12 +588,10 @@ class PostgresFullTextQueryServiceTest {
 
         ArgumentCaptor<String> sqlCaptor = ArgumentCaptor.forClass(String.class);
         verify(entityManager, org.mockito.Mockito.times(2)).createNativeQuery(sqlCaptor.capture());
-        // Portal search should not include platformWideAccess bypass logic
-        assertThat(sqlCaptor.getAllValues().getFirst())
-                .doesNotContain("platformWideAccess")
-                .doesNotContain("PRIVATE");
-        verify(nativeQuery, never()).setParameter("platformWideAccess", true);
-        verify(countQuery, never()).setParameter("platformWideAccess", true);
+        assertThat(sqlCaptor.getAllValues()).allSatisfy(sql -> assertThat(sql)
+                .contains("s.visibility = 'PUBLIC'", "s.visibility IN ('NAMESPACE_ONLY', 'PRIVATE')",
+                        "s.status = 'ACTIVE'", "s.hidden = FALSE", "n.status <> 'ARCHIVED'")
+                .doesNotContain("s.visibility = 'NAMESPACE_ONLY' AND s.namespace_id"));
     }
 
     @Test

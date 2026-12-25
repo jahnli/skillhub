@@ -160,8 +160,18 @@ public class SkillSearchAppService {
             List<String> labelSlugs, String userId, Map<Long, NamespaceRole> userNsRoles,
             SkillSearchSource source, boolean publicOnly) {
         Long namespaceId = resolveNamespaceId(namespaceSlug, userId, userNsRoles);
-        SearchVisibilityScope scope = buildVisibilityScope(userId, userNsRoles);
+        boolean platformWide = userId != null && rbacService.getUserRoleCodes(userId).contains("SUPER_ADMIN");
+        SearchVisibilityScope scope = buildVisibilityScope(userId, userNsRoles, platformWide);
         return searchVisibleSkills(keyword, namespaceId, sortBy != null ? sortBy : "newest", page, size, labelSlugs, scope, source, publicOnly);
+    }
+
+    /** Compatibility clients retain their normal audience even when the caller administers the portal. */
+    public SearchResponse searchForCompatibility(
+            String keyword, String namespaceSlug, String sortBy, int page, int size,
+            String userId, Map<Long, NamespaceRole> userNsRoles) {
+        Long namespaceId = resolveNamespaceId(namespaceSlug, userId, userNsRoles);
+        return searchVisibleSkills(keyword, namespaceId, sortBy, page, size, List.of(),
+                buildVisibilityScope(userId, userNsRoles, false), SkillSearchSource.ALL, false);
     }
 
     public SearchResponse searchInstallableLatest(
@@ -172,12 +182,14 @@ public class SkillSearchAppService {
             int size,
             String userId,
             Map<Long, NamespaceRole> userNsRoles) {
-        return search(keyword, namespaceSlug, sortBy, page, size, userId, userNsRoles);
+        Long namespaceId = resolveNamespaceId(namespaceSlug, userId, userNsRoles);
+        SearchVisibilityScope scope = buildVisibilityScope(userId, userNsRoles, false);
+        return searchVisibleSkills(keyword, namespaceId, sortBy != null ? sortBy : "newest", page, size, List.of(), scope, SkillSearchSource.ALL, false);
     }
 
     SearchQuery discoveryQuery(String task, String namespace, int limit, String userId,
             Map<Long, NamespaceRole> roles, SkillSearchSource source) {
-        return new SearchQuery(task, resolveNamespaceId(namespace, userId, roles), buildVisibilityScope(userId, roles),
+        return new SearchQuery(task, resolveNamespaceId(namespace, userId, roles), buildVisibilityScope(userId, roles, false),
                 "relevance", 0, limit, List.of(), true, source);
     }
 
@@ -188,7 +200,8 @@ public class SkillSearchAppService {
         return namespaceService.getNamespaceBySlugForRead(namespaceSlug, userId, userNsRoles != null ? userNsRoles : Map.of()).getId();
     }
 
-    private SearchVisibilityScope buildVisibilityScope(String userId, Map<Long, NamespaceRole> userNsRoles) {
+    private SearchVisibilityScope buildVisibilityScope(
+            String userId, Map<Long, NamespaceRole> userNsRoles, boolean platformWide) {
         if (userId == null) {
             return SearchVisibilityScope.anonymous();
         }
@@ -204,19 +217,7 @@ public class SkillSearchAppService {
                 .map(Map.Entry::getKey)
                 .toList());
 
-        Set<String> platformRoles = rbacService.getUserRoleCodes(userId);
-
-        return new SearchVisibilityScope(
-                userId,
-                memberNamespaceIds,
-                adminNamespaceIds,
-                hasPlatformWideReadAccess(platformRoles)
-        );
-    }
-
-    private boolean hasPlatformWideReadAccess(Set<String> platformRoles) {
-        // Super admins should use a dedicated admin interface, not the public portal
-        return false;
+        return new SearchVisibilityScope(userId, memberNamespaceIds, adminNamespaceIds, platformWide);
     }
 
     private SearchResponse searchVisibleSkills(
