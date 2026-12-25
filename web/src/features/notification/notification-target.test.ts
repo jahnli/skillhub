@@ -1,7 +1,17 @@
 import { describe, expect, it } from 'vitest'
-import { resolveNotificationTarget } from './notification-target'
+import { notificationNavigation, resolveNotificationTarget } from './notification-target'
 
 describe('resolveNotificationTarget', () => {
+  it('takes the recipient to the inbox and the initiator to sent requests', () => {
+    const item = {
+      id: 1, category: 'OWNERSHIP', eventType: 'SKILL_HANDOVER_REQUESTED', title: 'Transfer',
+      targetRoute: '/dashboard/handover', status: 'UNREAD', createdAt: '2026-12-01T00:00:00Z',
+    } as const
+    expect(notificationNavigation(item)).toEqual({ to: '/dashboard/handover' })
+    expect(notificationNavigation({ ...item, eventType: 'SKILL_HANDOVER_ACCEPTED' }))
+      .toEqual({ to: '/dashboard/handover', search: { tab: 'sent' } })
+  })
+
   it('prefers explicit targetRoute when provided', () => {
     expect(resolveNotificationTarget({
       id: 1,

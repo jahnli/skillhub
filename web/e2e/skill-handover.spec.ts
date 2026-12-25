@@ -7,7 +7,7 @@ import { E2eTestDataBuilder, type SeededNamespace, type SeededSkill } from './he
  * Skill handover through the real API (REQ-HO-01 to REQ-HO-04).
  *
  * The whole surface is hidden while the deployment keeps handover off, so these tests skip on a
- * stack started without SKILLHUB_HANDOVER_ENABLED=true.
+ * stack started with SKILLHUB_HANDOVER_ENABLED=false.
  */
 test.describe('Skill Handover (Real API)', () => {
   test.describe.configure({ timeout: 150_000 })
@@ -19,20 +19,14 @@ test.describe('Skill Handover (Real API)', () => {
     await createFreshSession(page, testInfo)
   })
 
-  test('hands a Skill over from My Skills and the recipient accepts it', async ({ page, browser }, testInfo) => {
+  test('transfers directly from My Skills without asking the recipient to accept', async ({ page, browser }, testInfo) => {
     const scenario = await prepareScenario(page, browser, testInfo)
     try {
-      await startFromMySkills(page, scenario.namespace.slug, scenario.skill)
-      await expect(page.getByText('Handover requested')).toBeVisible()
+      const dialog = await openFromMySkills(page, scenario.namespace.slug, scenario.skill)
+      await dialog.locator('[data-analytics-id="skill.handover.submit"]').click()
+      await expect(page.getByText('Ownership transferred', { exact: true })).toBeVisible()
+      await expect(dialog).toHaveCount(0)
 
-      const inbox = await openInbox(scenario.recipientPage, scenario.skill)
-      await inbox.getByRole('button', { name: 'Accept', exact: true }).click()
-      // Confirming transfers responsibility, so the decision dialog stands between the list
-      // button and the server call.
-      await scenario.recipientPage.getByRole('dialog').locator('[data-analytics-id="handover.decision.confirm.accept"]').click()
-      await expect(scenario.recipientPage.getByText('Handover accepted')).toBeVisible()
-
-      // The recipient is now the maintainer and can open the detail page with the panel.
       await scenario.recipientPage.goto(`/space/${scenario.namespace.slug}/${scenario.skill.slug}`)
       const panel = scenario.recipientPage.locator('[data-analytics-id="skill.handover.panel"]')
       await expect(panel).toBeVisible()
@@ -42,7 +36,7 @@ test.describe('Skill Handover (Real API)', () => {
       await page.goto('/dashboard/skills')
       await expect(page.getByText(coordinate(scenario.namespace.slug, scenario.skill.slug))).toHaveCount(0)
 
-      // And the new maintainer does.
+      // And the new owner does.
       await scenario.recipientPage.goto('/dashboard/skills')
       await expect(
         scenario.recipientPage.getByText(coordinate(scenario.namespace.slug, scenario.skill.slug)).first(),
@@ -52,7 +46,7 @@ test.describe('Skill Handover (Real API)', () => {
     }
   })
 
-  test('starts a handover from the Skill detail page', async ({ page, browser }, testInfo) => {
+  test('transfers personal ownership from the Skill detail page', async ({ page, browser }, testInfo) => {
     const scenario = await prepareScenario(page, browser, testInfo)
     try {
       await page.goto(`/space/${scenario.namespace.slug}/${scenario.skill.slug}`)
@@ -61,7 +55,7 @@ test.describe('Skill Handover (Real API)', () => {
       await panel.locator('[data-analytics-id="skill.handover.open"]').click()
 
       const dialog = page.getByRole('dialog')
-      await expect(dialog.getByRole('heading', { name: 'Handover' })).toBeVisible()
+      await expect(dialog.getByRole('heading', { name: 'Transfer personal ownership' })).toBeVisible()
       await dialog
         .locator('[data-analytics-id="skill.handover.recipient"]')
         .filter({ hasText: scenario.recipientName })
@@ -69,37 +63,24 @@ test.describe('Skill Handover (Real API)', () => {
       await dialog.locator('[data-analytics-id="skill.handover.reason"]').fill('Playwright E2E: detail page entry')
       await dialog.locator('[data-analytics-id="skill.handover.submit"]').click()
 
-      await expect(page.getByText('Handover requested')).toBeVisible()
-      await openInbox(scenario.recipientPage, scenario.skill)
+      await expect(page.getByText('Ownership transferred', { exact: true })).toBeVisible()
+      await scenario.recipientPage.goto('/dashboard/skills')
+      await expect(scenario.recipientPage.locator('[data-analytics-id="skill.owned.open"]')
+        .filter({ hasText: coordinate(scenario.namespace.slug, scenario.skill.slug) })).toBeVisible()
     } finally {
       await scenario.dispose()
     }
   })
 
-  test('cancels a pending handover from the Sent tab', async ({ page, browser }, testInfo) => {
+  test('cancelling before confirmation keeps personal ownership unchanged', async ({ page, browser }, testInfo) => {
     const scenario = await prepareScenario(page, browser, testInfo)
     try {
-      await startFromMySkills(page, scenario.namespace.slug, scenario.skill)
-      await expect(page.getByText('Handover requested')).toBeVisible()
-
-      await page.goto('/dashboard/handover')
-      await page.locator('[data-analytics-id="handover.tab.sent"]').click()
-      const sent = page
-        .locator('[data-analytics-id="handover.request.sent"]')
-        .filter({ hasText: coordinate(scenario.namespace.slug, scenario.skill.slug) })
-      await expect(sent).toBeVisible()
-      await sent.locator('[data-analytics-id="handover.request.cancel"]').click()
-      await page.getByRole('dialog').locator('[data-analytics-id="handover.decision.confirm.cancel"]').click()
-
-      await expect(page.getByText('Handover cancelled')).toBeVisible()
-      await expect(sent).toContainText('Cancelled')
-
-      // A cancelled request is no longer actionable for the recipient.
-      await scenario.recipientPage.goto('/dashboard/handover')
-      const received = scenario.recipientPage
-        .locator('[data-analytics-id="handover.request.received"]')
-        .filter({ hasText: coordinate(scenario.namespace.slug, scenario.skill.slug) })
-      await expect(received.getByRole('button', { name: 'Accept', exact: true })).toHaveCount(0)
+      const dialog = await openFromMySkills(page, scenario.namespace.slug, scenario.skill)
+      await dialog.getByRole('button', { name: 'Cancel', exact: true }).click()
+      await expect(dialog).toHaveCount(0)
+      await page.reload()
+      await expect(page.locator('[data-analytics-id="skill.owned.open"]')
+        .filter({ hasText: coordinate(scenario.namespace.slug, scenario.skill.slug) })).toBeVisible()
     } finally {
       await scenario.dispose()
     }
@@ -192,7 +173,7 @@ async function prepareScenario(page: Page, browser: Browser, testInfo: TestInfo)
   }
 }
 
-async function startFromMySkills(page: Page, namespaceSlug: string, skill: SeededSkill) {
+async function openFromMySkills(page: Page, namespaceSlug: string, skill: SeededSkill) {
   await page.goto('/dashboard/skills')
   const card = page
     .locator('[data-analytics-id="skill.owned.open"]')
@@ -203,19 +184,10 @@ async function startFromMySkills(page: Page, namespaceSlug: string, skill: Seede
   await page.locator('[data-analytics-id="skill.handover.open"]').click()
 
   const dialog = page.getByRole('dialog')
-  await expect(dialog.getByRole('heading', { name: 'Handover' })).toBeVisible()
+  await expect(dialog.getByRole('heading', { name: 'Transfer personal ownership' })).toBeVisible()
+  await expect(dialog.getByRole('combobox')).toHaveCount(0)
   // The only eligible recipient is the member added for this scenario.
   await dialog.locator('[data-analytics-id="skill.handover.recipient"]').first().click()
   await dialog.locator('[data-analytics-id="skill.handover.reason"]').fill('Playwright E2E: My Skills entry')
-  await dialog.locator('[data-analytics-id="skill.handover.submit"]').click()
-  await expect(dialog).toHaveCount(0)
-}
-
-async function openInbox(page: Page, skill: SeededSkill) {
-  await page.goto('/dashboard/handover')
-  const card = page
-    .locator('[data-analytics-id="handover.request.received"]')
-    .filter({ hasText: skill.slug })
-  await expect(card).toBeVisible()
-  return card
+  return dialog
 }

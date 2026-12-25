@@ -1,12 +1,12 @@
 import { useTranslation } from 'react-i18next'
 import { Link } from '@tanstack/react-router'
-import { Bell, CheckCheck, ClipboardCheck, Flag, Inbox, List, Loader2, PackageCheck, TrendingUp } from 'lucide-react'
+import { Bell, CheckCheck, ClipboardCheck, Flag, Inbox, List, Loader2, PackageCheck, TrendingUp, UserRound } from 'lucide-react'
 import type { NotificationItem } from '@/api/types'
 import { getNotificationItems } from './notification-page'
 import { resolveNotificationDisplay } from './notification-content'
 import { useAuth } from '@/features/auth/use-auth'
 import { useNotificationList, useMarkAllRead, useMarkRead } from './use-notifications'
-import { resolveNotificationTarget } from './notification-target'
+import { notificationNavigation } from './notification-target'
 import { formatRelativeTime } from '@/shared/lib/format-relative-time'
 
 interface Props {
@@ -18,6 +18,7 @@ const CATEGORY_ICONS = {
   REVIEW: ClipboardCheck,
   PROMOTION: TrendingUp,
   REPORT: Flag,
+  OWNERSHIP: UserRound,
 } satisfies Record<NotificationItem['category'], typeof Bell>
 
 /**
@@ -86,7 +87,7 @@ export function NotificationDropdown({ onClose }: Props) {
                 const CategoryIcon = CATEGORY_ICONS[item.category] ?? Bell
                 return (
               <Link data-analytics-id={item.targetRoute?.startsWith('/') && !item.targetRoute.startsWith('//') ? 'notification.target.provided.open' : item.entityType?.toLowerCase() === 'review' ? item.entityId ? 'notification.review.detail.open' : 'notification.review.list.open' : item.entityType?.toLowerCase() === 'report' ? 'notification.report.open' : item.entityType?.toLowerCase() === 'promotion' ? 'notification.promotion.open' : 'notification.fallback.open'}
-                to={resolveNotificationTarget(item)}
+                {...notificationNavigation(item)}
                 onClick={() => handleItemClick(item)}
                 className="flex items-start gap-3 px-4 py-3 transition-colors hover:bg-muted"
               >

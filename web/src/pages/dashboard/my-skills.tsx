@@ -588,7 +588,7 @@ export function MySkillsPage() {
                               {skill.managementState?.promotionRole && relatedNamespace && relatedSlug && <DropdownMenuItem data-analytics-id="skill.related.open" onSelect={() => deferMenuNavigation(() => handleSkillClick(relatedNamespace, relatedSlug))}>
                                 <ArrowUpRight aria-hidden="true" className="mr-2 h-4 w-4" />{t(skill.managementState?.promotionRole === 'TEAM_SOURCE' ? 'mySkills.viewGlobalCopy' : 'mySkills.viewTeamSource')}
                               </DropdownMenuItem>}
-                              {writable && skillHandoverEnabled && !ownerReadOnly && <><DropdownMenuSeparator /><DropdownMenuItem data-analytics-id="skill.handover.open"
+                              {skillHandoverEnabled && !ownerReadOnly && promotionRole !== 'GLOBAL_COPY' && <><DropdownMenuSeparator /><DropdownMenuItem data-analytics-id="skill.handover.open"
                                 onSelect={() => setHandoverTarget({ skillId: skill.id, skillName: displayName })}>
                                 <UserRound aria-hidden="true" className="mr-2 h-4 w-4" />{t('handover.startAction')}
                               </DropdownMenuItem></>}

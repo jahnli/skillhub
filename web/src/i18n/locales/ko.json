@@ -3712,7 +3712,7 @@
       "report": "신고 알림",
       "reportDesc": "신고 제출 또는 처리 시 알림",
       "ownership": "인계 알림",
-      "ownershipDesc": "스킬 인계 요청 또는 처리 결과 알림"
+      "ownershipDesc": "Skill 소유권 변경, 팀 인계 요청 및 처리 결과 알림"
     }
   },
   "adminNamespaces": {
@@ -5133,8 +5133,23 @@
     "reselect": "Select again"
   },
   "handover": {
+    "transfer": {
+      "intro": "{{skill}}의 새 소유자를 선택하세요. 확인 즉시 상대방의 동의 없이 이전되며 취소할 수 없습니다.",
+      "owner": "새 소유자",
+      "search": "표시 이름 또는 사용자 ID로 검색",
+      "note": "연결된 전역 사본도 함께 이전됩니다. 기존 소유자 권한은 사라지며 네임스페이스, 버전, 공개 범위 및 기록은 유지됩니다.",
+      "send": "이전 확인",
+      "sent": "{{skill}}의 소유권이 {{user}}에게 이전되었습니다.",
+      "failed": "소유권 이전 실패",
+      "success": "소유권 이전 완료",
+      "hint": "개인 소유권을 다른 사용자에게 이전합니다. 연결된 전역 복사본도 함께 이전됩니다.",
+      "requested": "이전 방식의 개인 소유권 이전 요청은 더 이상 유효하지 않습니다",
+      "accepted": "개인 소유권 이전 수락됨",
+      "received": "이 Skill의 새 소유자가 되었습니다"
+    },
     "kind": {
-      "VOLUNTARY": "다른 구성원에게 이관",
+      "TRANSFER": "개인 소유권 이전",
+      "VOLUNTARY": "유지 관리자 인계",
       "RECOVERY": "떠난 소유자의 스킬 인수",
       "GOVERNANCE": "네임스페이스 스킬 재배정"
     },
@@ -5188,10 +5203,9 @@
     "receivedTab": "받은 요청",
     "sentTab": "보낸 요청",
     "requestsTitle": "이관 요청",
-    "startAction": "이관",
+    "startAction": "스킬 이전",
     "capabilitiesLoading": "가능한 작업을 확인하는 중…",
     "capabilitiesFailed": "이관 옵션을 불러오지 못했습니다.",
-    "kindLabel": "이관 유형",
     "unavailable": "이미 대기 중인 이관이 있거나 지금은 이관을 시작할 수 없습니다.",
     "requestsSubtitle": "결정을 기다리는 스킬과 내가 시작한 이관입니다.",
     "disabledSubtitle": "이 배포에서는 스킬 이관이 활성화되지 않았습니다.",

@@ -1533,7 +1533,7 @@ export function SkillDetailPage() {
         <SkillHandoverPanel
           skillId={skill.id}
           skillName={skill.displayName}
-          enabled={Boolean(user) && namespace !== 'global' && user?.skillHandoverEnabled === true}
+          enabled={user?.skillHandoverEnabled === true}
         />
 
         {skill.canManageLifecycle && (

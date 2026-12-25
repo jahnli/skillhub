@@ -8,7 +8,6 @@ import com.iflytek.skillhub.domain.namespace.NamespaceRole;
 import com.iflytek.skillhub.domain.skill.Skill;
 import com.iflytek.skillhub.domain.skill.SkillRepository;
 import com.iflytek.skillhub.domain.skill.SkillStatus;
-import com.iflytek.skillhub.domain.skill.handover.SkillHandoverKind;
 import com.iflytek.skillhub.domain.skill.handover.SkillHandoverRequest;
 import com.iflytek.skillhub.domain.skill.handover.SkillHandoverStatus;
 import com.iflytek.skillhub.domain.user.UserAccount;
@@ -116,7 +115,7 @@ public class JpaHandoverRequestQueryRepository implements HandoverRequestQueryRe
         Namespace copyNamespace = copy == null ? null : copyNamespaces.get(copy.getNamespaceId());
         boolean pending = request.getStatus() == SkillHandoverStatus.PENDING
                 && request.getExpiresAt().isAfter(now);
-        boolean governance = request.getKind() != SkillHandoverKind.VOLUNTARY
+        boolean governance = request.getKind().isAdministrative()
                 && isGovernance(viewerRoles.get(request.getNamespaceId()));
         return new HandoverRequestItemResponse(
                 request.getId(),

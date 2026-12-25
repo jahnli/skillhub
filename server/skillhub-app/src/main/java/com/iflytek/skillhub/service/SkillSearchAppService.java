@@ -164,7 +164,7 @@ public class SkillSearchAppService {
         Long namespaceId = resolveNamespaceId(namespaceSlug, userId, userNsRoles);
         boolean platformWide = userId != null && rbacService.getUserRoleCodes(userId).contains("SUPER_ADMIN");
         SearchVisibilityScope scope = buildVisibilityScope(userId, userNsRoles, platformWide);
-        return searchVisibleSkills(keyword, namespaceId, sortBy != null ? sortBy : "newest", page, size, labelSlugs, scope, false, source, publicOnly);
+        return searchVisibleSkills(keyword, namespaceId, sortBy != null ? sortBy : "newest", page, size, labelSlugs, scope, source, publicOnly);
     }
 
     /** Compatibility clients retain their normal audience even when the caller administers the portal. */
@@ -173,7 +173,7 @@ public class SkillSearchAppService {
             String userId, Map<Long, NamespaceRole> userNsRoles) {
         Long namespaceId = resolveNamespaceId(namespaceSlug, userId, userNsRoles);
         return searchVisibleSkills(keyword, namespaceId, sortBy, page, size, List.of(),
-                buildVisibilityScope(userId, userNsRoles, false), false, SkillSearchSource.ALL, false);
+                buildVisibilityScope(userId, userNsRoles, false), SkillSearchSource.ALL, false);
     }
 
     public SearchResponse searchInstallableLatest(
@@ -186,7 +186,7 @@ public class SkillSearchAppService {
             Map<Long, NamespaceRole> userNsRoles) {
         Long namespaceId = resolveNamespaceId(namespaceSlug, userId, userNsRoles);
         SearchVisibilityScope scope = buildVisibilityScope(userId, userNsRoles, false);
-        return searchVisibleSkills(keyword, namespaceId, sortBy != null ? sortBy : "newest", page, size, List.of(), scope, true, SkillSearchSource.ALL, false);
+        return searchVisibleSkills(keyword, namespaceId, sortBy != null ? sortBy : "newest", page, size, List.of(), scope, SkillSearchSource.ALL, false);
     }
 
     SearchQuery discoveryQuery(String task, String namespace, int limit, String userId,
@@ -230,9 +230,9 @@ public class SkillSearchAppService {
             int size,
             List<String> labelSlugs,
             SearchVisibilityScope scope,
-            boolean requireInstallableLatest,
             SkillSearchSource source,
             boolean publicOnly) {
+        // A search document can outlive the last published version. Filter before paging and counting.
         SearchResult result = searchQueryService.search(new SearchQuery(
                 keyword,
                 namespaceId,
@@ -241,7 +241,7 @@ public class SkillSearchAppService {
                 page,
                 size,
                 normalizeLabelSlugs(labelSlugs),
-                requireInstallableLatest,
+                true,
                 source,
                 publicOnly
         ));
@@ -281,14 +281,18 @@ public class SkillSearchAppService {
                 : namespaceRepository.findByIdIn(namespaceIds).stream()
                 .collect(Collectors.toMap(Namespace::getId, Function.identity()));
         // Namespace-owned skills have no owner user, even when a maintainer is assigned.
-        List<String> ownerIds = matchedSkills.stream().map(Skill::getOwnerId).filter(Objects::nonNull).distinct().toList();
+        List<String> ownerIds = matchedSkills.stream()
+                .map(Skill::getOwnerId)
+                .filter(Objects::nonNull)
+                .distinct()
+                .toList();
         Map<String, UserAccount> ownersById = userAccountRepository == null || ownerIds.isEmpty()
                 ? Map.of()
                 : userAccountRepository.findByIdIn(ownerIds)
                 .stream().collect(Collectors.toMap(UserAccount::getId, Function.identity()));
         Map<Long, SkillLifecycleProjectionService.Projection> projectionsBySkillId =
                 skillLifecycleProjectionService.projectPublishedSummaries(matchedSkills);
-        Map<String, SkillPublisherProfileResponse> profilesByOwner = publisherProfiles == null || userId == null
+        Map<String, SkillPublisherProfileResponse> profilesByOwner = publisherProfiles == null || userId == null || ownersById.isEmpty()
                 ? Map.of() : publisherProfiles.findByOwners(ownersById.values(), userId);
 
         return skillIds.stream()
@@ -297,22 +301,26 @@ public class SkillSearchAppService {
                 .map(skill -> toSummaryResponse(
                         skill,
                         namespacesById,
-                        skill.getOwnerId() == null ? null : ownersById.get(skill.getOwnerId()),
+                        ownersById,
+                        profilesByOwner,
                         projectionsBySkillId.get(skill.getId()),
                         userId
-                ).withPublisherProfile(skill.getOwnerId() == null ? null : profilesByOwner.get(skill.getOwnerId())))
+                ))
                 .toList();
     }
 
     private SkillSummaryResponse toSummaryResponse(
             Skill skill,
             Map<Long, Namespace> namespacesById,
-            UserAccount owner,
+            Map<String, UserAccount> ownersById,
+            Map<String, SkillPublisherProfileResponse> profilesByOwner,
             SkillLifecycleProjectionService.Projection projection,
             String userId) {
         Namespace namespace = namespacesById.get(skill.getNamespaceId());
         String namespaceSlug = namespace != null ? namespace.getSlug() : null;
-        boolean isOwner = userId != null && userId.equals(skill.getOwnerId());
+        String ownerId = skill.getOwnerId();
+        UserAccount owner = ownerId == null ? null : ownersById.get(ownerId);
+        boolean isOwner = ownerId != null && ownerId.equals(userId);
         SkillLifecycleProjectionService.VersionProjection headlineVersion = projection.headlineVersion();
 
         return new SkillSummaryResponse(
@@ -326,7 +334,7 @@ public class SkillSearchAppService {
                 skill.getStarCount(),
                 namespaceSlug,
                 skill.getUpdatedAt(),
-                skill.getOwnerId(),
+                ownerId,
                 owner != null
                         ? owner.getDisplayName()
                         : null,
@@ -343,7 +351,8 @@ public class SkillSearchAppService {
                         ? null : SkillAvatarUrls.current(skill, namespaceSlug)
         ).withOwnerAvatarUrl(owner != null ? owner.getAvatarUrl() : null)
                 .withNamespaceDisplayName(namespace != null ? namespace.getDisplayName() : null)
-                .withSource(skill.isGithubSyncManaged() ? "github" : "platform");
+                .withSource(skill.isGithubSyncManaged() ? "github" : "platform")
+                .withPublisherProfile(ownerId == null ? null : profilesByOwner.get(ownerId));
     }
 
     private com.iflytek.skillhub.dto.SkillLifecycleVersionResponse toLifecycleVersion(

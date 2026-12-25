@@ -143,6 +143,12 @@ public class SkillHandoverRequest {
         decide(SkillHandoverStatus.EXPIRED, null, null, now);
     }
 
+    /** Invitations that could move personal ownership through the former request flow. */
+    public boolean usesRetiredTransferFlow() {
+        return kind == SkillHandoverKind.TRANSFER
+                || (kind == SkillHandoverKind.VOLUNTARY && fromOwnershipType == SkillOwnershipType.USER);
+    }
+
     public boolean isPending() {
         return status == SkillHandoverStatus.PENDING;
     }

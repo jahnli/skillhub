@@ -37,6 +37,7 @@ import java.util.Set;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.Mockito.times;
@@ -91,6 +92,41 @@ class SkillSearchAppServiceTest {
         org.mockito.Mockito.verifyNoMoreInteractions(profiles);
     }
 
+    @Test
+    void namespaceOwnedPrivateSkillHasNoPersonalProfileOrPrivateAvatar() {
+        var skill = Skill.namespaceOwned(2L, "private-team-skill", SkillVisibility.PRIVATE);
+        setField(skill, "id", 11L);
+        skill.activateAvatar(42L, SkillVisibility.PRIVATE);
+        when(skillRepository.findByIdIn(List.of(11L))).thenReturn(List.of(skill));
+
+        var item = service.mapVisibleSkillSummaries(List.of(11L), "admin").getFirst();
+
+        assertEquals(11L, item.id());
+        assertNull(item.ownerId());
+        assertNull(item.ownerDisplayName());
+        assertNull(item.publisherProfile());
+        assertNull(item.avatarUrl());
+        verify(userAccountRepository, times(0)).findByIdIn(anyList());
+    }
+
+    @Test
+    void mixedOwnershipPageOnlyLoadsPersonalOwnersAndKeepsTeamSkills() {
+        var teamSkill = Skill.namespaceOwned(2L, "team-skill", SkillVisibility.NAMESPACE_ONLY);
+        var personalSkill = new Skill(2L, "personal-skill", "owner", SkillVisibility.PUBLIC);
+        setField(teamSkill, "id", 11L);
+        setField(personalSkill, "id", 12L);
+        when(skillRepository.findByIdIn(List.of(11L, 12L))).thenReturn(List.of(teamSkill, personalSkill));
+        when(userAccountRepository.findByIdIn(List.of("owner")))
+                .thenReturn(List.of(new UserAccount("owner", "Alice", "alice@example.test", null)));
+
+        var items = service.mapVisibleSkillSummaries(List.of(11L, 12L), "viewer");
+
+        assertEquals(2, items.size());
+        assertNull(items.getFirst().publisherProfile());
+        assertEquals("Alice", items.getLast().ownerDisplayName());
+        verify(userAccountRepository).findByIdIn(List.of("owner"));
+    }
+
     @BeforeEach
     void setUp() {
         service = new SkillSearchAppService(
@@ -117,11 +153,25 @@ class SkillSearchAppServiceTest {
                 Map.of(7L, NamespaceRole.MEMBER), SkillSearchSource.GITHUB);
         ArgumentCaptor<SearchQuery> query = ArgumentCaptor.forClass(SearchQuery.class);
         verify(searchQueryService).search(query.capture());
+        assertTrue(query.getValue().requireInstallableLatest());
         assertEquals(SkillSearchSource.GITHUB, query.getValue().source());
         assertEquals(7L, query.getValue().namespaceId());
         assertEquals(List.of("official"), query.getValue().labelSlugs());
         assertEquals(Set.of(7L), query.getValue().visibilityScope().memberNamespaceIds());
         assertEquals(2, query.getValue().page());
+    }
+
+    @Test
+    void anonymousMarketRequiresInstallableLatestBeforePagination() {
+        when(searchQueryService.search(any())).thenReturn(new SearchResult(List.of(), 0, 0, 12));
+
+        service.search(null, null, "newest", 0, 12, List.of(), null, Map.of(), SkillSearchSource.PLATFORM, true);
+
+        ArgumentCaptor<SearchQuery> query = ArgumentCaptor.forClass(SearchQuery.class);
+        verify(searchQueryService).search(query.capture());
+        assertTrue(query.getValue().requireInstallableLatest());
+        assertTrue(query.getValue().publicOnly());
+        assertEquals(SkillSearchSource.PLATFORM, query.getValue().source());
     }
 
     @Test
@@ -491,6 +541,7 @@ class SkillSearchAppServiceTest {
         service.searchForCompatibility("skill", null, "newest", 0, 20, "admin-1", Map.of());
         ArgumentCaptor<SearchQuery> queries = ArgumentCaptor.forClass(SearchQuery.class);
         verify(searchQueryService, times(3)).search(queries.capture());
+        assertTrue(queries.getAllValues().stream().allMatch(SearchQuery::requireInstallableLatest));
         assertEquals(List.of(true, false, false), queries.getAllValues().stream()
                 .map(query -> query.visibilityScope().platformWideAccess()).toList());
         assertEquals(false, service.discoveryQuery("skill", null, 20, "admin-1", Map.of(), SkillSearchSource.ALL)

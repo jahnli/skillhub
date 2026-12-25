@@ -28,9 +28,17 @@ public interface SkillHandoverRequestJpaRepository extends JpaRepository<SkillHa
 
     List<SkillHandoverRequest> findByToUserIdAndStatus(String toUserId, SkillHandoverStatus status);
 
-    Page<SkillHandoverRequest> findByToUserId(String toUserId, Pageable pageable);
+    // Keep decided history, but never offer obsolete personal invitations as actionable requests.
+    String VISIBLE_REQUEST = "(r.status <> com.iflytek.skillhub.domain.skill.handover.SkillHandoverStatus.PENDING "
+            + "or (r.kind <> com.iflytek.skillhub.domain.skill.handover.SkillHandoverKind.TRANSFER "
+            + "and (r.kind <> com.iflytek.skillhub.domain.skill.handover.SkillHandoverKind.VOLUNTARY "
+            + "or r.fromOwnershipType <> com.iflytek.skillhub.domain.skill.SkillOwnershipType.USER)))";
 
-    Page<SkillHandoverRequest> findByInitiatedBy(String initiatedBy, Pageable pageable);
+    @Query("select r from SkillHandoverRequest r where r.toUserId = :userId and " + VISIBLE_REQUEST)
+    Page<SkillHandoverRequest> findByToUserId(@Param("userId") String toUserId, Pageable pageable);
+
+    @Query("select r from SkillHandoverRequest r where r.initiatedBy = :userId and " + VISIBLE_REQUEST)
+    Page<SkillHandoverRequest> findByInitiatedBy(@Param("userId") String initiatedBy, Pageable pageable);
 
     @Query("select r from SkillHandoverRequest r where r.status = com.iflytek.skillhub.domain.skill.handover.SkillHandoverStatus.PENDING and r.namespaceId = :namespaceId and (r.toUserId = :userId or r.initiatedBy = :userId)")
     List<SkillHandoverRequest> findPendingByNamespaceAndUserInvolved(@Param("namespaceId") Long namespaceId,

@@ -1,5 +1,6 @@
 package com.iflytek.skillhub.search.event;
 
+import com.iflytek.skillhub.domain.event.SkillResponsibilityChangedEvent;
 import com.iflytek.skillhub.domain.event.SkillPublishedEvent;
 import com.iflytek.skillhub.domain.event.SkillVersionYankedEvent;
 import com.iflytek.skillhub.domain.event.SkillStatusChangedEvent;
@@ -18,6 +19,14 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 
 class SearchIndexEventListenerTest {
+
+    @Test
+    void responsibilityChangeRebuildsTheTransferredSkill() {
+        SearchRebuildService rebuild = mock(SearchRebuildService.class);
+        SearchIndexEventListener listener = new SearchIndexEventListener(rebuild, mock(SearchIndexService.class));
+        listener.onSkillResponsibilityChanged(new SkillResponsibilityChangedEvent(42L, 7L, "recipient", null, java.time.Instant.now()));
+        verify(rebuild).rebuildBySkill(42L);
+    }
 
     @Test
     void visibilityChangeRebuildsExistingSkill() {

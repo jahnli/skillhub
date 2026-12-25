@@ -27,6 +27,7 @@ public interface SkillRepository {
     void incrementSubscriptionCount(Long skillId);
     void decrementSubscriptionCount(Long skillId);
     /** Active global copies whose source is one of the given Skills. */
+    List<Skill> findLockedBySourceSkillId(Long sourceSkillId);
     List<Skill> findBySourceSkillIdIn(List<Long> sourceSkillIds);
 
     List<Skill> findBySlug(String slug);

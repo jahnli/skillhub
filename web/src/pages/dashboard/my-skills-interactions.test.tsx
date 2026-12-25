@@ -40,7 +40,7 @@ vi.mock('react-i18next', async () => ({
   ...await vi.importActual<typeof import('react-i18next')>('react-i18next'),
   useTranslation: () => ({ t: (key: string, options?: { visibility?: string }) => key === 'skillVisibility.current' ? `${key}: ${options?.visibility}` : key }),
 }))
-vi.mock('@/features/auth/use-auth', () => ({ useAuth: () => ({ user: { userId: 'reader' }, hasRole: () => superAdmin }) }))
+vi.mock('@/features/auth/use-auth', () => ({ useAuth: () => ({ user: { userId: 'reader', skillHandoverEnabled: true }, hasRole: () => superAdmin }) }))
 vi.mock('@/shared/hooks/use-user-queries', () => ({
   useMySkills: () => ({ data: { items: showEmpty ? [] : [skill], total: showEmpty ? 0 : 1, size: 10 }, isLoading: false }),
   useSubmitPromotion: () => ({ mutateAsync: vi.fn() }),
@@ -268,6 +268,14 @@ describe('My Skills interactions with real menu and dialog', () => {
     // The first step must not come back, and reopening the menu starts from scratch.
     expect(screen.queryByRole('dialog', { name: 'mySkills.deleteConfirmTitle' })).toBeNull()
     expect(deleteSkill).not.toHaveBeenCalled()
+  })
+
+  it.each(['GLOBAL_COPY', 'TEAM_SOURCE'])('offers transfer only from the source for %s', async (promotionRole) => {
+    skill = makeSkill({ ownerReadOnly: false, promotionRole })
+    render(<MySkillsPage />)
+    await openMenu()
+    const transfer = screen.queryByRole('menuitem', { name: 'handover.startAction' })
+    expect(Boolean(transfer)).toBe(promotionRole === 'TEAM_SOURCE')
   })
 
   it('never offers deletion for a global copy or a promoted source skill', async () => {

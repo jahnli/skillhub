@@ -113,6 +113,11 @@ public class JpaSkillRepositoryAdapter implements SkillRepository {
     }
 
     @Override
+    public List<Skill> findLockedBySourceSkillId(Long sourceSkillId) {
+        return delegate.findLockedBySourceSkillId(sourceSkillId);
+    }
+
+    @Override
     public List<Skill> findBySourceSkillIdIn(List<Long> sourceSkillIds) {
         return delegate.findBySourceSkillIdIn(sourceSkillIds);
     }

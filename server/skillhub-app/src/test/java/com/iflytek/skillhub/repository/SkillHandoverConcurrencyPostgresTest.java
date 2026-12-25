@@ -1,5 +1,9 @@
 package com.iflytek.skillhub.repository;
 
+import com.iflytek.skillhub.domain.shared.exception.DomainForbiddenException;
+import com.iflytek.skillhub.domain.skill.SkillStatus;
+import com.iflytek.skillhub.domain.namespace.NamespaceType;
+import com.iflytek.skillhub.domain.skill.handover.PersonalSkillTransferPolicy;
 import com.iflytek.skillhub.domain.audit.AuditLogService;
 import com.iflytek.skillhub.domain.review.ReviewAutoPublicationHandoff;
 import com.iflytek.skillhub.domain.namespace.Namespace;
@@ -73,7 +77,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 @AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
 @ActiveProfiles("test")
 @Testcontainers
-@Import({SkillHandoverService.class, SkillResponsibilityResolver.class, SkillOwnerAccessPolicy.class,
+@Import({SkillHandoverService.class, PersonalSkillTransferPolicy.class, SkillResponsibilityResolver.class, SkillOwnerAccessPolicy.class,
         JpaSkillHandoverRequestRepositoryAdapter.class, JpaSkillRepositoryAdapter.class,
         AuditLogService.class, com.iflytek.skillhub.domain.skill.conversion.SkillOwnershipConversionService.class,
         com.iflytek.skillhub.infra.jpa.JpaSkillOwnershipConversionRepositoryAdapter.class,
@@ -124,36 +128,22 @@ class SkillHandoverConcurrencyPostgresTest {
     void twoSimultaneousAcceptsMoveResponsibilityOnce() throws Exception {
         Fixture fixture = fixture("double-accept");
 
-        AtomicInteger succeeded = new AtomicInteger();
-        AtomicInteger conflicted = new AtomicInteger();
-        CountDownLatch start = new CountDownLatch(1);
-        try (var pool = Executors.newFixedThreadPool(2)) {
-            List<java.util.concurrent.Future<?>> futures = List.of(
-                    pool.submit(() -> accept(fixture, start, succeeded, conflicted)),
-                    pool.submit(() -> accept(fixture, start, succeeded, conflicted)));
-            start.countDown();
-            for (var future : futures) {
-                future.get(60, TimeUnit.SECONDS);
-            }
-        }
-
-        assertThat(succeeded.get()).isEqualTo(1);
-        assertThat(conflicted.get()).isEqualTo(1);
+        assertOnlyOneAcceptance(fixture);
 
         Skill skill = reload(fixture.skillId());
         assertThat(skill.getOwnershipType()).isEqualTo(SkillOwnershipType.NAMESPACE);
         assertThat(skill.getOwnerId()).isNull();
         assertThat(skill.getMaintainerId()).isEqualTo(fixture.recipientId());
-        assertThat(skill.getOwnershipRevision()).isEqualTo(1);
+        assertThat(skill.getOwnershipRevision()).isEqualTo(2);
 
         SkillHandoverRequest request = requests.findById(fixture.requestId()).orElseThrow();
         assertThat(request.getStatus()).isEqualTo(SkillHandoverStatus.ACCEPTED);
         assertThat(request.getDecidedBy()).isEqualTo(fixture.recipientId());
 
-        // One acceptance: one accepted audit plus one conversion audit for the fixture Skill.
+        // One acceptance: one accepted audit plus one maintainer audit for the fixture Skill.
         assertThat(audits.search(fixture.recipientId(), "SKILL_HANDOVER_ACCEPTED", Pageable.unpaged()).getTotalElements())
                 .isEqualTo(1);
-        assertThat(audits.search(fixture.recipientId(), "SKILL_OWNERSHIP_CONVERTED", Pageable.unpaged()).getTotalElements())
+        assertThat(audits.search(fixture.recipientId(), "SKILL_MAINTAINER_CHANGED", Pageable.unpaged()).getTotalElements())
                 .isEqualTo(1);
     }
 
@@ -165,7 +155,7 @@ class SkillHandoverConcurrencyPostgresTest {
         // by the namespace owner bumps the ownership revision.
         inTransaction(() -> {
             Skill skill = skills.findLockedById(fixture.skillId()).orElseThrow();
-            skill.convertToNamespaceOwned(fixture.ownerId());
+            skill.assignMaintainer(fixture.ownerId());
             skills.saveAndFlush(skill);
             return null;
         });
@@ -223,14 +213,14 @@ class SkillHandoverConcurrencyPostgresTest {
             assertThat(skill.getMaintainerId()).isEqualTo(fixture.recipientId());
         } else {
             assertThat(request.getStatus()).isEqualTo(SkillHandoverStatus.CANCELLED);
-            assertThat(skill.getOwnerId()).isEqualTo(fixture.ownerId());
-            assertThat(skill.getMaintainerId()).isNull();
+            assertThat(skill.getOwnerId()).isNull();
+            assertThat(skill.getMaintainerId()).isEqualTo(fixture.ownerId());
         }
     }
 
     @Test
     void onlyOnePendingRequestSurvivesConcurrentStarts() throws Exception {
-        Fixture fixture = fixtureWithoutRequest("double-start");
+        Fixture fixture = maintainedFixture("double-start");
 
         AtomicInteger succeeded = new AtomicInteger();
         CountDownLatch start = new CountDownLatch(1);
@@ -426,7 +416,7 @@ class SkillHandoverConcurrencyPostgresTest {
         if (request.getStatus() == SkillHandoverStatus.ACCEPTED) {
             assertThat(skill.getOwnershipType()).isEqualTo(SkillOwnershipType.NAMESPACE);
             assertThat(skill.getMaintainerId()).isEqualTo(fixture.recipientId());
-            assertThat(skill.getOwnershipRevision()).isEqualTo(1);
+            assertThat(skill.getOwnershipRevision()).isEqualTo(2);
         } else {
             assertThat(skill.getMaintainerId()).isNotEqualTo(fixture.recipientId());
         }
@@ -479,9 +469,27 @@ class SkillHandoverConcurrencyPostgresTest {
         if (request.getStatus() == SkillHandoverStatus.ACCEPTED) {
             assertThat(skill.getMaintainerId()).isEqualTo(fixture.recipientId());
         } else {
-            assertThat(skill.getMaintainerId()).isNull();
-            assertThat(skill.getOwnerId()).isEqualTo(fixture.ownerId());
+            assertThat(skill.getMaintainerId()).isEqualTo(fixture.ownerId());
+            assertThat(skill.getOwnerId()).isNull();
         }
+    }
+
+    private void assertOnlyOneAcceptance(Fixture fixture) throws Exception {
+        AtomicInteger succeeded = new AtomicInteger();
+        AtomicInteger conflicted = new AtomicInteger();
+        CountDownLatch start = new CountDownLatch(1);
+        try (var pool = Executors.newFixedThreadPool(2)) {
+            List<java.util.concurrent.Future<?>> futures = List.of(
+                    pool.submit(() -> accept(fixture, start, succeeded, conflicted)),
+                    pool.submit(() -> accept(fixture, start, succeeded, conflicted)));
+            start.countDown();
+            for (var future : futures) {
+                future.get(60, TimeUnit.SECONDS);
+            }
+        }
+
+        assertThat(succeeded.get()).isEqualTo(1);
+        assertThat(conflicted.get()).isEqualTo(1);
     }
 
     private Void accept(Fixture fixture, CountDownLatch start, AtomicInteger succeeded, AtomicInteger conflicted) throws Exception {
@@ -525,12 +533,125 @@ class SkillHandoverConcurrencyPostgresTest {
         });
     }
 
-    private Fixture fixture(String label) {
+    @Test
+    void personalTransferPreservesTheSourceAndCopyAndCanBeTransferredBack() throws Exception {
+        Fixture base = fixtureWithoutRequest("transfer");
+        Skill copy = promotedCopy(base);
+        Long publishedId = reload(base.skillId()).getLatestVersionId();
+        assertThat(handover.eligibleKinds(copy.getId(), base.ownerId())).isEmpty();
+        assertThat(handover.eligibleKinds(base.skillId(), base.ownerId())).containsExactly(SkillHandoverKind.TRANSFER);
+        CountDownLatch start = new CountDownLatch(1);
+        java.util.concurrent.Callable<Boolean> transfer = () -> {
+            start.await(10, TimeUnit.SECONDS);
+            try {
+                transfer(base);
+                return true;
+            } catch (DomainBadRequestException | DomainForbiddenException refused) {
+                return false;
+            }
+        };
+        try (var pool = Executors.newFixedThreadPool(2)) {
+            var first = pool.submit(transfer);
+            var second = pool.submit(transfer);
+            start.countDown();
+            assertThat(List.of(first.get(60, TimeUnit.SECONDS), second.get(60, TimeUnit.SECONDS)))
+                    .containsExactlyInAnyOrder(true, false);
+        }
+        assertThat(requests.findByToUserId(base.recipientId(), Pageable.unpaged())).isEmpty();
+        for (Long id : List.of(base.skillId(), copy.getId())) {
+            Skill after = reload(id);
+            assertThat(after.getOwnershipType()).isEqualTo(SkillOwnershipType.USER);
+            assertThat(after.getOwnerId()).isEqualTo(base.recipientId());
+            assertThat(after.getMaintainerId()).isNull();
+            assertThat(after.getOwnershipRevision()).isEqualTo(1);
+            assertThat(responsibility.isResponsible(after, base.ownerId())).isFalse();
+            assertThat(responsibility.isResponsible(after, base.recipientId())).isTrue();
+        }
+        assertThat(reload(base.skillId()).getLatestVersionId()).isEqualTo(publishedId);
+        assertThat(reload(copy.getId()).getSourceSkillId()).isEqualTo(base.skillId());
+        assertThat(audits.search(base.ownerId(), "SKILL_OWNERSHIP_TRANSFERRED", Pageable.unpaged()).getTotalElements()).isEqualTo(2);
+        handover.transfer(base.skillId(), base.ownerId(), base.recipientId(), null);
+        assertThat(reload(copy.getId()).getOwnerId()).isEqualTo(base.ownerId());
+        assertThat(reload(base.skillId()).getOwnershipRevision()).isEqualTo(2);
+    }
+
+    @Test
+    void archivedSameNameInGlobalBlocksTransferWithoutChangingEitherOwner() {
+        Fixture base = fixtureWithoutRequest("duplicate");
+        Skill copy = promotedCopy(base);
+        Skill conflict = new Skill(copy.getNamespaceId(), copy.getSlug(), base.recipientId(), SkillVisibility.PRIVATE);
+        conflict.setStatus(SkillStatus.ARCHIVED);
+        skills.saveAndFlush(conflict);
+        var error = org.junit.jupiter.api.Assertions.assertThrows(DomainConflictException.class,
+                () -> transfer(base));
+        assertThat(error.messageCode()).isEqualTo("error.skill.transfer.sameSlug");
+        assertThat(error.messageArgs()).containsExactly("global", "text-stats");
+        assertThat(handover.pendingForSkill(base.skillId())).isEmpty();
+        assertThat(reload(base.skillId()).getOwnerId()).isEqualTo(base.ownerId());
+        assertThat(reload(copy.getId()).getOwnerId()).isEqualTo(base.ownerId());
+    }
+
+    @Test
+    void reviewOrScanBlocksDirectTransfer() {
+        Fixture base = fixtureWithoutRequest("scan");
+        SkillVersion version = new SkillVersion(base.skillId(), "2.0.0", base.ownerId());
+        version.setStatus(SkillVersionStatus.SCANNING);
+        versions.saveAndFlush(version);
+        assertThat(org.junit.jupiter.api.Assertions.assertThrows(DomainConflictException.class,
+                () -> transfer(base)).messageCode()).isEqualTo("error.skill.transfer.pending");
+        assertThat(handover.pendingForSkill(base.skillId())).isEmpty();
+        version.setStatus(SkillVersionStatus.PENDING_REVIEW);
+        versions.saveAndFlush(version);
+        assertThat(org.junit.jupiter.api.Assertions.assertThrows(DomainConflictException.class,
+                () -> transfer(base)).messageCode()).isEqualTo("error.skill.transfer.pending");
+        assertThat(reload(base.skillId()).getOwnerId()).isEqualTo(base.ownerId());
+    }
+
+    @Test
+    void nativeGlobalSkillCanTransferToAnActiveNonMember() {
+        Fixture base = fixtureWithoutRequest("native");
+        Skill nativeSkill = skills.saveAndFlush(new Skill(globalNamespace(base).getId(), "native", base.ownerId(), SkillVisibility.PUBLIC));
+        var candidates = handover.searchRecipients(nativeSkill.getId(), base.ownerId(), base.recipientId(),
+                Pageable.unpaged(), SkillHandoverKind.TRANSFER);
+        assertThat(candidates.getContent()).extracting("userId").containsExactly(base.recipientId());
+        handover.transfer(nativeSkill.getId(), base.recipientId(), base.ownerId(), null);
+        assertThat(reload(nativeSkill.getId()).getOwnerId()).isEqualTo(base.recipientId());
+    }
+
+    private void transfer(Fixture base) {
+        handover.transfer(base.skillId(), base.recipientId(), base.ownerId(), null);
+    }
+
+    private Namespace globalNamespace(Fixture base) {
+        return namespaces.findBySlug("global").orElseGet(() -> {
+            Namespace global = new Namespace("global", "Global", base.ownerId());
+            global.setType(NamespaceType.GLOBAL);
+            return namespaces.saveAndFlush(global);
+        });
+    }
+
+    private Skill promotedCopy(Fixture base) {
+        Skill copy = new Skill(globalNamespace(base).getId(), "text-stats", base.ownerId(), SkillVisibility.PUBLIC);
+        copy.setSourceSkillId(base.skillId());
+        return skills.saveAndFlush(copy);
+    }
+
+    private Fixture maintainedFixture(String label) {
         Fixture base = fixtureWithoutRequest(label);
+        return inTransaction(() -> {
+            Skill skill = skills.findLockedById(base.skillId()).orElseThrow();
+            skill.convertToNamespaceOwned(base.ownerId());
+            skills.saveAndFlush(skill);
+            return base;
+        });
+    }
+
+    private Fixture fixture(String label) {
+        Fixture base = maintainedFixture(label);
         Long requestId = inTransaction(() -> {
             Skill skill = ((SkillRepository) skills).findById(base.skillId()).orElseThrow();
             SkillHandoverRequest request = SkillHandoverRequest.start(skill.getId(), skill.getNamespaceId(),
-                    SkillHandoverKind.VOLUNTARY, SkillOwnershipType.USER, base.ownerId(), null,
+                    SkillHandoverKind.VOLUNTARY, SkillOwnershipType.NAMESPACE, null, base.ownerId(),
                     skill.getOwnershipRevision(), base.recipientId(), base.ownerId(), "please maintain",
                     Instant.now(), Instant.now().plusSeconds(3600));
             return requests.saveAndFlush(request).getId();

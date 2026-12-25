@@ -115,6 +115,10 @@ public class ReviewService {
 
         Skill skill = skillRepository.findById(skillVersion.getSkillId())
                 .orElseThrow(() -> new DomainNotFoundException("skill.not_found", skillVersion.getSkillId()));
+        // Refresh under the same lock as ownership transfers before checking the submitter.
+        if (visibilityService != null) {
+            visibilityService.lockedSkill(skill.getId());
+        }
         if (skill.isGithubSyncManaged()) {
             throw new DomainBadRequestException("review.submit.githubSyncManaged", skillVersionId);
         }
@@ -132,7 +136,6 @@ public class ReviewService {
         }
 
         if (visibilityService != null) {
-            visibilityService.lockedSkill(skill.getId());
             visibilityService.assertNoPendingVisibility(skill.getId());
         }
         // Support both DRAFT (legacy) and UPLOADED (new flow) status
@@ -174,6 +177,10 @@ public class ReviewService {
 
         Skill skill = skillRepository.findById(skillVersion.getSkillId())
                 .orElseThrow(() -> new DomainNotFoundException("skill.not_found", skillVersion.getSkillId()));
+        // Refresh under the same lock as ownership transfers before checking the submitter.
+        if (visibilityService != null) {
+            visibilityService.lockedSkill(skill.getId());
+        }
         if (skill.isGithubSyncManaged()) {
             throw new DomainBadRequestException("review.submit.githubSyncManaged", skillVersionId);
         }
@@ -183,7 +190,6 @@ public class ReviewService {
         ownerAccess.assertCanWrite(skill, userId, Set.of());
 
         if (visibilityService != null) {
-            visibilityService.lockedSkill(skill.getId());
             visibilityService.assertNoPendingVisibility(skill.getId());
         }
         // Support both DRAFT (legacy) and UPLOADED (new flow) status

@@ -7,6 +7,7 @@ export type NotificationDisplay = {
 }
 
 type NotificationBody = {
+  kind?: string
   skillName?: string
   suiteName?: string
   version?: string
@@ -43,6 +44,17 @@ export function resolveNotificationDisplay(item: NotificationItem, language: str
   const resourceName = item.eventType.startsWith('SUITE_REVIEW_') ? suiteName : skillName
   const version = body.version ?? ''
   const versionSuffix = version ? (zh ? `（${version}）` : ` (${version})`) : ''
+
+  if (item.eventType === 'SKILL_OWNERSHIP_TRANSFERRED') {
+    return { title: t('handover.transfer.received'), description: skillName }
+  }
+
+  if (body.kind === 'TRANSFER' && (item.eventType === 'SKILL_HANDOVER_REQUESTED' || item.eventType === 'SKILL_HANDOVER_ACCEPTED')) {
+    return {
+      title: t(item.eventType === 'SKILL_HANDOVER_REQUESTED' ? 'handover.transfer.requested' : 'handover.transfer.accepted'),
+      description: skillName,
+    }
+  }
 
   if (!localizedEvents.has(item.eventType)) {
     return { title: item.title, description: '' }

@@ -884,15 +884,14 @@ V151 为 `identity_session_origin` 增加按组织和登录连接查询最近认
 
 ### 8.4 Skill 交接与成员离开后的责任转换
 
-应用本身的两个开关仍默认 `false`（裸跑 jar 时行为不变），但**发布清单已经开启**：
-`compose.release.yml`（`${SKILLHUB_HANDOVER_ENABLED:-true}`）、Helm 的
-`server.handoverEnabled` / `server.ownershipConversionEnabled`（默认 `true`）、以及
-`deploy/k8s/base` 的 ConfigMap。需要保持旧行为时在对应清单里显式设为 `false`。
+直接运行 JAR 时，Skill 交接和成员离开后的责任转换均默认开启，无需在本地配置文件中添加这两项。`compose.release.yml`、Helm 和 `deploy/k8s/base` 的 ConfigMap 也采用相同默认值。需要单独关闭某项功能时，将对应环境变量设为 `false`。使用 Helm 时可分别设置 `server.handoverEnabled` 和 `server.ownershipConversionEnabled`。
+
+升级前备份数据库。Flyway V183 允许搜索文档的个人所有者为空，并清除已归命名空间的文档上残留的个人所有者 ID。迁移不修改 Skill 归属。先完成迁移再处理交接或责任转换。回退应用时保留该迁移，命名空间所有的 Skill 无法满足旧的非空约束。
 
 | 环境变量 | 用途 |
 |---|---|
-| `SKILLHUB_HANDOVER_ENABLED` | 应用默认 `false`，发布清单默认 `true`。开启后浏览器会话可以发起、接受、拒绝和撤销 Skill 交接。Token 始终不允许。 |
-| `SKILLHUB_OWNERSHIP_CONVERSION_ENABLED` | 应用默认 `false`，发布清单默认 `true`。开启后后台任务才会把移除成员登记的责任真正转换。关闭时只登记不转换，登记产生的临时限制仍然生效。 |
+| `SKILLHUB_HANDOVER_ENABLED` | 默认 `true`。开启后浏览器会话可以发起、接受、拒绝和撤销 Skill 交接。Token 始终不允许。 |
+| `SKILLHUB_OWNERSHIP_CONVERSION_ENABLED` | 默认 `true`。开启后后台任务才会把移除成员登记的责任真正转换。关闭时只登记不转换，登记产生的临时限制仍然生效。 |
 | `SKILLHUB_OWNERSHIP_CONVERSION_BATCH_SIZE` | 默认 `50`。每轮处理的登记项上限。 |
 | `SKILLHUB_OWNERSHIP_CONVERSION_INTERVAL_MS` | 默认 `60000`。两轮之间的固定间隔。 |
 | `SKILLHUB_OWNERSHIP_CONVERSION_INITIAL_DELAY_MS` | 默认 `30000`。启动后首次执行前的延迟。 |

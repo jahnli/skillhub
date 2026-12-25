@@ -1,5 +1,6 @@
 package com.iflytek.skillhub.controller.portal;
 
+import com.iflytek.skillhub.domain.skill.handover.SkillHandoverKind;
 import com.iflytek.skillhub.auth.rbac.PlatformPrincipal;
 import com.iflytek.skillhub.controller.BaseApiController;
 import com.iflytek.skillhub.domain.shared.exception.DomainForbiddenException;
@@ -16,6 +17,7 @@ import com.iflytek.skillhub.dto.handover.SkillHandoverCapabilities;
 import com.iflytek.skillhub.dto.handover.SkillHandoverRejectRequest;
 import com.iflytek.skillhub.dto.handover.SkillHandoverResponse;
 import com.iflytek.skillhub.dto.handover.SkillHandoverStartRequest;
+import com.iflytek.skillhub.dto.handover.SkillOwnershipTransferRequest;
 import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.domain.Page;
@@ -40,11 +42,20 @@ public class SkillHandoverController extends BaseApiController {
     public SkillHandoverController(SkillHandoverService handoverService,
                                    HandoverRequestQueryRepository queryRepository,
                                    ApiResponseFactory responseFactory,
-                                   @Value("${skillhub.handover.enabled:false}") boolean enabled) {
+                                   @Value("${skillhub.handover.enabled:true}") boolean enabled) {
         super(responseFactory);
         this.handoverService = handoverService;
         this.queryRepository = queryRepository;
         this.enabled = enabled;
+    }
+
+    @PostMapping("/skills/{skillId}/ownership-transfer")
+    public ApiResponse<Long> transferOwnership(@PathVariable Long skillId,
+                                               @Valid @RequestBody SkillOwnershipTransferRequest request,
+                                               @AuthenticationPrincipal PlatformPrincipal principal) {
+        assertAvailable(principal);
+        handoverService.transfer(skillId, request.toUserId(), principal.userId(), request.reason());
+        return ok("response.success.updated", skillId);
     }
 
     @PostMapping("/skills/{skillId}/handover-requests")
@@ -106,13 +117,14 @@ public class SkillHandoverController extends BaseApiController {
     @GetMapping("/skills/{skillId}/handover-recipients")
     public ApiResponse<PageResponse<SkillHandoverResponse.Recipient>> recipients(
             @PathVariable Long skillId,
+            @RequestParam(required = false) SkillHandoverKind kind,
             @RequestParam(required = false) String q,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size,
             @AuthenticationPrincipal PlatformPrincipal principal) {
         assertAvailable(principal);
         Page<SkillHandoverRecipient> recipients = handoverService.searchRecipients(
-                skillId, principal.userId(), q, PageRequest.of(Math.max(page, 0), clampSize(size)));
+                skillId, principal.userId(), q, PageRequest.of(Math.max(page, 0), clampSize(size)), kind);
         return ok("response.success.read",
                 PageResponse.from(recipients.map(SkillHandoverResponse.Recipient::from)));
     }

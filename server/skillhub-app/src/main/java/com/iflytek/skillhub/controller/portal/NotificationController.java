@@ -100,6 +100,13 @@ public class NotificationController extends BaseApiController {
         String namespace = body.get("namespace") instanceof String value ? value : null;
         String slug = body.get("slug") instanceof String value ? value : null;
 
+        if ("SKILL_OWNERSHIP_TRANSFERRED".equals(eventType)
+                || ("SKILL_HANDOVER_REQUEST".equals(entityType) && "TRANSFER".equals(body.get("kind")))) {
+            return new NotificationTarget(entityType, entityId, "/dashboard/skills");
+        }
+        if ("SKILL_HANDOVER_REQUEST".equals(entityType)) {
+            return new NotificationTarget(entityType, entityId, "/dashboard/handover");
+        }
         if ("SUITE_REVIEW_APPROVED".equals(eventType) || "SUITE_REVIEW_REJECTED".equals(eventType)) {
             return new NotificationTarget("REVIEW", entityId, "/dashboard/review-progress");
         }

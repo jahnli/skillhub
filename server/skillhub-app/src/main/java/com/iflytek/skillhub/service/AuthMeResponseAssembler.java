@@ -20,7 +20,7 @@ public class AuthMeResponseAssembler {
 
     public AuthMeResponseAssembler(LocalCredentialRepository localCredentialRepository,
                                    LocalAuthSettingsService authSettings,
-                                   @Value("${skillhub.handover.enabled:false}") boolean skillHandoverEnabled) {
+                                   @Value("${skillhub.handover.enabled:true}") boolean skillHandoverEnabled) {
         this.localCredentialRepository = localCredentialRepository;
         this.authSettings = authSettings;
         this.skillHandoverEnabled = skillHandoverEnabled;

@@ -53,7 +53,7 @@ public class PromotionRevocationService {
     public PromotionRevocationRequest submit(Long sourceSkillId, String actorId,
                                              Map<Long, NamespaceRole> namespaceRoles,
                                              Set<String> platformRoles, String reason) {
-        Skill source = skillRepository.findById(sourceSkillId)
+        Skill source = skillRepository.findLockedById(sourceSkillId)
                 .orElseThrow(() -> new DomainNotFoundException("skill.not_found", sourceSkillId));
         if (!platformRoles.contains("SKILL_ADMIN")) {
             ownerAccess.assertCanWrite(source, actorId, platformRoles);

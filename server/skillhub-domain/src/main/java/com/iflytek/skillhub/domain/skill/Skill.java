@@ -312,6 +312,18 @@ public class Skill {
         return ownershipRevision;
     }
 
+    public void transferOwnership(String recipientId) {
+        if (ownershipType != SkillOwnershipType.USER || ownerId == null || isGithubSyncManaged()) {
+            throw new IllegalStateException("Only personal Skills can be transferred");
+        }
+        if (recipientId == null || recipientId.isBlank() || recipientId.equals(ownerId)) {
+            throw new IllegalArgumentException("A transfer requires a different owner");
+        }
+        ownerId = recipientId;
+        updatedBy = recipientId;
+        ownershipRevision++;
+    }
+
     /**
      * Assigns the single maintainer of a namespace-owned Skill and advances the ownership revision
      * so stale handover requests, conversion items and applications can be detected (REQ-OM-02).

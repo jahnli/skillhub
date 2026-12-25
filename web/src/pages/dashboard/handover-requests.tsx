@@ -1,3 +1,4 @@
+import { useNavigate, useSearch } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
 import { useAuth } from '@/features/auth/use-auth'
 import { HandoverRequestsList } from '@/features/skill/handover-requests-list'
@@ -13,6 +14,8 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/shared/ui/tabs'
 export function HandoverRequestsPage() {
   const { t } = useTranslation()
   const { user } = useAuth()
+  const { tab } = useSearch({ from: '/dashboard/handover' })
+  const navigate = useNavigate({ from: '/dashboard/handover' })
   const enabled = user?.skillHandoverEnabled === true
 
   if (!enabled) {
@@ -26,7 +29,9 @@ export function HandoverRequestsPage() {
   return (
     <div className="space-y-4 animate-fade-up">
       <DashboardPageHeader title={t('handover.requestsTitle')} subtitle={t('handover.requestsSubtitle')} />
-      <Tabs defaultValue="received">
+      <Tabs value={tab ?? 'received'} onValueChange={(value) => {
+        void navigate({ search: { tab: value === 'sent' ? 'sent' : undefined }, replace: true })
+      }}>
         <TabsList aria-label={t('handover.requestsTitle')}>
           <TabsTrigger data-analytics-id="handover.tab.received" value="received">{t('handover.receivedTab')}</TabsTrigger>
           <TabsTrigger data-analytics-id="handover.tab.sent" value="sent">{t('handover.sentTab')}</TabsTrigger>

@@ -1,5 +1,6 @@
 package com.iflytek.skillhub.repository;
 
+import com.iflytek.skillhub.domain.skill.handover.PersonalSkillTransferPolicy;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.iflytek.skillhub.domain.governance.GovernanceNotificationService;
 import com.iflytek.skillhub.domain.namespace.Namespace;
@@ -90,7 +91,7 @@ import static org.mockito.Mockito.mock;
 @AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
 @ActiveProfiles("test")
 @Testcontainers
-@Import({SkillHandoverService.class, SkillResponsibilityResolver.class, SkillOwnerAccessPolicy.class,
+@Import({SkillHandoverService.class, PersonalSkillTransferPolicy.class, SkillResponsibilityResolver.class, SkillOwnerAccessPolicy.class,
         JpaSkillHandoverRequestRepositoryAdapter.class, JpaSkillRepositoryAdapter.class,
         com.iflytek.skillhub.domain.skill.conversion.SkillOwnershipConversionService.class,
         JpaSkillOwnershipConversionRepositoryAdapter.class,
@@ -216,7 +217,7 @@ class SkillHandoverReviewConcurrencyPostgresTest {
             assertThat(skill.getOwnershipType()).isEqualTo(SkillOwnershipType.NAMESPACE);
             assertThat(skill.getMaintainerId()).isEqualTo(fixture.recipientId());
         } else {
-            assertThat(skill.getOwnerId()).isEqualTo(fixture.ownerId());
+            assertThat(skill.getMaintainerId()).isEqualTo(fixture.ownerId());
         }
 
         // An approval that reported success must have committed its whole effect: the version is
@@ -245,8 +246,9 @@ class SkillHandoverReviewConcurrencyPostgresTest {
             members.saveAndFlush(new NamespaceMember(namespace.getId(), ownerId, NamespaceRole.OWNER));
             members.saveAndFlush(new NamespaceMember(namespace.getId(), recipientId, NamespaceRole.MEMBER));
 
-            Skill skill = skills.saveAndFlush(
-                    new Skill(namespace.getId(), "review-race", ownerId, SkillVisibility.NAMESPACE_ONLY));
+            Skill skill = Skill.namespaceOwned(namespace.getId(), "review-race", SkillVisibility.NAMESPACE_ONLY);
+            skill.assignMaintainer(ownerId);
+            skill = skills.saveAndFlush(skill);
 
             // A version awaiting review, plus the scan record the approval path expects.
             SkillVersion version = new SkillVersion(skill.getId(), "1.0.0", ownerId);
@@ -265,7 +267,7 @@ class SkillHandoverReviewConcurrencyPostgresTest {
             task = reviewTasks.saveAndFlush(task);
 
             SkillHandoverRequest request = SkillHandoverRequest.start(skill.getId(), skill.getNamespaceId(),
-                    SkillHandoverKind.VOLUNTARY, SkillOwnershipType.USER, ownerId, null,
+                    SkillHandoverKind.VOLUNTARY, SkillOwnershipType.NAMESPACE, null, ownerId,
                     skill.getOwnershipRevision(), recipientId, ownerId, "please maintain",
                     Instant.now(), Instant.now().plusSeconds(3600));
             request = requests.saveAndFlush(request);

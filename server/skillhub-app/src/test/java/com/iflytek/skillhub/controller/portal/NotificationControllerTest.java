@@ -46,6 +46,21 @@ class NotificationControllerTest {
     }
 
     @Test
+    void ownershipNotificationOpensHandoverRequests() {
+        Notification request = notification(13L, NotificationCategory.OWNERSHIP, "SKILL_HANDOVER_REQUESTED",
+                "{}", "SKILL_HANDOVER_REQUEST", 42L);
+        when(notificationService.list(org.mockito.ArgumentMatchers.eq("user-1"),
+                org.mockito.ArgumentMatchers.eq(NotificationCategory.OWNERSHIP), org.mockito.ArgumentMatchers.any(Pageable.class)))
+                .thenReturn(new PageImpl<>(java.util.List.of(request)));
+
+        var page = controller.list("user-1", "OWNERSHIP", 0, 20).data();
+        assertThat(page.items()).singleElement().satisfies(item -> {
+            assertThat(item.targetRoute()).isEqualTo("/dashboard/handover");
+            assertThat(item.targetId()).isEqualTo(42L);
+        });
+    }
+
+    @Test
     void list_shouldExposeReviewTargetRouteForSubmittedReviewNotifications() {
         Notification notification = notification(
                 11L,
