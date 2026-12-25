@@ -14,7 +14,6 @@ import com.iflytek.skillhub.domain.user.UserAccount;
 import com.iflytek.skillhub.domain.skill.conversion.SkillConversionItemStatus;
 import com.iflytek.skillhub.domain.user.UserAccountRepository;
 import com.iflytek.skillhub.auth.repository.UserRoleBindingRepository;
-import com.iflytek.skillhub.dto.AdminUserProfileResponse;
 import com.iflytek.skillhub.dto.MemberResponse;
 import com.iflytek.skillhub.dto.MyNamespaceResponse;
 import com.iflytek.skillhub.dto.NamespaceResponse;
@@ -185,8 +184,7 @@ public class NamespacePortalQueryAppService {
         return PageResponse.from(members.map(member -> {
             UserAccount account = userMap.get(member.getUserId());
             if (account == null) return MemberResponse.from(member);
-            var card = new MemberResponse.MemberProfileCard(account.getDepartment(), account.getJobLevel(),
-                    account.getHireDate(), rolesByUser.get(account.getId()), AdminUserProfileResponse.from(account, viewerRoles));
+            var card = MemberResponse.MemberProfileCard.from(account, rolesByUser.get(account.getId()), viewerRoles);
             return MemberResponse.from(member, account, card);
         }));
     }

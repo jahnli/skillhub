@@ -75,7 +75,7 @@ class SkillSearchAppServiceTest {
         var profiles = org.mockito.Mockito.mock(com.iflytek.skillhub.repository.SkillPublisherProfileQueryRepository.class);
         setField(service, "publisherProfiles", profiles);
         var owner = new UserAccount("owner", "Alice", "alice@example.test", "/alice.png");
-        var profile = com.iflytek.skillhub.dto.SkillPublisherProfileResponse.fromAccount(owner, "alice", Set.of("USER"));
+        var profile = com.iflytek.skillhub.dto.SkillPublisherProfileResponse.fromAccount(owner, "alice", Set.of("USER"), false);
         var first = new Skill(2L, "one", "owner", SkillVisibility.PUBLIC);
         var second = new Skill(2L, "two", "owner", SkillVisibility.PUBLIC);
         setField(first, "id", 11L);

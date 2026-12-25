@@ -15,14 +15,15 @@ public record SkillPublisherProfileResponse(
         String jobTitle, String jobLevel, String hireDate, String jobDescription,
         String bio, String gender, String phone, String birthday, String ethnicity,
         String username, List<String> platformRoles, String feishuOpenId) {
-    public static SkillPublisherProfileResponse fromAccount(UserAccount account, String username, Set<String> roles) {
+    public static SkillPublisherProfileResponse fromAccount(UserAccount account, String username,
+            Set<String> roles, boolean superAdminViewer) {
         var profile = account.getCasdoorProfile();
         return new SkillPublisherProfileResponse(account.getDisplayName(), account.getAvatarUrl(),
                 account.getEmail(), account.getCompany(), account.getDepartment(),
                 account.employmentDepartmentPaths(), account.getEmployeeNumber(), account.getJobTitle(),
-                account.getJobLevel(), account.getHireDate(), text(profile, "jobDescription"),
-                text(profile, "bio"), text(profile, "gender"), account.getPhone(),
-                text(profile, "birthday"), text(profile, "ethnicity"), username,
+                account.getJobLevel(), superAdminViewer ? account.getHireDate() : null, text(profile, "jobDescription"),
+                text(profile, "bio"), text(profile, "gender"), superAdminViewer ? account.getPhone() : null,
+                superAdminViewer ? text(profile, "birthday") : null, text(profile, "ethnicity"), username,
                 PlatformRoleDefaults.withDefaultUserRole(roles).stream().sorted().toList(),
                 AvatarContact.feishuOpenId(profile));
     }

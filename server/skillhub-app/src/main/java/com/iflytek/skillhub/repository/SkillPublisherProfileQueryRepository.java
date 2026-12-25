@@ -41,14 +41,18 @@ public class SkillPublisherProfileQueryRepository {
                     String name = (String) row[1];
                     if (!name.isBlank()) usernames.putIfAbsent((String) row[0], name);
                 });
+        // Include the viewer only in the role lookup, even when they are not on this page.
+        var roleIds = new HashSet<>(ids);
+        roleIds.add(viewerId);
         Map<String, Set<String>> roles = new HashMap<>();
         entityManager.createQuery("""
                 SELECT b.userId, r.code FROM UserRoleBinding b JOIN b.role r WHERE b.userId IN :ids
-                """, Object[].class).setParameter("ids", ids).getResultList()
+                """, Object[].class).setParameter("ids", roleIds).getResultList()
                 .forEach(row -> roles.computeIfAbsent((String) row[0], id -> new HashSet<>()).add((String) row[1]));
+        boolean superAdminViewer = roles.getOrDefault(viewerId, Set.of()).contains("SUPER_ADMIN");
         Map<String, SkillPublisherProfileResponse> result = new LinkedHashMap<>();
         people.forEach(owner -> result.put(owner.getId(), SkillPublisherProfileResponse.fromAccount(
-                owner, usernames.get(owner.getId()), roles.getOrDefault(owner.getId(), Set.of()))));
+                owner, usernames.get(owner.getId()), roles.getOrDefault(owner.getId(), Set.of()), superAdminViewer)));
         return result;
     }
 }

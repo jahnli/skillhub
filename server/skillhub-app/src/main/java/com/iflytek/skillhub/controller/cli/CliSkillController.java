@@ -153,7 +153,8 @@ public class CliSkillController extends BaseApiController {
                 SkillVisibility.valueOf((visibility != null ? visibility : "PUBLIC").toUpperCase()),
                 principal.platformRoles(), principal.tokenCapabilities(), ReleaseNote.normalize(changelog),
                 selectedSkillId, versionBump);
-        return ok("response.success.published", result);
+        return ok("PENDING_REVIEW".equals(result.status())
+                ? "response.success.pendingReview" : "response.success.published", result);
     }
 
 }

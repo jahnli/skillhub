@@ -597,6 +597,9 @@
     "tabEnterprise": "Organization login",
     "tabPersonal": "Personal login",
     "loginMode": "Login method",
+    "oauthFailed": "Sign-in failed",
+    "oauthRetry": "Try again. If you still can’t sign in, contact your administrator.",
+    "checkingSession": "Checking your sign-in status…",
     "enterpriseSignInUnavailable": "Organization sign-in could not be completed. Start organization sign-in again. If the problem persists, contact your organization administrator.",
     "enterpriseTitle": "Enterprise SSO",
     "enterpriseHint": "Find your organization using the short name provided by your administrator.",
@@ -2943,7 +2946,7 @@
     "copied": "Copied",
     "presetDescriptions": {
       "readonly": "Browse and download accessible skills",
-      "candidate": "Upload Skills and publish public and namespace-only versions immediately",
+      "candidate": "Upload Skills. Shared versions in semi require platform admin approval.",
       "private": "Also allow PRIVATE confirmation and publication",
       "custom": "Select each required capability"
     },
@@ -2951,7 +2954,7 @@
       "namespaceRead": "View the roster of a team you belong to.",
       "namespaceManage": "Search for users, add or remove team members and change their roles. Includes roster access.",
       "read": "Read skills accessible to your account",
-      "submit": "Upload Skills, submit for review, or rerelease. Direct uploads of public and namespace-only versions publish immediately.",
+      "submit": "Upload Skills, submit for review, or rerelease. Public and namespace-only uploads publish immediately in team namespaces and require platform admin approval in semi.",
       "publishPrivate": "Confirm publication of private skills only",
       "manage": "Manage skills within existing permissions",
       "delete": "Perform permitted skill deletion operations",
@@ -3132,7 +3135,8 @@
     "subtitle": "Upload skill package to AI Asset",
     "reviewNotice": {
       "title": "Publication details",
-      "description": "Public and namespace-only Skills are published as soon as validation succeeds, without a security scan or manual review. Check the receipt for private versions."
+      "description": "In team namespaces, public and namespace-only versions go live after validation. Check the receipt for private versions.",
+      "global": "A platform admin must approve this version before it goes live in semi. Any previously published version stays available during review."
     },
     "resubmitNotice": {
       "title": "Resubmit {{skill}} v{{version}}",
@@ -3188,6 +3192,7 @@
     "settings": "Publishing settings",
     "cardPreview": "Skill card preview",
     "confirmDetails": "Confirm submission",
+    "submitForReview": "Submit for review",
     "confirmHint": "Review the version, visibility and summary before submitting.",
     "confirmProcessing": "Check the visibility. Public and namespace-only versions go live as soon as validation succeeds.",
     "backToEdit": "Back to editing",

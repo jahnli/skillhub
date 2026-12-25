@@ -726,7 +726,9 @@ Update mechanism:
 - `sync` manages a team namespace authoring workspace, not GitHub ingestion. `status` lists
   workspace states; `diff` shows changed entries; `pull --check` previews pulling the namespace.
   `publish` uploads one local package, while `sync push` also supports workspace selection and review
-  submission. Server policy decides whether an upload is published or requires review.
+  submission. By default, `publish` targets `semi` with public visibility. Public and
+  namespace-only uploads to `semi` return `PENDING_REVIEW` until a platform admin
+  approves them. Team uploads with those visibility settings publish after validation.
 - `search` finds remote skills; `list` reads installed records; `doctor` scans local metadata and can
   write inventory. `remove` is local by default; `--remote` explicitly selects remote deletion.
   `login` stores a verified credential, `whoami` verifies the current identity, and `logout` removes

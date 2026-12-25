@@ -11,6 +11,7 @@ export interface LoginSearch {
   organization?: string
   returnTo?: string
   reason?: string
+  oauthFailure?: string
   enterpriseError?: 'unavailable'
   enterpriseResume?: 'cancelled'
 }

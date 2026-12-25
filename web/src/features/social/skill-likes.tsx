@@ -83,7 +83,7 @@ function SkillLikeAvatar({ person, listOpen, onShowLikes }: {
   const name = person.displayName?.trim() || t('skillLikes.unknownUser')
   const url = person.avatarUrl?.trim()
   const avatarUrl = url?.startsWith('/') && !url.startsWith('//') ? buildApiUrl(url) : url
-  const profile = user && person.profile ? getSkillDirectoryProfile(person.profile) : undefined
+  const profile = user && person.profile ? getSkillDirectoryProfile(person.profile, user.platformRoles) : undefined
 
   return <UserAvatarLink
     contact={{ platform: 'feishu', openId: profile?.feishuOpenId }}

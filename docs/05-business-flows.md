@@ -2,7 +2,7 @@
 
 ## 1 发布流程
 
-服务端按发布入口区分来源。Web、CLI 和兼容接口的普通单包上传在一次请求内完成权限检查、包校验、对象存储写入和数据库持久化，不依赖扫描器，也不创建包审核任务。GitHub 同步仍需扫描和审核。具体状态及分发条件见[生命周期文档](./14-skill-lifecycle.md)。
+服务端按发布入口区分来源。Web、CLI 和兼容接口的普通单包上传在一次请求内完成权限检查、包校验、对象存储写入和数据库持久化，不依赖扫描器。系统内置 `semi` 的共享版本须经平台管理员审核。GitHub 同步仍需扫描和审核。具体状态及分发条件见[生命周期文档](./14-skill-lifecycle.md)。
 
 活跃团队命名空间的负责人或管理员可在「设置 → 上传可见性」中至少勾选一项。未设置时保留原有选项。上传页取空间配置与用户权限的交集，只有一项时自动选中并锁定，没有可用项时禁止提交。例如，空间只允许「公开」时，超级管理员也只能公开上传。
 
@@ -31,7 +31,7 @@
     ▼
 ④ 持久化数据
    - 创建或关联 skill 记录（首次发布时创建 skill）
-   - 创建 skill_version（普通 PRIVATE 候选为 `UPLOADED`，普通 PUBLIC/NAMESPACE_ONLY 为 `PUBLISHED`，GitHub 同步初始为 `PENDING_REVIEW`）
+   - 创建 skill_version（普通 PRIVATE 候选为 `UPLOADED`，普通共享版本在 semi 为 `PENDING_REVIEW`，在其他空间为 `PUBLISHED`，GitHub 同步初始为 `PENDING_REVIEW`）
    - 创建 skill_file 记录
    - 解析 SKILL.md frontmatter → parsed_metadata_json
    - 生成 manifest_json
@@ -41,13 +41,13 @@
 ⑤ 同步写入审计日志
     │
     ▼
-⑥ 普通上传直接发布时发出发布事件。GitHub 同步创建审核任务并触发安全扫描
+⑥ semi 共享上传创建版本审核任务并通知平台审核人。发布事件仅在批准或直发时发出。GitHub 同步创建审核任务并触发安全扫描
 ```
 
 发布来源由后端调用入口确定，不读取客户端声明的员工身份或包的原始出处。
 
 - 普通 `PRIVATE` 上传创建 `UPLOADED` 版本，不创建审核任务；保存私有版本不等于公开发布。
-- 普通 `PUBLIC` / `NAMESPACE_ONLY` 上传直接创建 `PUBLISHED` 版本，更新展示信息、可见范围和 latest。Token 须有 `skill:submit`，变更现有可见性还需 `skill:manage`。
+- 普通 `PUBLIC` / `NAMESPACE_ONLY` 上传在 `GLOBAL` 创建待审版本并同步记录 `REVIEW_SUBMIT`，在其他空间直接发布。Token 须有 `skill:submit`，变更现有可见性还需 `skill:manage`。`semi` 直接上传和团队提升的审批权限一致，分别使用版本审核任务和提升申请。
 - 审核通过转为 `PUBLISHED`，审核拒绝转为 `REJECTED`；扫描与可分发条件仍需分别检查。
 - 撤回审核将 `PENDING_REVIEW` 版本变为 `UPLOADED`，删除关联待审任务。
 - `SUPER_ADMIN` 会话保留私有直发能力。Token 不因管理员身份直接发布私有候选。所有下载仍须满足分发条件。
@@ -115,7 +115,7 @@ Parts:
 
 一期同步响应：服务端同步完成上传、校验、存储、持久化，返回 `200 OK` + skill_version 信息。
 
-普通 CLI 上传和预检均不要求扫描器启用。`PUBLIC` / `NAMESPACE_ONLY` 上传成功返回 `PUBLISHED`，普通 `PRIVATE` 候选返回 `UPLOADED`。
+普通 CLI 上传和预检均不要求扫描器启用。`PUBLIC` / `NAMESPACE_ONLY` 上传成功后，`semi` 返回 `PENDING_REVIEW`，其他空间返回 `PUBLISHED`。普通 `PRIVATE` 候选返回 `UPLOADED`。
 
 `/api/cli/v1/skills/{namespace}/publish` 公开版本响应示例
 
@@ -245,7 +245,7 @@ Parts:
 也可撤回，不泄漏目标信息。读取人数、当前状态和人员列表先检查 Skill 可见性。
 页面在右侧信息卡“分享 / 安装到 Agent”下方，上方显示点赞按钮，下方最多 5 个头像及“+N”。
 悬停头像显示资料卡，点击头像或“+N”打开按时间倒序的分页名单。匿名只读名称、头像和时间；
-已认证且有 Skill 访问权时，按当前页批量附带与发布者资料卡相同的目录字段，未填写字段隐藏。
+已认证且有 Skill 访问权时，按当前页批量附带与发布者资料卡相同的目录字段。仅超级管理员可见入职日期、手机号和出生日期，未填写字段隐藏。
 不返回内部账户标识或认证数据。计数与名单直接查询，不依赖异步事件；
 点赞不会自动收藏、订阅或发送通知。物理删除 Skill 的原有审计不变，点赞关系由外键级联删除。
 
@@ -261,6 +261,7 @@ Parts:
 | 事件 | 触发时机 | 消费方 |
 |------|---------|--------|
 | `SkillPublishedEvent` | 审核通过或直发等产生已发布版本的路径 | 搜索索引写入 |
+| `ReviewSubmittedEvent` | 技能进入人工审核 | `semi` 的普通共享上传在提交事务内记录送审审计，提交后通知平台技能管理员和超级管理员 |
 | `SkillVersionYankedEvent` | 已发布版本撤回 | 提交后异步重建该 skill 的搜索文档；无剩余发布版本不代表物理移除索引行，见[索引写入时机](./04-search-architecture.md#4-索引写入时机) |
 | `SkillStatusChangedEvent` | 归档 / 取消归档 | 归档移除搜索文档，取消归档重建；hide/unhide 不走此事件 |
 | `SkillDownloadedEvent` | 已发布版本下载结果构建成功并完成同步计数后 | 当前未发现生产消费者；下载计数由下载服务同步完成 |

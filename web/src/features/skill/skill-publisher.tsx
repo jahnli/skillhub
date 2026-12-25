@@ -48,7 +48,7 @@ export function SkillPublisher(props: PublisherProps) {
   const profile = user && !builtin ? props.skill.publisherProfile : undefined
   return <PublisherAvatar key={JSON.stringify([user?.userId, props.skill.id, props.skill.ownerId])}
     name={props.name} avatarUrl={props.avatarUrl}
-    card={profile ? getPublisherProfile(profile) : undefined} />
+    card={profile ? getPublisherProfile(profile, user?.platformRoles) : undefined} />
 }
 
 export function SkillDetailPublisher({ skill, className }: {
@@ -69,7 +69,7 @@ export function SkillDetailPublisher({ skill, className }: {
     meta: { skipGlobalErrorHandler: true },
   })
   if (!name) return null
-  const profile = canLoadProfile && data ? getPublisherProfile(data) : undefined
+  const profile = canLoadProfile && data ? getPublisherProfile(data, user?.platformRoles) : undefined
   // An unresolved directory lookup does not mean the publisher has no photo.
   const avatarPending = Boolean(ownerId && !builtin && (authLoading || (canLoadProfile && isPending)))
 

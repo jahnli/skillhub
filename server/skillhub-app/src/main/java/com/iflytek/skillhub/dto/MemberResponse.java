@@ -8,6 +8,7 @@ import io.swagger.v3.oas.annotations.media.Schema;
 
 import java.time.Instant;
 import java.util.List;
+import java.util.Set;
 
 public record MemberResponse(
         Long id,
@@ -27,8 +28,15 @@ public record MemberResponse(
         return from(member, null, null);
     }
 
-    public record MemberProfileCard(String department, String jobLevel, String hireDate,
-                                    List<String> platformRoles, AdminUserProfileResponse profile) {}
+    public record MemberProfileCard(String department, String jobLevel,
+                                    @JsonInclude(JsonInclude.Include.NON_NULL) String hireDate,
+                                    List<String> platformRoles, AdminUserProfileResponse profile) {
+        public static MemberProfileCard from(UserAccount account, List<String> roles, Set<String> viewerRoles) {
+            return new MemberProfileCard(account.getDepartment(), account.getJobLevel(),
+                    viewerRoles.contains("SUPER_ADMIN") ? account.getHireDate() : null,
+                    roles, AdminUserProfileResponse.from(account, viewerRoles));
+        }
+    }
 
     public static MemberResponse from(NamespaceMember member, UserAccount user) {
         return from(member, user, null);

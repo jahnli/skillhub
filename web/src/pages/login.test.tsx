@@ -12,6 +12,7 @@ import { describe, expect, it, vi } from 'vitest'
 const authMethodsFixture = vi.hoisted(() => ({
   localize: false,
   reason: undefined as string | undefined,
+  oauthFailure: undefined as string | undefined,
   enterpriseError: undefined as string | undefined,
   enterpriseResume: undefined as string | undefined,
   organization: undefined as string | undefined,
@@ -43,6 +44,7 @@ vi.mock('@tanstack/react-router', () => ({
   useSearch: () => ({
     returnTo: authMethodsFixture.returnTo,
     reason: authMethodsFixture.reason,
+    oauthFailure: authMethodsFixture.oauthFailure,
     enterpriseError: authMethodsFixture.enterpriseError,
     enterpriseResume: authMethodsFixture.enterpriseResume,
     organization: authMethodsFixture.organization,
@@ -158,6 +160,9 @@ describe('LoginPage', () => {
     vi.unstubAllGlobals()
     authMethodsFixture.localize = false
     authMethodsFixture.reason = undefined
+    authMethodsFixture.oauthFailure = undefined
+    document.cookie = 'AI_ASSET_LOGIN_ERROR=; Path=/login; Max-Age=0'
+    window.history.replaceState(null, '', '/')
     authMethodsFixture.enterpriseError = undefined
     authMethodsFixture.enterpriseResume = undefined
     authMethodsFixture.organization = undefined
@@ -211,6 +216,31 @@ describe('LoginPage', () => {
     authMethodsFixture.reason = 'accountDisabled'
     render(<I18nextProvider i18n={koreanI18n}><LoginPage /></I18nextProvider>)
     expect(screen.getByText('비활성화된 계정입니다')).toBeTruthy()
+  })
+
+  it('renders the matching provider description as text once and keeps the retry link', () => {
+    window.history.replaceState(null, '', '/login')
+    const id = '8caf7948-ef02-42b1-9579-b740b5427c1d'
+    const message = '用户未获授权 + A & B <strong>detail</strong>'
+    document.cookie = `AI_ASSET_LOGIN_ERROR=${id}.${encodeURIComponent(message)}; Path=/login`
+    authMethodsFixture.oauthFailure = id
+    const actionUrl = '/oauth2/authorization/oidc?returnTo=%2Fskills'
+    authMethodsFixture.methods = [{ id: 'oauth-oidc', methodType: 'OAUTH_REDIRECT', provider: 'oidc', actionUrl }]
+    render(<LoginPage />)
+    const alert = screen.getByRole('alert')
+    expect(alert.textContent).toContain(message)
+    expect(alert.querySelector('strong')).toBeNull()
+    expect(document.cookie).not.toContain('AI_ASSET_LOGIN_ERROR')
+    expect(screen.getByRole('link', { name: 'login.groupAccount' }).getAttribute('href')).toBe(actionUrl)
+  })
+
+  it('falls back to a generic prompt without showing or consuming another login’s message', () => {
+    window.history.replaceState(null, '', '/login')
+    document.cookie = 'AI_ASSET_LOGIN_ERROR=other.other-message; Path=/login'
+    authMethodsFixture.oauthFailure = '8caf7948-ef02-42b1-9579-b740b5427c1d'
+    render(<LoginPage />)
+    expect(screen.getByRole('alert').textContent).toBe('login.oauthFailedlogin.oauthRetry')
+    expect(document.cookie).toContain('other.other-message')
   })
 
   it('prompts the user to retry organization login after an unavailable callback', async () => {
