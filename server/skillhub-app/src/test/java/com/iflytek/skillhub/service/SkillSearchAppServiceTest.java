@@ -428,6 +428,50 @@ class SkillSearchAppServiceTest {
     }
 
     @Test
+    void superAdminMarketKeepsNamespaceOwnedPrivateSkillsWithoutExposingTheirAvatars() {
+        var team = new Namespace("team", "Team", "admin-1");
+        setField(team, "id", 2L);
+        var shared = new Skill(2L, "shared", "owner", SkillVisibility.PRIVATE);
+        shared.convertToNamespaceOwned("admin-1");
+        shared.activateAvatar(5L, SkillVisibility.PRIVATE);
+        var personal = new Skill(2L, "personal", "admin-1", SkillVisibility.PRIVATE);
+        personal.activateAvatar(6L, SkillVisibility.PRIVATE);
+        setField(shared, "id", 11L);
+        setField(personal, "id", 12L);
+        when(rbacService.getUserRoleCodes("admin-1")).thenReturn(Set.of("SUPER_ADMIN"));
+        when(searchQueryService.search(any())).thenReturn(new SearchResult(List.of(11L, 12L), 2, 0, 12));
+        when(skillRepository.findByIdIn(List.of(11L, 12L))).thenReturn(List.of(shared, personal));
+        when(namespaceRepository.findByIdIn(List.of(2L))).thenReturn(List.of(team));
+
+        var page = service.search("", null, "newest", 0, 12, List.of(), "admin-1", Map.of(), SkillSearchSource.PLATFORM);
+
+        assertEquals(2, page.total());
+        assertEquals(2, page.items().size());
+        var item = page.items().getFirst();
+        assertEquals(11L, item.id());
+        assertNull(item.ownerId());
+        assertNull(item.ownerDisplayName());
+        assertNull(item.publisherProfile());
+        assertNull(item.avatarUrl());
+        assertEquals("/api/v1/skills/team/personal/avatar", page.items().get(1).avatarUrl());
+        verify(userAccountRepository).findByIdIn(List.of("admin-1"));
+    }
+
+    @Test
+    void anonymousMarketKeepsNamespaceOwnedPublicSkillWithoutPublisher() {
+        var skill = new Skill(2L, "shared", "owner", SkillVisibility.PUBLIC);
+        skill.convertToNamespaceOwned("maintainer");
+        setField(skill, "id", 11L);
+        when(skillRepository.findByIdIn(List.of(11L))).thenReturn(List.of(skill));
+
+        var item = service.mapVisibleSkillSummaries(List.of(11L), null).getFirst();
+
+        assertEquals(11L, item.id());
+        assertNull(item.publisherProfile());
+        org.mockito.Mockito.verifyNoInteractions(userAccountRepository);
+    }
+
+    @Test
     void search_grantsPlatformWideAccessOnlyInSuperAdminMarket() {
         when(searchQueryService.search(any()))
                 .thenReturn(new SearchResult(List.of(), 0, 0, 20));

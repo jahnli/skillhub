@@ -7,6 +7,7 @@ import com.iflytek.skillhub.domain.namespace.NamespaceRole;
 import com.iflytek.skillhub.domain.namespace.NamespaceService;
 import com.iflytek.skillhub.domain.skill.Skill;
 import com.iflytek.skillhub.domain.skill.SkillRepository;
+import com.iflytek.skillhub.domain.skill.SkillVisibility;
 import com.iflytek.skillhub.domain.skill.service.SkillLifecycleProjectionService;
 import com.iflytek.skillhub.domain.user.UserAccount;
 import com.iflytek.skillhub.domain.user.UserAccountRepository;
@@ -20,6 +21,7 @@ import com.iflytek.skillhub.search.SearchResult;
 import com.iflytek.skillhub.search.SearchVisibilityScope;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
@@ -278,9 +280,11 @@ public class SkillSearchAppService {
                 ? Map.of()
                 : namespaceRepository.findByIdIn(namespaceIds).stream()
                 .collect(Collectors.toMap(Namespace::getId, Function.identity()));
-        Map<String, UserAccount> ownersById = userAccountRepository == null
+        // Namespace-owned skills have no owner user, even when a maintainer is assigned.
+        List<String> ownerIds = matchedSkills.stream().map(Skill::getOwnerId).filter(Objects::nonNull).distinct().toList();
+        Map<String, UserAccount> ownersById = userAccountRepository == null || ownerIds.isEmpty()
                 ? Map.of()
-                : userAccountRepository.findByIdIn(matchedSkills.stream().map(Skill::getOwnerId).distinct().toList())
+                : userAccountRepository.findByIdIn(ownerIds)
                 .stream().collect(Collectors.toMap(UserAccount::getId, Function.identity()));
         Map<Long, SkillLifecycleProjectionService.Projection> projectionsBySkillId =
                 skillLifecycleProjectionService.projectPublishedSummaries(matchedSkills);
@@ -289,26 +293,26 @@ public class SkillSearchAppService {
 
         return skillIds.stream()
                 .map(skillsById::get)
-                .filter(java.util.Objects::nonNull)
+                .filter(Objects::nonNull)
                 .map(skill -> toSummaryResponse(
                         skill,
                         namespacesById,
-                        ownersById,
+                        skill.getOwnerId() == null ? null : ownersById.get(skill.getOwnerId()),
                         projectionsBySkillId.get(skill.getId()),
                         userId
-                ).withPublisherProfile(profilesByOwner.get(skill.getOwnerId())))
+                ).withPublisherProfile(skill.getOwnerId() == null ? null : profilesByOwner.get(skill.getOwnerId())))
                 .toList();
     }
 
     private SkillSummaryResponse toSummaryResponse(
             Skill skill,
             Map<Long, Namespace> namespacesById,
-            Map<String, UserAccount> ownersById,
+            UserAccount owner,
             SkillLifecycleProjectionService.Projection projection,
             String userId) {
         Namespace namespace = namespacesById.get(skill.getNamespaceId());
         String namespaceSlug = namespace != null ? namespace.getSlug() : null;
-        UserAccount owner = ownersById.get(skill.getOwnerId());
+        boolean isOwner = userId != null && userId.equals(skill.getOwnerId());
         SkillLifecycleProjectionService.VersionProjection headlineVersion = projection.headlineVersion();
 
         return new SkillSummaryResponse(
@@ -335,8 +339,8 @@ public class SkillSearchAppService {
                         ? complianceSnapshotProjectionService.fromParsedMetadataJson(headlineVersion.parsedMetadataJson())
                         : null,
                 null,
-                skill.getVisibility() == com.iflytek.skillhub.domain.skill.SkillVisibility.PRIVATE
-                        && !skill.getOwnerId().equals(userId) ? null : SkillAvatarUrls.current(skill, namespaceSlug)
+                skill.getVisibility() == SkillVisibility.PRIVATE && !isOwner
+                        ? null : SkillAvatarUrls.current(skill, namespaceSlug)
         ).withOwnerAvatarUrl(owner != null ? owner.getAvatarUrl() : null)
                 .withNamespaceDisplayName(namespace != null ? namespace.getDisplayName() : null)
                 .withSource(skill.isGithubSyncManaged() ? "github" : "platform");
