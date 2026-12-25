@@ -259,7 +259,10 @@ public class SkillQueryService {
             throw new DomainForbiddenException("error.namespace.archived", namespaceSlug);
         }
 
-        if (!visibilityChecker.canAccess(skill, currentUserId, userNsRoles)) {
+        // Platform read access does not confer lifecycle rights or expose hidden/unpublished records.
+        Set<String> readRoles = currentUserId != null && skill.getStatus() == SkillStatus.ACTIVE
+                && !skill.isHidden() && skill.getLatestVersionId() != null ? platformRoles : Set.of();
+        if (!visibilityChecker.canAccess(skill, currentUserId, userNsRoles, readRoles)) {
             throw VisibilityChecker.readDenied(skill, visibilityChecker.isDepartedOwner(skill, currentUserId));
         }
 
@@ -402,7 +405,7 @@ public class SkillQueryService {
             String version,
             String currentUserId,
             Map<Long, NamespaceRole> userNsRoles) {
-        return getVersionDetail(namespaceSlug, skillSlug, version, null, currentUserId, userNsRoles);
+        return getVersionDetail(namespaceSlug, skillSlug, version, null, currentUserId, userNsRoles, Set.of());
     }
 
     public SkillVersionDetailDTO getVersionDetail(
@@ -411,10 +414,11 @@ public class SkillQueryService {
             String version,
             Long skillId,
             String currentUserId,
-            Map<Long, NamespaceRole> userNsRoles) {
+            Map<Long, NamespaceRole> userNsRoles,
+            Set<String> platformRoles) {
         Namespace namespace = findNamespace(namespaceSlug);
         Skill skill = resolveVisibleSkill(namespace.getId(), skillSlug, skillId, currentUserId);
-        assertPublishedAccessible(namespace, skill, currentUserId, userNsRoles);
+        assertPublishedAccessible(namespace, skill, currentUserId, userNsRoles, platformRoles);
         SkillVersion skillVersion = findVersion(skill, version);
         assertPreviewAccessible(skill, skillVersion, version, currentUserId, userNsRoles);
 
@@ -438,7 +442,7 @@ public class SkillQueryService {
             String toVersion,
             String currentUserId,
             Map<Long, NamespaceRole> userNsRoles) {
-        return compareVersions(namespaceSlug, skillSlug, fromVersion, toVersion, null, currentUserId, userNsRoles);
+        return compareVersions(namespaceSlug, skillSlug, fromVersion, toVersion, null, currentUserId, userNsRoles, Set.of());
     }
 
     public SkillVersionCompareDTO compareVersions(
@@ -448,14 +452,15 @@ public class SkillQueryService {
             String toVersion,
             Long skillId,
             String currentUserId,
-            Map<Long, NamespaceRole> userNsRoles) {
+            Map<Long, NamespaceRole> userNsRoles,
+            Set<String> platformRoles) {
         if (Objects.equals(fromVersion, toVersion)) {
             throw new DomainBadRequestException("error.skill.version.compare.same");
         }
 
         Namespace namespace = findNamespace(namespaceSlug);
         Skill skill = resolveVisibleSkill(namespace.getId(), skillSlug, skillId, currentUserId);
-        assertPublishedAccessible(namespace, skill, currentUserId, userNsRoles);
+        assertPublishedAccessible(namespace, skill, currentUserId, userNsRoles, platformRoles);
 
         SkillVersion from = findVersion(skill, fromVersion);
         SkillVersion to = findVersion(skill, toVersion);
@@ -512,7 +517,7 @@ public class SkillQueryService {
             String version,
             String currentUserId,
             Map<Long, NamespaceRole> userNsRoles) {
-        return listFiles(namespaceSlug, skillSlug, version, null, currentUserId, userNsRoles);
+        return listFiles(namespaceSlug, skillSlug, version, null, currentUserId, userNsRoles, Set.of());
     }
 
     public List<SkillFile> listFiles(
@@ -521,10 +526,11 @@ public class SkillQueryService {
             String version,
             Long skillId,
             String currentUserId,
-            Map<Long, NamespaceRole> userNsRoles) {
+            Map<Long, NamespaceRole> userNsRoles,
+            Set<String> platformRoles) {
         Namespace namespace = findNamespace(namespaceSlug);
         Skill skill = resolveVisibleSkill(namespace.getId(), skillSlug, skillId, currentUserId);
-        assertPublishedAccessible(namespace, skill, currentUserId, userNsRoles);
+        assertPublishedAccessible(namespace, skill, currentUserId, userNsRoles, platformRoles);
 
         SkillVersion skillVersion = findVersion(skill, version);
         assertPreviewAccessible(skill, skillVersion, version, currentUserId, userNsRoles);
@@ -566,7 +572,7 @@ public class SkillQueryService {
             String filePath,
             String currentUserId,
             Map<Long, NamespaceRole> userNsRoles) {
-        return getFileContent(namespaceSlug, skillSlug, version, filePath, null, currentUserId, userNsRoles);
+        return getFileContent(namespaceSlug, skillSlug, version, filePath, null, currentUserId, userNsRoles, Set.of());
     }
 
     public InputStream getFileContent(
@@ -576,10 +582,11 @@ public class SkillQueryService {
             String filePath,
             Long skillId,
             String currentUserId,
-            Map<Long, NamespaceRole> userNsRoles) {
+            Map<Long, NamespaceRole> userNsRoles,
+            Set<String> platformRoles) {
         Namespace namespace = findNamespace(namespaceSlug);
         Skill skill = resolveVisibleSkill(namespace.getId(), skillSlug, skillId, currentUserId);
-        assertPublishedAccessible(namespace, skill, currentUserId, userNsRoles);
+        assertPublishedAccessible(namespace, skill, currentUserId, userNsRoles, platformRoles);
 
         SkillVersion skillVersion = findVersion(skill, version);
         assertPreviewAccessible(skill, skillVersion, version, currentUserId, userNsRoles);
@@ -629,7 +636,7 @@ public class SkillQueryService {
                                            Map<Long, NamespaceRole> userNsRoles,
                                            Pageable pageable,
                                            boolean downloadableOnly) {
-        return listVersions(namespaceSlug, skillSlug, null, currentUserId, userNsRoles, pageable, downloadableOnly);
+        return listVersions(namespaceSlug, skillSlug, null, currentUserId, userNsRoles, Set.of(), pageable, downloadableOnly);
     }
 
     public Page<SkillVersion> listVersions(String namespaceSlug,
@@ -637,11 +644,12 @@ public class SkillQueryService {
                                            Long skillId,
                                            String currentUserId,
                                            Map<Long, NamespaceRole> userNsRoles,
+                                           Set<String> platformRoles,
                                            Pageable pageable,
                                            boolean downloadableOnly) {
         Namespace namespace = findNamespace(namespaceSlug);
         Skill skill = resolveVisibleSkill(namespace.getId(), skillSlug, skillId, currentUserId);
-        assertPublishedAccessible(namespace, skill, currentUserId, userNsRoles);
+        assertPublishedAccessible(namespace, skill, currentUserId, userNsRoles, platformRoles);
         Comparator<SkillVersion> newestFirst = Comparator
                 .comparing(SkillVersion::getPublishedAt, Comparator.nullsLast(Comparator.reverseOrder()))
                 .thenComparing(SkillVersion::getCreatedAt, Comparator.nullsLast(Comparator.reverseOrder()))
