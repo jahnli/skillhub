@@ -23,6 +23,7 @@ let count: number
 const people = Array.from({ length: 21 }, (_, index) => ({
   id: index + 1, displayName: `Person ${index + 1}`, avatarUrl: null, likedAt: '2026-12-10T01:00:00Z',
   profile: { displayName: `Person ${index + 1}`, company: 'Example Company', departmentPaths: ['Engineering / Tools'],
+    hireDate: '2020-01-02', phone: '555-0100', birthday: '1990-01-02',
     jobTitle: 'Engineer', jobLevel: 'P6', email: `person${index + 1}@example.test`, username: `person.${index + 1}`, platformRoles: ['USER'] },
 }))
 
@@ -59,6 +60,9 @@ describe('skill likes', () => {
     expect(within(card).getByText('Engineering / Tools')).toBeTruthy()
     expect(within(card).getByText('Engineer')).toBeTruthy()
     expect(within(card).getByText('P6')).toBeTruthy()
+    for (const text of ['2020-01-02', '555-0100', '1990-01-02']) {
+      expect(within(card).queryByText(text)).toBeNull()
+    }
     expect(within(card).getByText('person2@example.test')).toBeTruthy()
     expect(card.getAttribute('data-comp')).toContain('semi-intl/avatar/')
     expect(within(card).queryByText('Person 1')).toBeNull()

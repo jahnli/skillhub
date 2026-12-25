@@ -75,7 +75,7 @@ class SkillSearchAppServiceTest {
         var profiles = org.mockito.Mockito.mock(com.iflytek.skillhub.repository.SkillPublisherProfileQueryRepository.class);
         setField(service, "publisherProfiles", profiles);
         var owner = new UserAccount("owner", "Alice", "alice@example.test", "/alice.png");
-        var profile = com.iflytek.skillhub.dto.SkillPublisherProfileResponse.fromAccount(owner, "alice", Set.of("USER"));
+        var profile = com.iflytek.skillhub.dto.SkillPublisherProfileResponse.fromAccount(owner, "alice", Set.of("USER"), false);
         var first = new Skill(2L, "one", "owner", SkillVisibility.PUBLIC);
         var second = new Skill(2L, "two", "owner", SkillVisibility.PUBLIC);
         setField(first, "id", 11L);
@@ -443,7 +443,7 @@ class SkillSearchAppServiceTest {
     }
 
     @Test
-    void search_shouldNotGrantPlatformWideAccessToSuperAdminInPortal() {
+    void search_grantsPlatformWideAccessOnlyInSuperAdminMarket() {
         when(searchQueryService.search(any()))
                 .thenReturn(new SearchResult(List.of(), 0, 0, 20));
         when(rbacService.getUserRoleCodes("admin-1")).thenReturn(Set.of("SUPER_ADMIN", "USER"));
@@ -455,7 +455,18 @@ class SkillSearchAppServiceTest {
 
         SearchVisibilityScope scope = captor.getValue().visibilityScope();
         assertEquals("admin-1", scope.userId());
-        assertEquals(false, scope.platformWideAccess());
+        assertEquals(true, scope.platformWideAccess());
+        assertEquals(Set.of(), scope.memberNamespaceIds());
+
+        service.searchInstallableLatest("skill", null, "newest", 0, 20, "admin-1", Map.of());
+        service.searchForCompatibility("skill", null, "newest", 0, 20, "admin-1", Map.of());
+        ArgumentCaptor<SearchQuery> queries = ArgumentCaptor.forClass(SearchQuery.class);
+        verify(searchQueryService, times(3)).search(queries.capture());
+        assertTrue(queries.getAllValues().stream().allMatch(SearchQuery::requireInstallableLatest));
+        assertEquals(List.of(true, false, false), queries.getAllValues().stream()
+                .map(query -> query.visibilityScope().platformWideAccess()).toList());
+        assertEquals(false, service.discoveryQuery("skill", null, 20, "admin-1", Map.of(), SkillSearchSource.ALL)
+                .visibilityScope().platformWideAccess());
     }
 
     private void setField(Object target, String fieldName, Object value) {

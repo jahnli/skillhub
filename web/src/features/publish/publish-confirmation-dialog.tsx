@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next'
 import type { VersionBump } from '@/api/types'
 import { ConfirmDialog } from '@/shared/components/confirm-dialog'
 
-export function PublishConfirmationDialog({ open, onOpenChange, displayName, coordinate, versionBump, versionPreview, visibilityLabel, shortDescription, onConfirm }: {
+export function PublishConfirmationDialog({ open, onOpenChange, displayName, coordinate, versionBump, versionPreview, visibilityLabel, requiresPlatformReview, shortDescription, onConfirm }: {
   open: boolean
   onOpenChange: (open: boolean) => void
   displayName: string
@@ -11,6 +11,7 @@ export function PublishConfirmationDialog({ open, onOpenChange, displayName, coo
   versionBump: VersionBump
   versionPreview: ReactNode
   visibilityLabel: string
+  requiresPlatformReview: boolean
   shortDescription: string
   onConfirm: () => void
 }) {
@@ -21,7 +22,7 @@ export function PublishConfirmationDialog({ open, onOpenChange, displayName, coo
       onOpenChange={onOpenChange}
       title={t('publish.confirmDetails')}
       description={t('publish.confirmHint')}
-      confirmText={t('publish.confirm')}
+      confirmText={t(requiresPlatformReview ? 'publish.submitForReview' : 'publish.confirm')}
       cancelText={t('publish.backToEdit')}
       onConfirm={onConfirm}
       contentClassName="flex w-[min(calc(100vw-2rem),42rem)] flex-col overflow-hidden"
@@ -50,7 +51,7 @@ export function PublishConfirmationDialog({ open, onOpenChange, displayName, coo
           <h3 className="text-xs font-medium text-muted-foreground">{t('publish.shortDescription')}</h3>
           <p className="whitespace-pre-wrap text-sm leading-6">{shortDescription}</p>
         </section>}
-        <p className="text-xs leading-5 text-muted-foreground">{t('publish.confirmProcessing')}</p>
+        <p className="text-xs leading-5 text-muted-foreground">{t(requiresPlatformReview ? 'publish.reviewNotice.global' : 'publish.confirmProcessing')}</p>
       </div>
     </ConfirmDialog>
   )

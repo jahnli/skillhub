@@ -33,13 +33,21 @@
 2. 前端先请求 `GET /api/v1/auth/me`。已有 AI Asset 会话的用户直接进入原页面，并清除退出抑制标记。
 3. 匿名且未被显式退出抑制时，查询提供方列表，只选择 `silentSignIn=true` 的公共 Casdoor 提供方。认证失败、查询失败或没有可用提供方时继续加载普通页面。
 4. 前端创建隐藏 iframe，访问 `/oauth2/authorization/{registrationId}?silent=true`。后端设置 OIDC `prompt=none` 并使用 PKCE；iframe 被 IdP `frame-ancestors`、`X-Frame-Options`、第三方 Cookie 或浏览器策略阻止时，本次静默尝试结束，不进行顶层跳转。
-5. Spring Security 校验 OAuth `state`、PKCE 与 OIDC 响应后，把浏览器返回位置设为 `/auth/casdoor/silent-callback?attempt=...`。回调页请求 `/api/v1/auth/me`，只通过同源 `postMessage` 向父页面返回认证结果布尔值。
-6. 父页面校验消息 origin、source 和随机 attempt，再次请求 `/api/v1/auth/me`。成功后直接继续当前路由；`/login` 的有会话守卫会按 `returnTo` 跳转。失败不显示错误，不打开 Casdoor 顶层页面。
+5. Spring Security 校验 OAuth `state`、PKCE 与 OIDC 响应后，把浏览器返回位置设为 `/auth/casdoor/silent-callback?attempt=...`。认证成功时回调页请求 `/api/v1/auth/me`。已匹配静默请求的失败回调追加 `failed=true`，直接报告失败。两种情况都只通过同源 `postMessage` 返回随机 attempt 和认证结果布尔值。
+6. 父页面校验消息 origin、source 和随机 attempt，只有收到成功通知才再次请求 `/api/v1/auth/me`。成功后直接继续当前路由；`/login` 的有会话守卫会按 `returnTo` 跳转。失败不显示错误，不打开 Casdoor 顶层页面。
 7. OIDC 声明仍由 `CustomOidcUserService` 交给既有 `OAuthLoginFlowService`/`IdentityBindingService`。身份绑定以提供方与 `sub` 为准；现有 `OPEN` 自动建号、待审批和拒绝策略保持不变。
 
 组织级 OIDC/LDAP/CAS、认证和退出回调、CLI/device、密码重置、拒绝/待审批页以及静默回调自身不执行公共 Casdoor 自动探测。仅本地退出（包括未取得联合退出地址）后，`localStorage` 持续抑制自动登录，直到用户显式选择登录方式或观察到已有平台会话。
 
 本地开发必须让浏览器、SkillHub 和 Casdoor 使用相同主机名。例如 Casdoor 的 issuer 为 `http://localhost:8000`、授权页为 `http://localhost:7001` 时，应访问 `http://localhost:3000`，不要在 SkillHub 与 Casdoor 之间混用 `localhost` 和 `127.0.0.1`。Casdoor 应用的 Redirect URI 必须精确登记 `http://localhost:3000/api/v1/auth/login/callback`。前端 CSP 的 `frame-src` 还必须允许 Casdoor 授权页 origin；否则浏览器会在发出 OAuth 请求前直接阻止隐藏 iframe。
+
+### 3.2 登录失败反馈
+
+主动登录失败时，登录页通过 `oauthFailure` 标识跳过自动登录，保留安全的 `returnTo` 供用户重试。平台待审批和访问受限账号仍进入各自的提示页。Casdoor 用户名冲突等本地错误由平台提供本地化说明。上游 OAuth 授权或令牌端点返回的可公开 `error_description` 直接显示为纯文本。说明缺失、超过 240 个字符或疑似包含凭据、内部诊断信息时使用通用提示。
+
+错误说明通过限于当前部署 `/login` 路径的短时 Cookie `AI_ASSET_LOGIN_ERROR` 传递。登录页核对随机标识，读取后清除，最长保留 60 秒。重定向地址不包含错误原文。Cookie 不可用或已过期时仍显示通用提示。
+
+静默认证失败只结束等待。若会话丢失导致 iframe 落到同源登录失败页，父页面也会取消这次尝试。等待期间显示登录状态提示，未收到结果时仍使用原有超时。
 
 ## 4. 登录退出联动
 

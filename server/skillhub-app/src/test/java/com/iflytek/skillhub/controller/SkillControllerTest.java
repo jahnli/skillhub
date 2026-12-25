@@ -193,10 +193,22 @@ class SkillControllerTest {
     }
 
     @Test
+    void publishedFilePreviewUsesTrustedPlatformRoles() throws Exception {
+        var roles = Set.of("SUPER_ADMIN");
+        byte[] markdown = "# Private".getBytes(StandardCharsets.UTF_8);
+        when(skillQueryService.getFileContent("team", "demo", "1.0.0", "SKILL.md", 7L, "admin", Map.of(), roles))
+                .thenReturn(new ByteArrayInputStream(markdown));
+        mockMvc.perform(get("/api/web/skills/team/demo/versions/1.0.0/file")
+                        .requestAttr("userId", "admin").requestAttr("platformRoles", roles)
+                        .param("skillId", "7").param("path", "SKILL.md"))
+                .andExpect(status().isOk()).andExpect(content().bytes(markdown));
+    }
+
+    @Test
     void anonymousFixedVersionFileReturnsRawUtf8ForNativeClients() throws Exception {
         byte[] markdown = "# 技能说明\nRead references/note.md.\n".getBytes(StandardCharsets.UTF_8);
         when(skillQueryService.getFileContent(
-                "team", "demo", "1.0.0", "SKILL.md", null, null, Map.of()))
+                "team", "demo", "1.0.0", "SKILL.md", null, null, Map.of(), Set.of()))
                 .thenReturn(new ByteArrayInputStream(markdown));
 
         mockMvc.perform(get("/api/v1/skills/team/demo/versions/1.0.0/file")
@@ -211,7 +223,7 @@ class SkillControllerTest {
     void anonymousVersionProbePreservesPageSizeAndNullableFields() throws Exception {
         SkillVersion version = new SkillVersion(1L, "1.0.0", "owner-1");
         var pageable = org.springframework.data.domain.PageRequest.of(0, 1);
-        when(skillQueryService.listVersions("team", "demo", null, null, Map.of(), pageable, false))
+        when(skillQueryService.listVersions("team", "demo", null, null, Map.of(), Set.of(), pageable, false))
                 .thenReturn(new org.springframework.data.domain.PageImpl<>(List.of(version), pageable, 3));
         when(skillQueryService.isDownloadAvailable(eq(version), org.mockito.ArgumentMatchers.nullable(String.class))).thenReturn(true);
 
@@ -240,7 +252,7 @@ class SkillControllerTest {
                 eq("1.0.0"),
                 eq((Long) null),
                 eq((String) null),
-                eq(Map.<Long, NamespaceRole>of())))
+                eq(Map.<Long, NamespaceRole>of()), eq(Set.of())))
                 .thenReturn(new SkillQueryService.SkillVersionDetailDTO(
                         10L,
                         "1.0.0",
@@ -268,7 +280,7 @@ class SkillControllerTest {
     @Test
     void getVersionDetailShouldExposeThatVersionsGithubSource() throws Exception {
         when(skillQueryService.getVersionDetail(eq("github"), eq("demo"), eq("0.0.0-gabc"),
-                eq((Long) null), eq((String) null), eq(Map.<Long, NamespaceRole>of())))
+                eq((Long) null), eq((String) null), eq(Map.<Long, NamespaceRole>of()), eq(Set.of())))
                 .thenReturn(new SkillQueryService.SkillVersionDetailDTO(
                         11L, "0.0.0-gabc", "PUBLISHED", null, 1, 10L,
                         Instant.parse("2026-11-01T00:00:00Z"), "{}", "[]"));
@@ -298,7 +310,7 @@ class SkillControllerTest {
                 eq("1.0.0"),
                 eq((Long) null),
                 eq((String) null),
-                eq(Map.<Long, NamespaceRole>of())))
+                eq(Map.<Long, NamespaceRole>of()), eq(Set.of())))
                 .thenReturn(new SkillQueryService.SkillVersionDetailDTO(
                         10L,
                         "1.0.0",
@@ -455,7 +467,7 @@ class SkillControllerTest {
     void downloadableVersionFilterShouldPreserveFilteredPagination() throws Exception {
         SkillVersion version = new SkillVersion(1L, "2.0.0", "owner-1");
         var pageable = org.springframework.data.domain.PageRequest.of(1, 1);
-        when(skillQueryService.listVersions("team", "demo", null, null, Map.of(), pageable, true))
+        when(skillQueryService.listVersions("team", "demo", null, null, Map.of(), Set.of(), pageable, true))
                 .thenReturn(new org.springframework.data.domain.PageImpl<>(List.of(version), pageable, 3));
         when(skillQueryService.isDownloadAvailable(eq(version), org.mockito.ArgumentMatchers.nullable(String.class))).thenReturn(true);
 
@@ -466,7 +478,7 @@ class SkillControllerTest {
                 .andExpect(jsonPath("$.data.total").value(3))
                 .andExpect(jsonPath("$.data.items[0].version").value("2.0.0"))
                 .andExpect(jsonPath("$.data.items[0].downloadAvailable").value(true));
-        verify(skillQueryService).listVersions("team", "demo", null, null, Map.of(), pageable, true);
+        verify(skillQueryService).listVersions("team", "demo", null, null, Map.of(), Set.of(), pageable, true);
     }
 
     @Test
@@ -481,6 +493,7 @@ class SkillControllerTest {
                 eq((Long) null),
                 eq((String) null),
                 eq(Map.<Long, NamespaceRole>of()),
+                eq(Set.of()),
                 any(),
                 eq(false)))
                 .thenReturn(new org.springframework.data.domain.PageImpl<>(List.of(version)));
@@ -501,7 +514,7 @@ class SkillControllerTest {
                 eq("1.1.0"),
                 eq((Long) null),
                 eq((String) null),
-                eq(Map.<Long, NamespaceRole>of())))
+                eq(Map.<Long, NamespaceRole>of()), eq(Set.of())))
                 .thenReturn(new SkillQueryService.SkillVersionCompareDTO(
                         "1.0.0",
                         "1.1.0",
@@ -545,7 +558,7 @@ class SkillControllerTest {
                 eq("1.0.0"),
                 eq((Long) null),
                 eq((String) null),
-                eq(Map.<Long, NamespaceRole>of())))
+                eq(Map.<Long, NamespaceRole>of()), eq(Set.of())))
                 .thenThrow(new DomainBadRequestException("error.skill.version.compare.same"));
 
         mockMvc.perform(get("/api/v1/skills/team/demo/versions/compare")

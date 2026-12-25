@@ -6,6 +6,7 @@ import com.iflytek.skillhub.auth.oauth.AccountMergedException;
 import com.iflytek.skillhub.auth.oauth.AccountPendingException;
 import com.iflytek.skillhub.auth.oauth.CasdoorProfileClaims;
 import com.iflytek.skillhub.auth.oauth.CasdoorRegistration;
+import com.iflytek.skillhub.auth.oauth.LocalizedOAuthLoginException;
 import com.iflytek.skillhub.auth.oauth.OAuthClaims;
 import com.iflytek.skillhub.auth.oauth.SystemAccountLoginException;
 import com.iflytek.skillhub.auth.rbac.PlatformPrincipal;
@@ -22,8 +23,6 @@ import com.iflytek.skillhub.domain.user.UserStatus;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DataIntegrityViolationException;
-import org.springframework.security.oauth2.core.OAuth2AuthenticationException;
-import org.springframework.security.oauth2.core.OAuth2Error;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.TransactionDefinition;
@@ -198,18 +197,21 @@ public class IdentityBindingService {
     private static String casdoorUsername(OAuthClaims claims) {
         String username = claims.oidcUsername();
         if (username == null || !CASDOOR_USERNAME.matcher(username).matches()) {
-            throw new OAuth2AuthenticationException(new OAuth2Error("invalid_casdoor_username"));
+            throw new LocalizedOAuthLoginException("invalid_casdoor_username",
+                    "error.auth.casdoor.invalidUsername", null);
         }
         String lower = username.toLowerCase(Locale.ROOT);
         if (RESERVED_IDS.contains(lower) || LEGACY_USER_ID.matcher(lower).matches()) {
-            throw new OAuth2AuthenticationException(new OAuth2Error("casdoor_username_unavailable"));
+            throw new LocalizedOAuthLoginException("casdoor_username_unavailable",
+                    "error.auth.casdoor.reservedUsername", null);
         }
         return username;
     }
 
     private RuntimeException accountCreationFailure(OAuthClaims claims, DataIntegrityViolationException conflict) {
         if (casdoorRegistration.matches(claims.provider()) && userRepo.findById(casdoorUsername(claims)).isPresent()) {
-            return new OAuth2AuthenticationException(new OAuth2Error("casdoor_username_unavailable"), conflict);
+            return new LocalizedOAuthLoginException("casdoor_username_unavailable",
+                    "error.auth.casdoor.usernameTaken", conflict);
         }
         return conflict;
     }

@@ -335,7 +335,11 @@ public class PostgresFullTextQueryService implements SearchQueryService, SkillDi
         // Authorize against the current aggregate, even while its asynchronous index is stale.
         sql.append("AND (s.visibility = 'PUBLIC' ");
         if (!query.publicOnly() && query.visibilityScope().userId() != null) {
-            sql.append("OR (s.visibility = 'NAMESPACE_ONLY' AND s.namespace_id IN :memberNamespaceIds) ");
+            if (query.visibilityScope().platformWideAccess()) {
+                sql.append("OR s.visibility IN ('NAMESPACE_ONLY', 'PRIVATE') ");
+            } else {
+                sql.append("OR (s.visibility = 'NAMESPACE_ONLY' AND s.namespace_id IN :memberNamespaceIds) ");
+            }
         }
         sql.append(") ");
 

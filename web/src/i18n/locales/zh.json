@@ -595,6 +595,9 @@
     "tabEnterprise": "组织登录",
     "tabPersonal": "个人登录",
     "loginMode": "登录方式",
+    "oauthFailed": "登录失败",
+    "oauthRetry": "请重试。如果仍无法登录，请联系系统管理员。",
+    "checkingSession": "正在验证登录状态…",
     "enterpriseSignInUnavailable": "组织登录未能完成。请重新发起组织登录。如果仍无法登录，请联系组织管理员。",
     "enterpriseTitle": "企业单点登录",
     "enterpriseHint": "使用管理员提供的组织短名查找登录方式。",
@@ -2935,7 +2938,7 @@
     "copied": "已复制",
     "presetDescriptions": {
       "readonly": "浏览、下载有权访问的 Skills",
-      "candidate": "上传 Skill，公开和空间内可见版本直接发布",
+      "candidate": "上传 Skill，向 semi 提交共享版本时需平台管理员审核",
       "private": "额外允许 PRIVATE 确认发布",
       "custom": "分别选择需要的能力"
     },
@@ -2943,7 +2946,7 @@
       "namespaceRead": "查看所属团队的成员列表。",
       "namespaceManage": "搜索、添加、移除团队成员及修改角色，包含成员查看权限。",
       "read": "访问当前账号有权读取的 Skill",
-      "submit": "上传 Skill、提交审核或重新发版。普通上传的公开和空间内可见版本直接发布。",
+      "submit": "上传 Skill、提交审核或重新发版。公开和空间内可见版本在团队空间直接发布，在 semi 需平台管理员审核。",
       "publishPrivate": "仅用于私有 Skill 的确认发布",
       "manage": "在现有权限内管理 Skill",
       "delete": "执行允许的 Skill 删除操作",
@@ -3124,7 +3127,8 @@
     "subtitle": "上传 Skill 包到 AI Asset",
     "reviewNotice": {
       "title": "发布说明",
-      "description": "公开或空间内可见的 Skill 通过校验后直接发布，无需安全扫描或人工审核。私有版本请查看提交结果。"
+      "description": "团队空间的公开或空间内可见版本通过校验后直接发布。私有版本请查看提交结果。",
+      "global": "上传到 semi 的版本须经平台管理员审核通过后才会发布。审核期间，原发布版仍可使用。"
     },
     "resubmitNotice": {
       "title": "重新提交 {{skill}} v{{version}}",
@@ -3180,6 +3184,7 @@
     "settings": "发布设置",
     "cardPreview": "使用者卡片预览",
     "confirmDetails": "确认提交信息",
+    "submitForReview": "提交审核",
     "confirmHint": "核对版本、可见范围与简介后提交。",
     "confirmProcessing": "公开或空间内可见的版本将在校验通过后立即发布，请确认可见范围。",
     "backToEdit": "返回编辑",

@@ -1,5 +1,6 @@
 import { VersionBumpSelect, type VersionBump } from '@/features/skill/version-bump-select'
 import { formatNamespaceCoordinate, formatSkillCoordinate } from '@/shared/lib/skill-coordinate'
+import { isBuiltinNamespace } from '@/shared/lib/builtin-namespace'
 import { useEffect, useId, useRef, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useNavigate, useSearch } from '@tanstack/react-router'
@@ -241,7 +242,14 @@ function PublishForm({ onContinuePublish }: { onContinuePublish: () => void }) {
   const { options, visibility, privateRestricted } = resolveUploadVisibility(selectedNamespace, requestedVisibility, canChoosePrivate)
   const visibilityInvalid = privateRestricted || !visibility || isLoadingNamespaces
   const canSubmit = resourceReady && (avatarOnly || !visibilityInvalid) && !ownerReadOnly && !isPackaging && (!selectedFile || packagePreview.isSuccess) && displayName.trim().length <= 200 && (avatarOnly || (!shortInvalid && !overviewInvalid && !readingOverview && !readingPublished && !publishedFailed)) && !!namespaceSlug && avatarEdit.ready && !avatarUnavailable && !isBusy && (selectedFile !== null || (isUpdate && avatarEdit.action !== 'KEEP'))
-  const namespaceOnlyLabel = selectedNamespace?.type === 'GLOBAL'
+  const isGlobal = selectedNamespace ? selectedNamespace.type === 'GLOBAL' : isBuiltinNamespace(namespaceSlug)
+  const requiresPlatformReview = isGlobal && !avatarOnly && (visibility === 'PUBLIC' || visibility === 'NAMESPACE_ONLY')
+  const visibilityHelp = !avatarOnly && !visibility
+    ? 'publish.noVisibilityHint'
+    : !avatarOnly && privateRestricted
+      ? 'publish.privateVisibilityRestricted'
+      : requiresPlatformReview ? 'publish.reviewNotice.global' : 'publish.reviewNotice.description'
+  const namespaceOnlyLabel = isGlobal
     ? t('publish.visibilityOptions.loggedInUsersOnly')
     : t('publish.visibilityOptions.namespaceOnly')
   const visibilityLabel = visibility === 'PUBLIC' ? t('publish.visibilityOptions.public')
@@ -568,7 +576,7 @@ function PublishForm({ onContinuePublish }: { onContinuePublish: () => void }) {
                 </Select>
                 <div id="publish-visibility-help" aria-live="polite" className="space-y-1 text-xs leading-5 text-muted-foreground">
                   {visibilityAdjusted && <p className="font-medium text-foreground">{t('publish.visibilityAdjusted', { visibility: visibilityLabel })}</p>}
-                  <p>{t(!avatarOnly && !visibility ? 'publish.noVisibilityHint' : !avatarOnly && privateRestricted ? 'publish.privateVisibilityRestricted' : 'publish.reviewNotice.description')}</p>
+                  <p>{t(visibilityHelp)}</p>
                 </div>
               </div>
             </div>
@@ -702,6 +710,7 @@ function PublishForm({ onContinuePublish }: { onContinuePublish: () => void }) {
         />
         <PublishConfirmationDialog
           open={confirmOpen}
+          requiresPlatformReview={requiresPlatformReview}
           onOpenChange={setConfirmOpen}
           displayName={displayName.trim() || packagePreview.data?.name || ''}
           coordinate={packagePreview.data?.name ? formatSkillCoordinate(namespaceSlug, packagePreview.data.name) : ''}

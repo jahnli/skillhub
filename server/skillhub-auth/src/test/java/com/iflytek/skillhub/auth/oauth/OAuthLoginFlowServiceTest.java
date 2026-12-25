@@ -401,42 +401,41 @@ class OAuthLoginFlowServiceTest {
     }
 
     @Test
-    void resolveFailureRedirect_maps_access_denied_to_user_facing_page() {
+    void resolveAccountFailureRedirect_maps_access_denied_to_user_facing_page() {
         OAuthLoginFlowService service = new OAuthLoginFlowService(
                 List.of(),
                 mock(AccessPolicy.class),
                 mock(IdentityBindingService.class)
         );
 
-        String redirect = service.resolveFailureRedirect(
-                new OAuth2AuthenticationException(new OAuth2Error("access_denied")),
-                "/settings/accounts"
+        String redirect = service.resolveAccountFailureRedirect(
+                new OAuth2AuthenticationException(new OAuth2Error("access_denied"))
         );
 
         assertThat(redirect).isEqualTo("/access-denied");
     }
 
     @Test
-    void resolveFailureRedirect_mapsMergedAccountToAccessDenied() {
+    void resolveAccountFailureRedirect_mapsMergedAccountToAccessDenied() {
         OAuthLoginFlowService service = new OAuthLoginFlowService(
                 List.of(),
                 mock(AccessPolicy.class),
                 mock(IdentityBindingService.class)
         );
 
-        assertThat(service.resolveFailureRedirect(new AccountMergedException(), null))
+        assertThat(service.resolveAccountFailureRedirect(new AccountMergedException()))
                 .isEqualTo("/access-denied");
     }
 
     @Test
-    void resolveFailureRedirect_mapsSystemAccountToAccessDenied() {
+    void resolveAccountFailureRedirect_mapsSystemAccountToAccessDenied() {
         OAuthLoginFlowService service = new OAuthLoginFlowService(
                 List.of(),
                 mock(AccessPolicy.class),
                 mock(IdentityBindingService.class)
         );
 
-        assertThat(service.resolveFailureRedirect(new SystemAccountLoginException(), null))
+        assertThat(service.resolveAccountFailureRedirect(new SystemAccountLoginException()))
                 .isEqualTo("/access-denied");
     }
 

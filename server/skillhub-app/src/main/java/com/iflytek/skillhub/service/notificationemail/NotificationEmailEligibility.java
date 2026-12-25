@@ -59,7 +59,13 @@ public class NotificationEmailEligibility {
             return recipients.resolvePlatformSkillAdmins().contains(user);
         }
         if ("REVIEW_SUBMITTED".equals(type)) {
-            return recipients.resolveNamespaceAdmins(skill.getNamespaceId()).contains(user);
+            var namespace = namespaces.findById(skill.getNamespaceId()).orElse(null);
+            if (namespace == null) {
+                return false;
+            }
+            return namespace.getType() == NamespaceType.GLOBAL
+                    ? recipients.resolvePlatformSkillAdmins().contains(user)
+                    : recipients.resolveNamespaceAdmins(skill.getNamespaceId()).contains(user);
         }
         var account = accounts.findById(user).orElse(null);
         var namespace = namespaces.findById(skill.getNamespaceId()).orElse(null);

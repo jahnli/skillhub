@@ -1,11 +1,14 @@
 import { buildApiUrl } from '@/api/client'
 import type { components } from '@/api/generated/schema'
-import { avatarProfileRoles, type ContactProfile } from './avatar-profile'
+import { avatarProfileForViewer, avatarProfileRoles, type ContactProfile } from './avatar-profile'
 
 /** Shared mapping for the authenticated directory fields on skill publisher and liker cards. */
-export function getSkillDirectoryProfile(profile: components['schemas']['SkillPublisherProfileResponse']): ContactProfile {
+export function getSkillDirectoryProfile(
+  profile: components['schemas']['SkillPublisherProfileResponse'],
+  viewerRoles?: readonly string[],
+): ContactProfile {
   const url = profile.avatarUrl?.trim()
-  return {
+  return avatarProfileForViewer({
     name: profile.displayName,
     feishuOpenId: profile.feishuOpenId,
     userId: profile.username,
@@ -24,5 +27,5 @@ export function getSkillDirectoryProfile(profile: components['schemas']['SkillPu
     phone: profile.phone,
     birthday: profile.birthday,
     ethnicity: profile.ethnicity,
-  }
+  }, viewerRoles)
 }
