@@ -1,3 +1,4 @@
+import { useHaloSwitch } from '@semi-intl/avatar/shockwave-halo'
 import { Tooltip } from '@/shared/ui/tooltip'
 import { Moon, Sun } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
@@ -10,7 +11,8 @@ interface ThemeToggleProps {
 
 export function ThemeToggle({ className }: ThemeToggleProps) {
   const { t } = useTranslation()
-  const { theme, toggleTheme } = useTheme()
+  const { theme, setTheme } = useTheme()
+  const changeTheme = useHaloSwitch(theme, setTheme)
   const isDark = theme === 'dark'
   const label = isDark ? t('theme.switchToLight') : t('theme.switchToDark')
   const accessibleName = t('theme.darkMode')
@@ -22,7 +24,7 @@ export function ThemeToggle({ className }: ThemeToggleProps) {
         role="switch"
         aria-label={accessibleName}
         aria-checked={isDark}
-        onClick={toggleTheme}
+        onClick={event => changeTheme(isDark ? 'light' : 'dark', event.currentTarget)}
         className={cn(
           'group relative inline-flex h-6 w-11 shrink-0 items-center rounded-full border border-border/50 bg-muted/60 px-0.5 text-muted-foreground transition-[background-color,border-color] duration-150 hover:border-border focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-ring/15',
           className,

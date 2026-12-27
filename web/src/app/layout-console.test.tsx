@@ -4,6 +4,7 @@ import { cleanup, fireEvent, render as testingRender, screen, within } from '@te
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import type { SitePresentationSettings } from '@/api/site-presentation'
 import { defaultSitePresentation } from '@/shared/hooks/use-site-presentation'
+import { applyTheme, THEME_STORAGE_KEY } from '@/shared/lib/theme'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 let presentationSettings: SitePresentationSettings | undefined
@@ -12,6 +13,7 @@ let resolvedPathname = '/dashboard'
 let roles: string[] = []
 let canChangePassword = false
 let namespaceRole: 'OWNER' | 'ADMIN' | 'MEMBER' | undefined
+const changeLanguage = vi.fn()
 
 vi.mock('@tanstack/react-router', () => ({
   Outlet: () => <div data-testid="outlet">page-content</div>,
@@ -20,7 +22,7 @@ vi.mock('@tanstack/react-router', () => ({
 }))
 vi.mock('react-i18next', async () => ({
   ...await vi.importActual<typeof import('react-i18next')>('react-i18next'),
-  useTranslation: () => ({ t: (key: string) => key, i18n: { language: 'en', resolvedLanguage: 'en' } }),
+  useTranslation: () => ({ t: (key: string) => key, i18n: { language: 'en', resolvedLanguage: 'en', changeLanguage } }),
 }))
 vi.mock('@/shared/hooks/use-site-presentation', async (original) => {
   const actual = await original<typeof import('@/shared/hooks/use-site-presentation')>()
@@ -28,8 +30,6 @@ vi.mock('@/shared/hooks/use-site-presentation', async (original) => {
 })
 vi.mock('@/shared/hooks/use-namespace-queries', () => ({ useMyNamespaces: () => ({ data: namespaceRole ? [{ type: 'TEAM', currentUserRole: namespaceRole, status: 'ACTIVE', slug: 'design' }] : [] }) }))
 vi.mock('@/features/auth/use-auth', () => ({ useAuth: () => ({ user: { userId: 'test-reader', displayName: 'Reader', platformRoles: roles, canChangePassword }, isLoading: false }) }))
-vi.mock('@/shared/components/language-switcher', () => ({ LanguageSwitcher: () => null }))
-vi.mock('@/shared/components/theme-toggle', () => ({ ThemeToggle: () => null }))
 vi.mock('@semi-intl/avatar/avatar', () => ({ UserAvatarLink: () => null }))
 vi.mock('@/shared/components/user-menu', () => ({ UserMenu: () => null }))
 vi.mock('@/features/notification/notification-bell', () => ({ NotificationBell: () => null }))
@@ -48,6 +48,100 @@ function render(ui: ReactNode) {
 
 beforeEach(() => { presentationSettings = undefined; pathname = '/dashboard'; resolvedPathname = pathname; roles = []; canChangePassword = false; namespaceRole = undefined })
 afterEach(cleanup)
+
+describe('header preference switches', () => {
+  function mockDisplay(desktop: boolean, reduced = false) {
+    vi.stubGlobal('matchMedia', (query: string) => ({
+      matches: query.includes('prefers-reduced-motion') ? reduced : desktop,
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    }))
+    vi.spyOn(document.documentElement, 'clientWidth', 'get').mockReturnValue(desktop ? 1280 : 390)
+    vi.spyOn(document.documentElement, 'clientHeight', 'get').mockReturnValue(800)
+  }
+
+  afterEach(() => {
+    vi.unstubAllGlobals()
+    vi.restoreAllMocks()
+    changeLanguage.mockClear()
+    window.localStorage.removeItem(THEME_STORAGE_KEY)
+    applyTheme('light')
+  })
+
+  it.each([
+    { desktop: true, reduced: false },
+    { desktop: true, reduced: true },
+    { desktop: false, reduced: false },
+  ])('shares one wave across both controls on desktop only ($desktop, reduced=$reduced)', ({ desktop, reduced }) => {
+    mockDisplay(desktop, reduced)
+    render(<Layout />)
+    const header = within(screen.getByRole('banner'))
+    const theme = header.getByRole('switch')
+    const language = header.getByRole('button', { name: 'English' })
+    const waves = () => document.querySelectorAll<HTMLElement>('[data-comp$="/ShockwaveHalo"]')
+    vi.spyOn(theme, 'getBoundingClientRect').mockReturnValue(new DOMRect(100, 0, 40, 24))
+    vi.spyOn(language, 'getBoundingClientRect').mockReturnValue(new DOMRect(150, 0, 80, 24))
+
+    fireEvent.click(language)
+    fireEvent.click(header.getByRole('menuitem', { name: 'English' }))
+    expect(changeLanguage).not.toHaveBeenCalled()
+    expect(header.queryByRole('menu')).toBeNull()
+    expect(waves()).toHaveLength(0)
+
+    fireEvent.click(theme)
+    expect(window.localStorage.getItem(THEME_STORAGE_KEY)).toBe('dark')
+    expect(waves()).toHaveLength(desktop ? 1 : 0)
+    if (desktop) {
+      expect(waves()[0].style.getPropertyValue('--si-halo-x')).toBe('120px')
+      expect(waves()[0].hasAttribute('data-moving')).toBe(!reduced)
+    }
+
+    fireEvent.click(language)
+    fireEvent.click(header.getByRole('menuitem', { name: '中文' }))
+    expect(changeLanguage).toHaveBeenCalledWith('zh')
+    expect(document.activeElement).toBe(language)
+    expect(header.queryByRole('menu')).toBeNull()
+    expect(waves()).toHaveLength(desktop ? 1 : 0)
+    if (desktop) expect(waves()[0].style.getPropertyValue('--si-halo-x')).toBe('190px')
+  })
+
+  it('only requests a refraction map while the public page fits the viewport', () => {
+    pathname = resolvedPathname = '/'
+    mockDisplay(true)
+    vi.stubGlobal('SVGFEDisplacementMapElement', class {})
+    const canvas = vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null)
+    const { container } = render(<Layout />)
+    const frame = container.firstElementChild!
+    vi.spyOn(frame, 'clientWidth', 'get').mockReturnValue(1280)
+    const height = vi.spyOn(frame, 'clientHeight', 'get').mockReturnValue(800)
+    const documentHeight = vi.spyOn(document.documentElement, 'scrollHeight', 'get').mockReturnValue(800)
+    const theme = screen.getByRole('switch')
+    fireEvent.resize(window)
+    fireEvent.click(theme)
+    expect(canvas).toHaveBeenCalledWith('2d')
+    expect(theme.getAttribute('aria-checked')).toBe('true')
+
+    canvas.mockClear()
+    height.mockReturnValue(1800)
+    fireEvent.resize(window)
+    fireEvent.click(theme)
+    expect(canvas).not.toHaveBeenCalled()
+    expect(theme.getAttribute('aria-checked')).toBe('false')
+    expect(document.querySelector('[data-comp$="/ShockwaveHalo"]')).toBeTruthy()
+
+    // An alert above a full-height frame also makes the document scroll.
+    height.mockReturnValue(800)
+    documentHeight.mockReturnValue(845)
+    fireEvent.resize(window)
+    fireEvent.click(theme)
+    expect(canvas).not.toHaveBeenCalled()
+
+    documentHeight.mockReturnValue(800)
+    fireEvent.resize(window)
+    fireEvent.click(theme)
+    expect(canvas).toHaveBeenCalledWith('2d')
+  })
+})
 
 describe('shared console layout composition', () => {
   it.each(['USER', 'AUDITOR', 'SUPER_ADMIN'])('links to the overview from favorites for %s', (role) => {

@@ -51,3 +51,4 @@
 | 045 | 2026-12-21 | 「数据总览」首次加载或切换到无缓存的日期范围时显示骨架屏。切换日期时保留已选部门路径，隐藏上一期统计。后台刷新保留当前结果，请求期间暂时禁用部门选择器。 | [详情](details/045-overview-loading.md) |
 | 046 | 2026-12-24 | 主动 OAuth 登录失败后，登录页显示可公开的原因或通用重试提示，保留安全的站内返回路径并跳过自动登录。Casdoor 静默登录期间显示验证状态，失败时结束等待，不弹出错误或跳转。 | [详情](details/046-oauth-login-failure.md) |
 | 047 | 2026-12-19 | 中文界面的 GitHub 同步 Skill 市场卡片及悬浮提示使用内置中文简介。去除首尾空白后按原文精确匹配，未匹配时保留原文。平台 Skill、其他卡片样式和其他语言沿用原简介。 | `web/src/features/skill/skill-card.tsx`、`web/src/i18n/locales/zh-github-skill-summaries.json`、`web/src/features/skill/skill-card-summary.test.tsx` |
+| 048 | 2026-12-27 | 桌面端切换主题或语言时，光波从顶栏对应按钮中心向四周扩散。仅在页面容器与视口等大且文档无需滚动时启用折射，长页面保留原有滚动。开启减少动态效果时光波原地淡入淡出，移动端直接切换。 | `web/src/app/layout.tsx`、`web/src/shared/components/theme-toggle.tsx`、`web/src/shared/components/language-switcher.tsx` |

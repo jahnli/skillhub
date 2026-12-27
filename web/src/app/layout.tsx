@@ -1,3 +1,5 @@
+import { ShockwaveHalo } from '@semi-intl/avatar/shockwave-halo'
+import '@semi-intl/avatar/shockwave-halo.css'
 import { Tooltip } from '@/shared/ui/tooltip'
 import { PRODUCT_NAME } from '@/shared/lib/brand'
 import { Suspense, useEffect, useRef, useState } from 'react'
@@ -39,6 +41,8 @@ export function Layout() {
   const { user, isLoading } = useAuth()
   const [isHeaderElevated, setIsHeaderElevated] = useState(false)
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
+  const frameRef = useRef<HTMLDivElement>(null)
+  const [lensTarget, setLensTarget] = useState<HTMLDivElement | null>(null)
   const previousPathnameRef = useRef(pathname)
   const contentLayoutPathname = resolveAppMainContentPathname(pathname, resolvedPathname)
   const mainContentLayout = getAppMainContentLayout(contentLayoutPathname)
@@ -68,6 +72,29 @@ export function Layout() {
   useEffect(() => {
     syncDocumentLanguage(i18n.resolvedLanguage ?? i18n.language)
   }, [i18n.language, i18n.resolvedLanguage])
+
+  // Public pages can grow past the viewport. Keep document scrolling and
+  // only refract when the opaque frame fits the viewport-sized filter.
+  useEffect(() => {
+    const frame = frameRef.current
+    if (!frame || typeof ResizeObserver === 'undefined') return
+    const updateTarget = () => {
+      const viewport = document.documentElement
+      const fits = frame.clientWidth === viewport.clientWidth
+        && frame.clientHeight === viewport.clientHeight
+        && viewport.scrollHeight <= viewport.clientHeight
+      setLensTarget(fits ? frame : null)
+    }
+    const observer = new ResizeObserver(updateTarget)
+    observer.observe(frame)
+    // The site settings alert can push the whole frame down without resizing it.
+    observer.observe(document.body)
+    window.addEventListener('resize', updateTarget)
+    return () => {
+      observer.disconnect()
+      window.removeEventListener('resize', updateTarget)
+    }
+  }, [])
 
   useEffect(() => {
     const updateHeaderElevation = () => {
@@ -117,7 +144,7 @@ export function Layout() {
   }
 
   return (
-    <div className={`${showSidebar ? 'h-screen supports-[height:100dvh]:h-dvh overflow-hidden' : 'min-h-screen'} flex flex-col relative`} style={{ background: 'var(--bg-page, hsl(var(--background)))' }}>
+    <div ref={frameRef} className={`${showSidebar ? 'h-screen supports-[height:100dvh]:h-dvh overflow-hidden' : 'min-h-screen'} flex flex-col relative`} style={{ background: 'var(--bg-page, hsl(var(--background)))' }}>
       {/* Clip only the decorative layer so in-tree Select/Dropdown are not cropped. */}
       <div className="pointer-events-none absolute inset-0 z-0 overflow-x-clip" aria-hidden>
         <div
@@ -183,8 +210,10 @@ export function Layout() {
               {mobileMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
             </button>
           ) : null}
-          <ThemeToggle />
-          <LanguageSwitcher />
+          <ShockwaveHalo target={lensTarget}>
+            <ThemeToggle />
+            <LanguageSwitcher />
+          </ShockwaveHalo>
           {user && <NotificationBell />}
           {isLoading ? null : user ? (
             <UserMenu user={user} />

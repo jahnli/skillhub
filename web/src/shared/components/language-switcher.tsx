@@ -1,3 +1,4 @@
+import { useHaloSwitch } from '@semi-intl/avatar/shockwave-halo'
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/shared/ui/button'
@@ -19,6 +20,7 @@ interface LanguageSwitcherProps {
 export function LanguageSwitcher({ className }: LanguageSwitcherProps) {
   const { i18n } = useTranslation()
   const rootRef = useRef<HTMLDivElement | null>(null)
+  const triggerRef = useRef<HTMLButtonElement>(null)
   const [open, setOpen] = useState(false)
 
   const languages = [
@@ -32,6 +34,7 @@ export function LanguageSwitcher({ className }: LanguageSwitcherProps) {
   // Primary language code only (strip region, e.g. ru-RU → ru).
   const currentLangCode = (i18n.resolvedLanguage || i18n.language || fallbackLanguage.code).split('-')[0]
   const currentLanguage = languages.find((lang) => lang.code === currentLangCode) || fallbackLanguage
+  const switchLanguage = useHaloSwitch(currentLangCode, code => void i18n.changeLanguage(code))
 
   useEffect(() => {
     if (!open) {
@@ -51,13 +54,15 @@ export function LanguageSwitcher({ className }: LanguageSwitcherProps) {
   }, [open])
 
   const changeLanguage = (langCode: string) => {
-    void i18n.changeLanguage(langCode)
     setOpen(false)
+    triggerRef.current?.focus({ preventScroll: true })
+    switchLanguage(langCode, triggerRef.current)
   }
 
   return (
     <div ref={rootRef} className="relative">
       <Button data-analytics-id="navigation.language.open"
+        ref={triggerRef}
         type="button"
         variant="ghost"
         size="sm"
