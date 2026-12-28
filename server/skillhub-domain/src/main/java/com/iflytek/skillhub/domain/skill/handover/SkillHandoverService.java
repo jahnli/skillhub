@@ -137,13 +137,16 @@ public class SkillHandoverService {
                     // Release the unique pending slot before a replacement team request is inserted.
                     skillRepository.flush();
                 });
-        // Recheck responsibility after acquiring the namespace and pending request locks.
+        // A move may have committed while we waited for the original namespace lock.
         if (entityManager != null) {
             if (kind == SkillHandoverKind.TRANSFER) {
                 entityManager.refresh(skill, jakarta.persistence.LockModeType.PESSIMISTIC_WRITE);
             } else {
                 entityManager.refresh(skill);
             }
+        }
+        if (!namespace.getId().equals(skill.getNamespaceId())) {
+            throw new DomainConflictException("error.skill.move.source");
         }
 
         assertHandoverAllowed(skill);

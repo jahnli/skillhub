@@ -417,6 +417,18 @@ describe('SkillDetailPage', () => {
     expect(screen.queryByRole('tab', { name: /已发布/ })).toBeNull()
   })
 
+  it.each(['USER', 'SUPER_ADMIN'])('shows the move action only on team skills for %s', (role) => {
+    hasRoleMock.mockImplementation(candidate => candidate === role)
+    authState.user = { userId: role === 'USER' ? 'owner-1' : 'admin-1', platformRoles: [role] }
+    const page = render(<SkillDetailPage />)
+    expect(screen.queryByRole('button', { name: 'skillNamespaceMove.title' })).toBeNull()
+
+    routeParams.namespace = 'eed'
+    useSkillDetailMock.mockReturnValue({ data: createSkill({ namespace: 'eed' }), isLoading: false, isFetching: false, error: null })
+    page.rerender(<SkillDetailPage />)
+    expect(screen.getByRole('button', { name: 'skillNamespaceMove.title' })).toBeTruthy()
+  })
+
   it('does not turn an old global route into a semi resource', () => {
     routeParams.namespace = 'global'
     useSkillDetailMock.mockReturnValue({ data: null, isLoading: false, error: new Error('Namespace not found') })
