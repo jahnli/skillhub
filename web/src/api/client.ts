@@ -3587,18 +3587,19 @@ export const adminApi = {
 }
 
 export const notificationApi = {
-  async list(params: { page?: number; size?: number; category?: string }) {
+  async list(params: { page?: number; size?: number; category?: string }, signal?: AbortSignal) {
     const searchParams = new URLSearchParams()
     if (params.page !== undefined) searchParams.set('page', String(params.page))
     if (params.size !== undefined) searchParams.set('size', String(params.size))
     if (params.category) searchParams.set('category', params.category)
     return fetchJson<{ items: NotificationItem[]; total: number; page: number; size: number }>(
       `${WEB_API_PREFIX}/notifications?${searchParams.toString()}`,
+      { signal },
     )
   },
 
-  async getUnreadCount() {
-    return fetchJson<NotificationUnreadCount>(`${WEB_API_PREFIX}/notifications/unread-count`)
+  async getUnreadCount(signal?: AbortSignal) {
+    return fetchJson<NotificationUnreadCount>(`${WEB_API_PREFIX}/notifications/unread-count`, { signal })
   },
 
   async markRead(id: number) {

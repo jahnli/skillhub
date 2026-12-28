@@ -1,6 +1,6 @@
-import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient, type QueryClient, type QueryFunctionContext } from '@tanstack/react-query'
 import { notificationApi } from '@/api/client'
-import type { NotificationItem, PagedResponse } from '@/api/types'
+import type { NotificationItem, NotificationUnreadCount, PagedResponse } from '@/api/types'
 import { decrementUnreadCount, resetUnreadCount } from './notification-unread-cache'
 import { getNotificationQueryKeyScope } from './notification-session'
 
@@ -79,7 +79,7 @@ export function getNotificationListQueryOptions(
 ) {
   return {
     queryKey: NOTIFICATION_QUERY_KEYS.list(userId, page, size, category),
-    queryFn: () => notificationApi.list({ page, size, category }),
+    queryFn: ({ signal }: QueryFunctionContext) => notificationApi.list({ page, size, category }, signal),
     enabled: !!userId,
     staleTime: 0,
     refetchInterval: NOTIFICATION_POLL_INTERVAL_MS,
@@ -90,7 +90,23 @@ export function getNotificationListQueryOptions(
 export function getUnreadCountQueryOptions(userId?: string | null) {
   return {
     queryKey: NOTIFICATION_QUERY_KEYS.unreadCount(userId),
-    queryFn: () => notificationApi.getUnreadCount(),
+    queryFn: ({ client, queryKey, signal }: QueryFunctionContext) => {
+      const request = notificationApi.getUnreadCount(signal)
+      // Let React Query handle the original request, including retries and errors.
+      void request.then((unread) => {
+        const previous = client.getQueryData<NotificationUnreadCount>(queryKey)
+        if (signal.aborted || unread.count <= (previous?.count ?? 0)) return
+        // Only an unfiltered first page contradicts a positive badge. Resetting
+        // refetches open lists and drops stale empty results for closed ones.
+        void client.resetQueries({
+          queryKey: [...getNotificationQueryKeyScope(userId), 'list', 0],
+          predicate: (query) =>
+            query.queryKey.length === NOTIFICATION_QUERY_KEYS.list(userId).length
+            && !client.getQueryData<NotificationPage>(query.queryKey)?.items.length,
+        })
+      }, () => {})
+      return request
+    },
     enabled: !!userId,
     staleTime: 0,
     refetchInterval: NOTIFICATION_POLL_INTERVAL_MS,

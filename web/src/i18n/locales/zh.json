@@ -3617,6 +3617,7 @@
   "notification": {
     "title": "通知",
     "empty": "暂无通知",
+    "loadFailed": "通知加载失败，请稍后重试。",
     "markAllRead": "全部标记已读",
     "deleteRead": "删除已读通知",
     "viewAll": "查看全部通知",

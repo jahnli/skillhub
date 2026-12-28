@@ -3607,6 +3607,7 @@
   "notification": {
     "title": "알림",
     "empty": "알림 없음",
+    "loadFailed": "알림을 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.",
     "markAllRead": "모두 읽음으로 표시",
     "deleteRead": "읽은 알림 삭제",
     "viewAll": "모든 알림 보기",
