@@ -79,6 +79,17 @@ class SkillVisibilityPostgresTest {
     @Autowired PlatformTransactionManager transactions;
 
     @Test
+    void reviewAccessChecksTheNamespaceOfBothSkillAndVersionSubjects() {
+        Fixture subject = fixture();
+        Fixture other = fixture();
+
+        assertThat(reviews.isSkillOutsideReviewNamespace(subject.namespaceId(), subject.skillId(), null)).isFalse();
+        assertThat(reviews.isSkillOutsideReviewNamespace(subject.namespaceId(), null, subject.publishedId())).isFalse();
+        assertThat(reviews.isSkillOutsideReviewNamespace(other.namespaceId(), subject.skillId(), null)).isTrue();
+        assertThat(reviews.isSkillOutsideReviewNamespace(other.namespaceId(), null, subject.publishedId())).isTrue();
+    }
+
+    @Test
     void concurrentScopeSubmissionsPersistOnlyOnePendingRequest() throws Exception {
         Fixture fixture = fixture();
         CountDownLatch start = new CountDownLatch(1);
@@ -257,8 +268,8 @@ class SkillVisibilityPostgresTest {
             SkillVersion uploaded = new SkillVersion(skill.getId(), "2.0.0", owner);
             uploaded.setStatus(SkillVersionStatus.UPLOADED);
             uploaded = versions.saveAndFlush(uploaded);
-            return new Fixture(skill.getId(), published.getId(), uploaded.getId(), owner);
+            return new Fixture(ns.getId(), skill.getId(), published.getId(), uploaded.getId(), owner);
         });
     }
-    private record Fixture(Long skillId, Long publishedId, Long uploadedId, String owner) {}
+    private record Fixture(Long namespaceId, Long skillId, Long publishedId, Long uploadedId, String owner) {}
 }

@@ -2295,22 +2295,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/web/skill-namespace-moves/{skillId}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: operations["moveSkillNamespace"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/web/reviews/{id}/withdraw": {
         parameters: {
             query?: never;
@@ -7939,22 +7923,6 @@ export interface paths {
             cookie?: never;
         };
         get: operations["uploadPreview_1"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/web/skill-namespace-moves/{skillId}/targets": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["namespaceMoveTargets"];
         put?: never;
         post?: never;
         delete?: never;
@@ -14050,10 +14018,6 @@ export interface components {
             /** Format: date-time */
             expiresAt: string;
         };
-        MoveSkillNamespaceRequest: {
-            source: string;
-            target: string;
-        };
         ReviewActionRequest: {
             comment?: string;
         };
@@ -17149,21 +17113,6 @@ export interface components {
             currentVersion?: string;
             /** @description Estimated platform version; not reserved and recalculated on submission */
             version?: string;
-        };
-        ApiResponseListMoveNamespaceTarget: {
-            /** Format: int32 */
-            code?: number;
-            msg?: string;
-            data?: components["schemas"]["MoveNamespaceTarget"][];
-            /** Format: date-time */
-            timestamp?: string;
-            requestId?: string;
-            errorCode?: string;
-            errorArgs?: string[];
-        };
-        MoveNamespaceTarget: {
-            slug: string;
-            displayName?: string;
         };
         ApiResponseReviewSkillDetailResponse: {
             /** Format: int32 */
@@ -25872,32 +25821,6 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ApiResponseSkillAvatarUploadResponse"];
-                };
-            };
-        };
-    };
-    moveSkillNamespace: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                skillId: number;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["MoveSkillNamespaceRequest"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["ApiResponseVoid"];
                 };
             };
         };
@@ -35871,28 +35794,6 @@ export interface operations {
                 };
                 content: {
                     "*/*": string;
-                };
-            };
-        };
-    };
-    namespaceMoveTargets: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                skillId: number;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["ApiResponseListMoveNamespaceTarget"];
                 };
             };
         };

@@ -13,7 +13,7 @@ public class Skill {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(name = "namespace_id", nullable = false)
+    @Column(name = "namespace_id", nullable = false, updatable = false)
     private Long namespaceId;
 
     @Column(nullable = false, length = 100)
@@ -120,11 +120,6 @@ public class Skill {
     // Getters
     public Long getId() {
         return id;
-    }
-
-    public void moveToNamespace(Long targetId) {
-        this.namespaceId = java.util.Objects.requireNonNull(targetId);
-        this.ownershipRevision++;
     }
 
     public Long getNamespaceId() {

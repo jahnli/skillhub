@@ -8,11 +8,11 @@
 
 ## 空间名称与坐标
 
-Skill 市场范围、我的技能、发布、套件编辑、审核中心和[迁移目标](033-skill-namespace-move.md)的空间选项并列显示名称与坐标。内置空间显示本地化名称及 `@semi`，团队空间显示自定义名称及 `@semi/空间标识`。团队名称为空时用空间标识补位。空间管理列表及详情标题沿用同一格式，「我的命名空间」也使用完整坐标标签。
+Skill 市场范围、我的技能、发布、套件编辑和审核中心的空间选项并列显示名称与坐标。内置空间显示本地化名称及 `@semi`，团队空间显示自定义名称及 `@semi/空间标识`。团队名称为空时用空间标识补位。空间管理列表及详情标题沿用同一格式，「我的命名空间」也使用完整坐标标签。
 
 组织空间授权、默认入会规则及其审计筛选也显示可用的空间坐标。入会目标缺少标识时保留原有名称或 ID。下拉框中较长的名称和坐标按可用宽度截断，完整内容的提示方式见[悬浮提示](029-unified-tooltips.md)。
 
-候选范围和提交值沿用各入口的权限与接口约定。市场筛选、发布和迁移仍使用空间标识，组织授权与入会规则仍使用空间 ID。迁移与旧坐标兼容限制见[内置命名空间迁移](016-builtin-namespace-semi.md)。
+候选范围和提交值沿用各入口的权限与接口约定。市场筛选和发布仍使用空间标识，组织授权与入会规则仍使用空间 ID。迁移与旧坐标兼容限制见[内置命名空间迁移](016-builtin-namespace-semi.md)。
 
 ## Skill 与套件的集团 / 部门标签
 
@@ -46,7 +46,7 @@ Skill 市场范围、我的技能、发布、套件编辑、审核中心和[迁�
 - `web/src/features/namespace/namespace-header.tsx`：空间详情标题、说明和头像替代文字。
 - `web/src/pages/dashboard/publish.tsx`、`web/src/pages/dashboard/publish-display-name.test.tsx`：发布页并列显示本地化名称和空间坐标标签，提交值使用命名空间标识。
 - `web/src/shared/components/namespace-select.tsx`、`web/src/features/search/market-scope-select.tsx`、`web/src/features/review/review-center-filter-form.tsx` 统一选项、选中值和审核范围提示。
-- `web/src/pages/dashboard/my-skills.tsx`、`web/src/pages/dashboard/suite-editor.tsx`、`web/src/features/skill/skill-namespace-move-dialog.tsx`、`web/src/pages/admin/namespaces.tsx` 复用空间名称及坐标。
+- `web/src/pages/dashboard/my-skills.tsx`、`web/src/pages/dashboard/suite-editor.tsx`、`web/src/pages/admin/namespaces.tsx` 复用空间名称及坐标。
 - `web/src/features/organization/organization-namespace-entitlements.tsx`、`web/src/features/namespace-enrollment/enrollment-rule.tsx`、`web/src/features/namespace-enrollment/enrollment-history.tsx` 保留按 ID 选择空间的行为。
 - `web/src/shared/lib/skill-coordinate.ts`、`web/src/shared/components/namespace-badge.tsx`：格式化 `@semi` / `@semi/空间标识` 并复用空间标签组件。
 - `server/skillhub-app/src/main/java/com/iflytek/skillhub/service/NamespacePortalQueryAppService.java`：当前成员范围内的公共空间优先排序及数据库分页。

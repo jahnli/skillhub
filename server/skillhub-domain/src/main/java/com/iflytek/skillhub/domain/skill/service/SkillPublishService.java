@@ -719,7 +719,7 @@ public class SkillPublishService {
             String shortDescription, String overview, boolean resetPresentation,
             Set<String> tokenCapabilities, Long requestedSkillId, SkillVersionBump versionBump) {
 
-        // Read settings under the same lock that protects coordinates against namespace moves.
+        // Keep namespace settings stable while validating and publishing.
         Namespace namespace = namespaceRepository.findSharedBySlug(namespaceSlug)
                 .orElseThrow(() -> new DomainBadRequestException("error.namespace.slug.notFound", namespaceSlug));
         assertNamespaceWritable(namespace);
