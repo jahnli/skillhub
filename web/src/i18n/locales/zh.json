@@ -2469,6 +2469,8 @@
     "rereleaseWarningTitle": "发布前风险提醒",
     "rereleaseWarningDescription": "检测到以下风险项。若你确认这些内容可以接受，仍可继续重新发布。",
     "rereleaseWarningConfirm": "继续重新发布",
+    "lastPublishedVersionHint": "仅剩一个已发布版本，无法撤回。请先发布新版本。",
+    "yankVersionErrorTitle": "撤回版本失败",
     "yankVersion": "撤回当前版本",
     "promoteToGlobal": "申请提升到全局",
     "promotionSectionTitle": "提升到全局",

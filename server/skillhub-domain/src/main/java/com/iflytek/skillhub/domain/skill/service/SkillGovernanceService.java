@@ -308,7 +308,12 @@ public class SkillGovernanceService {
      */
     @Transactional
     public SkillVersion yankVersion(Long versionId, String actorUserId, String clientIp, String userAgent, String reason) {
-        SkillVersion version = skillVersionRepository.findByIdForUpdate(versionId)
+        // Use the same lock order as the lifecycle endpoint, even for different target versions.
+        Long skillId = skillVersionRepository.findSkillIdByVersionId(versionId)
+            .orElseThrow(() -> new DomainNotFoundException("error.skill.version.notFound", versionId));
+        SkillVersion version = skillVersionRepository.findBySkillIdForUpdate(skillId).stream()
+            .filter(candidate -> versionId.equals(candidate.getId()))
+            .findFirst()
             .orElseThrow(() -> new DomainNotFoundException("error.skill.version.notFound", versionId));
         return yankVersionInternal(version, actorUserId, clientIp, userAgent, reason);
     }
@@ -349,6 +354,9 @@ public class SkillGovernanceService {
         Long versionId = version.getId();
         if (version.getStatus() != SkillVersionStatus.PUBLISHED) {
             throw new DomainBadRequestException("error.skill.version.notPublished", version.getVersion());
+        }
+        if (skillVersionRepository.countBySkillIdAndStatus(version.getSkillId(), SkillVersionStatus.PUBLISHED) <= 1) {
+            throw new DomainBadRequestException("error.skill.version.yank.lastPublished");
         }
         version.setStatus(SkillVersionStatus.YANKED);
         version.setYankedAt(currentInstant());

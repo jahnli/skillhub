@@ -2547,6 +2547,8 @@
     "rereleaseWarningTitle": "Предупреждение перед публикацией",
     "rereleaseWarningDescription": "Обнаружены следующие напоминания о рисках. Если вы их понимаете и всё равно хотите продолжить, можно продолжить переиздание.",
     "rereleaseWarningConfirm": "Продолжить переиздание",
+    "lastPublishedVersionHint": "Нельзя отозвать последнюю опубликованную версию. Сначала опубликуйте новую версию.",
+    "yankVersionErrorTitle": "Не удалось отозвать версию",
     "yankVersion": "Отозвать текущую версию",
     "promoteToGlobal": "Продвинуть в Global",
     "promotionSectionTitle": "Продвинуть в Global",

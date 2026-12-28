@@ -198,7 +198,7 @@ visibility：PUBLIC 或 NAMESPACE_ONLY
 | PENDING_REVIEW | 审核通过 | PUBLISHED | - |
 | PENDING_REVIEW | 审核拒绝 | REJECTED | - |
 | PENDING_REVIEW | 撤回审核 | UPLOADED | 变更：原为 DRAFT |
-| PUBLISHED | Yank | YANKED | - |
+| PUBLISHED | Yank | YANKED | 同一 Skill 还有其他 PUBLISHED 版本 |
 | REJECTED | 重新上传 | SCANNING | - |
 
 ### 6.2 状态机图
@@ -352,15 +352,13 @@ visibility：PUBLIC 或 NAMESPACE_ONLY
 **定义**：YANK 是"撤回已发布版本"的操作，用于将一个已发布的版本从可用状态移除。
 
 **触发条件**：
-- owner 或 namespace ADMIN/OWNER 对 PUBLISHED 状态的版本执行 yank
+- owner、namespace ADMIN/OWNER 或有相应治理权限的平台管理员可撤回 PUBLISHED 版本。所有入口都要求同一 Skill 至少还有一个其他 PUBLISHED 版本。
 
 **执行效果**：
 - `version.status` → `YANKED`（不可逆，无 un-yank 操作）
 - `version.downloadReady` → `false`
 - 记录 `yankedAt`、`yankedBy`、`yankReason`
-- 如果该版本是 `skill.latestVersionId` 指向的版本：
-  - 自动回退到上一个 PUBLISHED 版本
-  - 如果没有其他 PUBLISHED 版本，`latestVersionId` → `null`
+- 如果该版本是 `skill.latestVersionId` 指向的版本，自动回退到剩余 PUBLISHED 版本中最新的一个。
 
 **对 AstronClaw 的影响**：
 - 已安装实例不受影响

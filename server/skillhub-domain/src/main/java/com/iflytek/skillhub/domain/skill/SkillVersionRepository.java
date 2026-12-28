@@ -8,6 +8,9 @@ import java.util.Optional;
  */
 public interface SkillVersionRepository {
     Optional<SkillVersion> findById(Long id);
+    default Optional<Long> findSkillIdByVersionId(Long id) {
+        return findById(id).map(SkillVersion::getSkillId);
+    }
     default Optional<SkillVersion> findByIdForUpdate(Long id) {
         throw new UnsupportedOperationException("This repository does not provide row locking");
     }

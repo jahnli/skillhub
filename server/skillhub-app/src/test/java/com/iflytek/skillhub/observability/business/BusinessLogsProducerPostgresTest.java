@@ -376,6 +376,14 @@ class BusinessLogsProducerPostgresTest {
             members.saveAndFlush(new NamespaceMember(namespace.getId(), owner, NamespaceRole.OWNER));
             SkillVisibility scope = path.equals("private") || path.equals("visibility-expanded") ? SkillVisibility.PRIVATE : SkillVisibility.PUBLIC;
             Skill skill = skills.saveAndFlush(new Skill(namespace.getId(), "business-probe", owner, scope));
+            if (path.equals("yank")) {
+                SkillVersion fallback = new SkillVersion(skill.getId(), "0.9.0", owner);
+                fallback.setStatus(SkillVersionStatus.PUBLISHED);
+                fallback.setBundleReady(true);
+                fallback.setDownloadReady(true);
+                fallback.setPublishedAt(Instant.now().minusSeconds(60));
+                versions.saveAndFlush(fallback);
+            }
             SkillVersion published = new SkillVersion(skill.getId(), "1.0.0", owner);
             published.setStatus(SkillVersionStatus.PUBLISHED);
             published.setBundleReady(true);

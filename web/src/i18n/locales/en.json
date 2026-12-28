@@ -2476,6 +2476,8 @@
     "rereleaseWarningTitle": "Pre-publish warning",
     "rereleaseWarningDescription": "We found the following risk reminders. If you understand them and still want to proceed, you can continue re-releasing.",
     "rereleaseWarningConfirm": "Continue re-releasing",
+    "lastPublishedVersionHint": "You cannot yank the last published version. Publish a new version first.",
+    "yankVersionErrorTitle": "Failed to yank version",
     "yankVersion": "Yank Current Version",
     "promoteToGlobal": "Promote to Global",
     "promotionSectionTitle": "Promote to Global",

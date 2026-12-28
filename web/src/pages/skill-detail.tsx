@@ -369,7 +369,8 @@ export function SkillDetailPage() {
 
   const yankMutation = useMutation({
     mutationFn: () => adminApi.yankVersion(selectedVersionEntry!.id),
-    onSuccess: refreshSkill,
+    onError: (error) => toast.error(t('skillDetail.yankVersionErrorTitle'), error.message),
+    onSettled: refreshSkill,
   })
   const archiveMutation = useArchiveSkill()
   const unarchiveMutation = useUnarchiveSkill()
@@ -550,6 +551,7 @@ export function SkillDetailPage() {
 
   const canDeleteVersion = (status?: string) => status === 'DRAFT' || status === 'REJECTED' || status === 'SCAN_FAILED' || status === 'UPLOADED'
   const isLastVersion = versions?.length === 1
+  const isLastPublishedVersion = (skill?.publishedVersionCount ?? publishedVersions.length) <= 1
   const canWithdrawVersion = (status?: string) => status === 'PENDING_REVIEW'
   const canRereleaseVersion = (status?: string) => status === 'PUBLISHED'
   const isNotFoundError = skillError instanceof ApiError
@@ -1696,10 +1698,18 @@ export function SkillDetailPage() {
                   </Button>
                 )
               ) : null}
-              {selectedVersionEntry && (
-                <Button data-analytics-id="skill.version.yank" variant="destructive" onClick={() => yankMutation.mutate()} disabled={yankMutation.isPending}>
-                  {yankMutation.isPending ? t('skillDetail.processing') : t('skillDetail.yankVersion')}
-                </Button>
+              {selectedVersionEntry?.status === 'PUBLISHED' && versions && (
+                <Tooltip text={isLastPublishedVersion ? t('skillDetail.lastPublishedVersionHint') : undefined}>
+                  <Button
+                    data-analytics-id="skill.version.yank"
+                    className="w-full"
+                    variant="destructive"
+                    onClick={() => yankMutation.mutate()}
+                    disabled={isLastPublishedVersion || yankMutation.isPending}
+                  >
+                    {yankMutation.isPending ? t('skillDetail.processing') : t('skillDetail.yankVersion')}
+                  </Button>
+                </Tooltip>
               )}
             </div>
           </Card>

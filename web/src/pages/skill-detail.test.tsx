@@ -663,6 +663,30 @@ describe('SkillDetailPage', () => {
     expect(screen.queryByRole('button', { name: 'skillDetail.submitGlobalUpdate' })).toBeNull()
   })
 
+  it.each(['SKILL_ADMIN', 'SUPER_ADMIN'])('disables yanking the last published version for %s', (role) => {
+    hasRoleMock.mockImplementation((candidate: string) => candidate === role)
+    useSkillVersionsMock.mockReturnValue({ data: [
+      { id: 10, version: '1.0.0', status: 'PUBLISHED' },
+      { id: 11, version: '2.0.0', status: 'PENDING_REVIEW' },
+      { id: 9, version: '0.9.0', status: 'YANKED' },
+    ] })
+
+    render(<SkillDetailPage />)
+
+    expect(screen.getByRole('button', { name: 'skillDetail.yankVersion' }).hasAttribute('disabled')).toBe(true)
+  })
+
+  it('allows yanking when another published version is outside the loaded page', () => {
+    hasRoleMock.mockImplementation((role: string) => role === 'SKILL_ADMIN')
+    useSkillDetailMock.mockReturnValue({
+      data: createSkill({ publishedVersionCount: 2 }), isLoading: false, isFetching: false, error: null,
+    })
+
+    render(<SkillDetailPage />)
+
+    expect(screen.getByRole('button', { name: 'skillDetail.yankVersion' }).hasAttribute('disabled')).toBe(false)
+  })
+
   it('offers direct revocation to a platform administrator outside the source team', async () => {
     routeParams.namespace = 'team-ai'
     hasRoleMock.mockImplementation((role: string) => role === 'SKILL_ADMIN')

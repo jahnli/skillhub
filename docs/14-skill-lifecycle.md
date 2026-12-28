@@ -154,13 +154,13 @@ Status: contract reference with documented implementation exception
 - 恢复：设置 `hidden=false` 并更新治理信息
 - 归档：`Skill.status = ARCHIVED`，保留记录并禁止下载；公开元数据仍可能可读
 - 取消归档：`Skill.status = ACTIVE`
-- yank：`PUBLISHED -> YANKED`，记录撤回人、时间和原因，设置 `downloadReady=false`；没有对应的恢复发布操作
+- yank：同一个 Skill 至少有两个 `PUBLISHED` 版本时才可撤回其中一个。所有入口均适用，包括平台管理员。待审、草稿及已撤回版本不计入。
+- 成功撤回后执行 `PUBLISHED -> YANKED`，记录撤回人、时间和原因，设置 `downloadReady=false`；没有对应的恢复发布操作
 
 ### 4.8 Yank 后指针修正
 
 - yank 已发布版本时，若命中当前 `latestVersionId`，必须重算 latest published pointer，并从回退版本的 metadata 恢复展示名和摘要
-- 若仍有其他 `PUBLISHED` 版本，则指向最新一个
-- 若已无任何 `PUBLISHED` 版本，则 `latestVersionId = null`
+- 按版本 ID 顺序锁定同一 Skill 的版本后检查已发布数量。仅剩一个时拒绝撤回，保留原状态和指针，不写撤回审计，不发送撤回事件。
 
 ### 4.9 独立调整已发布技能的可见范围
 
