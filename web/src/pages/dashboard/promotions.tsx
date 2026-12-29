@@ -163,17 +163,31 @@ function PendingPromotionCard({
 
 function PendingPromotionList({ page, onPageChange }: { page: number; onPageChange: (page: number) => void }) {
   const { t } = useTranslation()
-  const { data, isLoading } = usePromotionList({ status: 'PENDING', page, size: PAGE_SIZE })
+  const query = usePromotionList({ status: 'PENDING', page, size: PAGE_SIZE })
+  const data = query.isFetchedAfterMount && !query.isError ? query.data : undefined
   const approveMutation = useApprovePromotion()
   const rejectMutation = useRejectPromotion()
   const [commentById, setCommentById] = useState<Record<number, string>>({})
   useClampPromotionPage(data, page, onPageChange)
 
-  if (isLoading) {
-    return <div className="h-32 animate-shimmer rounded-xl" />
+  if (query.isError && !query.isFetching) {
+    return (
+      <Card className="space-y-3 p-6" role="alert">
+        <p>{t('promotions.pendingLoadError')}</p>
+        <Button type="button" variant="outline" onClick={() => void query.refetch()}>{t('reviewCenter.retry')}</Button>
+      </Card>
+    )
   }
 
-  if (!data || data.items.length === 0) {
+  if (!data) {
+    return (
+      <div role="status" className="h-32 animate-shimmer rounded-xl">
+        <span className="sr-only">{t('common.loading')}</span>
+      </div>
+    )
+  }
+
+  if (data.items.length === 0) {
     return <div className="rounded-xl border border-dashed border-border/70 p-10 text-center text-muted-foreground">{t('promotions.empty')}</div>
   }
 

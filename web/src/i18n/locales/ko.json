@@ -1921,6 +1921,7 @@
     },
     "revocationActors": "요청자 {{submitter}} · 검토자 {{reviewer}}",
     "revocationReviewComment": "검토 의견: {{comment}}",
+    "pendingLoadError": "검토 대기 중인 승격 요청을 불러오지 못했습니다.",
     "revocationLoadError": "승격 취소 요청을 불러오지 못했습니다. 다시 시도하세요.",
     "revocationIds": "원본 스킬 #{{source}} · 글로벌 스킬 #{{target}}",
     "revocationReason": "사유: {{reason}}",

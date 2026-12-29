@@ -1936,6 +1936,7 @@
     },
     "revocationActors": "Requested by {{submitter}} · Reviewed by {{reviewer}}",
     "revocationReviewComment": "Review comment: {{comment}}",
+    "pendingLoadError": "Could not load pending promotion requests.",
     "revocationLoadError": "Could not load revocation requests. Please try again.",
     "revocationIds": "Source skill #{{source}} · Global skill #{{target}}",
     "revocationReason": "Reason: {{reason}}",

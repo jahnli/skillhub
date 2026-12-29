@@ -1,7 +1,9 @@
 /** @vitest-environment jsdom */
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import type { PromotionStatus, PromotionTask } from '@/api/types'
+import { promotionApi } from '@/api/client'
+import type { PagedResponse, PromotionStatus, PromotionTask } from '@/api/types'
 
 const mocks = vi.hoisted(() => ({
   approveMutate: vi.fn(),
@@ -216,7 +218,7 @@ function installPromotionListMock(overrides: {
     }
     return {
       data: { items: pending, total: overrides.pendingTotal ?? pending.length, page, size },
-      isLoading: false,
+      isFetchedAfterMount: true,
     }
   })
 }
@@ -231,6 +233,87 @@ describe('PromotionsPage', () => {
   })
 
   afterEach(() => cleanup())
+
+  describe('pending queue refresh', () => {
+    let client: QueryClient
+    const page = (items: PromotionTask[]) => ({ items, total: items.length, page: 0, size: 20 })
+    const enter = () => render(<QueryClientProvider client={client}><PromotionsPage /></QueryClientProvider>)
+
+    beforeEach(async () => {
+      const { usePromotionList } = await vi.importActual<typeof import('@/features/promotion/use-promotion-list')>('@/features/promotion/use-promotion-list')
+      mocks.usePromotionList.mockImplementation(usePromotionList)
+      client = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: 30_000 } } })
+    })
+
+    afterEach(() => {
+      client.clear()
+      vi.restoreAllMocks()
+    })
+
+    it.each([
+      { cached: [], label: 'No promotion requests' },
+      { cached: [createPromotion()], label: 'Knowledge Helper' },
+    ])('hides the cached result "$label" until re-entry fetch completes', async ({ cached, label }) => {
+      let resolve!: (data: PagedResponse<PromotionTask>) => void
+      const list = vi.spyOn(promotionApi, 'list')
+        .mockResolvedValueOnce(page(cached))
+        .mockImplementationOnce(() => new Promise((done) => { resolve = done }))
+      const first = enter()
+      await screen.findByText(label)
+      first.unmount()
+
+      enter()
+      expect(list).toHaveBeenCalledTimes(2)
+      expect(screen.queryByText(label)).toBeNull()
+      expect(screen.getByRole('status')).toBeTruthy()
+      resolve(page([createPromotion({ id: 9, sourceSkillDisplayName: 'New request' })]))
+      expect(await screen.findByText('New request')).toBeTruthy()
+    })
+
+    it('refreshes pending requests on tab return while reusing fresh history', async () => {
+      const list = vi.spyOn(promotionApi, 'list')
+        .mockResolvedValueOnce(page([]))
+        .mockResolvedValueOnce(page([createPromotion({ status: 'APPROVED', sourceSkillDisplayName: 'Approved request' })]))
+        .mockResolvedValueOnce(page([createPromotion()]))
+      enter()
+      await screen.findByText('No promotion requests')
+      fireEvent.click(screen.getByRole('tab', { name: 'Approved' }))
+      await screen.findByText('Approved request')
+      fireEvent.click(screen.getByRole('tab', { name: 'Pending' }))
+      await screen.findByText('Knowledge Helper')
+      fireEvent.click(screen.getByRole('tab', { name: 'Approved' }))
+      expect(screen.getByText('Approved request')).toBeTruthy()
+      expect(list.mock.calls.map(([params]) => params.status)).toEqual(['PENDING', 'APPROVED', 'PENDING'])
+    })
+
+    it('keeps old actions hidden on a failed tab refresh and allows retry', async () => {
+      vi.spyOn(promotionApi, 'list')
+        .mockResolvedValueOnce(page([createPromotion()]))
+        .mockRejectedValueOnce(new Error('Request failed'))
+        .mockResolvedValueOnce(page([]))
+      enter()
+      await screen.findByText('Knowledge Helper')
+      fireEvent.click(screen.getByRole('tab', { name: 'Revocations to review' }))
+      fireEvent.click(screen.getByRole('tab', { name: 'Pending' }))
+      expect((await screen.findByRole('alert')).textContent).toContain('promotions.pendingLoadError')
+      expect(screen.queryByText('Knowledge Helper')).toBeNull()
+      expect(screen.queryByText('No promotion requests')).toBeNull()
+      fireEvent.click(screen.getByRole('button', { name: 'reviewCenter.retry' }))
+      expect(await screen.findByText('No promotion requests')).toBeTruthy()
+    })
+
+    it('cancels an unfinished request and starts a new one on immediate re-entry', async () => {
+      const list = vi.spyOn(promotionApi, 'list')
+        .mockImplementationOnce(() => new Promise(() => {}))
+        .mockResolvedValueOnce(page([createPromotion()]))
+      const first = enter()
+      first.unmount()
+      enter()
+      expect(list).toHaveBeenCalledTimes(2)
+      expect(list.mock.calls[0]?.[1]?.aborted).toBe(true)
+      expect(await screen.findByText('Knowledge Helper')).toBeTruthy()
+    })
+  })
 
   it('renders enhanced pending card review context', () => {
     render(<PromotionsPage />)
@@ -341,7 +424,7 @@ describe('PromotionsPage', () => {
           page,
           size: 20,
         },
-        isLoading: false,
+        isFetchedAfterMount: true,
       }
     })
     render(<PromotionsPage />)

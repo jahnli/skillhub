@@ -1931,6 +1931,7 @@
     },
     "revocationActors": "申请人 {{submitter}} · 审核人 {{reviewer}}",
     "revocationReviewComment": "审核意见：{{comment}}",
+    "pendingLoadError": "无法加载待审核的提升申请。",
     "revocationLoadError": "无法读取撤销申请，请稍后重试。",
     "revocationIds": "来源 Skill #{{source}} · 全局 Skill #{{target}}",
     "revocationReason": "申请原因：{{reason}}",

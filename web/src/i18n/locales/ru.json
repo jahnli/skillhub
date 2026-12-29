@@ -1936,6 +1936,7 @@
     },
     "revocationActors": "Отправитель: {{submitter}} · Рецензент: {{reviewer}}",
     "revocationReviewComment": "Комментарий рецензии: {{comment}}",
+    "pendingLoadError": "Не удалось загрузить запросы на продвижение, ожидающие проверки.",
     "revocationLoadError": "Не удалось загрузить заявки на отзыв. Повторите попытку.",
     "revocationIds": "Исходный скилл #{{source}} · Глобальный скилл #{{target}}",
     "revocationReason": "Причина: {{reason}}",

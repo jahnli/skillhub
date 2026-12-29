@@ -23,10 +23,13 @@ export function usePromotionList(params: PromotionListParams = { status: 'PENDIN
     sortDirection: params.sortDirection,
   }
 
+  const isPending = normalizedParams.status === 'PENDING'
   return useQuery({
     queryKey: ['promotions', normalizedParams],
-    queryFn: () => promotionApi.list(normalizedParams),
-    staleTime: 30_000,
+    queryFn: (context) => isPending
+      ? promotionApi.list(normalizedParams, context.signal)
+      : promotionApi.list(normalizedParams),
+    staleTime: isPending ? 0 : 30_000,
   })
 }
 

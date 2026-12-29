@@ -61,7 +61,10 @@ describe('usePromotionList', () => {
 
   it('defaults to the pending queue without history sort params', async () => {
     usePromotionList()
-    const options = mocks.useQuery.mock.calls[0]?.[0] as { queryKey: unknown; queryFn: () => Promise<PagedResponse<PromotionTask>> }
+    const options = mocks.useQuery.mock.calls[0]?.[0] as {
+      queryKey: unknown
+      queryFn: (context: { signal: AbortSignal }) => Promise<PagedResponse<PromotionTask>>
+    }
 
     expect(options.queryKey).toEqual(['promotions', {
       status: 'PENDING',
@@ -70,14 +73,15 @@ describe('usePromotionList', () => {
       sortBy: undefined,
       sortDirection: undefined,
     }])
-    await expect(options.queryFn()).resolves.toEqual({ items: [promotion], total: 1, page: 0, size: 20 })
+    const { signal } = new AbortController()
+    await expect(options.queryFn({ signal })).resolves.toEqual({ items: [promotion], total: 1, page: 0, size: 20 })
     expect(mocks.promotionList).toHaveBeenCalledWith({
       status: 'PENDING',
       page: 0,
       size: 20,
       sortBy: undefined,
       sortDirection: undefined,
-    })
+    }, signal)
   })
 
   it('passes reviewed-time sort params for history queues', async () => {
