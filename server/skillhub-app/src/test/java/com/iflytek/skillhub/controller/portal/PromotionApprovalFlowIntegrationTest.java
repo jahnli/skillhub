@@ -113,6 +113,21 @@ class PromotionApprovalFlowIntegrationTest {
     }
 
     @Test
+    void historicalLinksCannotBeManagedFromEitherApi() throws Exception {
+        for (var prefix : List.of("/api/web", "/api/v1")) {
+            for (var path : List.of("", "/source/1/direct", "/1/approve", "/1/reject")) {
+                mockMvc.perform(post(prefix + "/promotion-revocations" + path)
+                                .contentType("application/json").content("{}")
+                                .with(authentication(portalAuth(REVIEWER_ID, "SUPER_ADMIN"))).with(csrf()))
+                        .andExpect(status().isForbidden());
+            }
+            mockMvc.perform(get(prefix + "/promotions/source/1/state")
+                            .with(authentication(portalAuth(REVIEWER_ID, "SUPER_ADMIN"))))
+                    .andExpect(status().isForbidden());
+        }
+    }
+
+    @Test
     @Transactional
     void superAdminCannotApproveAnOutstandingRequest() throws Exception {
         PromotionGraph graph = createPromotionGraph();

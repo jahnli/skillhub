@@ -13185,9 +13185,6 @@ export interface components {
             requestedVisibility?: string;
             /** Format: int64 */
             reviewTaskId?: number;
-            promotionRole?: string;
-            relatedNamespace?: string;
-            relatedSlug?: string;
             ownerReadOnly?: boolean;
         };
         RecommendationAdminResponse: {
@@ -16763,8 +16760,6 @@ export interface components {
             skillVisibility?: string;
             skillStatus?: string;
             skillHidden?: boolean;
-            globalCopyNamespace?: string;
-            globalCopySlug?: string;
             canDecide?: boolean;
             canCancel?: boolean;
         };
@@ -16810,7 +16805,6 @@ export interface components {
             kinds?: ("TRANSFER" | "VOLUNTARY" | "RECOVERY" | "GOVERNANCE")[];
             /** Format: int64 */
             pendingRequestId?: number;
-            hasLinkedGlobalCopy?: boolean;
         };
         ApiResponseListSkillFileResponse: {
             /** Format: int32 */
@@ -19918,7 +19912,7 @@ export interface components {
             createdSuiteCount?: number;
             /**
              * Format: int64
-             * @description PENDING review tasks plus PENDING promotion requests submitted by this user, including Skill, metadata and suite reviews.
+             * @description PENDING review tasks submitted by this user, including Skill, metadata and suite reviews.
              */
             pendingReviewCount?: number;
         };

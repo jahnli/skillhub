@@ -3,16 +3,13 @@ import { formatSkillCoordinate } from '@/shared/lib/skill-coordinate'
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { usePromotionList } from '@/features/promotion/use-promotion-list'
-import { useAdminPromotionRevocationHistory, useApprovePromotionRevocation, usePendingPromotionRevocations, useRejectPromotionRevocation } from '@/features/promotion/use-promotion-revocations'
-import { ConfirmDialog } from '@/shared/components/confirm-dialog'
-import { toast } from '@/shared/lib/toast'
+import { useAdminPromotionRevocationHistory } from '@/features/promotion/use-promotion-revocations'
 import { DashboardPageHeader } from '@/shared/components/dashboard-page-header'
 import { Pagination } from '@/shared/components/pagination'
 import { formatLocalDateTime } from '@/shared/lib/date-time'
 import { cn } from '@/shared/lib/utils'
 import { Button } from '@/shared/ui/button'
 import { Card } from '@/shared/ui/card'
-import { Input } from '@/shared/ui/input'
 import {
   Table,
   TableBody,
@@ -75,81 +72,6 @@ function useClampPromotionPage(data: PromotionPage | undefined, page: number, on
       onPageChange(Math.max(0, totalPages - 1))
     }
   }, [data, onPageChange, page])
-}
-
-function PendingRevocationList() {
-  const { t, i18n } = useTranslation()
-  const { data, isLoading, error } = usePendingPromotionRevocations()
-  const approveMutation = useApprovePromotionRevocation()
-  const rejectMutation = useRejectPromotionRevocation()
-  const [commentById, setCommentById] = useState<Record<number, string>>({})
-  const [approveId, setApproveId] = useState<number | null>(null)
-  const target = data?.find((item) => item.id === approveId)
-
-  if (isLoading) return <div className="h-32 animate-shimmer rounded-xl" />
-  if (error) return <p className="text-sm text-destructive">{t('promotions.revocationLoadError')}</p>
-  if (!data?.length) return <div className="rounded-xl border border-dashed border-border/70 p-10 text-center text-muted-foreground">{t('promotions.revocationEmpty')}</div>
-
-  const handleApprove = async () => {
-    if (!target) return
-    try {
-      await approveMutation.mutateAsync({ id: target.id, comment: commentById[target.id] ?? '' })
-      setApproveId(null)
-      toast.success(t('promotions.revocationApproved'))
-    } catch (failure) {
-      toast.error(t('promotions.revocationActionError'), failure instanceof Error ? failure.message : '')
-    }
-  }
-
-  const handleReject = async (id: number) => {
-    try {
-      await rejectMutation.mutateAsync({ id, comment: commentById[id] ?? '' })
-      toast.success(t('promotions.revocationRejected'))
-    } catch (failure) {
-      toast.error(t('promotions.revocationActionError'), failure instanceof Error ? failure.message : '')
-    }
-  }
-
-  return (
-    <div className="space-y-4">
-      {data.map((item) => (
-        <Card key={item.id} className="space-y-3 p-5">
-          <div className="flex flex-wrap items-start justify-between gap-2">
-            <div>
-              <p className="font-semibold text-foreground">@semi/{item.skillSlug}</p>
-              <p className="text-sm text-muted-foreground">{t('promotions.revocationIds', { source: item.sourceSkillId, target: item.targetSkillId })}</p>
-            </div>
-            <span className="text-sm text-muted-foreground">{formatLocalDateTime(item.submittedAt, i18n.language)}</span>
-          </div>
-          <p className="text-sm text-muted-foreground">{t('promotions.submitterTag', { user: item.submittedBy })}</p>
-          {item.reason && <p className="text-sm text-muted-foreground">{t('promotions.revocationReason', { reason: item.reason })}</p>}
-          <Input
-            aria-label={t('promotions.commentPlaceholder')}
-            placeholder={t('promotions.commentPlaceholder')}
-            value={commentById[item.id] ?? ''}
-            onChange={(event) => setCommentById((previous) => ({ ...previous, [item.id]: event.target.value }))}
-          />
-          <div className="flex flex-wrap gap-3">
-            <Button data-analytics-id="promotion.revocation.approve" variant="destructive" onClick={() => setApproveId(item.id)} disabled={approveMutation.isPending || rejectMutation.isPending}>
-              {t('promotions.approveRevocation')}
-            </Button>
-            <Button data-analytics-id="promotion.revocation.reject" variant="outline" onClick={() => handleReject(item.id)} disabled={approveMutation.isPending || rejectMutation.isPending}>
-              {t('promotions.rejectRevocation')}
-            </Button>
-          </div>
-        </Card>
-      ))}
-      <ConfirmDialog confirmAnalyticsId="promotion.revocation.confirm" cancelAnalyticsId="promotion.revocation.cancel"
-        open={approveId !== null}
-        onOpenChange={(open) => { if (!open) setApproveId(null) }}
-        title={t('promotions.revocationConfirmTitle')}
-        description={t('promotions.revocationConfirmDescription', { slug: target?.skillSlug ?? '' })}
-        confirmText={t('promotions.approveRevocation')}
-        variant="destructive"
-        onConfirm={handleApprove}
-      />
-    </div>
-  )
 }
 
 function RevocationHistoryList() {
@@ -286,7 +208,7 @@ function PromotionHistoryTable({
 }
 
 /**
- * Dashboard page for namespace promotion requests.
+ * Read-only promotion and revocation history.
  */
 export function PromotionsPage() {
   const { t } = useTranslation()
@@ -313,18 +235,14 @@ export function PromotionsPage() {
   return (
     <div className="space-y-8 animate-fade-up">
       <DashboardPageHeader title={t('promotions.title')} subtitle={t('promotions.subtitle')} />
-      <Tabs defaultValue="REVOCATIONS">
+      <Tabs defaultValue="APPROVED">
         <div className="max-w-full overflow-x-auto">
           <TabsList>
-            <TabsTrigger data-analytics-id="promotion.revocation.tab" value="REVOCATIONS">{t('promotions.tabRevocations')}</TabsTrigger>
-            <TabsTrigger data-analytics-id="promotion.revocation.history" value="REVOCATION_HISTORY">{t('promotions.tabRevocationHistory')}</TabsTrigger>
             <TabsTrigger data-analytics-id="promotion.approved.tab" value="APPROVED">{t('promotions.tabApproved')}</TabsTrigger>
             <TabsTrigger data-analytics-id="promotion.rejected.tab" value="REJECTED">{t('promotions.tabRejected')}</TabsTrigger>
+            <TabsTrigger data-analytics-id="promotion.revocation.history" value="REVOCATION_HISTORY">{t('promotions.tabRevocationHistory')}</TabsTrigger>
           </TabsList>
         </div>
-        <TabsContent value="REVOCATIONS" className="mt-6">
-          <PendingRevocationList />
-        </TabsContent>
         <TabsContent value="REVOCATION_HISTORY" className="mt-6">
           <RevocationHistoryList />
         </TabsContent>

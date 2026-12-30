@@ -1,11 +1,9 @@
 package com.iflytek.skillhub.service;
 
 import com.iflytek.skillhub.auth.rbac.RbacService;
-import com.iflytek.skillhub.domain.namespace.NamespaceRole;
 import com.iflytek.skillhub.domain.review.PromotionRequest;
 import com.iflytek.skillhub.domain.review.PromotionRequestRepository;
-import com.iflytek.skillhub.domain.review.PromotionService;
-import com.iflytek.skillhub.domain.review.PromotionState;
+import com.iflytek.skillhub.domain.review.ReviewPermissionChecker;
 import com.iflytek.skillhub.domain.review.ReviewTaskStatus;
 import com.iflytek.skillhub.domain.shared.exception.DomainBadRequestException;
 import com.iflytek.skillhub.domain.shared.exception.DomainForbiddenException;
@@ -14,7 +12,6 @@ import com.iflytek.skillhub.dto.PageResponse;
 import com.iflytek.skillhub.dto.PromotionResponseDto;
 import com.iflytek.skillhub.repository.GovernanceQueryRepository;
 import java.util.Locale;
-import java.util.Map;
 import java.util.Set;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
@@ -26,16 +23,16 @@ import org.springframework.stereotype.Service;
 @Service
 public class PromotionPortalAppService {
 
-    private final PromotionService promotionService;
+    private final ReviewPermissionChecker permissionChecker;
     private final PromotionRequestRepository promotionRequestRepository;
     private final GovernanceQueryRepository governanceQueryRepository;
     private final RbacService rbacService;
 
-    public PromotionPortalAppService(PromotionService promotionService,
+    public PromotionPortalAppService(ReviewPermissionChecker permissionChecker,
                                      PromotionRequestRepository promotionRequestRepository,
                                      GovernanceQueryRepository governanceQueryRepository,
                                      RbacService rbacService) {
-        this.promotionService = promotionService;
+        this.permissionChecker = permissionChecker;
         this.promotionRequestRepository = promotionRequestRepository;
         this.governanceQueryRepository = governanceQueryRepository;
         this.rbacService = rbacService;
@@ -58,38 +55,16 @@ public class PromotionPortalAppService {
     }
 
     public PageResponse<PromotionResponseDto> listPendingPromotions(int page, int size, String userId) {
-        requirePromotionAdmin(userId);
-        Page<PromotionRequest> requests = promotionRequestRepository.findByStatus(
-                ReviewTaskStatus.PENDING,
-                PageRequest.of(
-                        page,
-                        size,
-                        Sort.by(
-                                new Sort.Order(Sort.Direction.DESC, "submittedAt"),
-                                new Sort.Order(Sort.Direction.DESC, "id")
-                        )
-                )
-        );
-        return PageResponse.from(new PageImpl<>(
-                governanceQueryRepository.getPromotionResponses(requests.getContent()),
-                requests.getPageable(),
-                requests.getTotalElements()
-        ));
+        return listPromotions("PENDING", page, size, null, null, userId);
     }
 
     public PromotionResponseDto getPromotionDetail(Long promotionId, String userId) {
         PromotionRequest promotion = promotionRequestRepository.findById(promotionId)
                 .orElseThrow(() -> new DomainNotFoundException("promotion.not_found", promotionId));
-        if (!promotionService.canViewPromotion(promotion, userId, platformRoles(userId))) {
+        if (!permissionChecker.canViewPromotion(promotion, userId, platformRoles(userId))) {
             throw new DomainForbiddenException("promotion.no_permission");
         }
         return governanceQueryRepository.getPromotionResponse(promotion);
-    }
-
-    public PromotionState getSourceState(Long sourceSkillId, String userId,
-                                         Map<Long, NamespaceRole> userNsRoles) {
-        return promotionService.getSourceState(sourceSkillId, userId, normalizeRoles(userNsRoles),
-                platformRoles(userId));
     }
 
     private ReviewTaskStatus parsePromotionStatus(String status) {
@@ -119,17 +94,7 @@ public class PromotionPortalAppService {
             if (sortBy != null || sortDirection != null) {
                 throw new DomainBadRequestException("promotion.sort.pending_unsupported");
             }
-            return promotionRequestRepository.findByStatus(
-                    status,
-                    PageRequest.of(
-                            page,
-                            size,
-                            Sort.by(
-                                    new Sort.Order(Sort.Direction.DESC, "submittedAt"),
-                                    new Sort.Order(Sort.Direction.DESC, "id")
-                            )
-                    )
-            );
+            return Page.empty(PageRequest.of(page, size));
         }
 
         if (sortBy != null && (sortBy.isBlank() || !"reviewedAt".equals(sortBy))) {
@@ -167,9 +132,5 @@ public class PromotionPortalAppService {
 
     private Set<String> platformRoles(String userId) {
         return rbacService.getUserRoleCodes(userId);
-    }
-
-    private Map<Long, NamespaceRole> normalizeRoles(Map<Long, NamespaceRole> userNsRoles) {
-        return userNsRoles != null ? userNsRoles : Map.of();
     }
 }

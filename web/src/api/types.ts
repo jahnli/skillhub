@@ -405,19 +405,6 @@ export type SkillDetail = Omit<
   githubSource?: GithubSkillSource | null
 }
 
-export interface SubmitPromotionRequest {
-  sourceSkillId: number
-  sourceVersionId: number
-  targetNamespaceId: number
-}
-
-export interface PromotionSourceState {
-  requestKind: 'INITIAL' | 'UPDATE' | 'PENDING'
-  targetSkillId: number | null
-  targetCurrentVersion: string | null
-  pendingPromotionId: number | null
-}
-
 export interface PromotionRevocation {
   id: number
   initialPromotionRequestId: number

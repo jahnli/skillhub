@@ -2,13 +2,13 @@ package com.iflytek.skillhub.controller.portal;
 
 import com.iflytek.skillhub.controller.BaseApiController;
 import com.iflytek.skillhub.domain.namespace.NamespaceRole;
+import com.iflytek.skillhub.domain.shared.exception.DomainForbiddenException;
 import com.iflytek.skillhub.dto.ApiResponse;
 import com.iflytek.skillhub.dto.ApiResponseFactory;
+import com.iflytek.skillhub.dto.PageResponse;
 import com.iflytek.skillhub.dto.PromotionRevocationActionRequest;
 import com.iflytek.skillhub.dto.PromotionRevocationResponse;
 import com.iflytek.skillhub.dto.PromotionRevocationSubmitRequest;
-import com.iflytek.skillhub.dto.PageResponse;
-import com.iflytek.skillhub.service.AuditRequestContext;
 import com.iflytek.skillhub.service.PromotionRevocationPortalAppService;
 import jakarta.servlet.http.HttpServletRequest;
 import java.util.List;
@@ -38,32 +38,28 @@ public class PromotionRevocationController extends BaseApiController {
             @RequestAttribute("userId") String userId,
             @RequestAttribute(value = "userNsRoles", required = false) Map<Long, NamespaceRole> roles,
             HttpServletRequest request) {
-        return ok("response.success.created", appService.submit(body.sourceSkillId(), userId,
-                roles, body.reason(), AuditRequestContext.from(request)));
+        throw new DomainForbiddenException("promotion.retired");
     }
 
     @PostMapping("/source/{sourceSkillId}/direct")
     public ApiResponse<PromotionRevocationResponse> revokeDirect(@PathVariable Long sourceSkillId,
             @RequestBody(required = false) PromotionRevocationSubmitRequest body,
             @RequestAttribute("userId") String userId, HttpServletRequest request) {
-        return ok("response.success.updated", appService.revokeDirect(sourceSkillId, userId,
-                body != null ? body.reason() : null, AuditRequestContext.from(request)));
+        throw new DomainForbiddenException("promotion.retired");
     }
 
     @PostMapping("/{id}/approve")
     public ApiResponse<PromotionRevocationResponse> approve(@PathVariable Long id,
             @RequestBody(required = false) PromotionRevocationActionRequest body,
             @RequestAttribute("userId") String userId, HttpServletRequest request) {
-        return ok("response.success.updated", appService.approve(id, userId,
-                body != null ? body.comment() : null, AuditRequestContext.from(request)));
+        throw new DomainForbiddenException("promotion.retired");
     }
 
     @PostMapping("/{id}/reject")
     public ApiResponse<PromotionRevocationResponse> reject(@PathVariable Long id,
             @RequestBody(required = false) PromotionRevocationActionRequest body,
             @RequestAttribute("userId") String userId, HttpServletRequest request) {
-        return ok("response.success.updated", appService.reject(id, userId,
-                body != null ? body.comment() : null, AuditRequestContext.from(request)));
+        throw new DomainForbiddenException("promotion.retired");
     }
 
     @GetMapping("/pending")

@@ -1,7 +1,7 @@
 import { Tooltip } from '@/shared/ui/tooltip'
 import { formatSkillCoordinate } from '@/shared/lib/skill-coordinate'
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Archive, ArrowUpRight, Copy, Download, Eye, GitCompareArrows, Globe, Info, LockKeyhole, MoreHorizontal, Package, Plus, RotateCcw, Search, Trash2, Undo2, Upload, UserRound, Users } from 'lucide-react'
+import { Archive, Copy, Download, Eye, GitCompareArrows, Globe, Info, LockKeyhole, MoreHorizontal, Package, Plus, RotateCcw, Search, Trash2, Undo2, Upload, UserRound, Users } from 'lucide-react'
 import styles from './my-skills.module.css'
 import { useLocation, useNavigate, useSearch } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
@@ -442,8 +442,6 @@ export function MySkillsPage() {
             {skills.map((skill) => {
               const ownerReadOnly = skill.managementState?.ownerReadOnly === true
               const hidden = filter === 'HIDDEN'
-              const relatedNamespace = skill.managementState?.relatedNamespace
-              const relatedSlug = skill.managementState?.relatedSlug
               const headlineVersion = getHeadlineVersion(skill)
               const publishedVersion = getPublishedVersion(skill)
               const ownerPreviewVersion = getOwnerPreviewVersion(skill)
@@ -456,12 +454,7 @@ export function MySkillsPage() {
                 ? skill.status : preview?.status ?? headlineVersion?.status ?? skill.status
               const writable = !hidden && !ownerReadOnly
               const canChangeVisibility = writable && skill.status === 'ACTIVE' && !!publishedVersion
-              // Permanent deletion is offered only where the backend will accept it: the skill is
-              // archived or never published, and it is not part of a global promotion chain.
-              // A global copy and a promoted source are both rejected with
-              // promotion.revocation.required until the revocation is approved.
-              const promotionRole = skill.managementState?.promotionRole
-              const canHardDelete = writable && !promotionRole && (skill.status === 'ARCHIVED' || !publishedVersion)
+              const canHardDelete = writable && (skill.status === 'ARCHIVED' || !publishedVersion)
               const coordinate = formatSkillCoordinate(skill.namespace, skill.slug)
               const visibilityLabel = t(`publish.visibilityOptions.${skill.visibility === 'PRIVATE' ? 'private' : skill.visibility === 'NAMESPACE_ONLY' ? 'namespaceOnly' : 'public'}`)
               const versionLabel = preview && publishedVersion
@@ -469,7 +462,6 @@ export function MySkillsPage() {
                 : headlineVersion ? `v${headlineVersion.version}` : ''
               const managementNotes = [
                 ...(ownerReadOnly ? [t('mySkills.ownerReadOnly')] : []),
-                ...(skill.managementState?.promotionRole ? [t(`mySkills.promotionRoles.${skill.managementState.promotionRole}`)] : []),
                 ...(skill.managementState?.requestedVisibility ? [t('skillVisibility.pendingList', { visibility: t(`skillVisibility.${skill.managementState.requestedVisibility}`) })] : []),
               ]
               const openDetail = () => handleSkillClick(skill.namespace, skill.slug, preview?.version)
@@ -535,10 +527,7 @@ export function MySkillsPage() {
                                 onSelect={() => deferMenuNavigation(() => handleUpdateSkill(skill.namespace, skill.slug, displayName, skill.visibility ?? 'PUBLIC', skill.id))}>
                                 <Upload aria-hidden="true" className="mr-2 h-4 w-4" />{t('mySkills.update')}
                               </DropdownMenuItem>}
-                              {skill.managementState?.promotionRole && relatedNamespace && relatedSlug && <DropdownMenuItem data-analytics-id="skill.related.open" onSelect={() => deferMenuNavigation(() => handleSkillClick(relatedNamespace, relatedSlug))}>
-                                <ArrowUpRight aria-hidden="true" className="mr-2 h-4 w-4" />{t(skill.managementState?.promotionRole === 'TEAM_SOURCE' ? 'mySkills.viewGlobalCopy' : 'mySkills.viewTeamSource')}
-                              </DropdownMenuItem>}
-                              {skillHandoverEnabled && !ownerReadOnly && promotionRole !== 'GLOBAL_COPY' && <><DropdownMenuSeparator /><DropdownMenuItem data-analytics-id="skill.handover.open"
+                              {skillHandoverEnabled && !ownerReadOnly && <><DropdownMenuSeparator /><DropdownMenuItem data-analytics-id="skill.handover.open"
                                 onSelect={() => setHandoverTarget({ skillId: skill.id, skillName: displayName })}>
                                 <UserRound aria-hidden="true" className="mr-2 h-4 w-4" />{t('handover.startAction')}
                               </DropdownMenuItem></>}

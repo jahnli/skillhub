@@ -60,7 +60,7 @@
 | 页面 | 路径 | 所需角色 | 说明 |
 |------|------|---------|------|
 | 审核中心 | `/dashboard/reviews` | SKILL_ADMIN | 全局待审核列表 |
-| 全局副本管理 | `/dashboard/promotions` | SKILL_ADMIN / SUPER_ADMIN | 撤销申请审核、撤销和提升历史 |
+| 提升历史 | `/dashboard/promotions` | SKILL_ADMIN / SUPER_ADMIN | 已处理的提升和撤销记录，只读 |
 | 技能管理 | `/dashboard/governance` | SKILL_ADMIN | 隐藏/恢复技能、撤回已发布版本 |
 | 用户管理 | `/admin/users` | USER_ADMIN | 用户列表、角色分配、准入审批、封禁/解封 |
 | 审计日志 | `/admin/audit-log` | AUDITOR | 操作日志查询 |

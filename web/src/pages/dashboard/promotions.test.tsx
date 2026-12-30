@@ -1,17 +1,13 @@
 /** @vitest-environment jsdom */
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { PromotionStatus, PromotionTask } from '@/api/types'
 
 const mocks = vi.hoisted(() => ({
-  approveRevocation: vi.fn(),
-  rejectRevocation: vi.fn(),
-  pendingRevocations: vi.fn(),
   revocationHistory: vi.fn(),
   usePromotionList: vi.fn(),
   paginationProps: [] as Array<{ page: number; totalPages: number; onPageChange: (page: number) => void }>,
   translations: {
-    'promotions.approveRevocation': 'Approve revocation',
     'promotions.colReviewComment': 'Review Comment',
     'promotions.colReviewedAt': 'Reviewed At',
     'promotions.colReviewer': 'Reviewer',
@@ -24,9 +20,6 @@ const mocks = vi.hoisted(() => ({
     'promotions.kindInitial': 'Initial promotion',
     'promotions.kindUpdate': 'Update global skill',
     'promotions.historyTableLabel': 'Promotion history',
-    'promotions.rejectRevocation': 'Reject revocation',
-    'promotions.revocationConfirmTitle': 'Confirm revocation approval',
-    'promotions.revocationConfirmDescription': 'Approval deletes @semi/{{slug}}.',
     'promotions.revocationIds': 'Source skill #{{source}} · Global skill #{{target}}',
     'promotions.revocationReason': 'Reason: {{reason}}',
     'promotions.revocationActors': 'Requested by {{submitter}} · Reviewed by {{reviewer}}',
@@ -34,9 +27,8 @@ const mocks = vi.hoisted(() => ({
     'promotions.sortReviewedTimeAsc': 'Sort by reviewed time ascending',
     'promotions.sortReviewedTimeDesc': 'Sort by reviewed time descending',
     'promotions.submitterTag': 'Submitter {{user}}',
-    'promotions.subtitle': 'Review revocations and view promotion history',
+    'promotions.subtitle': 'View past promotions and revocations',
     'promotions.tabApproved': 'Approved',
-    'promotions.tabRevocations': 'Revocations to review',
     'promotions.tabRevocationHistory': 'Revocation history',
     'promotions.tabRejected': 'Rejected',
     'promotions.title': 'Global copies',
@@ -66,10 +58,7 @@ vi.mock('@/features/promotion/use-promotion-list', () => ({
 }))
 
 vi.mock('@/features/promotion/use-promotion-revocations', () => ({
-  useApprovePromotionRevocation: () => ({ mutateAsync: mocks.approveRevocation, isPending: false }),
-  usePendingPromotionRevocations: () => mocks.pendingRevocations(),
   useAdminPromotionRevocationHistory: (...args: unknown[]) => mocks.revocationHistory(...args),
-  useRejectPromotionRevocation: () => ({ mutateAsync: mocks.rejectRevocation, isPending: false }),
 }))
 
 vi.mock('@/shared/lib/toast', () => ({ toast: { success: vi.fn(), error: vi.fn() } }))
@@ -207,35 +196,16 @@ describe('PromotionsPage', () => {
     vi.clearAllMocks()
     mocks.paginationProps.length = 0
     installPromotionListMock()
-    mocks.pendingRevocations.mockReturnValue({ data: [], isLoading: false, error: null })
     mocks.revocationHistory.mockReturnValue({ data: { items: [], total: 0, page: 0, size: 20 }, isLoading: false, error: null })
   })
 
   afterEach(() => cleanup())
 
-  it('opens revocations without loading a promotion queue', () => {
+  it('opens approved history without a review queue', () => {
     render(<PromotionsPage />)
-    expect(mocks.pendingRevocations).toHaveBeenCalled()
-    expect(mocks.usePromotionList).not.toHaveBeenCalled()
+    expect(mocks.usePromotionList).toHaveBeenCalledWith(expect.objectContaining({ status: 'APPROVED' }))
+    expect(screen.queryByRole('tab', { name: 'Revocations to review' })).toBeNull()
     expect(screen.queryByRole('tab', { name: 'Pending' })).toBeNull()
-  })
-
-  it('reviews a revocation only after a destructive confirmation', async () => {
-    mocks.pendingRevocations.mockReturnValue({
-      data: [{ id: 7, sourceSkillId: 101, targetSkillId: 202, skillSlug: 'knowledge-helper', submittedAt: '2026-06-18T12:00:00Z', submittedBy: 'owner-1', reason: 'Outdated' }],
-      isLoading: false,
-      error: null,
-    })
-    mocks.approveRevocation.mockResolvedValue(undefined)
-    render(<PromotionsPage />)
-
-    fireEvent.click(screen.getByRole('tab', { name: 'Revocations to review' }))
-    expect(screen.getByText('@semi/knowledge-helper')).toBeTruthy()
-    fireEvent.click(screen.getByRole('button', { name: 'Approve revocation' }))
-    expect(mocks.approveRevocation).not.toHaveBeenCalled()
-    const dialog = screen.getByRole('dialog', { name: 'Confirm revocation approval' })
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Approve revocation' }))
-    await waitFor(() => expect(mocks.approveRevocation).toHaveBeenCalledWith({ id: 7, comment: '' }))
   })
 
   it('shows reviewed revocations in the admin history tab', () => {
@@ -249,20 +219,6 @@ describe('PromotionsPage', () => {
     expect(mocks.revocationHistory).toHaveBeenCalledWith(0, 20)
     expect(screen.getByText('@semi/knowledge-helper')).toBeTruthy()
     expect(screen.getByText(/Revoked/)).toBeTruthy()
-  })
-
-  it('rejects a revocation request with the entered review comment', async () => {
-    mocks.pendingRevocations.mockReturnValue({
-      data: [{ id: 7, sourceSkillId: 101, targetSkillId: 202, skillSlug: 'knowledge-helper', submittedAt: '2026-06-18T12:00:00Z', submittedBy: 'owner-1', reason: null }],
-      isLoading: false,
-      error: null,
-    })
-    mocks.rejectRevocation.mockResolvedValue(undefined)
-    render(<PromotionsPage />)
-    fireEvent.click(screen.getByRole('tab', { name: 'Revocations to review' }))
-    fireEvent.change(screen.getByRole('textbox', { name: 'Review comment (optional)' }), { target: { value: 'Keep the global version' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Reject revocation' }))
-    await waitFor(() => expect(mocks.rejectRevocation).toHaveBeenCalledWith({ id: 7, comment: 'Keep the global version' }))
   })
 
   it('paginates approved history', () => {

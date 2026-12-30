@@ -62,7 +62,6 @@ class HandoverRequestQueryRepositoryTest {
         when(userAccountRepository.findByIdIn(anyList())).thenReturn(List.of(
                 new UserAccount(INITIATOR, "Initiator", null, null),
                 new UserAccount(RECIPIENT, "Recipient", null, null)));
-        when(skillRepository.findBySourceSkillIdIn(anyList())).thenReturn(List.of());
 
         Page<HandoverRequestItemResponse> page = repository.toItems(
                 new PageImpl<>(List.of(request(SkillHandoverStatus.PENDING)), PageRequest.of(0, 10), 1), RECIPIENT);
@@ -83,7 +82,6 @@ class HandoverRequestQueryRepositoryTest {
         when(skillRepository.findByIdIn(anyList())).thenReturn(List.of(skill(3)));
         when(namespaceRepository.findByIdIn(anyList())).thenReturn(List.of(namespace()));
         when(userAccountRepository.findByIdIn(anyList())).thenReturn(List.of());
-        when(skillRepository.findBySourceSkillIdIn(anyList())).thenReturn(List.of());
 
         HandoverRequestItemResponse initiatorView = repository.toItems(
                 new PageImpl<>(List.of(request(SkillHandoverStatus.PENDING))), INITIATOR).getContent().getFirst();
@@ -96,7 +94,6 @@ class HandoverRequestQueryRepositoryTest {
         when(skillRepository.findByIdIn(anyList())).thenReturn(List.of(skill(3)));
         when(namespaceRepository.findByIdIn(anyList())).thenReturn(List.of(namespace()));
         when(userAccountRepository.findByIdIn(anyList())).thenReturn(List.of());
-        when(skillRepository.findBySourceSkillIdIn(anyList())).thenReturn(List.of());
 
         HandoverRequestItemResponse item = repository.toItems(
                 new PageImpl<>(List.of(request(SkillHandoverStatus.ACCEPTED))), RECIPIENT).getContent().getFirst();
@@ -111,7 +108,6 @@ class HandoverRequestQueryRepositoryTest {
         when(skillRepository.findByIdIn(anyList())).thenReturn(List.of(skill(3)));
         when(namespaceRepository.findByIdIn(anyList())).thenReturn(List.of(namespace()));
         when(userAccountRepository.findByIdIn(anyList())).thenReturn(List.of());
-        when(skillRepository.findBySourceSkillIdIn(anyList())).thenReturn(List.of());
 
         HandoverRequestItemResponse item = repository.toItems(
                 new PageImpl<>(List.of(expired)), RECIPIENT).getContent().getFirst();
@@ -139,7 +135,6 @@ class HandoverRequestQueryRepositoryTest {
         when(skillRepository.findByIdIn(anyList())).thenReturn(List.of(skill(3)));
         when(namespaceRepository.findByIdIn(anyList())).thenReturn(List.of(namespace()));
         when(userAccountRepository.findByIdIn(anyList())).thenReturn(List.of());
-        when(skillRepository.findBySourceSkillIdIn(anyList())).thenReturn(List.of());
         when(memberRepository.findByUserId("admin-1"))
                 .thenReturn(List.of(new NamespaceMember(NAMESPACE_ID, "admin-1", NamespaceRole.ADMIN)));
 

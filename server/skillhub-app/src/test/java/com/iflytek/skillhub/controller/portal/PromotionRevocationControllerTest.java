@@ -1,8 +1,7 @@
 package com.iflytek.skillhub.controller.portal;
 
 import com.iflytek.skillhub.dto.ApiResponseFactory;
-import com.iflytek.skillhub.dto.PromotionRevocationActionRequest;
-import com.iflytek.skillhub.dto.PromotionRevocationSubmitRequest;
+import com.iflytek.skillhub.domain.shared.exception.DomainForbiddenException;
 import com.iflytek.skillhub.service.PromotionRevocationPortalAppService;
 import jakarta.servlet.http.HttpServletRequest;
 import org.junit.jupiter.api.Test;
@@ -10,8 +9,8 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.eq;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.verify;
 
 @ExtendWith(MockitoExtension.class)
@@ -21,21 +20,13 @@ class PromotionRevocationControllerTest {
     @Mock HttpServletRequest request;
 
     @Test
-    void submitForwardsSourceIdAndAuthenticatedUser() {
-        PromotionRevocationController controller = new PromotionRevocationController(appService, responseFactory);
-
-        controller.submit(new PromotionRevocationSubmitRequest(10L, "withdraw"), "owner-1", null, request);
-
-        verify(appService).submit(eq(10L), eq("owner-1"), eq(null), eq("withdraw"), any());
-    }
-
-    @Test
-    void approveUsesReviewerIdentityAndRequestId() {
-        PromotionRevocationController controller = new PromotionRevocationController(appService, responseFactory);
-
-        controller.approve(50L, new PromotionRevocationActionRequest("approved"), "admin-1", request);
-
-        verify(appService).approve(eq(50L), eq("admin-1"), eq("approved"), any());
+    void retiredActionsAreForbidden() {
+        var controller = new PromotionRevocationController(appService, responseFactory);
+        assertThrows(DomainForbiddenException.class, () -> controller.submit(null, "owner", null, request));
+        assertThrows(DomainForbiddenException.class, () -> controller.revokeDirect(10L, null, "admin", request));
+        assertThrows(DomainForbiddenException.class, () -> controller.approve(10L, null, "admin", request));
+        assertThrows(DomainForbiddenException.class, () -> controller.reject(10L, null, "admin", request));
+        verifyNoInteractions(appService);
     }
 
     @Test

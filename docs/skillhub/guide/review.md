@@ -1,6 +1,6 @@
 # 审核技能与套装
 
-本页面向具备审核权限的操作者，说明待审内容核查、决定提交及结果确认；作者可按职责表跟踪申请。审核决定针对具体申请及版本，不替代 Agent 执行测试、合规认证或全局副本撤销审批。
+本页面向具备审核权限的操作者，说明待审内容核查、决定提交及结果确认；作者可按职责表跟踪申请。审核决定针对具体申请及版本，不替代 Agent 执行测试、合规认证。
 
 ## 前置条件与职责
 
@@ -9,9 +9,9 @@
 | 团队命名空间审核 | 该命名空间所有者（Owner）或空间管理员（Admin） | 命名空间详情的“审核”入口，跳转统一审核中心并预选当前范围 |
 | 跨命名空间审核 | 平台技能管理员（SKILL_ADMIN）或超级管理员（SUPER_ADMIN） | `/dashboard/reviews` |
 | 跟踪本人申请 | 提交者 | “我的审核进度”；申请可读不代表可以批准 |
-| 全局副本撤销与历史 | 来源管理者及平台技能管理员 | 从来源详情申请撤销，平台技能管理员在 `/dashboard/promotions` 审核撤销、查看历史 |
+| 提升历史 | 平台技能管理员及超级管理员 | 在 `/dashboard/promotions` 查看已处理的提升和撤销记录 |
 
-团队命名空间的所有者及空间管理员可审核本人提交；超级管理员可自审。其他本人提交不能仅凭平台技能管理员身份自审；本人提交的全局副本撤销申请仅超级管理员可审核。普通审核决定还要求命名空间为 `ACTIVE`。规则见[审核权限策略](https://github.com/iflytek/skillhub/blob/main/server/skillhub-domain/src/main/java/com/iflytek/skillhub/domain/review/ReviewPermissionChecker.java)。
+团队命名空间的所有者及空间管理员可审核本人提交；超级管理员可自审。其他本人提交不能仅凭平台技能管理员身份自审。普通审核决定还要求命名空间为 `ACTIVE`。规则见[审核权限策略](https://github.com/iflytek/skillhub/blob/main/server/skillhub-domain/src/main/java/com/iflytek/skillhub/domain/review/ReviewPermissionChecker.java)。
 
 获得[团队内自动发布](./team-auto-publication.html)授权的普通成员，其符合条件的团队内可见历史版本重新发布请求在当前扫描为 `SAFE` 后由系统批准，任务仍保留并标记为“系统自动批准”；不满足条件的任务照常出现在待审队列。
 
@@ -19,7 +19,7 @@
 
 ## 查询审核申请
 
-“审核中心”集中展示当前账号有权读取的技能、套装、头像和可见范围申请。命名空间入口复用同一队列；“治理中心”保留举报、全局副本管理入口、治理记录和治理通知，不重复展示普通审核任务。用户资料审核仍为独立队列，按用户管理权限进入。
+“审核中心”集中展示当前账号有权读取的技能、套装、头像和可见范围申请。命名空间入口复用同一队列；“治理中心”保留举报、提升历史入口、治理记录和治理通知，不重复展示普通审核任务。用户资料审核仍为独立队列，按用户管理权限进入。
 
 页头的来源切换提供“全部来源”“用户提交”和“GitHub 同步”，按当前已查询条件显示申请数；该数字不是仓库数。筛选区域提供关键词、审核状态、审核范围和申请事项。关键词匹配名称、坐标、提交人或 GitHub 来源仓库；申请事项与来源分别筛选，例如 GitHub 同步既可能是首次发布，也可能是版本更新。平台审核人可选择未加入但有权审核的命名空间；命名空间所有者和空间管理员只能选择其管理范围。
 
@@ -96,7 +96,7 @@
 | `REJECTED` | 已拒绝并保留意见 | 提交者修订后重提 |
 | `SUPERSEDED` | 被后续申请替代 | 提交者及审核人查看当前申请 |
 
-[任务枚举](https://github.com/iflytek/skillhub/blob/main/server/skillhub-domain/src/main/java/com/iflytek/skillhub/domain/review/ReviewTaskStatus.java)没有 `WITHDRAWN`。普通技能版本撤回删除待审任务并调整版本状态，不删除已发布旧版，也不撤销已批准的全局提升，见[撤回服务](https://github.com/iflytek/skillhub/blob/main/server/skillhub-domain/src/main/java/com/iflytek/skillhub/domain/review/ReviewService.java)。
+[任务枚举](https://github.com/iflytek/skillhub/blob/main/server/skillhub-domain/src/main/java/com/iflytek/skillhub/domain/review/ReviewTaskStatus.java)没有 `WITHDRAWN`。普通技能版本撤回删除待审任务并调整版本状态，不删除已发布旧版，见[撤回服务](https://github.com/iflytek/skillhub/blob/main/server/skillhub-domain/src/main/java/com/iflytek/skillhub/domain/review/ReviewService.java)。
 
 ### 技能版本状态
 
@@ -149,11 +149,9 @@
 | 文件或说明为空 | 对象读取失败或超预览上限 | 查看文件大小及预览错误，按权限下载 | 补齐可读材料后再决定；不要直接批准空白预览 |
 | 提交决定报状态冲突 | 任务已被处理或替代 | 刷新记录，核对任务ID及当前状态 | 以新状态为准；不要连续重复批准或拒绝 |
 
-## 全局撤销与治理边界
+## 全局技能的审核与管理
 
-团队技能已停止受理首次提升和更新申请。删除已提升技能被阻止时，从来源技能详情的“全局副本”区域申请撤销。平台技能管理员或超级管理员在 `/dashboard/promotions` 的“撤销待审核”处理；本人提交受上述自审限制。撤销记录为 `APPROVED` 后，须核对活动关联已解除，再按权限删除来源技能。隐藏、归档或撤回普通审核不替代撤销。
-
-无待审撤销申请时，有权平台操作者可在详情直接撤销并留存记录；存在待审申请则从队列处理。批准撤销会删除整条全局技能及其版本、评价和统计，来源技能保留；客户端文件无法收回，旧地址允许重新占用。若记录已批准而删除仍受阻，须核对来源和全局副本的关联状态，并记录对象ID、申请ID、部署版本与失败响应；不要直接修改数据库关系。流程见[撤销服务](https://github.com/iflytek/skillhub/blob/main/server/skillhub-domain/src/main/java/com/iflytek/skillhub/domain/review/PromotionRevocationService.java)。
+直接上传到 `semi` 的公开技能仍需普通发布审核。团队技能不能申请提升或向全局推送更新。历史全局技能和团队技能各自管理，交接或删除只影响选中的技能。撤销入口已关闭。
 
 举报入口为 `/dashboard/reports`，须按具体举报和现有治理权限处理；举报调查不自动批准或拒绝版本。审核任务撤回仅针对待审申请，历史意见与当前申请的可操作性须分别判断。
 

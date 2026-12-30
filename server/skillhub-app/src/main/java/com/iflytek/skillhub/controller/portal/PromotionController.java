@@ -95,7 +95,6 @@ public class PromotionController extends BaseApiController {
             @PathVariable Long sourceSkillId,
             @RequestAttribute("userId") String userId,
             @RequestAttribute(value = "userNsRoles", required = false) Map<Long, NamespaceRole> userNsRoles) {
-        return ok("response.success.read", governanceWorkflowAppService.getPromotionSourceState(
-                sourceSkillId, userId, userNsRoles));
+        throw new DomainForbiddenException("promotion.retired");
     }
 }

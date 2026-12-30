@@ -1,6 +1,6 @@
 import { useQuery, keepPreviousData } from '@tanstack/react-query'
 import type { SkillSummary, PagedResponse } from '@/api/types'
-import { meApi, promotionApi } from '@/api/client'
+import { meApi } from '@/api/client'
 
 async function getMySkills(params: { page?: number; size?: number; filter?: string; q?: string; namespace?: string } = {}): Promise<PagedResponse<SkillSummary>> {
   return meApi.getSkills(params)
@@ -58,14 +58,6 @@ export function useMySubscriptionsPage(params: { page?: number; size?: number } 
   return useQuery({
     queryKey: ['skills', 'subscriptions', 'page', params],
     queryFn: () => getMySubscriptionsPage(params),
-    enabled,
-  })
-}
-
-export function usePromotionSourceState(sourceSkillId: number, enabled: boolean) {
-  return useQuery({
-    queryKey: ['promotion-source-state', sourceSkillId],
-    queryFn: () => promotionApi.getSourceState(sourceSkillId),
     enabled,
   })
 }

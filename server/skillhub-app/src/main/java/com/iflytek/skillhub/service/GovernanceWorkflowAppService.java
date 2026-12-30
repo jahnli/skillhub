@@ -23,7 +23,7 @@ import org.springframework.stereotype.Service;
  *
  * <p>This service provides one explicit application-layer owner for namespace
  * governance, skill lifecycle mutations, review workflow operations, and
- * promotion workflow operations while delegating the detailed behavior to the
+ * promotion history queries while delegating the detailed behavior to the
  * existing app services.
  */
 @Service
@@ -226,11 +226,6 @@ public class GovernanceWorkflowAppService {
 
     public PromotionResponseDto getPromotionDetail(Long promotionId, String userId) {
         return promotionPortalAppService.getPromotionDetail(promotionId, userId);
-    }
-
-    public com.iflytek.skillhub.domain.review.PromotionState getPromotionSourceState(
-            Long sourceSkillId, String userId, Map<Long, NamespaceRole> userNsRoles) {
-        return promotionPortalAppService.getSourceState(sourceSkillId, userId, userNsRoles);
     }
 
     public SkillLifecycleMutationResponse archiveSkill(String namespace,

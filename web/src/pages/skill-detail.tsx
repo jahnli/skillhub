@@ -85,14 +85,12 @@ import {
   useSubmitForReview,
   useConfirmPublish,
 } from '@/shared/hooks/use-skill-queries'
-import { usePromotionSourceState } from '@/shared/hooks/use-user-queries'
-import { useDirectPromotionRevocation, usePromotionRevocationHistory, useSubmitPromotionRevocation } from '@/features/promotion/use-promotion-revocations'
 
 /**
  * Detail page for one skill and its version history.
  *
  * This page coordinates documentation rendering, file browsing, downloads, lifecycle actions,
- * revocation and report dialogs, and social interactions for the selected skill.
+ * report dialogs, and social interactions for the selected skill.
  */
 function parseMetadataJson(parsed?: string) {
   if (!parsed) {
@@ -133,8 +131,6 @@ export function SkillDetailPage() {
   const [hasReported, setHasReported] = useState(false)
   const [archiveConfirmOpen, setArchiveConfirmOpen] = useState(false)
   const [unarchiveConfirmOpen, setUnarchiveConfirmOpen] = useState(false)
-  const [revocationMode, setRevocationMode] = useState<'request' | 'direct' | null>(null)
-  const [revocationReason, setRevocationReason] = useState('')
   const [deleteSkillConfirmOpen, setDeleteSkillConfirmOpen] = useState(false)
   const [deleteSkillInputOpen, setDeleteSkillInputOpen] = useState(false)
   const [deleteSkillInput, setDeleteSkillInput] = useState('')
@@ -162,7 +158,7 @@ export function SkillDetailPage() {
   const overviewQuietGenerationRef = useRef(0)
   const { namespace, slug } = useParams({ from: '/space/$namespace/$slug' })
   const { user, hasRole } = useAuth()
-  const isPromotionAdmin = hasRole('SKILL_ADMIN') || hasRole('SUPER_ADMIN')
+  const isPlatformSkillAdmin = hasRole('SKILL_ADMIN') || hasRole('SUPER_ADMIN')
   const detailQueriesEnabled = isSkillDetailQueriesEnabled(skillDeleted)
   const qns = detailQueriesEnabled ? namespace : ''
   const qslug = detailQueriesEnabled ? slug : ''
@@ -170,15 +166,6 @@ export function SkillDetailPage() {
   const skillReady = detailQueriesEnabled && Boolean(skill) && !isLoadingSkill && !isFetchingSkill && !skillError
   const { data: myNamespaces } = useMyNamespaces(skillReady && Boolean(user))
   const { data: versions } = useSkillVersions(qns, qslug, skillReady, skillId)
-  const { data: promotionState, isLoading: isLoadingPromotionState, error: promotionStateError } = usePromotionSourceState(
-    skill?.id ?? 0,
-    skillReady && Boolean(user) && !isBuiltinNamespace(namespace) && Boolean(skill?.canManageLifecycle || isPromotionAdmin),
-  )
-  const { data: revocationHistory, isLoading: isLoadingRevocationHistory, error: revocationHistoryError } = usePromotionRevocationHistory(
-    skill?.id ?? 0,
-    skillReady && Boolean(user) && !isBuiltinNamespace(namespace) && Boolean(skill?.canManageLifecycle || isPromotionAdmin),
-  )
-  const pendingRevocation = revocationHistory?.find((request) => request.status === 'PENDING')
   const headlineVersion = skill ? getHeadlineVersion(skill) : null
   const publishedVersion = skill ? getPublishedVersion(skill) : null
   const publishedVersions = versions?.filter((version) => version.status === 'PUBLISHED') ?? []
@@ -360,8 +347,6 @@ export function SkillDetailPage() {
   const deleteVersionMutation = useDeleteSkillVersion()
   const withdrawReviewMutation = useWithdrawSkillReview()
   const rereleaseVersionMutation = useRereleaseSkillVersion()
-  const submitRevocationMutation = useSubmitPromotionRevocation()
-  const directRevocationMutation = useDirectPromotionRevocation()
   const reportMutation = useSubmitSkillReport(namespace, slug)
   const submitForReviewMutation = useSubmitForReview()
   const confirmPublishMutation = useConfirmPublish()
@@ -761,25 +746,6 @@ export function SkillDetailPage() {
     })
   }
 
-  const handleSubmitRevocation = async () => {
-    if (!skill || !promotionState?.targetSkillId || !revocationMode) {
-      return
-    }
-    try {
-      const input = { sourceSkillId: skill.id, reason: revocationReason.trim() }
-      if (revocationMode === 'direct') {
-        await directRevocationMutation.mutateAsync(input)
-      } else {
-        await submitRevocationMutation.mutateAsync(input)
-      }
-      toast.success(t(revocationMode === 'direct' ? 'skillDetail.revocationDirectSuccess' : 'skillDetail.revocationRequestSuccess'))
-      setRevocationMode(null)
-      setRevocationReason('')
-    } catch (error) {
-      toast.error(t('skillDetail.revocationError'), error instanceof Error ? error.message : '')
-    }
-  }
-
   if (isLoadingSkill) {
     return (
       <div className="space-y-6 animate-fade-up">
@@ -924,7 +890,7 @@ export function SkillDetailPage() {
             <SkillDetailPublisher skill={skill} className="max-w-full sm:ml-auto" />
           </div>
           {skill.avatarUrl && user?.userId !== skill.ownerId && (isBuiltinNamespace(namespace)
-            ? isPromotionAdmin
+            ? isPlatformSkillAdmin
             : myNamespaces?.some((item) => item.slug === namespace && (item.currentUserRole === 'OWNER' || item.currentUserRole === 'ADMIN')))
             && <SkillAvatarTakedown namespace={namespace} slug={slug} />}
           {selectedSummary && (
@@ -1548,61 +1514,6 @@ export function SkillDetailPage() {
           </Card>
         )}
 
-        {!isBuiltinNamespace(namespace) && (skill.canManageLifecycle || isPromotionAdmin)
-          && (Boolean(promotionState?.targetSkillId) || Boolean(revocationHistory?.length)) && (
-          <Card className="p-5 space-y-3">
-            <div className="flex items-center gap-2">
-              <Globe className="w-4 h-4 text-muted-foreground" />
-              <span className="text-sm font-semibold font-heading text-foreground">{t('skillDetail.promotionSectionTitle')}</span>
-            </div>
-            {isLoadingPromotionState && <p className="text-sm text-muted-foreground"><LoadingIndicator label={t('skillDetail.promotionStateLoading')} /></p>}
-            {promotionStateError && <p className="text-sm text-destructive">{t('skillDetail.promotionStateError')}</p>}
-            {promotionState && (
-              <>
-                <p className="text-sm text-muted-foreground">
-                  {promotionState.targetSkillId
-                    ? t('skillDetail.promotionGlobalCurrent', { version: promotionState.targetCurrentVersion ?? t('skillDetail.promotionNoGlobalVersion') })
-                    : t('skillDetail.promotionNoGlobalSkill')}
-                </p>
-                {promotionState.targetSkillId && (
-                  <div className="space-y-2 border-t border-border/60 pt-3">
-                    <p className="text-sm text-muted-foreground">{t('skillDetail.revocationDescription')}</p>
-                    {isLoadingRevocationHistory && <p className="text-sm text-muted-foreground"><LoadingIndicator label={t('skillDetail.revocationHistoryLoading')} /></p>}
-                    {revocationHistoryError && <p className="text-sm text-destructive">{t('skillDetail.revocationHistoryError')}</p>}
-                    {pendingRevocation ? (
-                      <p className="text-sm text-muted-foreground">{t('skillDetail.revocationPending')}</p>
-                    ) : !isLoadingRevocationHistory && !revocationHistoryError && (
-                      <div className="flex flex-wrap gap-2">
-                        <Button data-analytics-id="skill.revocation.request" variant="outline" onClick={() => setRevocationMode('request')}>
-                          {t('skillDetail.requestRevocation')}
-                        </Button>
-                        {isPromotionAdmin && (
-                          <Button data-analytics-id="skill.revocation.direct" variant="destructive" onClick={() => setRevocationMode('direct')}>
-                            {t('skillDetail.directRevocation')}
-                          </Button>
-                        )}
-                      </div>
-                    )}
-                  </div>
-                )}
-              </>
-            )}
-            {revocationHistory && revocationHistory.length > 0 && (
-              <div className="space-y-1 border-t border-border/60 pt-3 text-sm text-muted-foreground">
-                <p className="font-medium text-foreground">{t('skillDetail.revocationHistoryTitle')}</p>
-                {revocationHistory.map((request) => (
-                  <p key={request.id}>
-                    {t('skillDetail.revocationHistoryItem', {
-                      status: t(`skillDetail.revocationStatus.${request.status}`),
-                      date: formatLocalDateTime(request.submittedAt, i18n.language),
-                    })}
-                  </p>
-                ))}
-              </div>
-            )}
-          </Card>
-        )}
-
         {governanceVisible && (
           <Card className="p-5 space-y-3">
             <div className="flex items-center gap-2">
@@ -1665,28 +1576,6 @@ export function SkillDetailPage() {
             </Button>
             <Button data-analytics-id="report.create.request" onClick={handleSubmitReport} disabled={reportMutation.isPending}>
               {reportMutation.isPending ? t('skillDetail.processing') : t('skillDetail.submitReport')}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-
-      <Dialog open={revocationMode !== null} onOpenChange={(open) => { if (!open) setRevocationMode(null) }}>
-        <DialogContent closeAnalyticsId={revocationMode === 'direct' ? 'skill.revocation.direct.cancel' : 'skill.revocation.request.cancel'} aria-label={t('skillDetail.revocationConfirmTitle')}>
-          <DialogHeader>
-            <DialogTitle>{t('skillDetail.revocationConfirmTitle')}</DialogTitle>
-            <DialogDescription>{t('skillDetail.revocationConfirmDescription', { skill: skill.displayName, slug: skill.slug })}</DialogDescription>
-          </DialogHeader>
-          <Textarea
-            aria-label={t('skillDetail.revocationReasonLabel')}
-            placeholder={t('skillDetail.revocationReasonPlaceholder')}
-            value={revocationReason}
-            onChange={(event) => setRevocationReason(event.target.value)}
-            rows={3}
-          />
-          <DialogFooter>
-            <Button data-analytics-id={revocationMode === 'direct' ? 'skill.revocation.direct.cancel' : 'skill.revocation.request.cancel'} variant="outline" onClick={() => setRevocationMode(null)}>{t('dialog.cancel')}</Button>
-            <Button data-analytics-id={revocationMode === 'direct' ? 'skill.revocation.direct.submit' : 'skill.revocation.request.submit'} variant="destructive" onClick={handleSubmitRevocation} disabled={submitRevocationMutation.isPending || directRevocationMutation.isPending}>
-              {t(revocationMode === 'direct' ? 'skillDetail.directRevocation' : 'skillDetail.requestRevocation')}
             </Button>
           </DialogFooter>
         </DialogContent>

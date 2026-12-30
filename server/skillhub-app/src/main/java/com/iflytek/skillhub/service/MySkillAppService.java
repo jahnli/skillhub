@@ -138,19 +138,17 @@ public class MySkillAppService {
 
         if (normalizedFilter != MySkillFilter.HIDDEN) {
             var managementStates = mySkillQueryRepository.getManagementStates(
-                    skillPage.getContent(), userId, accessibleNamespaceIds);
+                    skillPage.getContent(), userId);
             Map<Long, Skill> skillsById = skillPage.getContent().stream()
                     .collect(java.util.stream.Collectors.toMap(Skill::getId, skill -> skill));
             items = items.stream().map(item -> {
                 boolean readOnly = ownerAccess.isReadOnly(skillsById.get(item.id()), userId, platformRoles);
-                // An owner who has left sees only what is public: no pending requests or promotion links.
+                // An owner who has left sees only what is public: no pending requests.
                 var state = readOnly ? null : managementStates.get(item.id());
                 return item.withManagementState(new SkillSummaryResponse.ManagementState(
                         state == null ? null : state.requestedVisibility(),
                         state == null ? null : state.reviewTaskId(),
-                        state == null ? null : state.promotionRole(),
-                        state == null ? null : state.relatedNamespace(),
-                        state == null ? null : state.relatedSlug(), readOnly));
+                        readOnly));
             }).toList();
         }
         return new PageResponse<>(withSuiteMemberships(items, userId), skillPage.getTotalElements(), skillPage.getNumber(), skillPage.getSize());

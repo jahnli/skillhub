@@ -425,7 +425,7 @@ describe('MySkillsPage', () => {
     expect(afterReview).not.toContain('role="status"')
   })
 
-  it('preserves existing global copy links without allowing updates', () => {
+  it('ignores old promotion roles and links', () => {
     useMySkillsMock.mockReturnValue({ data: { items: [
       { id: 1, displayName: 'Team', namespace: 'team-ai', slug: 'one', status: 'ACTIVE', downloadCount: 0,
         canSubmitPromotion: true, managementState: { promotionRole: 'TEAM_SOURCE', relatedNamespace: 'semi', relatedSlug: 'copy' } },
@@ -433,9 +433,9 @@ describe('MySkillsPage', () => {
         managementState: { promotionRole: 'GLOBAL_COPY' } },
     ], total: 2, page: 0, size: 10 }, isLoading: false })
     const html = renderToStaticMarkup(createElement(MySkillsPage))
-    expect(html).toContain('mySkills.promotionRoles.TEAM_SOURCE')
-    expect(html).toContain('mySkills.promotionRoles.GLOBAL_COPY')
-    expect(html).toContain('mySkills.viewGlobalCopy')
+    expect(html).not.toContain('mySkills.promotionRoles.TEAM_SOURCE')
+    expect(html).not.toContain('mySkills.promotionRoles.GLOBAL_COPY')
+    expect(html).not.toContain('mySkills.viewGlobalCopy')
     expect(html).not.toContain('mySkills.viewTeamSource')
     expect(buttonRecords.some(button => button.label === 'mySkills.updateGlobalVersion')).toBe(false)
     expect(buttonRecords.some(button => button.label === 'mySkills.promoteToGlobal')).toBe(false)

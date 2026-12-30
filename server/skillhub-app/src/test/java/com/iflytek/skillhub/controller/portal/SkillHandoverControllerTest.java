@@ -35,7 +35,6 @@ import java.util.Optional;
 import java.util.Set;
 
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -154,7 +153,7 @@ class SkillHandoverControllerTest {
             return page.map(item -> new HandoverRequestItemResponse(item.getId(), item.getSkillId(),
                     "Demo", "demo", "team", item.getKind(), item.getStatus(), null, item.getInitiatedBy(),
                     "Initiator", item.getToUserId(), "Recipient", item.getExpiresAt(), item.getCreatedAt(),
-                    item.getDecidedAt(), "PRIVATE", "ACTIVE", false, null, null, false, false));
+                    item.getDecidedAt(), "PRIVATE", "ACTIVE", false, false, false));
         });
 
         MockMvc mvc = mvc(true);
@@ -177,19 +176,17 @@ class SkillHandoverControllerTest {
         mvc(true).perform(get("/api/web/skills/10/handover-capabilities"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.kinds[0]").value("VOLUNTARY"))
-                .andExpect(jsonPath("$.data.hasLinkedGlobalCopy").value(false));
-        verify(queryRepository, never()).hasLinkedGlobalCopy(any());
+                .andExpect(jsonPath("$.data.hasLinkedGlobalCopy").doesNotExist());
     }
 
     @Test
-    void disclosesLinkedCopiesForPersonalTransfersOnly() throws Exception {
+    void personalTransfersDoNotExposeHistoricalLinks() throws Exception {
         authenticate(session("owner-1"));
         when(service.eligibleKinds(10L, "owner-1")).thenReturn(List.of(SkillHandoverKind.TRANSFER));
-        when(queryRepository.hasLinkedGlobalCopy(10L)).thenReturn(true);
 
         mvc(true).perform(get("/api/web/skills/10/handover-capabilities"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.data.hasLinkedGlobalCopy").value(true));
+                .andExpect(jsonPath("$.data.hasLinkedGlobalCopy").doesNotExist());
     }
 
     @Test

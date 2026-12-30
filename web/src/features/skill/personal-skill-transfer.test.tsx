@@ -29,8 +29,8 @@ describe('personal Skill transfer', () => {
     vi.resetAllMocks()
   })
 
-  it.each([false, true])('shows the linked copy warning only when it transfers (linked=%s)', async (hasLinkedGlobalCopy) => {
-    api.capabilities.mockResolvedValue({ kinds: ['TRANSFER'], hasLinkedGlobalCopy })
+  it('only describes the selected skill when transferring', async () => {
+    api.capabilities.mockResolvedValue({ kinds: ['TRANSFER'] })
     api.forSkill.mockResolvedValue(null)
     api.searchRecipients.mockResolvedValue({ items: [] })
     await mount(<SkillHandoverPanel skillId={17} skillName="demo" enabled />)
@@ -38,11 +38,11 @@ describe('personal Skill transfer', () => {
     const open = await screen.findByRole('button', { name: '转让个人所有权' })
     const hint = screen.getByText(/可将技能所有权转让给其他用户/)
     expect(hint.textContent).not.toContain('提升')
-    expect(hint.textContent?.includes('全局副本')).toBe(hasLinkedGlobalCopy)
+    expect(hint.textContent?.includes('全局副本')).toBe(false)
     fireEvent.click(open)
     const dialog = await screen.findByRole('dialog', { name: '转让个人所有权' })
     expect(within(dialog).getByText(/你将失去所有者权限/)).toBeTruthy()
-    expect(dialog.textContent?.includes('全局副本')).toBe(hasLinkedGlobalCopy)
+    expect(dialog.textContent?.includes('全局副本')).toBe(false)
   })
 
   it('preserves the selected recipient when the sender dismisses a conflict', async () => {

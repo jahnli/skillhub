@@ -123,13 +123,7 @@ public record SkillSummaryResponse(
 
     /** Owner workspace projection, never populated by public discovery or social lists. */
     public record ManagementState(String requestedVisibility, Long reviewTaskId,
-                                  String promotionRole, String relatedNamespace, String relatedSlug,
-                                  boolean ownerReadOnly) {
-        public ManagementState(String requestedVisibility, Long reviewTaskId, String promotionRole,
-                               String relatedNamespace, String relatedSlug) {
-            this(requestedVisibility, reviewTaskId, promotionRole, relatedNamespace, relatedSlug, false);
-        }
-    }
+                                  boolean ownerReadOnly) {}
 
     public SkillSummaryResponse(
             Long id, String slug, String displayName, String summary, String visibility, String status,

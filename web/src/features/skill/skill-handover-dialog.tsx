@@ -207,7 +207,6 @@ export function SkillHandoverDialog({
             )}
             {error && !transfer && <p role="alert" className="text-sm text-destructive">{error}</p>}
             <p className="text-xs text-muted-foreground">
-              {transfer && capabilities.data?.hasLinkedGlobalCopy && <>{t('handover.transfer.linkedCopy')} </>}
               {t(transfer ? 'handover.transfer.note' : 'handover.acceptanceNote')}
             </p>
           </div>

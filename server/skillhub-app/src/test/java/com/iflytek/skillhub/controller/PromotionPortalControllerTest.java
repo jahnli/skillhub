@@ -8,7 +8,7 @@ import com.iflytek.skillhub.domain.namespace.NamespaceMemberRepository;
 import com.iflytek.skillhub.domain.namespace.NamespaceRole;
 import com.iflytek.skillhub.domain.review.PromotionRequest;
 import com.iflytek.skillhub.domain.review.PromotionRequestRepository;
-import com.iflytek.skillhub.domain.review.PromotionService;
+import com.iflytek.skillhub.domain.review.ReviewPermissionChecker;
 import com.iflytek.skillhub.domain.review.ReviewTaskStatus;
 import com.iflytek.skillhub.dto.PromotionResponseDto;
 import com.iflytek.skillhub.repository.GovernanceQueryRepository;
@@ -20,7 +20,6 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.http.MediaType;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
-import org.springframework.data.domain.Sort;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.test.context.ActiveProfiles;
@@ -32,7 +31,6 @@ import java.util.Optional;
 import java.util.Set;
 
 import static org.mockito.BDDMockito.given;
-import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.authentication;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
@@ -50,7 +48,7 @@ class PromotionPortalControllerTest {
     private MockMvc mockMvc;
 
     @MockitoBean
-    private PromotionService promotionService;
+    private ReviewPermissionChecker permissionChecker;
 
     @MockitoBean
     private PromotionRequestRepository promotionRequestRepository;
@@ -82,7 +80,7 @@ class PromotionPortalControllerTest {
                         .andExpect(status().isForbidden());
             }
         }
-        org.mockito.Mockito.verifyNoInteractions(promotionService, promotionRequestRepository);
+        org.mockito.Mockito.verifyNoInteractions(permissionChecker, promotionRequestRepository);
     }
 
     @Test
@@ -94,33 +92,20 @@ class PromotionPortalControllerTest {
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.code").value(403));
 
-        verify(promotionRequestRepository, never()).findByStatus(org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any());
+        org.mockito.Mockito.verifyNoInteractions(promotionRequestRepository);
     }
 
     @Test
-    void listPromotions_defaultsToPendingWithStableSubmittedSort() throws Exception {
-        PromotionRequest request = createPromotionRequest(1L, "user-1");
+    void legacyPendingQueuesStayEmpty() throws Exception {
         stubNamespaceRoles("admin", List.of());
         given(rbacService.getUserRoleCodes("admin")).willReturn(Set.of("SKILL_ADMIN"));
-        PageRequest pageable = PageRequest.of(
-                0,
-                20,
-                Sort.by(
-                        new Sort.Order(Sort.Direction.DESC, "submittedAt"),
-                        new Sort.Order(Sort.Direction.DESC, "id")
-                )
-        );
-        given(promotionRequestRepository.findByStatus(ReviewTaskStatus.PENDING, pageable))
-                .willReturn(new PageImpl<>(List.of(request), pageable, 1));
-        stubPromotionListResponse(List.of(request));
-
-        mockMvc.perform(get("/api/v1/promotions").with(auth("admin")))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.code").value(0))
-                .andExpect(jsonPath("$.data.items[0].id").value(1L))
-                .andExpect(jsonPath("$.data.total").value(1));
-
-        verify(promotionRequestRepository).findByStatus(ReviewTaskStatus.PENDING, pageable);
+        for (String route : List.of("/api/v1/promotions", "/api/web/promotions/pending")) {
+            mockMvc.perform(get(route).with(auth("admin")))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.data.items").isEmpty())
+                    .andExpect(jsonPath("$.data.total").value(0));
+        }
+        org.mockito.Mockito.verifyNoInteractions(promotionRequestRepository);
     }
 
     @Test
@@ -276,7 +261,7 @@ class PromotionPortalControllerTest {
         stubNamespaceRoles("user-1", List.of());
         given(promotionRequestRepository.findById(1L)).willReturn(Optional.of(request));
         given(rbacService.getUserRoleCodes("user-1")).willReturn(Set.of());
-        given(promotionService.canViewPromotion(request, "user-1", Set.of())).willReturn(true);
+        given(permissionChecker.canViewPromotion(request, "user-1", Set.of())).willReturn(true);
         stubPromotionResponse(request);
 
         mockMvc.perform(get("/api/v1/promotions/1").with(auth("user-1")))
@@ -291,7 +276,7 @@ class PromotionPortalControllerTest {
         stubNamespaceRoles("user-9", List.of());
         given(promotionRequestRepository.findById(1L)).willReturn(Optional.of(request));
         given(rbacService.getUserRoleCodes("user-9")).willReturn(Set.of());
-        given(promotionService.canViewPromotion(request, "user-9", Set.of())).willReturn(false);
+        given(permissionChecker.canViewPromotion(request, "user-9", Set.of())).willReturn(false);
 
         mockMvc.perform(get("/api/v1/promotions/1").with(auth("user-9")))
                 .andExpect(status().isForbidden())

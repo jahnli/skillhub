@@ -16,7 +16,6 @@ class NotificationEventListenerAsyncTest {
             "onReviewSubmitted",
             "onReviewApproved",
             "onReviewRejected",
-            "onPromotionSubmitted",
             "onPromotionApproved",
             "onPromotionRejected",
             "onReportSubmitted",

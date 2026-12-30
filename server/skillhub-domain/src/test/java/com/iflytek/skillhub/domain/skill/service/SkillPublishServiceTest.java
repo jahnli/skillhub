@@ -235,6 +235,22 @@ class SkillPublishServiceTest {
         verifyNoInteractions(skillRepository, skillVersionRepository, namespaceMemberRepository);
     }
 
+    @Test
+    void directGlobalUploadStillCreatesAnOrdinaryReview() throws Exception {
+        var member = new NamespaceMember(1L, "publisher", NamespaceRole.MEMBER);
+        Namespace global = new Namespace("semi", "Global", "owner");
+        global.setType(com.iflytek.skillhub.domain.namespace.NamespaceType.GLOBAL);
+        stubUpload(global, member, null, "1.0.0+20260318");
+
+        var result = service.publishFromEntries(
+                "semi", teamEntries("1.0.0+20260318"), "publisher", SkillVisibility.PUBLIC, Set.of());
+
+        assertEquals(SkillVersionStatus.PENDING_REVIEW, result.version().getStatus());
+        verify(reviewTaskRepository).save(any(ReviewTask.class));
+        verify(eventPublisher).publishEvent(any(ReviewSubmittedEvent.class));
+        verify(eventPublisher, never()).publishEvent(any(SkillPublishedEvent.class));
+    }
+
     @org.junit.jupiter.params.ParameterizedTest
     @org.junit.jupiter.params.provider.ValueSource(booleans = {true, false})
     void teamUploadPublishesImmediatelyWithOrWithoutGrant(boolean granted) throws Exception {
@@ -310,9 +326,12 @@ class SkillPublishServiceTest {
     }
 
     private void stubTeamPublish(NamespaceMember member, Skill existing, String version) throws Exception {
-        Namespace namespace = new Namespace("team", "Team", "owner");
+        stubUpload(new Namespace("team", "Team", "owner"), member, existing, version);
+    }
+
+    private void stubUpload(Namespace namespace, NamespaceMember member, Skill existing, String version) throws Exception {
         setId(namespace, 1L);
-        lenient().when(namespaceRepository.findBySlug("team")).thenReturn(Optional.of(namespace));
+        lenient().when(namespaceRepository.findBySlug(namespace.getSlug())).thenReturn(Optional.of(namespace));
         lenient().when(namespaceMemberRepository.findByNamespaceIdAndUserId(1L, "publisher"))
                 .thenReturn(Optional.of(member));
         lenient().when(skillPackageValidator.validate(anyList())).thenReturn(ValidationResult.pass());

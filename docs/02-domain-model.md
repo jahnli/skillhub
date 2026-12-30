@@ -91,8 +91,7 @@
   - namespace ADMIN/OWNER 与平台角色的既有独立治理、审核权限保持不变，不因本条成为内容作者，也不新增全员覆盖能力。
   - 历史提交人不是当前 owner 时，按普通可见性与已有角色判断访问，不获得永久私有内容读取权。
 - `slug`：面向用户的 URL 标识，来自 SKILL.md 的 `name` 字段，首次发布后不可变更。slug 格式校验规则与 namespace slug 相同：`[a-z0-9]([a-z0-9-]*[a-z0-9])?`，同样适用保留词限制，且不得包含连续两个以上的连字符 `--`（为兼容层坐标映射保留）。全局空间（`@semi`）下的 skill slug 额外禁止包含 `--`，以避免与兼容层 canonical slug 产生歧义
-- `source_skill_id` 用于追溯存量全局副本的团队来源。
-- 提升关系的唯一事实来源是 `promotion_request` 表。当前有效全局目标由 `request_kind='INITIAL' AND status='APPROVED' AND target_skill_id IS NOT NULL` 的首次提升记录确定；后续更新记录指向同一目标，撤销时解除目标引用并保留快照。
+- `source_skill_id` 只记录历史来源 ID，来源删除后可能不再对应现存技能。业务逻辑不沿此字段查询或修改另一条技能。
 
 ### skill_version
 
@@ -180,9 +179,9 @@
 | target_namespace_id | bigint | 目标全局 namespace |
 | target_skill_id | bigint | 审批通过后生成的全局 skill ID，nullable |
 | request_kind | varchar(16) | `INITIAL` / `UPDATE`；存量记录迁移为 `INITIAL` |
-| target_version_id | bigint | 审批形成的全局版本 ID 快照，允许目标撤销后保留 |
-| target_skill_id_snapshot | bigint | 撤销后仍保留原全局 skill ID |
-| target_version_id_snapshot | bigint | 撤销后保留结果版本 ID |
+| target_version_id | bigint | 历史审批形成的全局版本 ID |
+| target_skill_id_snapshot | bigint | 全局技能删除后保留的目标 ID |
+| target_version_id_snapshot | bigint | 全局技能删除后保留的结果版本 ID |
 | revoked_at / revoked_by | datetime / varchar(128) | 撤销生效时间和操作者 |
 | status | enum | `PENDING` / `APPROVED` / `REJECTED` |
 | version | int | 乐观锁版本号，默认 1 |
@@ -193,17 +192,14 @@
 | reviewed_at | datetime | |
 
 - 记录历史上申请提升的团队 skill、版本及目标空间。`INITIAL` 表示首次提升，`UPDATE` 表示后续版本更新。两种申请均已下线。
-- 已批准申请的 `target_skill_id` 指向当前关联的全局 skill，撤销后清空该外键并保留快照和提升历史。
-- `promotion_request` 是提升关系的唯一事实来源，skill 表不再冗余 `promoted_to_skill_id`
+- 永久删除目标技能时将目标 ID 复制到对应快照字段并清空目标引用。永久删除来源技能时清理依赖不可空来源外键的申请。两种情况均保留操作审计。
 - V184 将旧待审记录改为 `REJECTED` 并递增 `version`。系统处理记录的 `reviewed_by` 为空，`audit_log` 中的 `PROMOTION_REJECT` 包含原因 `promotion.retired`。
 - PostgreSQL 以 `source_skill_id WHERE status='PENDING'` 和 `source_skill_id WHERE request_kind='INITIAL' AND status='APPROVED' AND target_skill_id IS NOT NULL` 两个部分唯一索引防止并发重复。
 
 ### promotion_revocation_request
 
-- 来源技能所有者或团队管理员可提交撤销，平台管理员审核；平台管理员直接撤销也留存申请和审计。
-- 审核通过时删除全局派生 skill 及其版本、统计和公开入口，不把数据迁回团队 skill；团队原件和共用的文件对象保留。
+- 撤销流程已停用。存量记录只供查询，待审记录不再进入治理队列或阻止技能操作。
 - 记录保留原始来源/目标 ID 与坐标、提交人、审核人、理由、状态及时间。目标全局 skill 物理删除后，这些字段仍供管理员审计。
-- 撤销释放旧全局坐标，无法再次申请提升。此前已下载的客户端文件无法收回。
 
 ### skill_star
 
@@ -323,7 +319,7 @@ V163 新增，独立于收藏与文字评价。字段为 `id BIGSERIAL`、`skill
 | 角色 code | 说明 | 典型权限 |
 |-----------|------|---------|
 | `SUPER_ADMIN` | 平台超管，拥有所有权限 | 全部 |
-| `SKILL_ADMIN` | 技能治理、全局空间审核、全局副本撤销审核、隐藏/恢复、撤回已发布版本 | `review:approve`, `skill:manage` |
+| `SKILL_ADMIN` | 技能治理、全局空间审核、提升历史查询、隐藏/恢复、撤回已发布版本 | `review:approve`, `skill:manage` |
 | `USER_ADMIN` | 用户治理：准入审批、封禁/解封、角色分配（不可分配 SUPER_ADMIN） | `user:manage`, `user:approve` |
 | `AUDITOR` | 审计只读：查看审计日志 | `audit:read` |
 

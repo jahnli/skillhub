@@ -21,7 +21,7 @@ public record AdminUserStatisticsResponse(
         long recentVersionCount,
         @Schema(description = "Surviving suites created by this user. Suites are namespace-owned.")
         long createdSuiteCount,
-        @Schema(description = "PENDING review tasks plus PENDING promotion requests submitted by this user, including Skill, metadata and suite reviews.")
+        @Schema(description = "PENDING review tasks submitted by this user, including Skill, metadata and suite reviews.")
         long pendingReviewCount
 ) {
     public static final AdminUserStatisticsResponse EMPTY =

@@ -64,9 +64,15 @@ class NotificationEmailEligibilityTest {
         verifyNoInteractions(skills, suiteReviews);
     }
 
-    @ParameterizedTest
-    @ValueSource(strings = {"PROMOTION_SUBMITTED", "REPORT_SUBMITTED"})
-    void administrativeRoleCannotAuthorizeAnAlreadyDeletedSkill(String eventType) {
+    @Test
+    void queuedPromotionReminderIsNoLongerDeliverable() {
+        assertThat(eligibility.eligible(item("PROMOTION_SUBMITTED"))).isFalse();
+        verifyNoInteractions(accounts, skills, roles);
+    }
+
+    @Test
+    void administrativeRoleCannotAuthorizeAnAlreadyDeletedSkill() {
+        String eventType = "REPORT_SUBMITTED";
         when(accounts.findById("admin")).thenReturn(Optional.of(new UserAccount("admin", "Admin", null, null)));
         when(skills.findById(55L)).thenReturn(Optional.empty());
         var role = new Role();
@@ -76,9 +82,9 @@ class NotificationEmailEligibilityTest {
         assertThat(eligibility.eligible(item(eventType))).isFalse();
         verifyNoInteractions(roles);
     }
-    @ParameterizedTest
-    @ValueSource(strings = {"PROMOTION_SUBMITTED", "REPORT_SUBMITTED"})
-    void existingSkillRequiresCurrentPlatformRoleAndStopsQualifyingAfterHardDeletion(String eventType) {
+    @Test
+    void existingSkillRequiresCurrentPlatformRoleAndStopsQualifyingAfterHardDeletion() {
+        String eventType = "REPORT_SUBMITTED";
         when(accounts.findById("admin")).thenReturn(Optional.of(new UserAccount("admin", "Admin", null, null)));
         var skill = new Skill(5L, "private-skill", "author", SkillVisibility.PRIVATE);
         ReflectionTestUtils.setField(skill, "id", 55L);

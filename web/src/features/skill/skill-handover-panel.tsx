@@ -128,7 +128,6 @@ export function SkillHandoverPanel({
         <>
           <p className="text-sm text-muted-foreground">
             {t(transfer ? 'handover.transfer.hint' : 'handover.detailHint')}
-            {transfer && capabilities.data?.hasLinkedGlobalCopy && <> {t('handover.transfer.linkedCopy')}</>}
           </p>
           <div className="flex flex-wrap gap-2">
             <Button size="sm" variant="outline" data-analytics-id="skill.handover.open" onClick={() => setDialogOpen(true)}>

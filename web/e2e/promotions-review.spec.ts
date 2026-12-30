@@ -93,9 +93,6 @@ test.describe('Promotion review dashboard', () => {
         }),
       })
     })
-    await page.route('**/api/web/promotion-revocations/pending', route => route.fulfill({
-      json: { code: 0, data: [] },
-    }))
   })
 
   async function installPromotionRouteMock(page: Page, expectedSignatures: string[]) {
@@ -228,7 +225,7 @@ test.describe('Promotion review dashboard', () => {
     expect(expectedPromotionRequests).toEqual([])
   }
 
-  test('starts on revocations and sorts promotion history by reviewed time', async ({ page }) => {
+  test('starts on approved history and sorts by reviewed time', async ({ page }) => {
     await installPromotionRouteMock(page, [
       'APPROVED|reviewedAt|DESC',
       'APPROVED|reviewedAt|ASC',
@@ -237,19 +234,10 @@ test.describe('Promotion review dashboard', () => {
     ])
 
     await page.goto('/dashboard/promotions')
-    await expect(page.getByRole('heading', { name: 'Global copies' })).toBeVisible({ timeout: 20_000 })
-    await expect(page.getByText('No revocation requests')).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Promotion history' })).toBeVisible({ timeout: 20_000 })
+    await expect(page.getByRole('tab', { name: 'Revocations to review' })).toHaveCount(0)
     await expect(page.getByRole('tab', { name: 'Pending', exact: true })).toHaveCount(0)
 
-    const approvedDescRequest = page.waitForRequest((request) => {
-      const url = new URL(request.url())
-      return url.pathname === '/api/web/promotions'
-        && url.searchParams.get('status') === 'APPROVED'
-        && url.searchParams.get('sortBy') === 'reviewedAt'
-        && url.searchParams.get('sortDirection') === 'DESC'
-    })
-    await page.getByRole('tab', { name: 'Approved' }).click()
-    await approvedDescRequest
     const approvedTable = page.getByRole('table', { name: 'Promotion history' })
     await expect(approvedTable).toBeVisible()
     await expect(approvedTable.getByRole('row').nth(1)).toContainText('Newest Approved')
@@ -306,15 +294,7 @@ test.describe('Promotion review dashboard', () => {
 
     await page.goto('/dashboard/promotions')
 
-    const approvedDescRequest = page.waitForRequest((request) => {
-      const url = new URL(request.url())
-      return url.pathname === '/api/web/promotions'
-        && url.searchParams.get('status') === 'APPROVED'
-        && url.searchParams.get('sortBy') === 'reviewedAt'
-        && url.searchParams.get('sortDirection') === 'DESC'
-    })
-    await page.getByRole('tab', { name: 'Approved' }).click()
-    await approvedDescRequest
+    await expect(page.getByRole('table', { name: 'Promotion history' })).toBeVisible()
 
     const approvedAscRequest = page.waitForRequest((request) => {
       const url = new URL(request.url())

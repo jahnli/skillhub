@@ -222,14 +222,11 @@ public class JpaMySkillQueryRepository implements MySkillQueryRepository {
         return new org.springframework.data.domain.PageImpl<>(items, pageable, ((Number) count.getSingleResult()).longValue());
     }
 
-    /**
-     * One page-bounded management read. Authorizing related coordinates by the same owner avoids
-     * revealing a private source through a public/global card. No per-card visibility requests.
-     */
+    /** Fetch pending visibility requests for the current page in one query. */
     @Override
     @org.springframework.transaction.annotation.Transactional(readOnly = true)
     public Map<Long, SkillSummaryResponse.ManagementState> getManagementStates(
-            List<Skill> skills, String ownerId, Set<Long> accessibleNamespaceIds) {
+            List<Skill> skills, String ownerId) {
         List<Long> ids = skills.stream().filter(skill -> ownerAccess.isResponsible(skill, ownerId))
                 .map(Skill::getId).toList();
         if (ids.isEmpty()) {
@@ -238,39 +235,22 @@ public class JpaMySkillQueryRepository implements MySkillQueryRepository {
         // App read-model joins stay in this query repository; domain repositories remain unchanged.
         @SuppressWarnings("unchecked")
         List<Object[]> rows = entityManager.createNativeQuery("""
-                SELECT s.id, pending.requested_visibility, pending.id,
-                       CASE WHEN s.source_skill_id IS NOT NULL THEN 'GLOBAL_COPY'
-                            WHEN target_ns.id IS NOT NULL THEN 'TEAM_SOURCE' END,
-                       CASE WHEN s.source_skill_id IS NOT NULL THEN source_ns.slug
-                            WHEN target.visibility <> 'NAMESPACE_ONLY'
-                              OR target.namespace_id IN (:accessibleNamespaceIds)
-                            THEN target_ns.slug END,
-                       CASE WHEN s.source_skill_id IS NOT NULL THEN source.slug ELSE target.slug END
+                SELECT s.id, pending.requested_visibility, pending.id
                 FROM skill s
                 LEFT JOIN LATERAL (
                     SELECT r.id, r.requested_visibility FROM review_task r
                     WHERE r.skill_id = s.id AND r.requested_visibility IS NOT NULL AND r.status = 'PENDING'
                     ORDER BY r.id DESC LIMIT 1
                 ) pending ON TRUE
-                LEFT JOIN skill source ON source.id = s.source_skill_id AND source.owner_id = :ownerId
-                    AND source.hidden = FALSE AND source.status = 'ACTIVE'
-                    AND (source.visibility <> 'NAMESPACE_ONLY'
-                         OR source.namespace_id IN (:accessibleNamespaceIds))
-                LEFT JOIN namespace source_ns ON source_ns.id = source.namespace_id AND source_ns.status = 'ACTIVE'
-                LEFT JOIN skill target ON target.source_skill_id = s.id AND target.owner_id = :ownerId
-                    AND target.hidden = FALSE AND target.status = 'ACTIVE'
-                LEFT JOIN namespace target_ns ON target_ns.id = target.namespace_id
-                    AND target_ns.type = 'GLOBAL' AND target_ns.status = 'ACTIVE'
                 WHERE s.id IN :ids AND s.owner_id = :ownerId
                 """)
                 .setParameter("ids", ids).setParameter("ownerId", ownerId)
-                .setParameter("accessibleNamespaceIds", namespaceIds(accessibleNamespaceIds))
                 .getResultList();
         Map<Long, SkillSummaryResponse.ManagementState> states = new java.util.HashMap<>();
         for (Object[] row : rows) {
             states.put(((Number) row[0]).longValue(), new SkillSummaryResponse.ManagementState(
                     (String) row[1], row[2] == null ? null : ((Number) row[2]).longValue(),
-                    (String) row[3], (String) row[4], row[4] == null ? null : (String) row[5]));
+                    false));
         }
         return states;
     }

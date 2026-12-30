@@ -1,19 +1,13 @@
 package com.iflytek.skillhub.service;
 
 import com.iflytek.skillhub.auth.rbac.RbacService;
-import com.iflytek.skillhub.domain.audit.AuditLogService;
 import com.iflytek.skillhub.domain.namespace.NamespaceRole;
 import com.iflytek.skillhub.domain.review.PromotionRevocationRequest;
 import com.iflytek.skillhub.domain.review.PromotionRevocationRequestRepository;
-import com.iflytek.skillhub.domain.review.PromotionRevocationService;
-import com.iflytek.skillhub.domain.review.PromotionRequest;
-import com.iflytek.skillhub.domain.review.PromotionRequestRepository;
 import com.iflytek.skillhub.domain.shared.exception.DomainForbiddenException;
 import com.iflytek.skillhub.domain.skill.Skill;
 import com.iflytek.skillhub.domain.skill.SkillRepository;
 import com.iflytek.skillhub.domain.skill.SkillVisibility;
-import com.iflytek.skillhub.observability.RequestIdAccessor;
-import com.iflytek.skillhub.search.SearchIndexService;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -24,67 +18,25 @@ import org.springframework.data.domain.Sort;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.InOrder;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
 class PromotionRevocationPortalAppServiceTest {
-    @Mock PromotionRevocationService domain;
     @Mock PromotionRevocationRequestRepository repository;
-    @Mock PromotionRequestRepository promotionRepository;
     @Mock SkillRepository skillRepository;
     @Mock RbacService rbacService;
-    @Mock SearchIndexService searchIndexService;
-    @Mock AuditLogService auditLogService;
     @Mock com.iflytek.skillhub.domain.skill.SkillOwnerAccessPolicy ownerAccess;
     private PromotionRevocationPortalAppService service;
 
     @BeforeEach
     void setUp() {
-        service = new PromotionRevocationPortalAppService(domain, repository, promotionRepository, skillRepository,
-                rbacService, searchIndexService, auditLogService, new RequestIdAccessor(), ownerAccess);
-    }
-
-    @Test
-    void approvalRemovesOnlyApprovedTargetSearchDocument() {
-        PromotionRevocationRequest request = new PromotionRevocationRequest(
-                4L, 10L, 30L, 2L, 1L, "foo", "owner-1", "withdraw");
-        when(rbacService.getUserRoleCodes("admin-1")).thenReturn(Set.of("SKILL_ADMIN"));
-        when(repository.findById(5L)).thenReturn(Optional.of(request));
-        when(domain.approve(5L, "admin-1", Set.of("SKILL_ADMIN"), "ok", null, null))
-                .thenReturn(request);
-
-        service.approve(5L, "admin-1", "ok", null);
-
-        InOrder order = inOrder(domain, searchIndexService);
-        order.verify(searchIndexService).remove(30L);
-        order.verify(domain).approve(5L, "admin-1", Set.of("SKILL_ADMIN"), "ok", null, null);
-    }
-
-    @Test
-    void directRevocationRemovesSearchDocumentBeforeDeletingTarget() {
-        PromotionRequest promotion = new PromotionRequest(10L, 20L, 1L, "owner-1");
-        promotion.setTargetSkillId(30L);
-        PromotionRevocationRequest request = new PromotionRevocationRequest(
-                4L, 10L, 30L, 2L, 1L, "foo", "admin-1", "withdraw");
-        when(promotionRepository.findActiveInitialBySourceSkillId(10L))
-                .thenReturn(Optional.of(promotion));
-        when(rbacService.getUserRoleCodes("admin-1")).thenReturn(Set.of("SKILL_ADMIN"));
-        when(domain.revokeDirect(10L, "admin-1", Set.of("SKILL_ADMIN"), "withdraw", null, null))
-                .thenReturn(request);
-
-        service.revokeDirect(10L, "admin-1", "withdraw", null);
-
-        InOrder order = inOrder(searchIndexService, domain);
-        order.verify(searchIndexService).remove(30L);
-        order.verify(domain).revokeDirect(10L, "admin-1", Set.of("SKILL_ADMIN"), "withdraw", null, null);
+        service = new PromotionRevocationPortalAppService(repository, skillRepository, rbacService, ownerAccess);
     }
 
     @Test

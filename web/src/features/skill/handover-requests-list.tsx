@@ -137,13 +137,10 @@ export function HandoverRequestsList({ direction }: { direction: HandoverDirecti
                 </div>
                 {item.reason && <p className="text-xs text-muted-foreground">{item.reason}</p>}
                 {/* Asset constraints grouped together so they scan as one block. */}
-                {(item.globalCopyNamespace || item.skillStatus === 'ARCHIVED' || item.skillHidden || (item.expiresAt && item.status === 'PENDING')) && (
+                {(item.skillStatus === 'ARCHIVED' || item.skillHidden || (item.expiresAt && item.status === 'PENDING')) && (
                   <div className="space-y-1 rounded-md bg-muted/50 px-2.5 py-1.5">
                     {item.skillStatus === 'ARCHIVED' && <p className="text-xs text-warning">{t('handover.archivedNote')}</p>}
                     {item.skillHidden && <p className="text-xs text-warning">{t('handover.hiddenNote')}</p>}
-                    {item.globalCopyNamespace && item.globalCopySlug && (
-                      <p className="text-xs text-muted-foreground">{t('handover.globalCopyNote', { coordinate: formatSkillCoordinate(item.globalCopyNamespace, item.globalCopySlug) })}</p>
-                    )}
                     {item.expiresAt && item.status === 'PENDING' && (
                       <p className="text-xs text-muted-foreground">{t('handover.expiresAt', { date: formatLocalDateTime(item.expiresAt, i18n.language) })}</p>
                     )}

@@ -3,7 +3,6 @@ package com.iflytek.skillhub.infra.jpa;
 import com.iflytek.skillhub.domain.review.PromotionRequest;
 import com.iflytek.skillhub.domain.review.PromotionRequestRepository;
 import com.iflytek.skillhub.domain.review.ReviewTaskStatus;
-import java.util.Optional;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -12,21 +11,10 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
-/**
- * JPA-backed repository for promotion requests, including optimistic status updates.
- */
+/** Historical promotion records and foreign key cleanup for permanent skill deletion. */
 @Repository
 public interface PromotionRequestJpaRepository extends JpaRepository<PromotionRequest, Long>,
                                                        PromotionRequestRepository {
-
-    Optional<PromotionRequest> findBySourceVersionIdAndStatus(Long sourceVersionId, ReviewTaskStatus status);
-
-    Optional<PromotionRequest> findBySourceSkillIdAndStatus(Long sourceSkillId, ReviewTaskStatus status);
-
-    @Query("SELECT p FROM PromotionRequest p WHERE p.sourceSkillId = :sourceSkillId AND p.requestKind = com.iflytek.skillhub.domain.review.PromotionRequestKind.INITIAL AND p.status = com.iflytek.skillhub.domain.review.ReviewTaskStatus.APPROVED AND p.targetSkillId IS NOT NULL")
-    Optional<PromotionRequest> findActiveInitialBySourceSkillId(@Param("sourceSkillId") Long sourceSkillId);
-
-    Page<PromotionRequest> findByStatus(ReviewTaskStatus status, Pageable pageable);
 
     @Query(
             value = """
@@ -58,23 +46,17 @@ public interface PromotionRequestJpaRepository extends JpaRepository<PromotionRe
 
     boolean existsByTargetNamespaceId(Long targetNamespaceId);
 
-    void deleteBySourceSkillIdOrTargetSkillId(Long sourceSkillId, Long targetSkillId);
+    void deleteBySourceSkillId(Long sourceSkillId);
 
-    @Modifying(clearAutomatically = true, flushAutomatically = true)
-    @Query("""
-        UPDATE PromotionRequest p
-        SET p.status = :status,
-            p.reviewedBy = :reviewedBy,
-            p.reviewComment = :reviewComment,
-            p.targetSkillId = COALESCE(:targetSkillId, p.targetSkillId),
-            p.reviewedAt = CURRENT_TIMESTAMP,
-            p.version = p.version + 1
-        WHERE p.id = :id AND p.version = :expectedVersion
-    """)
-    int updateStatusWithVersion(@Param("id") Long id,
-                               @Param("status") ReviewTaskStatus status,
-                               @Param("reviewedBy") String reviewedBy,
-                               @Param("reviewComment") String reviewComment,
-                               @Param("targetSkillId") Long targetSkillId,
-                               @Param("expectedVersion") Integer expectedVersion);
+    @Modifying(flushAutomatically = true)
+    @Query(nativeQuery = true, value = """
+            UPDATE promotion_request
+               SET target_skill_id_snapshot = target_skill_id,
+                   target_version_id_snapshot = target_version_id,
+                   target_skill_id = NULL,
+                   target_version_id = NULL,
+                   version = version + 1
+             WHERE target_skill_id = :skillId
+            """)
+    void detachDeletedTarget(@Param("skillId") Long skillId);
 }

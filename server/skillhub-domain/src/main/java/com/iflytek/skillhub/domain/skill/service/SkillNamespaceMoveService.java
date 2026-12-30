@@ -22,21 +22,19 @@ public class SkillNamespaceMoveService {
     private final SkillRepository skills;
     private final SkillVersionRepository versions;
     private final ReviewTaskRepository reviews;
-    private final PromotionRequestRepository promotions;
     private final SkillHandoverRequestRepository handovers;
     private final SkillOwnerAccessPolicy ownership;
     private final ApplicationEventPublisher events;
 
     public SkillNamespaceMoveService(NamespaceRepository namespaces, NamespaceMemberRepository members,
             SkillRepository skills, SkillVersionRepository versions, ReviewTaskRepository reviews,
-            PromotionRequestRepository promotions, SkillHandoverRequestRepository handovers,
+            SkillHandoverRequestRepository handovers,
             SkillOwnerAccessPolicy ownership, ApplicationEventPublisher events) {
         this.namespaces = namespaces;
         this.members = members;
         this.skills = skills;
         this.versions = versions;
         this.reviews = reviews;
-        this.promotions = promotions;
         this.handovers = handovers;
         this.ownership = ownership;
         this.events = events;
@@ -98,15 +96,13 @@ public class SkillNamespaceMoveService {
         if (source.getStatus() != NamespaceStatus.ACTIVE || skill.getStatus() != SkillStatus.ACTIVE || skill.isHidden()) {
             throw new DomainConflictException("error.skill.move.inactive");
         }
-        if (skill.isGithubSyncManaged() || skill.getSourceSkillId() != null
-                || !skills.findBySourceSkillIdIn(List.of(id)).isEmpty()) {
+        if (skill.isGithubSyncManaged()) {
             throw new DomainConflictException("error.skill.move.managed");
         }
         if (skill.getPendingAvatarId() != null || !reviews.findBySkillIdAndStatus(id, ReviewTaskStatus.PENDING).isEmpty()
                 || !versions.findBySkillIdAndStatus(id, SkillVersionStatus.SCANNING).isEmpty()
                 || !versions.findBySkillIdAndStatus(id, SkillVersionStatus.PENDING_REVIEW).isEmpty()
-                || handovers.findPendingBySkillId(id).filter(request -> request.getKind() != SkillHandoverKind.TRANSFER).isPresent()
-                || promotions.findBySourceSkillIdAndStatus(id, ReviewTaskStatus.PENDING).isPresent()) {
+                || handovers.findPendingBySkillId(id).filter(request -> request.getKind() != SkillHandoverKind.TRANSFER).isPresent()) {
             throw new DomainConflictException("error.skill.move.pending");
         }
     }

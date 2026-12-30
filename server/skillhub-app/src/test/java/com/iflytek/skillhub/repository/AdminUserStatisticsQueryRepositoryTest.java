@@ -128,7 +128,7 @@ class AdminUserStatisticsQueryRepositoryTest {
                 .isEqualTo(NOW.minusSeconds(3));
         var result = statistics.summarize(List.of("alice", "empty"), NOW);
         assertThat(result.get("alice")).isEqualTo(new AdminUserStatisticsResponse(0, 0, 0,
-                NOW.minusSeconds(3), 0, 0, 2, 2, 4));
+                NOW.minusSeconds(3), 0, 0, 2, 2, 3));
         assertThat(result.get("empty")).isEqualTo(AdminUserStatisticsResponse.EMPTY);
     }
 
