@@ -22,7 +22,6 @@ const useSkillReadmeMock = vi.fn()
 const useSkillFileMock = vi.fn()
 const useSkillVersionDetailMock = vi.fn()
 const usePromotionSourceStateMock = vi.fn()
-const submitPromotionMock = vi.fn()
 const submitRevocationMock = vi.fn()
 const directRevocationMock = vi.fn()
 const deleteSkillMock = vi.fn()
@@ -252,7 +251,6 @@ vi.mock('@/shared/hooks/use-label-queries', () => ({
 }))
 
 vi.mock('@/shared/hooks/use-user-queries', () => ({
-  useSubmitPromotion: () => ({ mutateAsync: submitPromotionMock, isPending: false }),
   usePromotionSourceState: (...args: unknown[]) => usePromotionSourceStateMock(...args),
 }))
 
@@ -309,7 +307,6 @@ describe('SkillDetailPage', () => {
     routeParams.namespace = 'semi'
     routeParams.slug = 'demo-skill'
     locationFixture.publicHref = '/space/global/demo-skill'
-    submitPromotionMock.mockReset()
     submitRevocationMock.mockReset()
     directRevocationMock.mockReset()
     useRevocationHistoryMock.mockReturnValue({ data: [], isLoading: false, error: null })
@@ -547,7 +544,7 @@ describe('SkillDetailPage', () => {
     expect(screen.queryByRole('button', { name: 'skillAvatar.manage' })).toBeNull()
   })
 
-  it('offers a published team version for review against the current global version', async () => {
+  it('shows the linked global copy without offering an update even with a stale capability', () => {
     routeParams.namespace = 'team-ai'
     useSkillDetailMock.mockReturnValue({
       data: createSkill({ namespace: 'team-ai', canSubmitPromotion: true }),
@@ -560,19 +557,15 @@ describe('SkillDetailPage', () => {
       isLoading: false,
       error: null,
     })
-    submitPromotionMock.mockResolvedValue(undefined)
 
     render(<SkillDetailPage />)
 
     expect(usePromotionSourceStateMock).toHaveBeenCalledWith(1, true)
     expect(screen.getByText('skillDetail.promotionGlobalCurrent')).toBeTruthy()
-    fireEvent.click(screen.getByRole('button', { name: 'skillDetail.submitGlobalUpdate' }))
-    const dialog = screen.getByRole('dialog', { name: 'skillDetail.globalUpdateConfirmTitle' })
-    fireEvent.click(within(dialog).getByRole('button', { name: 'skillDetail.submitGlobalUpdate' }))
-    await waitFor(() => expect(submitPromotionMock).toHaveBeenCalledWith({ sourceSkillId: 1, sourceVersionId: 10 }))
+    expect(screen.queryByRole('button', { name: 'skillDetail.submitGlobalUpdate' })).toBeNull()
   })
 
-  it('shows a pending request without another submission action', () => {
+  it('hides promotion controls for a team skill without a global copy', () => {
     routeParams.namespace = 'team-ai'
     useSkillDetailMock.mockReturnValue({
       data: createSkill({ namespace: 'team-ai', canSubmitPromotion: false }),
@@ -581,14 +574,15 @@ describe('SkillDetailPage', () => {
       error: null,
     })
     usePromotionSourceStateMock.mockReturnValue({
-      data: { requestKind: 'PENDING', targetSkillId: 42, targetCurrentVersion: '1.3.0', pendingPromotionId: 7 },
+      data: { requestKind: 'INITIAL', targetSkillId: null, pendingPromotionId: null },
       isLoading: false,
       error: null,
     })
 
     render(<SkillDetailPage />)
 
-    expect(screen.getByText('skillDetail.promotionPending')).toBeTruthy()
+    expect(screen.queryByText('skillDetail.promotionSectionTitle')).toBeNull()
+    expect(screen.queryByRole('button', { name: 'skillDetail.promoteToGlobal' })).toBeNull()
     expect(screen.queryByRole('button', { name: 'skillDetail.submitGlobalUpdate' })).toBeNull()
   })
 
@@ -639,7 +633,7 @@ describe('SkillDetailPage', () => {
 
     expect(screen.getByText('skillDetail.revocationPending')).toBeTruthy()
     expect(screen.queryByRole('button', { name: 'skillDetail.requestRevocation' })).toBeNull()
-    expect((screen.getByRole('button', { name: 'skillDetail.submitGlobalUpdate' }) as HTMLButtonElement).disabled).toBe(true)
+    expect(screen.queryByRole('button', { name: 'skillDetail.submitGlobalUpdate' })).toBeNull()
   })
 
   it('keeps revocation available when the source has no published versions left', () => {

@@ -3,8 +3,6 @@ package com.iflytek.skillhub.domain.skill.handover;
 import com.iflytek.skillhub.domain.namespace.Namespace;
 import com.iflytek.skillhub.domain.namespace.NamespaceRepository;
 import com.iflytek.skillhub.domain.namespace.NamespaceType;
-import com.iflytek.skillhub.domain.review.PromotionRequest;
-import com.iflytek.skillhub.domain.review.PromotionRequestRepository;
 import com.iflytek.skillhub.domain.review.PromotionRevocationRequestRepository;
 import com.iflytek.skillhub.domain.review.ReviewTask;
 import com.iflytek.skillhub.domain.review.ReviewTaskRepository;
@@ -26,10 +24,9 @@ class PersonalSkillTransferPolicyTest {
     private final SkillRepository skills = mock(SkillRepository.class);
     private final NamespaceRepository namespaces = mock(NamespaceRepository.class);
     private final ReviewTaskRepository reviews = mock(ReviewTaskRepository.class);
-    private final PromotionRequestRepository promotions = mock(PromotionRequestRepository.class);
     private final PromotionRevocationRequestRepository revocations = mock(PromotionRevocationRequestRepository.class);
     private final PersonalSkillTransferPolicy policy = new PersonalSkillTransferPolicy(skills, namespaces,
-            mock(SkillVersionRepository.class), reviews, promotions, revocations);
+            mock(SkillVersionRepository.class), reviews, revocations);
     private final Namespace team = new Namespace("team", "Team", "alice");
     private final Skill source = asset(1L, 10L);
 
@@ -46,10 +43,17 @@ class PersonalSkillTransferPolicyTest {
     }
 
     @Test
-    void pendingPromotionBlocksTransfer() {
-        when(promotions.findBySourceSkillIdAndStatus(1L, ReviewTaskStatus.PENDING))
-                .thenReturn(Optional.of(mock(PromotionRequest.class)));
-        assertBlocked("error.skill.transfer.pending");
+    void ordinarySkillTransfersAlone() {
+        assertEquals(List.of(new PersonalSkillTransferPolicy.Target(source, "team")),
+                policy.lockAndValidate(source, team, "bob"));
+    }
+
+    @Test
+    void existingCopyTransfersWithItsSource() {
+        Skill copy = linkCopy();
+        assertEquals(List.of(new PersonalSkillTransferPolicy.Target(source, "team"),
+                        new PersonalSkillTransferPolicy.Target(copy, "global")),
+                policy.lockAndValidate(source, team, "bob"));
     }
 
     @Test

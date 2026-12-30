@@ -1,8 +1,6 @@
 package com.iflytek.skillhub.service;
 
 import com.iflytek.skillhub.auth.rbac.RbacService;
-import com.iflytek.skillhub.domain.audit.AuditDetail;
-import com.iflytek.skillhub.domain.audit.AuditLogService;
 import com.iflytek.skillhub.domain.namespace.NamespaceRole;
 import com.iflytek.skillhub.domain.review.PromotionRequest;
 import com.iflytek.skillhub.domain.review.PromotionRequestRepository;
@@ -14,7 +12,6 @@ import com.iflytek.skillhub.domain.shared.exception.DomainForbiddenException;
 import com.iflytek.skillhub.domain.shared.exception.DomainNotFoundException;
 import com.iflytek.skillhub.dto.PageResponse;
 import com.iflytek.skillhub.dto.PromotionResponseDto;
-import com.iflytek.skillhub.observability.RequestIdAccessor;
 import com.iflytek.skillhub.repository.GovernanceQueryRepository;
 import java.util.Locale;
 import java.util.Map;
@@ -25,7 +22,6 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class PromotionPortalAppService {
@@ -34,94 +30,15 @@ public class PromotionPortalAppService {
     private final PromotionRequestRepository promotionRequestRepository;
     private final GovernanceQueryRepository governanceQueryRepository;
     private final RbacService rbacService;
-    private final AuditLogService auditLogService;
-    private final RequestIdAccessor requestIdAccessor;
 
     public PromotionPortalAppService(PromotionService promotionService,
                                      PromotionRequestRepository promotionRequestRepository,
                                      GovernanceQueryRepository governanceQueryRepository,
-                                     RbacService rbacService,
-                                     AuditLogService auditLogService,
-                                     RequestIdAccessor requestIdAccessor) {
+                                     RbacService rbacService) {
         this.promotionService = promotionService;
         this.promotionRequestRepository = promotionRequestRepository;
         this.governanceQueryRepository = governanceQueryRepository;
         this.rbacService = rbacService;
-        this.auditLogService = auditLogService;
-        this.requestIdAccessor = requestIdAccessor;
-    }
-
-    @Transactional
-    public PromotionResponseDto submitPromotion(Long sourceSkillId,
-                                                Long sourceVersionId,
-                                                Long targetNamespaceId,
-                                                String userId,
-                                                Map<Long, NamespaceRole> userNsRoles,
-                                                AuditRequestContext auditContext) {
-        PromotionRequest promotion = promotionService.submitPromotion(
-                sourceSkillId,
-                sourceVersionId,
-                targetNamespaceId,
-                userId,
-                normalizeRoles(userNsRoles),
-                platformRoles(userId)
-        );
-        recordAudit(
-                "PROMOTION_SUBMIT",
-                userId,
-                promotion.getId(),
-                auditContext,
-                AuditDetail.builder()
-                        .put("sourceSkillId", sourceSkillId)
-                        .put("sourceVersionId", sourceVersionId)
-                        .put("requestKind", promotion.getRequestKind().name())
-                        .put("targetSkillId", promotion.getTargetSkillId())
-                        .build()
-        );
-        return governanceQueryRepository.getPromotionResponse(promotion);
-    }
-
-    @Transactional
-    public PromotionResponseDto approvePromotion(Long promotionId,
-                                                 String comment,
-                                                 String userId,
-                                                 AuditRequestContext auditContext) {
-        PromotionRequest pending = promotionRequestRepository.findById(promotionId)
-                .orElseThrow(() -> new DomainNotFoundException("promotion.not_found", promotionId));
-        PromotionRequest promotion = promotionService.approvePromotion(
-                promotionId,
-                userId,
-                comment,
-                platformRoles(userId),
-                platformRoles(pending.getSubmittedBy())
-        );
-        recordAudit("PROMOTION_APPROVE", userId, promotion.getId(), auditContext,
-                promotion.getRequestKind() == com.iflytek.skillhub.domain.review.PromotionRequestKind.INITIAL
-                        ? detailWithComment(comment, promotion.getSubmittedBy().equals(userId))
-                        : AuditDetail.builder()
-                                .put("requestKind", promotion.getRequestKind().name())
-                                .put("targetSkillId", promotion.getTargetSkillId())
-                                .put("targetVersionId", promotion.getTargetVersionId())
-                                .put("comment", comment)
-                                .put("selfReview", promotion.getSubmittedBy().equals(userId) ? Boolean.TRUE : null)
-                                .build());
-        return governanceQueryRepository.getPromotionResponse(promotion);
-    }
-
-    @Transactional
-    public PromotionResponseDto rejectPromotion(Long promotionId,
-                                                String comment,
-                                                String userId,
-                                                AuditRequestContext auditContext) {
-        PromotionRequest promotion = promotionService.rejectPromotion(
-                promotionId,
-                userId,
-                comment,
-                platformRoles(userId)
-        );
-        recordAudit("PROMOTION_REJECT", userId, promotion.getId(), auditContext,
-                detailWithComment(comment, promotion.getSubmittedBy().equals(userId)));
-        return governanceQueryRepository.getPromotionResponse(promotion);
     }
 
     public PageResponse<PromotionResponseDto> listPromotions(String status,
@@ -254,30 +171,5 @@ public class PromotionPortalAppService {
 
     private Map<Long, NamespaceRole> normalizeRoles(Map<Long, NamespaceRole> userNsRoles) {
         return userNsRoles != null ? userNsRoles : Map.of();
-    }
-
-    private void recordAudit(String action,
-                             String userId,
-                             Long targetId,
-                             AuditRequestContext auditContext,
-                             String detailJson) {
-        auditLogService.record(
-                userId,
-                action,
-                "PROMOTION_REQUEST",
-                targetId,
-                requestIdAccessor.current(),
-                auditContext != null ? auditContext.clientIp() : null,
-                auditContext != null ? auditContext.userAgent() : null,
-                detailJson
-        );
-    }
-
-    private String detailWithComment(String comment, boolean selfReview) {
-        boolean hasComment = comment != null && !comment.isBlank();
-        return AuditDetail.builder()
-                .put("comment", hasComment ? comment : null)
-                .put("selfReview", selfReview ? Boolean.TRUE : null)
-                .build();
     }
 }

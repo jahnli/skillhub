@@ -30,7 +30,7 @@ Status: contract reference with documented implementation exception
 
 在 Skill 详情页选择“迁移命名空间”，确认新安装坐标后生效。迁移保留 Skill ID、版本、包内容、所有者、可见性和收藏。原坐标不提供跳转。空间可见的内容改由目标空间成员访问。套件安装按原 Skill ID、版本 ID 和包指纹解析当前坐标，并重新校验受众权限。
 
-仅允许在不同的团队命名空间（`TEAM`）之间迁移。全局空间（`GLOBAL`）既不能作为来源，也不能作为目标，超级管理员同样受限。推广到全局空间仍通过独立副本完成。
+仅允许在不同的团队命名空间（`TEAM`）之间迁移。全局空间（`GLOBAL`）既不能作为来源，也不能作为目标，超级管理员同样受限。团队技能也不能申请提升到全局空间。
 
 个人所有的 Skill 可由仍有维护权限的所有者移入自己管理的团队，也可由超级管理员迁移。移入团队时，所有者或已指定的维护人必须属于该团队。空间所有的 Skill 仅支持超级管理员在团队间迁移。
 
@@ -40,8 +40,8 @@ Status: contract reference with documented implementation exception
 
 个人转让默认开启，可通过 `SKILLHUB_HANDOVER_ENABLED=false` 关闭交接功能。当前个人所有者可在「我的技能」或详情页选择新所有者，确认后通过 `POST /api/web/skills/{skillId}/ownership-transfer` 直接转让。转让立即生效，不需要接收人同意，不创建交接请求，原所有者无法撤回。旧版待处理的个人转让请求不能再被接受或拒绝，也不会自动转让。个人 Skill 只能指定另一用户作为新所有者，弹窗不提供交接类型选择。禁止用 `VOLUNTARY` 将个人 Skill 转为命名空间资产，旧的此类待办同样停用。`VOLUNTARY` 仅可交接已有命名空间资产的维护职责。移除成员后的后台转换和管理员接管仍独立执行。
 
-- 团队空间限有效成员间转让。直接发布到全局的 Skill 可转给其他活跃的非系统用户。已提升的 Skill 只能从源 Skill 发起，关联全局副本须与源 Skill 同时变更。空间资产、目录托管及同步托管的 Skill 不参与个人转让。
-- 提交时锁定并检查源及关联副本。已有待处理的团队交接时禁止转让。存在扫描、版本审核、可见性审核、头像审核、提升或撤销提升待审时禁止转让。接收人在相应命名空间已有同名 Skill 时，弹窗指出冲突的空间和名称。隐藏、归档和撤回版本均不释放名称。解除冲突后可重新转让。
+- 团队空间限有效成员间转让。直接发布到全局的 Skill 可转给其他活跃的非系统用户。存量全局副本只能随源 Skill 一起转让。交接卡片和确认弹窗仅在存在关联副本时提示这一影响。空间资产、目录托管及同步托管的 Skill 不参与个人转让。
+- 提交时锁定并检查源及关联副本。已有待处理的团队交接时禁止转让。存在扫描、版本审核、可见性审核、头像审核或全局副本撤销待审时禁止转让。接收人在相应命名空间已有同名 Skill 时，弹窗指出冲突的空间和名称。隐藏、归档和撤回版本均不释放名称。解除冲突后可重新转让。
 - 转让后保留原 ID、命名空间、版本、可见性、隐藏及归档状态、历史作者和审核记录。仅变更个人所有者，独立角色授权仍然有效。令牌和个人编辑草稿不转移。每个变更的 Skill 递增 `ownership_revision` 并记录 `SKILL_OWNERSHIP_TRANSFERRED`，提交后刷新搜索索引并向新所有者发送一条结果通知，点击进入「我的技能」。
 
 ### 2.2 SkillVersion 版本状态
@@ -88,7 +88,7 @@ Status: contract reference with documented implementation exception
 
 - 默认公开展示、安装与搜索以最新已发布版本为候选；显式版本或自定义标签可指向其他 `PUBLISHED` 版本，仍须通过入口授权与就绪检查
 - owner 详情页只有在不存在 `publishedVersion` 时，才允许 `headlineVersion = ownerPreviewVersion`
-- compat latest 直接读取 `skill.latest_version_id` 原始指针（`CompatSkillLookupService.findLatestVersion`，不强制等于已发布版本）；默认公开下载采用最新已发布版本语义；promotion 可选择来源 skill 的任一 `PUBLISHED` 版本，不要求等于 `publishedVersion`。原始指针与各入口解析差异见第 3.1 节
+- compat latest 直接读取 `skill.latest_version_id` 原始指针（`CompatSkillLookupService.findLatestVersion`，不强制等于已发布版本）；默认公开下载采用最新已发布版本语义。原始指针与各入口解析差异见第 3.1 节
 - 管理者的授权预览下载与公开分发不同：owner 或 namespace ADMIN/OWNER 可下载 `UPLOADED` / `PENDING_REVIEW`，当前 owner 另可受控下载自己的 `DRAFT` / `REJECTED`（TEAM 空间中仅限仍为成员时），仍须通过 Skill 可见性、文件就绪及其他安全检查；不因此放行 `SCANNING` / `SCAN_FAILED` / `YANKED` 或公开分发未发布版本。常规 `downloadLatest` 读取原始指针后也使用相同版本授权判断，因此 PRIVATE 指针例外下，默认下载不一定是已发布版本；该行为不授予公众访问权。
 - 已发布版本可安装还要求 `downloadReady=true`、`yankedAt=null`；下载要求容器为 `ACTIVE`，元数据可读不等于可下载
 
@@ -106,7 +106,7 @@ Status: contract reference with documented implementation exception
 | Bundle 成员和历史版本重新发布 | 共享版本要求扫描器启用，通常先扫描再待审。私有候选按扫描配置进入 `SCANNING` 或 `UPLOADED` | 共享版本创建审核任务，Bundle 保留特权直发例外 |
 | 内置初始化 | 共享版本要求扫描器启用，系统账号直接发布并扫描 | 不创建审核任务，更新发布指针 |
 
-- `semi` 直接上传使用技能审核中心，团队提升使用提升管理。两者均由 `SKILL_ADMIN` 或 `SUPER_ADMIN` 审核，仅 `SUPER_ADMIN` 可显式自审。管理员上传也须提交审核。直接上传没有团队来源关联，拒绝或撤回不替换原发布版。
+- `semi` 直接上传使用技能审核中心，由 `SKILL_ADMIN` 或 `SUPER_ADMIN` 审核，仅 `SUPER_ADMIN` 可显式自审。管理员上传也须提交审核。直接上传没有团队来源关联，拒绝或撤回不替换原发布版。
 - Web 发布表单及 `/api/web/skills/{namespace}/publish`（含 `/api/v1/skills/{namespace}/publish` 别名）仅允许 `SUPER_ADMIN` 提交 `PRIVATE`。
 - 扫描执行失败可进入 `SCAN_FAILED`。扫描完成不代表无风险，风险发现、警告确认和审核门槛是独立检查；过期扫描结果不能完成新一轮扫描。
 - `submit-review` 接受 `UPLOADED`（兼容历史 `DRAFT`），设为 `PENDING_REVIEW` 并创建审核任务，保存请求的目标可见性。
@@ -191,24 +191,23 @@ Status: contract reference with documented implementation exception
 - 不再新增旧兼容字段依赖
 - `hidden` 仅作为治理标记展示，不参与版本状态拼装
 
-### 5.3 提升更新与撤销
+### 5.3 存量全局副本与撤销
 
-- 提升要求所选版本属于团队来源 Skill 且为 `PUBLISHED`，可选历史版本，再单独进入平台提升审核；后续更新同一全局 Skill 时为它新增不可变的已发布版本。
-- 首次和后续提升均优先从所选来源版本的 `parsedMetadataJson` 读取展示名和摘要；字段为空才回退到审核时来源 Skill 的展示信息，非空但解析失败则抛错。
-- 全局 Skill 也可独立上传并审核。提升更新与独立上传使用相同版本号时不能互相覆盖；不同号版本分别发布，latest 指向最后通过审核的版本，不按版本字符串大小排序。
-- 撤销提升不同于归档或隐藏：平台审核通过后移除全局派生 Skill 的公众入口及记录，保留来源团队 Skill、提升和撤销审计，并保护共用对象存储文件。重新提升形成新的全局 Skill ID。
+- 团队来源不能申请创建或更新全局副本。V184 将旧待审提升申请统一标为系统拒绝，保留处理原因和审计记录。
+- 已发布的全局副本、版本、来源关联及审批历史继续保留。来源更新不会同步到全局。全局空间独立上传继续使用普通发布审核。
+- 撤销生效后移除全局派生 Skill 的公众入口及记录，保留来源团队 Skill、提升和撤销审计，并保护共用对象存储文件。撤销后不能再次申请提升。
 
 ### 5.4 已提升技能如何删除
 
-团队技能与提升生成的全局技能是两条关联记录。只撤回待审核版本、取消更新或撤回尚未批准的申请，**不会删除已经发布的全局技能，也不会解除首次提升的关联**。
+团队技能与存量全局副本是两条关联记录。撤回普通待审版本或关闭旧提升申请均不会删除已发布的全局技能或解除关联。
 
 若删除时提示须先撤销全局发布（旧版本提示“已提升的技能须通过审核撤销流程删除”），按以下顺序操作：
 
-1. 打开**来源团队技能详情页**，在提升区域选择“申请撤销全局发布”，填写原因并提交。
-2. 平台管理员在提升管理的撤销申请中审核；申请处于待审或被拒绝时，全局技能仍然存在，两条技能都不能绕过该流程直接删除。具有相应平台治理权限的管理员也可在来源详情页直接撤销。
+1. 打开**来源团队技能详情页**，在“全局副本”区域选择“申请撤销全局发布”，填写原因并提交。
+2. 平台管理员在“全局副本管理”的“撤销待审核”中审核；申请处于待审或被拒绝时，全局技能仍然存在，两条技能都不能绕过该流程直接删除。具有相应平台治理权限的管理员也可在来源详情页直接撤销。
 3. 撤销批准后，全局技能及其地址自动删除，来源团队技能和版本仍保留。此时如需连来源一起删除，由技能所有者或超级管理员执行来源技能的永久删除。
 
-撤销时已有的全局更新申请会失效，不能在全局记录删除后重新发布到该记录。提升撤销保留提升、撤销与删除审计；来源技能后续永久删除仍按既有物理删除流程清理其业务记录，操作审计继续保留。不要通过手工清除来源关联字段来绕过撤销审核。
+撤销后保留提升、撤销与删除审计。来源技能后续永久删除仍按既有物理删除流程清理其业务记录，操作审计继续保留。请勿手工清除来源关联字段。
 
 ## 6. 权限边界
 
@@ -251,7 +250,6 @@ Bundle 操作持久化发起方式与能力快照，恢复／重试不从 worker
 ## 8. 依据与验证锚点
 
 - 正式语义：[核心语义规则 §6](./oss-02-core-semantic-rules.md#61-状态转换表)、[Bundle 发布规格](../openspec/changes/add-suite-bundle-publishing/specs/suite-bundle-publishing/spec.md)；Bundle 不自动撤回，SuiteVersion 使用独立模型。
-- 提升展示信息：[版本展示名规格](../openspec/changes/refine-display-name-publishing/specs/skill-display-name/spec.md)要求标题与摘要匹配所选版本快照，取代旧提升方案中读取来源 Skill 当前展示信息的描述；[PromotionService](../server/skillhub-domain/src/main/java/com/iflytek/skillhub/domain/review/PromotionService.java)保留空元数据的兼容回退。
 - 上传及 PRIVATE 指针：[SkillPublishService](../server/skillhub-domain/src/main/java/com/iflytek/skillhub/domain/skill/service/SkillPublishService.java)、[发布测试](../server/skillhub-domain/src/test/java/com/iflytek/skillhub/domain/skill/service/SkillPublishServiceTest.java)。
 - 扫描：[SecurityScanService](../server/skillhub-domain/src/main/java/com/iflytek/skillhub/domain/security/SecurityScanService.java)、[扫描测试](../server/skillhub-domain/src/test/java/com/iflytek/skillhub/domain/security/SecurityScanServiceTest.java)。
 - 提审 / PRIVATE 确认：[SkillReviewSubmitService](../server/skillhub-domain/src/main/java/com/iflytek/skillhub/domain/skill/service/SkillReviewSubmitService.java)、[提审与确认测试](../server/skillhub-domain/src/test/java/com/iflytek/skillhub/domain/skill/service/SkillReviewSubmitServiceTest.java)。

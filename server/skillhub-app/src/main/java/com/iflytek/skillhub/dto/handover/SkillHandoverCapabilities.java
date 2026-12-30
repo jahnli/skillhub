@@ -13,5 +13,6 @@ import java.util.List;
  */
 public record SkillHandoverCapabilities(
         List<SkillHandoverKind> kinds,
-        Long pendingRequestId) {
+        Long pendingRequestId,
+        boolean hasLinkedGlobalCopy) {
 }

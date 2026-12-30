@@ -3090,16 +3090,6 @@ export const promotionApi = {
     return fetchJson<PromotionSourceState>(`${WEB_API_PREFIX}/promotions/source/${sourceSkillId}/state`)
   },
 
-  async submit(request: { sourceSkillId: number; sourceVersionId: number; targetNamespaceId: number }): Promise<void> {
-    await fetchJson<void>(`${WEB_API_PREFIX}/promotions`, {
-      method: 'POST',
-      headers: getCsrfHeaders({
-        'Content-Type': 'application/json',
-      }),
-      body: JSON.stringify(request),
-    })
-  },
-
   async list(
     params: { status?: PromotionStatus; page?: number; size?: number; sortBy?: PromotionSortBy; sortDirection?: PromotionSortDirection },
     signal?: AbortSignal,
@@ -3122,26 +3112,6 @@ export const promotionApi = {
 
   async get(id: number): Promise<PromotionTask> {
     return fetchJson<PromotionTask>(`${WEB_API_PREFIX}/promotions/${id}`)
-  },
-
-  async approve(id: number, comment?: string): Promise<void> {
-    await fetchJson<void>(`${WEB_API_PREFIX}/promotions/${id}/approve`, {
-      method: 'POST',
-      headers: getCsrfHeaders({
-        'Content-Type': 'application/json',
-      }),
-      body: JSON.stringify({ comment }),
-    })
-  },
-
-  async reject(id: number, comment?: string): Promise<void> {
-    await fetchJson<void>(`${WEB_API_PREFIX}/promotions/${id}/reject`, {
-      method: 'POST',
-      headers: getCsrfHeaders({
-        'Content-Type': 'application/json',
-      }),
-      body: JSON.stringify({ comment }),
-    })
   },
 }
 

@@ -47,6 +47,11 @@ public class JpaHandoverRequestQueryRepository implements HandoverRequestQueryRe
     }
 
     @Override
+    public boolean hasLinkedGlobalCopy(Long sourceSkillId) {
+        return !skillRepository.findBySourceSkillIdIn(List.of(sourceSkillId)).isEmpty();
+    }
+
+    @Override
     public Page<HandoverRequestItemResponse> toItems(Page<SkillHandoverRequest> requests, String viewerId) {
         if (requests.isEmpty()) {
             return new PageImpl<>(List.of(), requests.getPageable(), requests.getTotalElements());

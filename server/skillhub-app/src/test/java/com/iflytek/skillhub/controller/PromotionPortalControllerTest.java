@@ -3,14 +3,12 @@ package com.iflytek.skillhub.controller;
 import com.iflytek.skillhub.auth.device.DeviceAuthService;
 import com.iflytek.skillhub.auth.rbac.PlatformPrincipal;
 import com.iflytek.skillhub.auth.rbac.RbacService;
-import com.iflytek.skillhub.domain.audit.AuditLogService;
 import com.iflytek.skillhub.domain.namespace.NamespaceMember;
 import com.iflytek.skillhub.domain.namespace.NamespaceMemberRepository;
 import com.iflytek.skillhub.domain.namespace.NamespaceRole;
 import com.iflytek.skillhub.domain.review.PromotionRequest;
 import com.iflytek.skillhub.domain.review.PromotionRequestRepository;
 import com.iflytek.skillhub.domain.review.PromotionService;
-import com.iflytek.skillhub.domain.review.ReviewPermissionChecker;
 import com.iflytek.skillhub.domain.review.ReviewTaskStatus;
 import com.iflytek.skillhub.dto.PromotionResponseDto;
 import com.iflytek.skillhub.repository.GovernanceQueryRepository;
@@ -30,7 +28,6 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
 
 import java.util.List;
-import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 
@@ -73,36 +70,25 @@ class PromotionPortalControllerTest {
     @MockitoBean
     private RbacService rbacService;
 
-    @MockitoBean
-    private ReviewPermissionChecker permissionChecker;
-
-    @MockitoBean
-    private AuditLogService auditLogService;
-
     @Test
-    void submitPromotion_passesNamespaceRolesToService() throws Exception {
-        PromotionRequest request = createPromotionRequest(1L, "user-1");
+    void retiredWritesAreForbiddenOnBothRoutes() throws Exception {
         stubNamespaceRoles("user-1", List.of(new NamespaceMember(5L, "user-1", NamespaceRole.ADMIN)));
-        given(rbacService.getUserRoleCodes("user-1")).willReturn(Set.of());
-        given(promotionService.submitPromotion(10L, 20L, 30L, "user-1", Map.of(5L, NamespaceRole.ADMIN), Set.of()))
-                .willReturn(request);
-        stubPromotionResponse(request);
-
-        mockMvc.perform(post("/api/v1/promotions")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"sourceSkillId\":10,\"sourceVersionId\":20,\"targetNamespaceId\":30}")
-                        .with(csrf())
-                        .with(auth("user-1")))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.code").value(0))
-                .andExpect(jsonPath("$.data.id").value(1L));
+        for (String route : List.of("/api/v1/promotions", "/api/web/promotions")) {
+            for (String action : List.of("", "/1/approve", "/1/reject")) {
+                mockMvc.perform(post(route + action)
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(action.isEmpty() ? "{\"sourceSkillId\":10,\"sourceVersionId\":20,\"targetNamespaceId\":30}" : "{}")
+                                .with(csrf()).with(auth("user-1")))
+                        .andExpect(status().isForbidden());
+            }
+        }
+        org.mockito.Mockito.verifyNoInteractions(promotionService, promotionRequestRepository);
     }
 
     @Test
     void listPendingPromotions_forbidsRegularUser() throws Exception {
         stubNamespaceRoles("user-1", List.of());
         given(rbacService.getUserRoleCodes("user-1")).willReturn(Set.of());
-        given(permissionChecker.canListPendingPromotions(Set.of())).willReturn(false);
 
         mockMvc.perform(get("/api/v1/promotions/pending").with(auth("user-1")))
                 .andExpect(status().isForbidden())

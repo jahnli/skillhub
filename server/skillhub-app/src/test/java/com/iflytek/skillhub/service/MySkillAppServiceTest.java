@@ -2,9 +2,6 @@ package com.iflytek.skillhub.service;
 
 import com.iflytek.skillhub.domain.namespace.Namespace;
 import com.iflytek.skillhub.domain.namespace.NamespaceRepository;
-import com.iflytek.skillhub.domain.review.PromotionRequest;
-import com.iflytek.skillhub.domain.review.PromotionRequestRepository;
-import com.iflytek.skillhub.domain.review.ReviewTaskStatus;
 import com.iflytek.skillhub.domain.skill.Skill;
 import com.iflytek.skillhub.domain.skill.SkillStatus;
 import com.iflytek.skillhub.domain.skill.SkillRepository;
@@ -55,9 +52,6 @@ class MySkillAppServiceTest {
     private SkillSubscriptionRepository skillSubscriptionRepository;
 
     @Mock
-    private PromotionRequestRepository promotionRequestRepository;
-
-    @Mock
     private HiddenSkillQueryRepository hiddenSkillQueryRepository;
 
     private MySkillAppService service;
@@ -69,7 +63,6 @@ class MySkillAppServiceTest {
         skillLifecycleProjectionService = new SkillLifecycleProjectionService(skillVersionRepository);
         mySkillQueryRepository = org.mockito.Mockito.spy(new JpaMySkillQueryRepository(
                 namespaceRepository,
-                promotionRequestRepository,
                 skillLifecycleProjectionService,
                 null,
                 skill -> true
@@ -166,7 +159,7 @@ class MySkillAppServiceTest {
     }
 
     @Test
-    void listMySkills_marksTeamPublishedSkillAsPromotable() {
+    void listMySkills_marksTeamPublishedSkillAsNonPromotable() {
         Skill skill = new Skill(101L, "team-skill", "user-1", SkillVisibility.PUBLIC);
         skill.setDisplayName("Team Skill");
         skill.setSummary("published");
@@ -187,7 +180,6 @@ class MySkillAppServiceTest {
         given(skillVersionRepository.findBySkillIdAndStatus(2L, SkillVersionStatus.PUBLISHED)).willReturn(List.of(publishedVersion));
         given(skillVersionRepository.findBySkillId(2L)).willReturn(List.of(publishedVersion));
         given(namespaceRepository.findByIdIn(List.of(101L))).willReturn(List.of(namespace));
-        given(promotionRequestRepository.findBySourceSkillIdAndStatus(2L, ReviewTaskStatus.PENDING)).willReturn(Optional.empty());
 
         var skills = service.listMySkills("user-1", 0, 10);
 
@@ -196,35 +188,6 @@ class MySkillAppServiceTest {
         assertThat(skills.items().get(0).publishedVersion().id()).isEqualTo(22L);
         assertThat(skills.items().get(0).headlineVersion()).isNotNull();
         assertThat(skills.items().get(0).headlineVersion().status()).isEqualTo("PUBLISHED");
-        assertThat(skills.items().get(0).canSubmitPromotion()).isTrue();
-    }
-
-    @Test
-    void listMySkills_hidesPromotionWhenPendingRequestExists() {
-        Skill skill = new Skill(101L, "team-skill", "user-1", SkillVisibility.PUBLIC);
-        skill.setDisplayName("Team Skill");
-        ReflectionTestUtils.setField(skill, "id", 2L);
-
-        SkillVersion publishedVersion = new SkillVersion(2L, "1.2.0", "user-1");
-        publishedVersion.setStatus(SkillVersionStatus.PUBLISHED);
-        ReflectionTestUtils.setField(publishedVersion, "id", 22L);
-        ReflectionTestUtils.setField(publishedVersion, "createdAt", Instant.parse("2026-03-15T10:30:00Z"));
-
-        Namespace namespace = new Namespace("team-ai", "Team AI", "user-1");
-        ReflectionTestUtils.setField(namespace, "id", 101L);
-
-        org.mockito.Mockito.doReturn(new PageImpl<>(List.of(skill), PageRequest.of(0, 10), 1))
-                .when(mySkillQueryRepository).findOwnedReadableSkills(
-                        "user-1", Set.of(101L), PageRequest.of(0, 10));
-        given(skillVersionRepository.findBySkillIdAndStatus(2L, SkillVersionStatus.PUBLISHED)).willReturn(List.of(publishedVersion));
-        given(skillVersionRepository.findBySkillId(2L)).willReturn(List.of(publishedVersion));
-        given(namespaceRepository.findByIdIn(List.of(101L))).willReturn(List.of(namespace));
-        given(promotionRequestRepository.findBySourceSkillIdAndStatus(2L, ReviewTaskStatus.PENDING))
-                .willReturn(Optional.of(new PromotionRequest(2L, 22L, 999L, "user-1")));
-
-        var skills = service.listMySkills("user-1", 0, 10);
-
-        assertThat(skills.items()).hasSize(1);
         assertThat(skills.items().get(0).canSubmitPromotion()).isFalse();
     }
 

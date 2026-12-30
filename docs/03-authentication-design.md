@@ -535,7 +535,7 @@ Bundle 在创建操作时持久化发起方式和能力快照；恢复与重试�
 | 平台角色 | 职责 |
 |---------|------|
 | `SUPER_ADMIN` | 全部权限，硬判定短路 |
-| `SKILL_ADMIN` | 全局空间审核、提升审核、隐藏/恢复技能、撤回已发布版本 |
+| `SKILL_ADMIN` | 全局空间审核、全局副本撤销审核、隐藏/恢复技能、撤回已发布版本 |
 | `USER_ADMIN` | 准入审批、封禁/解封、角色分配（不可分配 SUPER_ADMIN） |
 | `AUDITOR` | 审计日志只读 |
 
@@ -557,9 +557,7 @@ Bundle 在创建操作时持久化发起方式和能力快照；恢复与重试�
 | 发布技能包 | 账号发布权限，Token 另需 `skill:submit` | 普通用户须为目标空间成员。`semi` 的共享版本须经平台审核，`SUPER_ADMIN` Token 上传私有版本仍需确认 |
 | 提交已有版本进入审核 | `review:submit` | owner 本人，或 namespace `ADMIN` / `OWNER`，或 `SKILL_ADMIN` / `SUPER_ADMIN` |
 | 管理技能（归档/版本管理） | `skill:manage` | namespace ADMIN 以上，或 owner 本人 |
-| 提升到全局 | `skill:promote` | namespace ADMIN 以上，或 owner 本人 |
 | 审核技能发布 | `review:approve` | namespace `ADMIN` / `OWNER`，或 `SKILL_ADMIN` / `SUPER_ADMIN`；提交人本人仅 `SUPER_ADMIN` 可审核自己的 review task |
-| 审核提升申请 | `promotion:approve` | 持有 SKILL_ADMIN / SUPER_ADMIN |
 | 隐藏/恢复技能 | `skill:manage` | 仅 `SUPER_ADMIN` |
 | 撤回已发布版本（YANK） | `skill:manage` | `SKILL_ADMIN` / `SUPER_ADMIN` |
 | 管理用户角色 | `user:manage` | 持有 USER_ADMIN / SUPER_ADMIN |
@@ -571,17 +569,17 @@ Bundle 在创建操作时持久化发起方式和能力快照；恢复与重试�
 - `owner_id` 语义为"主要维护人"，owner 作为 MEMBER 时仅可管理自己创建的 skill
 - 企业场景人员流动频繁，owner 离职后 namespace ADMIN 仍能完整管理所有技能
 
-### 6.1 审核与提升 API 路径适用范围
+### 6.1 审核与全局副本 API 路径适用范围
 
 | API 路径 | 适用范围 | 权限要求 |
 |----------|---------|---------|
 | `POST /api/v1/reviews/{id}/approve` | 技能发布审核 | namespace `ADMIN` / `OWNER`，或 `SKILL_ADMIN` / `SUPER_ADMIN` |
-| `POST /api/v1/promotions/{id}/approve` | 提升到全局审核 | `SKILL_ADMIN` / `SUPER_ADMIN` |
+| `POST /api/v1/promotion-revocations/{id}/approve` | 全局副本撤销审核 | `SKILL_ADMIN` / `SUPER_ADMIN`，自审仅限 `SUPER_ADMIN` |
 | `GET /api/v1/admin/audit-logs` | 审计日志查询 | AUDITOR / SUPER_ADMIN |
 | `PUT /api/v1/admin/users/{id}/roles` | 用户角色管理 | USER_ADMIN / SUPER_ADMIN |
 | `POST /api/v1/admin/users/{id}/approve` | 用户准入审批 | USER_ADMIN / SUPER_ADMIN |
 
-当前实现中，审核与提升都走统一 portal API；是否允许操作由服务层根据 namespace role 与 platform role 联合判定，而不是靠分叉路由表达。
+团队技能的提升申请和审批均已停用。`/api/v1/promotions` 与 `/api/web/promotions` 下的提交、通过、拒绝接口对所有角色返回 403，包括超级管理员。历史读取和撤销仍执行各自的权限检查。
 
 ## 7. Session 设计
 
@@ -795,7 +793,7 @@ Spring Security 先加载 Web Session 身份，共享 API token 过滤器随后�
 |------|-------------------|---------|
 | `POST /api/v1/namespaces/{slug}/members` | 该空间 ADMIN 以上 | `namespace_member.role` |
 | `DELETE /api/v1/namespaces/{slug}/members/{userId}` | 该空间 ADMIN 以上 | `namespace_member.role` |
-| `POST /api/v1/promotions` | 该空间 ADMIN 以上 或 owner | `namespace_member.role` 或 `skill.owner_id` |
+| `POST /api/v1/promotions` | 已停用，所有角色均禁止 | 兼容旧客户端，返回 403 |
 
 ### 10.6 Compatibility API（Bearer Token 认证）
 

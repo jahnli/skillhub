@@ -10,7 +10,7 @@ Team-only automatic publication is a permission granted to an individual ordinar
 | A new version of a Skill that is already namespace-only, with the same target visibility | Yes |
 | A request to change a private Skill to namespace-only (independent visibility request) | No; normal review |
 | A new version uploaded with a target visibility different from the current one (for example an existing private Skill uploaded as namespace-only) | No |
-| Public publishing, global promotion or any visibility expansion | No |
+| Public publishing or any visibility expansion | No |
 | Rerelease paths that reuse publishing logic | Same rules as above; not applicable when the target visibility changes |
 | GitHub synchronization, Skill Suite and Bundle import orchestration | No; existing rules apply |
 | `GLOBAL` or personal namespaces | No |

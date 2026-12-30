@@ -3,7 +3,6 @@ package com.iflytek.skillhub.observability.business;
 import com.iflytek.skillhub.support.PostgresTestImage;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.iflytek.skillhub.domain.audit.AuditLogService;
-import com.iflytek.skillhub.domain.event.SkillBusinessEvent;
 import com.iflytek.skillhub.domain.governance.GovernanceNotificationService;
 import com.iflytek.skillhub.domain.namespace.*;
 import com.iflytek.skillhub.domain.review.*;
@@ -64,7 +63,7 @@ import static org.mockito.Mockito.when;
         com.iflytek.skillhub.infra.jpa.JdbcNamespaceEntitlementRepository.class,
         SkillOwnerAccessPolicy.class, JpaSkillRepositoryAdapter.class, SkillPublishService.class,
         SkillReviewSubmitService.class, SkillGovernanceService.class, SkillVisibilityService.class,
-        SkillDownloadService.class, SkillSlugResolutionService.class, ReviewService.class, PromotionService.class,
+        SkillDownloadService.class, SkillSlugResolutionService.class, ReviewService.class,
         ReviewPermissionChecker.class, BusinessLogsProducerPostgresTest.Configuration.class})
 @Transactional(propagation = Propagation.NOT_SUPPORTED)
 @org.junit.jupiter.api.Tag("process-global-otel-context")
@@ -98,15 +97,6 @@ class BusinessLogsProducerPostgresTest {
         @Bean BusinessEventListener listener(BusinessLogsPipeline pipeline, BusinessLogsMetrics metrics) {
             return new BusinessEventListener(new BusinessEventMapper(new BusinessLogsProperties()), pipeline, metrics);
         }
-        @Bean PromotionFilterProbe promotionFilterProbe() { return new PromotionFilterProbe(); }
-    }
-
-    static class PromotionFilterProbe {
-        private BusinessEventListener delegate;
-        @org.springframework.context.event.EventListener
-        public void onEvent(SkillBusinessEvent event) {
-            if (delegate != null) { delegate.onEvent(event); }
-        }
     }
 
     @MockitoBean SecurityScanService scanner;
@@ -121,14 +111,12 @@ class BusinessLogsProducerPostgresTest {
     @Autowired SkillPublishService publishing;
     @Autowired SkillReviewSubmitService confirmations;
     @Autowired ReviewService reviewing;
-    @Autowired PromotionService promoting;
     @Autowired SkillGovernanceService governance;
     @Autowired SkillVisibilityService visibility;
     @Autowired SkillDownloadService downloads;
     @Autowired SkillJpaRepository skills;
     @Autowired SkillVersionJpaRepository versions;
     @Autowired ReviewTaskJpaRepository reviews;
-    @Autowired PromotionRequestJpaRepository promotions;
     @Autowired NamespaceJpaRepository namespaces;
     @Autowired NamespaceMemberJpaRepository members;
     @Autowired UserAccountJpaRepository users;
@@ -136,7 +124,6 @@ class BusinessLogsProducerPostgresTest {
     @Autowired PlatformTransactionManager transactions;
     @Autowired BusinessLogsPipeline pipeline;
     @Autowired BusinessLogsTransactionTest.CapturingExporter exporter;
-    @Autowired PromotionFilterProbe filterProbe;
 
     @BeforeEach
     void setup() {
@@ -152,8 +139,7 @@ class BusinessLogsProducerPostgresTest {
     }
 
     static Stream<Arguments> paths() {
-        return Stream.of("auto", "private", "review-approved", "review-rejected", "promotion-initial",
-                "promotion-update", "promotion-rejected", "archive", "unarchive", "visibility-narrow",
+        return Stream.of("auto", "private", "review-approved", "review-rejected", "archive", "unarchive", "visibility-narrow",
                 "visibility-expanded", "yank", "download").flatMap(path -> Stream.of(Arguments.of(path, false), Arguments.of(path, true)));
     }
 
@@ -170,8 +156,6 @@ class BusinessLogsProducerPostgresTest {
                 case "private" -> confirmations.confirmPublish(fixture.skillId(), fixture.uploadedId(), fixture.owner(), Map.of());
                 case "review-approved" -> reviewing.approveReview(fixture.reviewId(), fixture.reviewer(), "checked", Map.of(), Set.of("SUPER_ADMIN"));
                 case "review-rejected" -> reviewing.rejectReview(fixture.reviewId(), fixture.reviewer(), "private reason", Map.of(), Set.of("SUPER_ADMIN"));
-                case "promotion-initial", "promotion-update" -> promoting.approvePromotion(fixture.promotionId(), fixture.reviewer(), "checked", Set.of("SUPER_ADMIN"), Set.of());
-                case "promotion-rejected" -> promoting.rejectPromotion(fixture.promotionId(), fixture.reviewer(), "private reason", Set.of("SUPER_ADMIN"));
                 case "archive" -> governance.archiveSkill(fixture.skillId(), fixture.owner(), Map.of(), "not-exported-ip", "not-exported-ua", "private reason");
                 case "unarchive" -> governance.unarchiveSkill(fixture.skillId(), fixture.owner(), Map.of(), "not-exported-ip", "not-exported-ua");
                 case "visibility-narrow" -> visibility.change(fixture.skillId(), SkillVisibility.PRIVATE, fixture.owner(), Map.of(), Set.of());
@@ -192,7 +176,7 @@ class BusinessLogsProducerPostgresTest {
                 assertThat(record.getAttributes().toString()).doesNotContain("private reason", "not-exported", "secret", "business-probe", "Never export");
                 String actor = record.getAttributes().get(AttributeKey.stringKey("user.id"));
                 if (path.equals("download")) { assertThat(actor).isNull(); }
-                else if (path.startsWith("review") || path.startsWith("promotion") || path.equals("visibility-expanded") || path.equals("yank")) {
+                else if (path.startsWith("review") || path.equals("visibility-expanded") || path.equals("yank")) {
                     assertThat(actor).isEqualTo(fixture.reviewer());
                 } else { assertThat(actor).isEqualTo(fixture.owner()); }
             }
@@ -225,29 +209,17 @@ class BusinessLogsProducerPostgresTest {
             case "download", "yank" -> fixture.publishedId();
             default -> null;
         };
-        if (path.startsWith("promotion") && name.equals("skill.publication.effective")) {
-            PromotionRequest request = ((PromotionRequestRepository) promotions).findById(fixture.promotionId()).orElseThrow();
-            skillId = request.getTargetSkillId();
-            versionId = request.getTargetVersionId();
-            assertThat(skillId).isNotNull().isNotEqualTo(fixture.skillId());
-            assertThat(versionId).isNotNull().isNotEqualTo(fixture.publishedId());
-            assertThat(request.getTargetNamespaceId()).isNotEqualTo(namespaceId);
-            namespaceId = request.getTargetNamespaceId();
-            assertThat(((SkillRepository) skills).findById(skillId).orElseThrow().getNamespaceId()).isEqualTo(namespaceId);
-            assertThat(((SkillVersionRepository) versions).findById(versionId).orElseThrow().getSkillId()).isEqualTo(skillId);
-        }
         assertThat(attributes.get(AttributeKey.longKey("skillhub.skill.id"))).as("%s skill", name).isEqualTo(skillId);
         assertThat(attributes.get(AttributeKey.longKey("skillhub.namespace.id"))).as("%s namespace", name).isEqualTo(namespaceId);
         assertThat(attributes.get(AttributeKey.longKey("skillhub.version.id"))).as("%s version (or absent)", name).isEqualTo(versionId);
         assertThat(attributes.get(AttributeKey.longKey("skillhub.review.id")))
                 .isEqualTo(name.startsWith("skill.review.") ? fixture.reviewId() : null);
         assertThat(attributes.get(AttributeKey.longKey("skillhub.promotion.id")))
-                .isEqualTo(name.startsWith("skill.promotion.") ? fixture.promotionId() : null);
+                .isNull();
         String source = switch (path) {
             case "auto" -> "auto_publish";
             case "private" -> "private_confirm";
             case "review-approved", "review-rejected" -> "review";
-            case "promotion-initial", "promotion-update", "promotion-rejected" -> "promotion";
             case "archive", "unarchive", "yank" -> "governance";
             case "visibility-narrow", "visibility-expanded" -> "visibility";
             case "download" -> "download";
@@ -266,44 +238,11 @@ class BusinessLogsProducerPostgresTest {
                 .isEqualTo(path.equals("visibility-narrow") ? "PRIVATE" : path.equals("visibility-expanded") ? "PUBLIC" : null);
     }
 
-    static Stream<Arguments> promotionFilters() {
-        return Stream.of("promotion-initial", "promotion-update")
-                .flatMap(path -> Stream.of(Arguments.of(path, true), Arguments.of(path, false)));
-    }
-
-    @ParameterizedTest(name = "{0}, sourceOnly={1}")
-    @MethodSource("promotionFilters")
-    void promotionNamespaceFilterRetainsOnlySourceDecisionOrTargetPublication(String path, boolean sourceOnly) {
-        Fixture fixture = fixture(path);
-        PromotionRequest request = ((PromotionRequestRepository) promotions).findById(fixture.promotionId()).orElseThrow();
-        Long sourceNamespace = ((SkillRepository) skills).findById(fixture.skillId()).orElseThrow().getNamespaceId();
-        assertThat(request.getTargetNamespaceId()).isNotEqualTo(sourceNamespace);
-        var properties = new BusinessLogsProperties();
-        properties.setNamespaceAllowlist(Set.of(sourceOnly ? sourceNamespace : request.getTargetNamespaceId()));
-        var captured = new BusinessLogsTransactionTest.CapturingExporter();
-        var metrics = new BusinessLogsMetrics(new SimpleMeterRegistry());
-        try (var filtered = new BusinessLogsPipeline(properties, Resource.empty(), captured, metrics)) {
-            filterProbe.delegate = new BusinessEventListener(new BusinessEventMapper(properties), filtered, metrics);
-            new TransactionTemplate(transactions).executeWithoutResult(status -> {
-                promoting.approvePromotion(fixture.promotionId(), fixture.reviewer(), "checked", Set.of("SUPER_ADMIN"), Set.of());
-                assertThat(captured.records).isEmpty();
-            });
-            filtered.forceFlush().join(5, TimeUnit.SECONDS);
-            assertThat(captured.records).singleElement().satisfies(record -> {
-                assertThat(record.getAttributes().get(AttributeKey.stringKey("skillhub.event.name")))
-                        .isEqualTo(sourceOnly ? "skill.promotion.approved" : "skill.publication.effective");
-                assertExportedIdentity(path, fixture, record);
-            });
-        } finally { filterProbe.delegate = null; }
-    }
-
     private List<String> expected(String path) {
         return switch (path) {
             case "auto", "private" -> List.of("skill.publication.effective");
             case "review-approved" -> List.of("skill.publication.effective", "skill.review.approved");
             case "review-rejected" -> List.of("skill.review.rejected");
-            case "promotion-initial", "promotion-update" -> List.of("skill.publication.effective", "skill.promotion.approved");
-            case "promotion-rejected" -> List.of("skill.promotion.rejected");
             case "archive", "unarchive" -> List.of("skill.status.changed");
             case "visibility-narrow", "visibility-expanded" -> List.of("skill.visibility.changed");
             case "yank" -> List.of("skill.version.yanked");
@@ -313,8 +252,7 @@ class BusinessLogsProducerPostgresTest {
     }
 
     static Stream<String> unauthorizedPaths() {
-        return Stream.of("auto", "private", "review-approved", "review-rejected", "promotion-initial",
-                "promotion-update", "promotion-rejected", "archive", "unarchive", "visibility-narrow",
+        return Stream.of("auto", "private", "review-approved", "review-rejected", "archive", "unarchive", "visibility-narrow",
                 "visibility-expanded", "yank", "download");
     }
 
@@ -338,8 +276,6 @@ class BusinessLogsProducerPostgresTest {
                 case "private" -> confirmations.confirmPublish(fixture.skillId(), fixture.uploadedId(), fixture.reviewer(), Map.of());
                 case "review-approved", "visibility-expanded" -> reviewing.approveReview(fixture.reviewId(), fixture.reviewer(), "checked", Map.of(), Set.of());
                 case "review-rejected" -> reviewing.rejectReview(fixture.reviewId(), fixture.reviewer(), "reason", Map.of(), Set.of());
-                case "promotion-initial", "promotion-update" -> promoting.approvePromotion(fixture.promotionId(), fixture.reviewer(), "checked", Set.of(), Set.of());
-                case "promotion-rejected" -> promoting.rejectPromotion(fixture.promotionId(), fixture.reviewer(), "reason", Set.of());
                 case "archive" -> governance.archiveSkill(fixture.skillId(), fixture.reviewer(), Map.of(), null, null, "reason");
                 case "unarchive" -> governance.unarchiveSkill(fixture.skillId(), fixture.reviewer(), Map.of(), null, null);
                 case "visibility-narrow" -> visibility.change(fixture.skillId(), SkillVisibility.PRIVATE, fixture.reviewer(), Map.of(), Set.of());
@@ -358,9 +294,6 @@ class BusinessLogsProducerPostgresTest {
         assertThat(((SkillVersionRepository) versions).findById(fixture.publishedId()).orElseThrow().getStatus()).isEqualTo(SkillVersionStatus.PUBLISHED);
         if (fixture.reviewId() != null) {
             assertThat(((ReviewTaskRepository) reviews).findById(fixture.reviewId()).orElseThrow().getStatus()).isEqualTo(ReviewTaskStatus.PENDING);
-        }
-        if (fixture.promotionId() != null) {
-            assertThat(((PromotionRequestRepository) promotions).findById(fixture.promotionId()).orElseThrow().getStatus()).isEqualTo(ReviewTaskStatus.PENDING);
         }
         System.out.printf("BUSINESS_LOGS denied producer=%s received=0; persisted state unchanged%n", path);
     }
@@ -407,29 +340,10 @@ class BusinessLogsProducerPostgresTest {
                 task.setVisibilityScanTaskId(scan.getTaskId());
                 reviewId = reviews.saveAndFlush(task).getId();
             }
-            Long promotionId = null;
-            if (path.startsWith("promotion")) {
-                Namespace targetNamespace = new Namespace("global-" + suffix, "Never export global name", owner);
-                targetNamespace.setType(NamespaceType.GLOBAL);
-                targetNamespace = namespaces.saveAndFlush(targetNamespace);
-                PromotionRequest request = new PromotionRequest(skill.getId(), published.getId(), targetNamespace.getId(), owner);
-                if (path.equals("promotion-update")) {
-                    Skill target = new Skill(targetNamespace.getId(), skill.getSlug(), owner, SkillVisibility.PUBLIC);
-                    target.setSourceSkillId(skill.getId()); target = skills.saveAndFlush(target);
-                    SkillVersion old = new SkillVersion(target.getId(), "0.9.0", owner);
-                    old.setStatus(SkillVersionStatus.PUBLISHED); old = versions.saveAndFlush(old);
-                    target.setLatestVersionId(old.getId()); skills.saveAndFlush(target);
-                    PromotionRequest initial = new PromotionRequest(skill.getId(), published.getId(), targetNamespace.getId(), owner);
-                    initial.setStatus(ReviewTaskStatus.APPROVED); initial.setTargetSkillId(target.getId()); initial.setTargetVersionId(old.getId());
-                    promotions.saveAndFlush(initial);
-                    request.setRequestKind(PromotionRequestKind.UPDATE); request.setTargetSkillId(target.getId());
-                }
-                promotionId = promotions.saveAndFlush(request).getId();
-            }
-            return new Fixture(skill.getId(), published.getId(), uploaded.getId(), reviewId, promotionId, namespace.getSlug(), owner, reviewer);
+            return new Fixture(skill.getId(), published.getId(), uploaded.getId(), reviewId, namespace.getSlug(), owner, reviewer);
         });
     }
 
-    private record Fixture(Long skillId, Long publishedId, Long uploadedId, Long reviewId, Long promotionId,
+    private record Fixture(Long skillId, Long publishedId, Long uploadedId, Long reviewId,
                            String namespaceSlug, String owner, String reviewer) {}
 }

@@ -112,8 +112,7 @@ ClawHub CLI 使用单一 slug 模型，slug 校验规则为 `[a-z0-9]([a-z0-9-]*
 - 当前版本：普通用户发布后进入审核，审核通过后上线
 - `SUPER_ADMIN` 发布可直达 `PUBLISHED`
 - 分级审核：团队空间由团队管理员审核，全局空间由平台管理员审核
-- 团队技能提升到全局需平台管理员二次审核
-- 平台管理员只负责全局空间审核与提升审核，不介入团队空间审核
+- 团队技能不能申请提升到全局。存量全局副本保留关联，平台管理员可处理撤销申请。
 - 当前不引入自动审核；`PrePublishValidator` 仅作为未来扩展点保留，默认实现为 `NoOp`
 - 撤回审核语义统一为 `PENDING_REVIEW → DRAFT`，不再走删除版本记录
 - skill 生命周期管理读模型统一为 `headlineVersion / publishedVersion / ownerPreviewVersion / resolutionMode`

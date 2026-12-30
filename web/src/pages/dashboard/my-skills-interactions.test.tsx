@@ -43,7 +43,6 @@ vi.mock('react-i18next', async () => ({
 vi.mock('@/features/auth/use-auth', () => ({ useAuth: () => ({ user: { userId: 'reader', skillHandoverEnabled: true }, hasRole: () => superAdmin }) }))
 vi.mock('@/shared/hooks/use-user-queries', () => ({
   useMySkills: () => ({ data: { items: showEmpty ? [] : [skill], total: showEmpty ? 0 : 1, size: 10 }, isLoading: false }),
-  useSubmitPromotion: () => ({ mutateAsync: vi.fn() }),
 }))
 vi.mock('@/shared/hooks/use-namespace-queries', () => ({ useMyNamespaces: () => ({
   data: [{ id: 4, slug: 'team', displayName: 'Design', type: 'TEAM' }],
@@ -412,12 +411,10 @@ describe('My Skills interactions with real menu and dialog', () => {
     ['archive', 'archiveConfirmTitle'],
     ['unarchive', 'unarchiveConfirmTitle'],
     ['withdrawReview', 'withdrawConfirmTitle'],
-    ['promoteToGlobal', 'promotionConfirmTitle'],
     ['restoreHidden', 'restoreHiddenConfirmTitle'],
   ])('restores the more trigger after Escape and Cancel on %s', async (action, title) => {
     if (action === 'unarchive') skill.status = 'ARCHIVED'
     if (action === 'withdrawReview') skill.ownerPreviewVersion = { id: 12, version: '1.2.0', status: 'PENDING_REVIEW' }
-    if (action === 'promoteToGlobal') skill.canSubmitPromotion = true
     if (action === 'restoreHidden') { search = { filter: 'HIDDEN' }; superAdmin = true }
     render(<MySkillsPage />)
     for (const closeViaEscape of [true, false]) {

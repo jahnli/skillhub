@@ -10,12 +10,8 @@ import com.iflytek.skillhub.domain.namespace.NamespaceMember;
 import com.iflytek.skillhub.domain.namespace.NamespaceMemberRepository;
 import com.iflytek.skillhub.domain.namespace.NamespaceRole;
 import com.iflytek.skillhub.domain.namespace.NamespaceStatus;
-import com.iflytek.skillhub.domain.namespace.NamespaceType;
-import com.iflytek.skillhub.domain.review.PromotionRequestRepository;
-import com.iflytek.skillhub.domain.review.ReviewTaskStatus;
 import com.iflytek.skillhub.domain.skill.Skill;
 import com.iflytek.skillhub.domain.skill.SkillOwnerAccess;
-import com.iflytek.skillhub.domain.skill.SkillStatus;
 import com.iflytek.skillhub.domain.skill.VisibilityChecker;
 import com.iflytek.skillhub.domain.skill.service.SkillLifecycleProjectionService;
 import com.iflytek.skillhub.domain.user.UserAccount;
@@ -38,7 +34,6 @@ public class JpaMySkillQueryRepository implements MySkillQueryRepository {
     private jakarta.persistence.EntityManager entityManager;
 
     private final NamespaceRepository namespaceRepository;
-    private final PromotionRequestRepository promotionRequestRepository;
     private final SkillLifecycleProjectionService skillLifecycleProjectionService;
     private final UserAccountRepository userAccountRepository;
     private final SkillOwnerAccess ownerAccess;
@@ -46,17 +41,15 @@ public class JpaMySkillQueryRepository implements MySkillQueryRepository {
     private final NamespaceMemberRepository namespaceMembers;
 
     public JpaMySkillQueryRepository(NamespaceRepository namespaceRepository,
-                                     PromotionRequestRepository promotionRequestRepository,
                                      SkillLifecycleProjectionService skillLifecycleProjectionService,
                                      UserAccountRepository userAccountRepository,
                                      SkillOwnerAccess ownerAccess) {
-        this(namespaceRepository, promotionRequestRepository, skillLifecycleProjectionService,
+        this(namespaceRepository, skillLifecycleProjectionService,
                 userAccountRepository, ownerAccess, null, null);
     }
 
     @Autowired
     public JpaMySkillQueryRepository(NamespaceRepository namespaceRepository,
-                                     PromotionRequestRepository promotionRequestRepository,
                                      SkillLifecycleProjectionService skillLifecycleProjectionService,
                                      UserAccountRepository userAccountRepository,
                                      SkillOwnerAccess ownerAccess,
@@ -65,7 +58,6 @@ public class JpaMySkillQueryRepository implements MySkillQueryRepository {
         this.publisherProfiles = publisherProfiles;
         this.namespaceMembers = namespaceMembers;
         this.namespaceRepository = namespaceRepository;
-        this.promotionRequestRepository = promotionRequestRepository;
         this.skillLifecycleProjectionService = skillLifecycleProjectionService;
         this.userAccountRepository = userAccountRepository;
         this.ownerAccess = ownerAccess;
@@ -310,8 +302,7 @@ public class JpaMySkillQueryRepository implements MySkillQueryRepository {
                         skill,
                         namespacesById,
                         ownersById,
-                        projections.get(skill.getId()),
-                        false
+                        projections.get(skill.getId())
                 ))
                 .toList();
     }
@@ -320,24 +311,16 @@ public class JpaMySkillQueryRepository implements MySkillQueryRepository {
                                                    boolean responsible,
                                                    Map<Long, Namespace> namespacesById,
                                                    Map<String, UserAccount> ownersById) {
-        Namespace namespace = namespacesById.get(skill.getNamespaceId());
         // Summaries carry no namespace roles, so only the responsible user, while still a member, sees unpublished work.
         SkillLifecycleProjectionService.Projection projection = skillLifecycleProjectionService.projectForViewer(
                 skill, responsible);
-        return toSummaryResponse(
-                skill,
-                namespacesById,
-                ownersById,
-                projection,
-                canSubmitPromotion(skill, projection.publishedVersion(), namespace)
-        );
+        return toSummaryResponse(skill, namespacesById, ownersById, projection);
     }
 
     private SkillSummaryResponse toSummaryResponse(Skill skill,
                                                    Map<Long, Namespace> namespacesById,
                                                    Map<String, UserAccount> ownersById,
-                                                   SkillLifecycleProjectionService.Projection projection,
-                                                   boolean canSubmitPromotion) {
+                                                   SkillLifecycleProjectionService.Projection projection) {
         Namespace namespace = namespacesById.get(skill.getNamespaceId());
         SkillLifecycleProjectionService.VersionProjection headlineVersion = projection.headlineVersion();
         SkillLifecycleProjectionService.VersionProjection publishedVersion = projection.publishedVersion();
@@ -358,7 +341,7 @@ public class JpaMySkillQueryRepository implements MySkillQueryRepository {
                 ownersById.get(skill.getOwnerId()) != null
                         ? ownersById.get(skill.getOwnerId()).getDisplayName()
                         : null,
-                canSubmitPromotion,
+                false, // canSubmitPromotion is retained for older clients.
                 toLifecycleVersion(headlineVersion),
                 toLifecycleVersion(publishedVersion),
                 toLifecycleVersion(ownerPreviewVersion),
@@ -369,24 +352,6 @@ public class JpaMySkillQueryRepository implements MySkillQueryRepository {
         ).withOwnerAvatarUrl(ownersById.get(skill.getOwnerId()) != null
                 ? ownersById.get(skill.getOwnerId()).getAvatarUrl() : null)
                 .withNamespaceDisplayName(namespace != null ? namespace.getDisplayName() : null);
-    }
-
-    private boolean canSubmitPromotion(Skill skill,
-                                       SkillLifecycleProjectionService.VersionProjection publishedVersion,
-                                       Namespace namespace) {
-        if (namespace == null) {
-            return false;
-        }
-        if (namespace.getType() != NamespaceType.TEAM) {
-            return false;
-        }
-        if (namespace.getStatus() != NamespaceStatus.ACTIVE || skill.getStatus() != SkillStatus.ACTIVE) {
-            return false;
-        }
-        if (promotionRequestRepository.findBySourceSkillIdAndStatus(skill.getId(), ReviewTaskStatus.PENDING).isPresent()) {
-            return false;
-        }
-        return publishedVersion != null && "PUBLISHED".equals(publishedVersion.status());
     }
 
     private SkillLifecycleVersionResponse toLifecycleVersion(SkillLifecycleProjectionService.VersionProjection projection) {

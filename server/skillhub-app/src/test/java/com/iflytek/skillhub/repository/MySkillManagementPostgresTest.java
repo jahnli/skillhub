@@ -52,7 +52,7 @@ class MySkillManagementPostgresTest {
     Namespace team;
     Namespace global;
     @BeforeEach void setup() {
-        query = new JpaMySkillQueryRepository(mock(NamespaceRepository.class), mock(PromotionRequestRepository.class),
+        query = new JpaMySkillQueryRepository(mock(NamespaceRepository.class),
                 mock(SkillLifecycleProjectionService.class), null, skill -> true);
         access = NamespaceAccessTestSupport.manual(members);
         ReflectionTestUtils.setField(query, "entityManager", entities);

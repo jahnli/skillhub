@@ -34,10 +34,6 @@ export function GovernanceInbox({ items, isLoading }: GovernanceInboxProps) {
       navigate({ to: `/dashboard/reviews/${item.id}` })
       return
     }
-    if (item.type === 'PROMOTION') {
-      navigate({ to: '/dashboard/promotions' })
-      return
-    }
     if (item.type === 'REPORT') {
       navigate({ to: '/dashboard/reports' })
       return
@@ -66,7 +62,7 @@ export function GovernanceInbox({ items, isLoading }: GovernanceInboxProps) {
             </div>
           </div>
           <div className="flex justify-end">
-            <Button data-analytics-id={item.type === 'REVIEW' ? 'governance.review.open' : item.type === 'PROMOTION' ? 'governance.promotion.open' : item.type === 'REPORT' ? 'governance.report.open' : item.namespace && item.skillSlug ? 'governance.skill.open' : undefined} variant="outline" size="sm" onClick={() => openItem(item)}>
+            <Button data-analytics-id={item.type === 'REVIEW' ? 'governance.review.open' : item.type === 'REPORT' ? 'governance.report.open' : item.namespace && item.skillSlug ? 'governance.skill.open' : undefined} variant="outline" size="sm" onClick={() => openItem(item)}>
               {t('governance.openItem')}
             </Button>
           </div>

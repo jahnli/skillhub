@@ -305,6 +305,8 @@ Public API 的可见性规则：
 
 本人资料的 `preferredLanguage` 读取 `user_account.preferred_language`，允许为空，仅用于展示，不改变界面语言。个人资料页按部门路径展示组织信息，隐藏身份提供方内部标识和原始部门数据。
 
+`GET /api/web/skills/{skillId}/handover-capabilities` 返回可发起的交接类型 `kinds` 和待处理请求 `pendingRequestId`。仅当用户可以发起个人转让（`TRANSFER`）且存在关联全局副本时，`hasLinkedGlobalCopy` 为 `true`。隐藏或归档的关联副本也随源技能转让。提交时服务端重新锁定并校验转让范围。
+
 `GET /api/web/skills/{namespace}/{slug}/publisher?skillId=...` 用于技能发布者悬停资料卡。
 仅已登录且通过该技能现有可见性检查的查看者可读取；匿名返回 401，技能不可见或不存在沿用技能详情的拒绝语义。
 发布者由服务端解析技能所有者，不接受客户端指定其他用户。返回数据库中已保存的姓名、登录账号、平台角色、头像、邮箱、公司、部门与部门路径、工号、职位、职级、职位描述、简介、性别和民族。仅查看者持有 `SUPER_ADMIN` 时额外返回入职日期、手机号和出生日期。未填写字段省略。登录账号优先取本地用户名，否则取身份绑定中保存的登录名，不以内部用户或 subject ID 兜底；多身份绑定按提供方代码和登录名排序取首项。无显式角色时沿用平台默认 USER 角色。
@@ -396,7 +398,7 @@ Token 写入需 `skill:manage`，仍需维护权限。扩大范围走统一审�
 
 - 默认公开版本展示、安装与搜索以最新已发布版本为候选；显式版本和自定义标签可选择其他 `PUBLISHED` 版本，仍须通过对应入口的授权与就绪检查
 - owner 详情页在没有可展示发布版本时，才允许 `headlineVersion` 落到 `ownerPreviewVersion`
-- 提升到全局可选择属于来源 skill 的任一 `PUBLISHED` 版本，包括历史版本；不要求等于 `publishedVersion.id`
+- 详情和“我的技能”保留 `canSubmitPromotion`，值固定为 `false`。存量副本仍可查询来源和关联版本。
 - `hidden` 是独立治理覆盖层，不属于生命周期状态机
 - 常规版本详情与文件预览在技能可见性校验后，允许 owner / namespace `ADMIN` / `OWNER` 查看非发布版本；这不授予安装或下载权限。显式下载另对 `UPLOADED` / `PENDING_REVIEW` 放行有权管理的用户，其他未发布状态不放行。完整边界见 [生命周期文档](./14-skill-lifecycle.md)。
 
@@ -532,11 +534,11 @@ Admin API 按最小权限拆分，不再统一要求 SUPER_ADMIN：
 
 | 方法 | 路径 | 说明 |
 |------|------|------|
-| GET | `/api/v1/promotions` | 待审核提升申请列表（需 `SKILL_ADMIN` / `SUPER_ADMIN`；路由不在 `/admin/*` 下） |
+| GET | `/api/v1/promotions` | 提升历史列表（`SKILL_ADMIN` / `SUPER_ADMIN`），通过 `status=APPROVED` 或 `REJECTED` 查询。兼容默认 `PENDING`，升级后为空 |
 | GET | `/api/v1/promotions/{id}` | 提升申请详情（提交人本人或 `SKILL_ADMIN` / `SUPER_ADMIN` 可读） |
 | GET | `/api/v1/promotions/source/{sourceSkillId}/state` | 来源团队技能的提升状态和关联全局版本（服务端校验来源管理权限） |
-| POST | `/api/v1/promotions/{id}/approve` | 通过提升申请（需 `SKILL_ADMIN` / `SUPER_ADMIN`） |
-| POST | `/api/v1/promotions/{id}/reject` | 拒绝提升申请（需 `SKILL_ADMIN` / `SUPER_ADMIN`） |
+| POST | `/api/v1/promotions/{id}/approve` | 已停用，所有角色均返回 403 |
+| POST | `/api/v1/promotions/{id}/reject` | 已停用，所有角色均返回 403 |
 | GET | `/api/v1/promotion-revocations/pending` | 待审撤销申请（需平台技能管理员） |
 | GET | `/api/v1/promotion-revocations/history?page=0&size=20` | 已审核撤销申请历史，服务端分页（需平台技能管理员） |
 | GET | `/api/v1/promotion-revocations/{id}` | 撤销申请详情（提交人或平台技能管理员） |
@@ -584,7 +586,7 @@ Admin API 按最小权限拆分，不再统一要求 SUPER_ADMIN：
 | GET | `/api/v1/reviews?namespaceId={id}` | 该空间待审核列表；条目含 `decisionMethod`（`HUMAN` / `SYSTEM_AUTOMATIC`）、`decisionScanTaskId`、`autoPublicationGrantId` |
 | POST | `/api/v1/reviews/{id}/approve` | 空间管理员审核通过 |
 | POST | `/api/v1/reviews/{id}/reject` | 空间管理员审核拒绝 |
-| POST | `/api/v1/promotions` | 首次提升或再次提交已发布团队版本；后者自动关联原全局技能，均需平台审核 |
+| POST | `/api/v1/promotions` | 首次提升与更新均已停用。旧版提交、通过、拒绝均返回 403，`/api/web/promotions` 同步生效 |
 | POST | `/api/v1/promotion-revocations` | 来源 owner 或 namespace 管理员申请撤销提升 |
 
 成员列表在通过空间访问检查后，随每个已关联账号返回头像资料卡 `card`。其中 `platformRoles` 是平台角色，成员的空间角色仍在 `role` 字段。两页共用封面、公司、部门路径及任职资料的字段映射。探亲地仅向用户管理员和超级管理员返回，入职日期、手机号、出生日期和民族仅向超级管理员返回。账号缺失时省略 `card`。

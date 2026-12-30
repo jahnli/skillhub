@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import type { ReactNode } from 'react'
 const mocks = vi.hoisted(() => ({ inbox: vi.fn(), activity: vi.fn(), refetch: vi.fn(), notifications: vi.fn(), markRead: vi.fn() }))
+vi.mock('@/features/auth/use-auth', () => ({ useAuth: () => ({ hasRole: () => true }) }))
 vi.mock('@tanstack/react-router', () => ({ Link: ({ to, children }: { to: string; children: ReactNode }) => <a href={to}>{children}</a> }))
 vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key: string) => key }) }))
 vi.mock('@/features/governance/use-governance', () => ({ GOVERNANCE_PAGE_SIZE: 10, useGovernanceInbox: (...args: unknown[]) => mocks.inbox(...args), useGovernanceActivity: (...args: unknown[]) => mocks.activity(...args), useGovernanceNotifications: (...args: unknown[]) => mocks.notifications(...args), useMarkGovernanceNotificationRead: () => ({ mutate: mocks.markRead, isPending: false }) }))
@@ -25,20 +26,19 @@ describe('governance responsibility boundary', () => {
     expect(mocks.markRead).toHaveBeenCalledWith(8, expect.objectContaining({ onError: expect.any(Function) }))
     expect(mocks.notifications).toHaveBeenCalledWith(0, 10)
   })
-  it('requests only report and promotion queues and links to the one review center', () => {
+  it('only queries reports and links to global copies and the review center', () => {
     render(<GovernancePage />)
-    expect(mocks.inbox.mock.calls.map((call) => call[0])).toEqual(['REPORT', 'PROMOTION'])
+    expect(mocks.inbox.mock.calls.map((call) => call[0])).toEqual(['REPORT'])
     expect(screen.getByText('REPORT')).toBeTruthy()
-    expect(screen.getByText('PROMOTION')).toBeTruthy()
+    expect(screen.getByRole('link', { name: 'promotions.title' }).getAttribute('href')).toBe('/dashboard/promotions')
     expect(screen.queryByRole('tab')).toBeNull()
     expect(screen.getByRole('link', { name: 'reviewCenter.governanceReviewLink' }).getAttribute('href')).toBe('/dashboard/reviews')
     expect(screen.queryByText('governance.searchMaintenanceTitle')).toBeNull()
   })
-  it('keeps report and promotion pagination independent', () => {
+  it('paginates reports', () => {
     render(<GovernancePage />)
     fireEvent.click(screen.getAllByRole('button', { name: 'pagination.next' })[0])
     expect(mocks.inbox).toHaveBeenCalledWith('REPORT', 1, 10)
-    expect(mocks.inbox).toHaveBeenLastCalledWith('PROMOTION', 0, 10)
   })
   it('provides a retry for failed governance data instead of showing an empty queue', () => {
     mocks.inbox.mockImplementation((type: string) => type === 'REPORT' ? { isError: true, refetch: mocks.refetch } : { data: { items: [], total: 0, size: 10 } })

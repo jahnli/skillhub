@@ -5,11 +5,10 @@ import com.iflytek.skillhub.TestRedisConfig;
 import com.iflytek.skillhub.auth.device.DeviceAuthService;
 import com.iflytek.skillhub.auth.rbac.PlatformPrincipal;
 import com.iflytek.skillhub.auth.rbac.RbacService;
-import com.iflytek.skillhub.domain.audit.AuditLogRepository;
-import com.iflytek.skillhub.domain.governance.GovernanceNotificationService;
 import com.iflytek.skillhub.domain.namespace.Namespace;
 import com.iflytek.skillhub.domain.namespace.NamespaceType;
 import com.iflytek.skillhub.domain.review.PromotionRequest;
+import com.iflytek.skillhub.domain.review.PromotionRequestKind;
 import com.iflytek.skillhub.domain.review.ReviewTaskStatus;
 import com.iflytek.skillhub.domain.skill.Skill;
 import com.iflytek.skillhub.domain.skill.SkillVersion;
@@ -21,7 +20,7 @@ import com.iflytek.skillhub.infra.jpa.PromotionRequestJpaRepository;
 import com.iflytek.skillhub.infra.jpa.SkillJpaRepository;
 import com.iflytek.skillhub.infra.jpa.SkillVersionJpaRepository;
 import com.iflytek.skillhub.infra.jpa.UserAccountJpaRepository;
-import com.iflytek.skillhub.notification.service.NotificationService;
+import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.util.List;
 import java.util.Set;
@@ -34,7 +33,7 @@ import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.context.annotation.Import;
-import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.core.io.ClassPathResource;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
@@ -48,9 +47,6 @@ import org.testcontainers.junit.jupiter.Testcontainers;
 import org.springframework.transaction.annotation.Transactional;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.authentication;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
@@ -66,8 +62,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @Testcontainers
 class PromotionApprovalFlowIntegrationTest {
 
-    // Promotion approval locks the source Skill row; H2 PostgreSQL mode cannot execute the
-    // generated FOR NO KEY UPDATE statement.
     @Container
     private static final PostgreSQLContainer<?> POSTGRES =
             new PostgreSQLContainer<>(PostgresTestImage.name());
@@ -85,8 +79,6 @@ class PromotionApprovalFlowIntegrationTest {
 
     private static final String SUBMITTER_ID = "promotion-owner";
     private static final String REVIEWER_ID = "docker-admin";
-    private static final String SELF_SUPER_ADMIN_ID = "self-super-admin";
-    private static final String SELF_SKILL_ADMIN_ID = "self-skill-admin";
 
     @Autowired
     private MockMvc mockMvc;
@@ -115,22 +107,14 @@ class PromotionApprovalFlowIntegrationTest {
     @MockitoBean
     private RbacService rbacService;
 
-    @MockitoBean
-    private GovernanceNotificationService governanceNotificationService;
-
-    @MockitoBean
-    private NotificationService notificationService;
-
-    @MockitoBean
-    private AuditLogRepository auditLogRepository;
-
     @BeforeEach
     void setUp() {
         when(rbacService.getUserRoleCodes(REVIEWER_ID)).thenReturn(Set.of("SUPER_ADMIN"));
     }
 
     @Test
-    void approvePromotion_persistsTargetSkillAndReturnsSuccessForBootstrapAdmin() throws Exception {
+    @Transactional
+    void superAdminCannotApproveAnOutstandingRequest() throws Exception {
         PromotionGraph graph = createPromotionGraph();
 
         mockMvc.perform(post("/api/web/promotions/" + graph.request().getId() + "/approve")
@@ -138,110 +122,7 @@ class PromotionApprovalFlowIntegrationTest {
                         .content("{\"comment\":\"ship it\"}")
                         .with(authentication(portalAuth(REVIEWER_ID, "SUPER_ADMIN")))
                         .with(csrf()))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.code").value(0))
-                .andExpect(jsonPath("$.data.id").value(graph.request().getId()))
-                .andExpect(jsonPath("$.data.sourceSkillDisplayName").value(org.hamcrest.Matchers.startsWith("Promote Skill")))
-                .andExpect(jsonPath("$.data.sourceSkillSummary").value("Used to verify promotion approval flow."))
-                .andExpect(jsonPath("$.data.sourceVersionFileCount").value(0))
-                .andExpect(jsonPath("$.data.sourceVersionTotalSize").value(0))
-                .andExpect(jsonPath("$.data.sourceSkillDownloadCount").value(0))
-                .andExpect(jsonPath("$.data.sourceSkillStarCount").value(0))
-                .andExpect(jsonPath("$.data.status").value("APPROVED"))
-                .andExpect(jsonPath("$.data.reviewedBy").value(REVIEWER_ID))
-                .andExpect(jsonPath("$.data.reviewComment").value("ship it"));
-
-        PromotionRequest savedRequest = promotionRequestRepository.findAllById(List.of(graph.request().getId()))
-                .stream()
-                .findFirst()
-                .orElseThrow();
-        assertThat(savedRequest.getStatus()).isEqualTo(ReviewTaskStatus.APPROVED);
-        assertThat(savedRequest.getReviewedBy()).isEqualTo(REVIEWER_ID);
-        assertThat(savedRequest.getTargetSkillId()).isNotNull();
-
-        Skill targetSkill = skillRepository.findAllById(List.of(savedRequest.getTargetSkillId()))
-                .stream()
-                .findFirst()
-                .orElseThrow();
-        assertThat(targetSkill.getNamespaceId()).isEqualTo(graph.globalNamespace().getId());
-        assertThat(targetSkill.getSlug()).isEqualTo(graph.sourceSkill().getSlug());
-        assertThat(targetSkill.getSourceSkillId()).isEqualTo(graph.sourceSkill().getId());
-        assertThat(targetSkill.getDisplayName()).isEqualTo("Selected version title");
-        assertThat(targetSkill.getSummary()).isEqualTo("Selected version summary.");
-        assertThat(targetSkill.getLatestVersionId()).isNotNull();
-
-        List<SkillVersion> targetVersions = skillVersionRepository.findBySkillId(targetSkill.getId());
-        assertThat(targetVersions).hasSize(1);
-        assertThat(targetVersions.get(0).getStatus()).isEqualTo(SkillVersionStatus.PUBLISHED);
-    }
-
-    @Test
-    void approvePromotion_allowsSuperAdminToApproveOwnPromotionThroughV1Route() throws Exception {
-        when(rbacService.getUserRoleCodes(SELF_SUPER_ADMIN_ID)).thenReturn(Set.of("SUPER_ADMIN"));
-        PromotionGraph graph = createPromotionGraph(SELF_SUPER_ADMIN_ID);
-
-        mockMvc.perform(post("/api/v1/promotions/" + graph.request().getId() + "/approve")
-                        .contentType("application/json")
-                        .content("{\"comment\":\"self approve\"}")
-                        .with(authentication(portalAuth(SELF_SUPER_ADMIN_ID, "SUPER_ADMIN")))
-                        .with(csrf()))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.code").value(0))
-                .andExpect(jsonPath("$.data.id").value(graph.request().getId()))
-                .andExpect(jsonPath("$.data.status").value("APPROVED"))
-                .andExpect(jsonPath("$.data.reviewedBy").value(SELF_SUPER_ADMIN_ID))
-                .andExpect(jsonPath("$.data.submittedBy").value(SELF_SUPER_ADMIN_ID));
-
-        PromotionRequest savedRequest = promotionRequestRepository.findAllById(List.of(graph.request().getId()))
-                .stream()
-                .findFirst()
-                .orElseThrow();
-        assertThat(savedRequest.getStatus()).isEqualTo(ReviewTaskStatus.APPROVED);
-        assertThat(savedRequest.getReviewedBy()).isEqualTo(SELF_SUPER_ADMIN_ID);
-        assertThat(savedRequest.getTargetSkillId()).isNotNull();
-        verify(governanceNotificationService).notifyUser(
-                eq(SELF_SUPER_ADMIN_ID),
-                eq("PROMOTION"),
-                eq("PROMOTION_REQUEST"),
-                eq(graph.request().getId()),
-                eq("Promotion approved"),
-                any()
-        );
-    }
-
-    @Test
-    void approvePromotion_rejectsSkillAdminSelfApprovalThroughWebRoute() throws Exception {
-        when(rbacService.getUserRoleCodes(SELF_SKILL_ADMIN_ID)).thenReturn(Set.of("SKILL_ADMIN"));
-        PromotionGraph graph = createPromotionGraph(SELF_SKILL_ADMIN_ID);
-
-        mockMvc.perform(post("/api/web/promotions/" + graph.request().getId() + "/approve")
-                        .contentType("application/json")
-                        .content("{\"comment\":\"self approve\"}")
-                        .with(authentication(portalAuth(SELF_SKILL_ADMIN_ID, "SKILL_ADMIN")))
-                        .with(csrf()))
-                .andExpect(status().isForbidden())
-                .andExpect(jsonPath("$.code").value(403));
-
-        PromotionRequest savedRequest = promotionRequestRepository.findAllById(List.of(graph.request().getId()))
-                .stream()
-                .findFirst()
-                .orElseThrow();
-        assertThat(savedRequest.getStatus()).isEqualTo(ReviewTaskStatus.PENDING);
-        assertThat(savedRequest.getTargetSkillId()).isNull();
-    }
-
-    @Test
-    void approvePromotion_rollsBackTargetCopyWhenAuditPersistenceFails() throws Exception {
-        PromotionGraph graph = createPromotionGraph();
-        when(auditLogRepository.save(any()))
-                .thenThrow(new DataIntegrityViolationException("forced audit failure"));
-
-        mockMvc.perform(post("/api/web/promotions/" + graph.request().getId() + "/approve")
-                        .contentType("application/json")
-                        .content("{\"comment\":\"ship it\"}")
-                        .with(authentication(portalAuth(REVIEWER_ID, "SUPER_ADMIN")))
-                        .with(csrf()))
-                .andExpect(status().isInternalServerError());
+                .andExpect(status().isForbidden());
 
         PromotionRequest savedRequest = promotionRequestRepository.findAllById(List.of(graph.request().getId()))
                 .stream()
@@ -251,6 +132,59 @@ class PromotionApprovalFlowIntegrationTest {
         assertThat(savedRequest.getTargetSkillId()).isNull();
         assertThat(skillRepository.findByNamespaceIdAndSlug(
                 graph.globalNamespace().getId(), graph.sourceSkill().getSlug())).isEmpty();
+    }
+
+    @Test
+    @Transactional
+    void retirementClosesOnlyPendingPromotionsAndAuditsEachOnce() throws Exception {
+        PromotionRequest initial = createPromotionGraph().request();
+        PromotionGraph approved = createPromotionGraph();
+        Skill source = approved.sourceSkill();
+        Skill target = new Skill(approved.globalNamespace().getId(), source.getSlug(), SUBMITTER_ID, SkillVisibility.PUBLIC);
+        target.setSourceSkillId(source.getId());
+        target.setDisplayName(source.getDisplayName());
+        target.setCreatedBy(SUBMITTER_ID);
+        target.setUpdatedBy(SUBMITTER_ID);
+        target = skillRepository.saveAndFlush(target);
+        approved.request().setTargetSkillId(target.getId());
+        markPromotionHistory(approved.request(), ReviewTaskStatus.APPROVED, Instant.now());
+        PromotionRequest rejected = createPromotionGraph().request();
+        markPromotionHistory(rejected, ReviewTaskStatus.REJECTED, Instant.now());
+        PromotionRequest update = new PromotionRequest(source.getId(), approved.sourceVersion().getId(),
+                approved.globalNamespace().getId(), SUBMITTER_ID);
+        update.setRequestKind(PromotionRequestKind.UPDATE);
+        update.setTargetSkillId(target.getId());
+        update = promotionRequestRepository.saveAndFlush(update);
+        assertThat(update.getId()).isNotNull();
+        jdbcTemplate.update("""
+                INSERT INTO promotion_revocation_request (initial_promotion_request_id, source_skill_id,
+                    target_skill_id, source_namespace_id, target_namespace_id, skill_slug, submitted_by)
+                VALUES (?, ?, ?, ?, ?, ?, ?)
+                """, approved.request().getId(), source.getId(), target.getId(), source.getNamespaceId(),
+                target.getNamespaceId(), source.getSlug(), SUBMITTER_ID);
+
+        String migration = new ClassPathResource("db/migration/V184__retire_skill_promotions.sql")
+                .getContentAsString(StandardCharsets.UTF_8);
+        jdbcTemplate.execute(migration);
+        jdbcTemplate.execute(migration);
+
+        for (PromotionRequest pending : List.of(initial, update)) {
+            assertThat(jdbcTemplate.queryForObject("""
+                    SELECT count(*) FROM promotion_request WHERE id = ? AND status = 'REJECTED'
+                      AND reviewed_by IS NULL AND reviewed_at IS NOT NULL AND review_comment IS NOT NULL AND version = ?
+                    """, Integer.class, pending.getId(), pending.getVersion() + 1)).isOne();
+            assertThat(jdbcTemplate.queryForObject("""
+                    SELECT count(*) FROM audit_log WHERE target_type = 'PROMOTION_REQUEST' AND target_id = ?
+                      AND action = 'PROMOTION_REJECT' AND actor_user_id IS NULL AND result = 'SUCCESS'
+                      AND detail_json->>'reason' = 'promotion.retired' AND detail_json->>'requestKind' = ?
+                    """, Integer.class, pending.getId(), pending.getRequestKind().name())).isOne();
+        }
+        assertThat(jdbcTemplate.queryForObject("SELECT target_skill_id FROM promotion_request WHERE id = ? AND status = 'APPROVED'",
+                Long.class, approved.request().getId())).isEqualTo(target.getId());
+        assertThat(jdbcTemplate.queryForObject("SELECT review_comment FROM promotion_request WHERE id = ? AND status = 'REJECTED'",
+                String.class, rejected.getId())).isEqualTo("rejected");
+        assertThat(jdbcTemplate.queryForObject("SELECT status FROM promotion_revocation_request WHERE target_skill_id = ?",
+                String.class, target.getId())).isEqualTo("PENDING");
     }
 
     @Test

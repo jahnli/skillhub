@@ -211,36 +211,6 @@ public class GovernanceWorkflowAppService {
         );
     }
 
-    public PromotionResponseDto submitPromotion(Long sourceSkillId,
-                                                Long sourceVersionId,
-                                                Long targetNamespaceId,
-                                                String userId,
-                                                Map<Long, NamespaceRole> userNsRoles,
-                                                AuditRequestContext auditContext) {
-        return promotionPortalAppService.submitPromotion(
-                sourceSkillId,
-                sourceVersionId,
-                targetNamespaceId,
-                userId,
-                userNsRoles,
-                auditContext
-        );
-    }
-
-    public PromotionResponseDto approvePromotion(Long promotionId,
-                                                 String comment,
-                                                 String userId,
-                                                 AuditRequestContext auditContext) {
-        return promotionPortalAppService.approvePromotion(promotionId, comment, userId, auditContext);
-    }
-
-    public PromotionResponseDto rejectPromotion(Long promotionId,
-                                                String comment,
-                                                String userId,
-                                                AuditRequestContext auditContext) {
-        return promotionPortalAppService.rejectPromotion(promotionId, comment, userId, auditContext);
-    }
-
     public PageResponse<PromotionResponseDto> listPromotions(String status,
                                                              int page,
                                                              int size,

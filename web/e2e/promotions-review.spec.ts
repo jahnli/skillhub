@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
 import { setEnglishLocale } from './helpers/auth-fixtures'
 
-type PromotionStatus = 'PENDING' | 'APPROVED' | 'REJECTED'
+type PromotionStatus = 'APPROVED' | 'REJECTED'
 
 function promotion(id: number, status: PromotionStatus, name: string, reviewedAt: string | null = null) {
   return {
@@ -17,12 +17,12 @@ function promotion(id: number, status: PromotionStatus, name: string, reviewedAt
     sourceSkillDownloadCount: 18,
     sourceSkillStarCount: 5,
     targetNamespace: 'semi',
-    targetSkillId: status === 'PENDING' ? undefined : id + 200,
+    targetSkillId: id + 200,
     status,
     submittedBy: 'owner-1',
     submittedByName: 'Owner One',
-    reviewedBy: status === 'PENDING' ? undefined : 'admin-1',
-    reviewedByName: status === 'PENDING' ? undefined : 'Admin One',
+    reviewedBy: 'admin-1',
+    reviewedByName: 'Admin One',
     reviewComment: status === 'REJECTED' ? 'Needs clearer documentation before promotion.' : 'Looks good.',
     submittedAt: '2026-06-18T12:00:00Z',
     reviewedAt,
@@ -41,6 +41,12 @@ test.describe('Promotion review dashboard', () => {
       'X-Mock-User-Id': 'local-admin',
     })
 
+    await page.route('**/api/v1/site-presentation', route => route.fulfill({
+      json: { code: 0, data: { version: 1, settings: { sections: {}, links: {} } } },
+    }))
+    await page.route('**/api/v1/user/profile', route => route.fulfill({
+      json: { code: 0, data: {} },
+    }))
     await page.route('**/api/v1/auth/me', async (route) => {
       await route.fulfill({
         status: 200,
@@ -87,6 +93,9 @@ test.describe('Promotion review dashboard', () => {
         }),
       })
     })
+    await page.route('**/api/web/promotion-revocations/pending', route => route.fulfill({
+      json: { code: 0, data: [] },
+    }))
   })
 
   async function installPromotionRouteMock(page: Page, expectedSignatures: string[]) {
@@ -130,7 +139,7 @@ test.describe('Promotion review dashboard', () => {
         return
       }
 
-      const statusValues: PromotionStatus[] = ['PENDING', 'APPROVED', 'REJECTED']
+      const statusValues: PromotionStatus[] = ['APPROVED', 'REJECTED']
       if (!statusValues.includes(statusParam as PromotionStatus)) {
         unexpectedPromotionRequests.push(url.toString())
         await route.fulfill({
@@ -168,23 +177,7 @@ test.describe('Promotion review dashboard', () => {
         return
       }
 
-      if (status === 'PENDING' && (sortBy !== null || sortDirectionParam !== null)) {
-        unexpectedPromotionRequests.push(url.toString())
-        await route.fulfill({
-          status: 400,
-          contentType: 'application/json',
-          body: JSON.stringify({
-            code: 400,
-            msg: 'pending request must not include history sort params',
-            data: null,
-            timestamp: new Date().toISOString(),
-            requestId: 'e2e-promotions-error',
-          }),
-        })
-        return
-      }
-
-      if (status !== 'PENDING' && (sortBy !== 'reviewedAt' || !['ASC', 'DESC'].includes(sortDirectionParam ?? ''))) {
+      if ((sortBy !== 'reviewedAt' || !['ASC', 'DESC'].includes(sortDirectionParam ?? ''))) {
         unexpectedPromotionRequests.push(url.toString())
         await route.fulfill({
           status: 400,
@@ -201,7 +194,6 @@ test.describe('Promotion review dashboard', () => {
       }
 
       const dataByStatus: Record<PromotionStatus, ReturnType<typeof promotion>[]> = {
-        PENDING: [promotion(1, 'PENDING', 'Knowledge Helper')],
         APPROVED: [
           promotion(2, 'APPROVED', 'Newest Approved', '2026-06-18T09:00:00Z'),
           promotion(3, 'APPROVED', 'Oldest Approved', '2026-06-17T09:00:00Z'),
@@ -213,7 +205,7 @@ test.describe('Promotion review dashboard', () => {
       }
 
       const items = [...dataByStatus[status]]
-      if (status !== 'PENDING' && sortDirectionParam === 'ASC') {
+      if (sortDirectionParam === 'ASC') {
         items.reverse()
       }
 
@@ -236,37 +228,18 @@ test.describe('Promotion review dashboard', () => {
     expect(expectedPromotionRequests).toEqual([])
   }
 
-  test('shows enhanced pending cards and sorts approved/rejected history by reviewed time', async ({ page }) => {
+  test('starts on revocations and sorts promotion history by reviewed time', async ({ page }) => {
     await installPromotionRouteMock(page, [
-      'PENDING|none|none',
       'APPROVED|reviewedAt|DESC',
       'APPROVED|reviewedAt|ASC',
       'REJECTED|reviewedAt|DESC',
       'REJECTED|reviewedAt|ASC',
     ])
 
-    const pendingRequest = page.waitForRequest((request) => {
-      const url = new URL(request.url())
-      return url.pathname === '/api/web/promotions'
-        && url.searchParams.get('status') === 'PENDING'
-        && !url.searchParams.has('sortBy')
-        && !url.searchParams.has('sortDirection')
-    })
-
     await page.goto('/dashboard/promotions')
-    await pendingRequest
-
-    await expect(page.getByRole('heading', { name: 'Promotion Review' })).toBeVisible()
-    await expect(page.getByRole('heading', { name: 'Knowledge Helper' })).toBeVisible()
-    await expect(page.getByText('@team-ai/knowledge-helper -> @semi')).toBeVisible()
-    await expect(page.getByText('Summary for Knowledge Helper')).toBeVisible()
-    await expect(page.getByText(/Jun 18, 2026/)).toBeVisible()
-    await expect(page.getByText('v1.3.0')).toBeVisible()
-    await expect(page.getByText('Submitter Owner One')).toBeVisible()
-    await expect(page.getByText('23 files')).toBeVisible()
-    await expect(page.getByText('1.8 MB')).toBeVisible()
-    await expect(page.getByText('18 downloads')).toBeVisible()
-    await expect(page.getByText('5 stars')).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Global copies' })).toBeVisible({ timeout: 20_000 })
+    await expect(page.getByText('No revocation requests')).toBeVisible()
+    await expect(page.getByRole('tab', { name: 'Pending', exact: true })).toHaveCount(0)
 
     const approvedDescRequest = page.waitForRequest((request) => {
       const url = new URL(request.url())
@@ -304,6 +277,7 @@ test.describe('Promotion review dashboard', () => {
     })
     await page.getByRole('tab', { name: 'Rejected' }).click()
     await rejectedDescRequest
+    await expect(approvedTable.getByRole('row').nth(1)).toContainText('Newest Rejected')
     await expect(page.getByRole('button', { name: 'Sort by reviewed time ascending' })).toBeVisible()
 
     const rejectedAscRequest = page.waitForRequest((request) => {
@@ -315,16 +289,17 @@ test.describe('Promotion review dashboard', () => {
     })
     await page.getByRole('button', { name: 'Sort by reviewed time ascending' }).click()
     await rejectedAscRequest
+    await expect(approvedTable.getByRole('row').nth(1)).toContainText('Oldest Rejected')
     await expect(page.getByRole('button', { name: 'Sort by reviewed time descending' })).toBeVisible()
 
     await page.getByRole('tab', { name: 'Approved' }).click()
+    await expect(approvedTable.getByRole('row').nth(1)).toContainText('Oldest Approved')
     await expect(page.getByRole('button', { name: 'Sort by reviewed time descending' })).toBeVisible()
     expectPromotionRequestsSatisfied()
   })
 
   test('sorter can be toggled from the keyboard', async ({ page }) => {
     await installPromotionRouteMock(page, [
-      'PENDING|none|none',
       'APPROVED|reviewedAt|DESC',
       'APPROVED|reviewedAt|ASC',
     ])
@@ -351,6 +326,7 @@ test.describe('Promotion review dashboard', () => {
     await page.getByRole('button', { name: 'Sort by reviewed time ascending' }).focus()
     await page.keyboard.press('Enter')
     await approvedAscRequest
+    await expect(page.getByRole('table', { name: 'Promotion history' }).getByRole('row').nth(1)).toContainText('Oldest Approved')
 
     await expect(page.getByRole('button', { name: 'Sort by reviewed time descending' })).toBeVisible()
     expectPromotionRequestsSatisfied()

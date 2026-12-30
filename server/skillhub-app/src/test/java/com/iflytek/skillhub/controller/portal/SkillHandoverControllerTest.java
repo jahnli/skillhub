@@ -171,12 +171,25 @@ class SkillHandoverControllerTest {
     void exposesWhichKindsTheViewerMayStart() throws Exception {
         authenticate(session("owner-1"));
         when(service.eligibleKinds(10L, "owner-1"))
-                .thenReturn(List.of(com.iflytek.skillhub.domain.skill.handover.SkillHandoverKind.VOLUNTARY));
+                .thenReturn(List.of(SkillHandoverKind.VOLUNTARY));
         when(service.pendingForSkill(10L)).thenReturn(Optional.empty());
 
         mvc(true).perform(get("/api/web/skills/10/handover-capabilities"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.data.kinds[0]").value("VOLUNTARY"));
+                .andExpect(jsonPath("$.data.kinds[0]").value("VOLUNTARY"))
+                .andExpect(jsonPath("$.data.hasLinkedGlobalCopy").value(false));
+        verify(queryRepository, never()).hasLinkedGlobalCopy(any());
+    }
+
+    @Test
+    void disclosesLinkedCopiesForPersonalTransfersOnly() throws Exception {
+        authenticate(session("owner-1"));
+        when(service.eligibleKinds(10L, "owner-1")).thenReturn(List.of(SkillHandoverKind.TRANSFER));
+        when(queryRepository.hasLinkedGlobalCopy(10L)).thenReturn(true);
+
+        mvc(true).perform(get("/api/web/skills/10/handover-capabilities"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.hasLinkedGlobalCopy").value(true));
     }
 
     @Test

@@ -94,17 +94,6 @@ public class JpaGovernanceQueryRepository implements GovernanceQueryRepository {
     }
 
     @Override
-    public GovernanceInboxItemResponse getPromotionInboxItem(PromotionRequest request) {
-        return getPromotionInboxItems(List.of(request)).get(0);
-    }
-
-    @Override
-    public List<GovernanceInboxItemResponse> getPromotionInboxItems(List<PromotionRequest> requests) {
-        PromotionReadBundle bundle = loadPromotionBundle(requests);
-        return requests.stream().map(request -> toPromotionInboxItem(request, bundle)).toList();
-    }
-
-    @Override
     public GovernanceInboxItemResponse getReportInboxItem(SkillReport report) {
         return getReportInboxItems(List.of(report)).get(0);
     }
@@ -335,26 +324,6 @@ public class JpaGovernanceQueryRepository implements GovernanceQueryRepository {
                 "Pending review",
                 task.getSubmittedAt() != null ? task.getSubmittedAt().toString() : null,
                 namespaceSlug,
-                skillSlug
-        );
-    }
-
-    private GovernanceInboxItemResponse toPromotionInboxItem(PromotionRequest request, PromotionReadBundle bundle) {
-        Skill skill = bundle.skillsById().get(request.getSourceSkillId());
-        SkillVersion version = bundle.versionsById().get(request.getSourceVersionId());
-        Namespace sourceNamespace = skill != null ? bundle.namespacesById().get(skill.getNamespaceId()) : null;
-        Namespace targetNamespace = bundle.namespacesById().get(request.getTargetNamespaceId());
-        String sourceSlug = sourceNamespace != null ? sourceNamespace.getSlug() : null;
-        String skillSlug = skill != null ? skill.getSlug() : null;
-        String targetSlug = targetNamespace != null ? targetNamespace.getSlug() : null;
-        String versionName = version != null ? version.getVersion() : null;
-        return new GovernanceInboxItemResponse(
-                "PROMOTION",
-                request.getId(),
-                join(sourceSlug, skillSlug, versionName),
-                targetSlug != null ? "Promote to @" + targetSlug : "Pending promotion",
-                request.getSubmittedAt() != null ? request.getSubmittedAt().toString() : null,
-                sourceSlug,
                 skillSlug
         );
     }

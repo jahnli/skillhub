@@ -2,8 +2,6 @@ package com.iflytek.skillhub.domain.review;
 
 import com.iflytek.skillhub.domain.namespace.NamespaceRole;
 import com.iflytek.skillhub.domain.namespace.NamespaceType;
-import com.iflytek.skillhub.domain.skill.Skill;
-import com.iflytek.skillhub.domain.skill.SkillVisibility;
 import org.junit.jupiter.api.Test;
 
 import java.util.Map;
@@ -163,7 +161,6 @@ class ReviewPermissionCheckerTest {
                 Map.of(), Set.of()));
     }
 
-    // --- canReviewPromotion tests ---
 
     @Test
     void memberCanSubmitReview() {
@@ -197,78 +194,29 @@ class ReviewPermissionCheckerTest {
     }
 
     @Test
-    void ownerCanSubmitPromotion() {
-        Skill sourceSkill = new Skill(10L, "skill-a", "user-1", SkillVisibility.PUBLIC);
-        assertTrue(checker.canSubmitPromotion(sourceSkill, "user-1", Map.of()));
-    }
-
-    @Test
-    void teamAdminCanSubmitPromotionForForeignSkill() {
-        Skill sourceSkill = new Skill(10L, "skill-a", "user-2", SkillVisibility.PUBLIC);
-        assertTrue(checker.canSubmitPromotion(sourceSkill, "user-1",
-                Map.of(10L, NamespaceRole.ADMIN)));
-    }
-
-    @Test
-    void removedTeamAdminCannotSubmitPromotionForForeignSkill() {
-        Skill sourceSkill = new Skill(10L, "skill-a", "user-2", SkillVisibility.PUBLIC);
-        assertFalse(checker.canSubmitPromotion(sourceSkill, "user-1", Map.of(), Set.of()));
-        assertTrue(checker.canSubmitPromotion(sourceSkill, "user-1", Map.of(), Set.of("SKILL_ADMIN")));
-    }
-
-    @Test
     void submitterCanReadOwnPromotion() {
         PromotionRequest req = new PromotionRequest(1L, 1L, 1L, "user-1");
         assertTrue(checker.canReadPromotion(req, "user-1", Set.of()));
     }
 
     @Test
-    void skillAdminCanListPendingPromotions() {
-        assertTrue(checker.canListPendingPromotions(Set.of("SKILL_ADMIN")));
-    }
-
-    @Test
-    void skillAdminCanReviewPromotion() {
+    void skillAdminCanViewPromotion() {
         PromotionRequest req = new PromotionRequest(1L, 1L, 1L, "user-2");
-        assertTrue(checker.canReviewPromotion(req, "user-1",
+        assertTrue(checker.canViewPromotion(req, "user-1",
                 Set.of("SKILL_ADMIN")));
     }
 
     @Test
-    void superAdminCanReviewPromotion() {
+    void superAdminCanViewPromotion() {
         PromotionRequest req = new PromotionRequest(1L, 1L, 1L, "user-2");
-        assertTrue(checker.canReviewPromotion(req, "user-1",
+        assertTrue(checker.canViewPromotion(req, "user-1",
                 Set.of("SUPER_ADMIN")));
     }
 
     @Test
-    void regularUserCannotReviewPromotion() {
+    void regularUserCannotViewAnotherUsersPromotion() {
         PromotionRequest req = new PromotionRequest(1L, 1L, 1L, "user-2");
-        assertFalse(checker.canReviewPromotion(req, "user-1",
+        assertFalse(checker.canViewPromotion(req, "user-1",
                 Set.of()));
-    }
-
-    @Test
-    void skillAdminCannotReviewOwnPromotion() {
-        String userId = "user-2";
-        PromotionRequest req = new PromotionRequest(1L, 1L, 1L, userId);
-        assertFalse(checker.canReviewPromotion(req, userId,
-                Set.of("SKILL_ADMIN")));
-    }
-
-    @Test
-    void regularUserCannotReviewOwnPromotion() {
-        String userId = "user-2";
-        PromotionRequest req = new PromotionRequest(1L, 1L, 1L, userId);
-        assertFalse(checker.canReviewPromotion(req, userId,
-                Set.of()));
-    }
-
-    @Test
-    void superAdminCanReviewOwnPromotion() {
-        String userId = "user-2";
-        PromotionRequest req = new PromotionRequest(1L, 1L, 1L, userId);
-        assertTrue(checker.canReviewPromotion(req, userId,
-                Set.of("SUPER_ADMIN")));
     }
 }

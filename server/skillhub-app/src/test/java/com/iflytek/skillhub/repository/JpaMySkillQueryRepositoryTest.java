@@ -3,13 +3,10 @@ package com.iflytek.skillhub.repository;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.verifyNoMoreInteractions;
 
 import com.iflytek.skillhub.domain.namespace.Namespace;
 import com.iflytek.skillhub.domain.namespace.NamespaceRepository;
-import com.iflytek.skillhub.domain.review.PromotionRequestRepository;
-import com.iflytek.skillhub.domain.review.ReviewTaskStatus;
 import com.iflytek.skillhub.domain.skill.Skill;
 import com.iflytek.skillhub.domain.skill.SkillVersion;
 import com.iflytek.skillhub.domain.skill.SkillVersionRepository;
@@ -18,7 +15,6 @@ import com.iflytek.skillhub.domain.skill.SkillVisibility;
 import com.iflytek.skillhub.domain.skill.service.SkillLifecycleProjectionService;
 import java.time.Instant;
 import java.util.List;
-import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -33,9 +29,6 @@ class JpaMySkillQueryRepositoryTest {
     private NamespaceRepository namespaceRepository;
 
     @Mock
-    private PromotionRequestRepository promotionRequestRepository;
-
-    @Mock
     private SkillVersionRepository skillVersionRepository;
 
     @Mock
@@ -47,7 +40,6 @@ class JpaMySkillQueryRepositoryTest {
     void setUp() {
         repository = new JpaMySkillQueryRepository(
                 namespaceRepository,
-                promotionRequestRepository,
                 new SkillLifecycleProjectionService(skillVersionRepository),
                 userAccountRepository,
                 skill -> true
@@ -81,7 +73,6 @@ class JpaMySkillQueryRepositoryTest {
                 new com.iflytek.skillhub.domain.user.UserAccount("user-1", "Alice", "alice@example.com", "https://example.com/alice.png")));
         given(skillVersionRepository.findBySkillIdAndStatus(2L, SkillVersionStatus.PUBLISHED)).willReturn(List.of(publishedVersion));
         given(skillVersionRepository.findBySkillId(2L)).willReturn(List.of(publishedVersion, rejectedVersion));
-        given(promotionRequestRepository.findBySourceSkillIdAndStatus(2L, ReviewTaskStatus.PENDING)).willReturn(Optional.empty());
 
         var profiles = org.mockito.Mockito.mock(SkillPublisherProfileQueryRepository.class);
         ReflectionTestUtils.setField(repository, "publisherProfiles", profiles);
@@ -112,7 +103,7 @@ class JpaMySkillQueryRepositoryTest {
         assertThat(responses.get(0).ownerPreviewVersion().status()).isEqualTo("REJECTED");
         assertThat(responses.get(0).ownerPreviewVersion().displayName()).isEqualTo("网页新标题");
         assertThat(responses.get(0).ownerPreviewVersion().summary()).isEqualTo("待审摘要");
-        assertThat(responses.get(0).canSubmitPromotion()).isTrue();
+        assertThat(responses.get(0).canSubmitPromotion()).isFalse();
     }
 
     @Test
@@ -131,7 +122,6 @@ class JpaMySkillQueryRepositoryTest {
 
         given(namespaceRepository.findByIdIn(List.of(101L))).willReturn(List.of(namespace));
         given(skillVersionRepository.findBySkillIdAndStatus(3L, SkillVersionStatus.PUBLISHED)).willReturn(List.of(publishedVersion));
-        given(promotionRequestRepository.findBySourceSkillIdAndStatus(3L, ReviewTaskStatus.PENDING)).willReturn(Optional.empty());
 
         var responses = repository.getSkillSummaries(List.of(skill), "viewer-1");
 
@@ -169,7 +159,7 @@ class JpaMySkillQueryRepositoryTest {
     void getSkillSummaries_omitsPrivateProfileForInaccessibleSubscriptionsEvenWithSharedOwner() {
         var profiles = org.mockito.Mockito.mock(SkillPublisherProfileQueryRepository.class);
         var members = org.mockito.Mockito.mock(com.iflytek.skillhub.domain.namespace.NamespaceMemberRepository.class);
-        repository = new JpaMySkillQueryRepository(namespaceRepository, promotionRequestRepository,
+        repository = new JpaMySkillQueryRepository(namespaceRepository,
                 new SkillLifecycleProjectionService(skillVersionRepository), userAccountRepository,
                 skill -> false, profiles, members);
         Namespace active = new Namespace("active", "Active", "publisher");
@@ -239,6 +229,5 @@ class JpaMySkillQueryRepositoryTest {
         assertThat(responses).allMatch(response -> !response.canSubmitPromotion());
         verify(skillVersionRepository).findByIdIn(List.of(110L, 120L));
         verifyNoMoreInteractions(skillVersionRepository);
-        verifyNoInteractions(promotionRequestRepository);
     }
 }

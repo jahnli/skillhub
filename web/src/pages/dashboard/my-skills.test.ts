@@ -95,7 +95,6 @@ vi.mock('@/shared/hooks/use-skill-queries', () => ({
 
 vi.mock('@/shared/hooks/use-user-queries', () => ({
   useMySkills: () => useMySkillsMock(),
-  useSubmitPromotion: () => ({ mutateAsync: vi.fn(), isPending: false }),
 }))
 
 vi.mock('@/shared/hooks/use-namespace-queries', () => ({
@@ -426,7 +425,7 @@ describe('MySkillsPage', () => {
     expect(afterReview).not.toContain('role="status"')
   })
 
-  it('distinguishes actual promotion links and update action without merging the two skills', () => {
+  it('preserves existing global copy links without allowing updates', () => {
     useMySkillsMock.mockReturnValue({ data: { items: [
       { id: 1, displayName: 'Team', namespace: 'team-ai', slug: 'one', status: 'ACTIVE', downloadCount: 0,
         canSubmitPromotion: true, managementState: { promotionRole: 'TEAM_SOURCE', relatedNamespace: 'semi', relatedSlug: 'copy' } },
@@ -438,7 +437,7 @@ describe('MySkillsPage', () => {
     expect(html).toContain('mySkills.promotionRoles.GLOBAL_COPY')
     expect(html).toContain('mySkills.viewGlobalCopy')
     expect(html).not.toContain('mySkills.viewTeamSource')
-    expect(buttonRecords.some(button => button.label === 'mySkills.updateGlobalVersion')).toBe(true)
+    expect(buttonRecords.some(button => button.label === 'mySkills.updateGlobalVersion')).toBe(false)
     expect(buttonRecords.some(button => button.label === 'mySkills.promoteToGlobal')).toBe(false)
   })
 

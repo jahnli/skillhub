@@ -95,40 +95,10 @@ public class ReviewPermissionChecker {
         return canViewReview(task, userId, namespaceType, userNamespaceRoles, platformRoles);
     }
 
-    public boolean canSubmitPromotion(Skill sourceSkill,
-                                      String userId,
-                                      Map<Long, NamespaceRole> userNamespaceRoles,
-                                      Set<String> platformRoles) {
-        return canSubmitForReview(sourceSkill, userId, userNamespaceRoles, platformRoles);
-    }
-
-    public boolean canSubmitPromotion(Skill sourceSkill,
-                                      String userId,
-                                      Map<Long, NamespaceRole> userNamespaceRoles) {
-        return canSubmitPromotion(sourceSkill, userId, userNamespaceRoles, Set.of());
-    }
-
-    public boolean canReviewPromotion(
-            PromotionRequest request,
-            String userId,
-            Set<String> platformRoles) {
-        if (request.getSubmittedBy().equals(userId)) {
-            return platformRoles.contains("SUPER_ADMIN");
-        }
-        return hasPlatformReviewRole(platformRoles);
-    }
-
     public boolean canViewPromotion(PromotionRequest request,
                                     String userId,
                                     Set<String> platformRoles) {
-        if (request.getSubmittedBy().equals(userId)) {
-            return true;
-        }
-        return canReviewPromotion(request, userId, platformRoles);
-    }
-
-    public boolean canListPendingPromotions(Set<String> platformRoles) {
-        return hasPlatformReviewRole(platformRoles);
+        return request.getSubmittedBy().equals(userId) || hasPlatformReviewRole(platformRoles);
     }
 
     public boolean canReadPromotion(PromotionRequest request,

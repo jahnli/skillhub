@@ -6,7 +6,7 @@ import { startTransition, useCallback, useEffect, useRef, useState, type MouseEv
 import { useTranslation } from 'react-i18next'
 import { Link, useParams, useNavigate, useRouterState, useSearch } from '@tanstack/react-router'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { ArrowUpCircle, Boxes, ChevronDown, ChevronUp, Clock, Folder, Globe, Lock, RefreshCw, ShieldCheck, Terminal, Users } from 'lucide-react'
+import { Boxes, ChevronDown, ChevronUp, Clock, Folder, Globe, Lock, RefreshCw, ShieldCheck, Terminal, Users } from 'lucide-react'
 import { SkillInstructions } from '@/features/skill/skill-instructions'
 import { VersionBumpSelect, type VersionBump } from '@/features/skill/version-bump-select'
 import { useCrossSourceTwin } from '@/features/skill/cross-source-twin'
@@ -67,7 +67,6 @@ import { ConfirmDialog } from '@/shared/components/confirm-dialog'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/shared/ui/dialog'
 import { Input } from '@/shared/ui/input'
 import { Textarea } from '@/shared/ui/textarea'
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/shared/ui/select'
 import { toast } from '@/shared/lib/toast'
 import { cn } from '@/shared/lib/utils'
 import {
@@ -86,14 +85,14 @@ import {
   useSubmitForReview,
   useConfirmPublish,
 } from '@/shared/hooks/use-skill-queries'
-import { usePromotionSourceState, useSubmitPromotion } from '@/shared/hooks/use-user-queries'
+import { usePromotionSourceState } from '@/shared/hooks/use-user-queries'
 import { useDirectPromotionRevocation, usePromotionRevocationHistory, useSubmitPromotionRevocation } from '@/features/promotion/use-promotion-revocations'
 
 /**
  * Detail page for one skill and its version history.
  *
  * This page coordinates documentation rendering, file browsing, downloads, lifecycle actions,
- * promotion/report dialogs, and social interactions for the selected skill.
+ * revocation and report dialogs, and social interactions for the selected skill.
  */
 function parseMetadataJson(parsed?: string) {
   if (!parsed) {
@@ -121,19 +120,6 @@ function createPackageFilePreviewNode(file: SkillFile): FileTreeNode {
   }
 }
 
-function getPromotionConflictKey(error: ApiError): 'promotion.duplicate_pending' | 'promotion.already_promoted' | 'promotion.target_version_conflict' | null {
-  if (error.serverMessageKey === 'promotion.duplicate_pending') {
-    return 'promotion.duplicate_pending'
-  }
-  if (error.serverMessageKey === 'promotion.already_promoted') {
-    return 'promotion.already_promoted'
-  }
-  if (error.serverMessageKey === 'promotion.target_version_conflict') {
-    return 'promotion.target_version_conflict'
-  }
-  return null
-}
-
 export function SkillDetailPage() {
   const { t, i18n } = useTranslation()
   const navigate = useNavigate()
@@ -147,8 +133,6 @@ export function SkillDetailPage() {
   const [hasReported, setHasReported] = useState(false)
   const [archiveConfirmOpen, setArchiveConfirmOpen] = useState(false)
   const [unarchiveConfirmOpen, setUnarchiveConfirmOpen] = useState(false)
-  const [promotionConfirmOpen, setPromotionConfirmOpen] = useState(false)
-  const [promotionVersionId, setPromotionVersionId] = useState<string | null>(null)
   const [revocationMode, setRevocationMode] = useState<'request' | 'direct' | null>(null)
   const [revocationReason, setRevocationReason] = useState('')
   const [deleteSkillConfirmOpen, setDeleteSkillConfirmOpen] = useState(false)
@@ -188,19 +172,16 @@ export function SkillDetailPage() {
   const { data: versions } = useSkillVersions(qns, qslug, skillReady, skillId)
   const { data: promotionState, isLoading: isLoadingPromotionState, error: promotionStateError } = usePromotionSourceState(
     skill?.id ?? 0,
-    skillReady && Boolean(user) && !isBuiltinNamespace(namespace) && Boolean(skill?.canManageLifecycle || skill?.canSubmitPromotion || isPromotionAdmin),
+    skillReady && Boolean(user) && !isBuiltinNamespace(namespace) && Boolean(skill?.canManageLifecycle || isPromotionAdmin),
   )
   const { data: revocationHistory, isLoading: isLoadingRevocationHistory, error: revocationHistoryError } = usePromotionRevocationHistory(
     skill?.id ?? 0,
-    skillReady && Boolean(user) && !isBuiltinNamespace(namespace) && Boolean(skill?.canManageLifecycle || skill?.canSubmitPromotion || isPromotionAdmin),
+    skillReady && Boolean(user) && !isBuiltinNamespace(namespace) && Boolean(skill?.canManageLifecycle || isPromotionAdmin),
   )
   const pendingRevocation = revocationHistory?.find((request) => request.status === 'PENDING')
   const headlineVersion = skill ? getHeadlineVersion(skill) : null
   const publishedVersion = skill ? getPublishedVersion(skill) : null
   const publishedVersions = versions?.filter((version) => version.status === 'PUBLISHED') ?? []
-  const promotionVersion = publishedVersions.find((version) => String(version.id) === promotionVersionId)
-    ?? publishedVersions.find((version) => version.id === publishedVersion?.id)
-    ?? publishedVersions[0]
   const ownerPreviewVersion = skill ? getOwnerPreviewVersion(skill) : null
   const requestedVersion = search.version
   const selectedVersion = requestedVersion ?? headlineVersion?.version ?? versions?.[0]?.version
@@ -379,7 +360,6 @@ export function SkillDetailPage() {
   const deleteVersionMutation = useDeleteSkillVersion()
   const withdrawReviewMutation = useWithdrawSkillReview()
   const rereleaseVersionMutation = useRereleaseSkillVersion()
-  const submitPromotionMutation = useSubmitPromotion()
   const submitRevocationMutation = useSubmitPromotionRevocation()
   const directRevocationMutation = useDirectPromotionRevocation()
   const reportMutation = useSubmitSkillReport(namespace, slug)
@@ -779,41 +759,6 @@ export function SkillDetailPage() {
       params: { namespace, slug },
       search: { from: version, to: compareVersion, skillId },
     })
-  }
-
-  const handleSubmitPromotion = async () => {
-    if (!skill || !promotionVersion || !promotionState || promotionState.pendingPromotionId) {
-      return
-    }
-    try {
-      await submitPromotionMutation.mutateAsync({
-        sourceSkillId: skill.id,
-        sourceVersionId: promotionVersion.id,
-      })
-      toast.success(
-        t('skillDetail.promotionSuccessTitle'),
-        t('skillDetail.promotionSuccessDescription', { skill: skill.displayName, version: promotionVersion.version }),
-      )
-      setPromotionConfirmOpen(false)
-    } catch (error) {
-      if (error instanceof ApiError) {
-        const conflictKey = getPromotionConflictKey(error)
-        if (conflictKey === 'promotion.duplicate_pending') {
-          toast.error(t('skillDetail.promotionDuplicateTitle'), t('skillDetail.promotionDuplicateDescription'))
-          return
-        }
-        if (conflictKey === 'promotion.already_promoted') {
-          toast.error(t('skillDetail.promotionAlreadyPromotedTitle'), t('skillDetail.promotionAlreadyPromotedDescription'))
-          return
-        }
-        if (conflictKey === 'promotion.target_version_conflict') {
-          toast.error(t('skillDetail.promotionVersionConflictTitle'), t('skillDetail.promotionVersionConflictDescription'))
-          return
-        }
-      }
-      toast.error(t('skillDetail.promotionErrorTitle'), error instanceof Error ? error.message : '')
-      throw error
-    }
   }
 
   const handleSubmitRevocation = async () => {
@@ -1603,11 +1548,11 @@ export function SkillDetailPage() {
           </Card>
         )}
 
-        {!isBuiltinNamespace(namespace) && (skill.canManageLifecycle || skill.canSubmitPromotion || isPromotionAdmin)
-          && (publishedVersions.length > 0 || Boolean(promotionState?.targetSkillId) || Boolean(revocationHistory?.length)) && (
+        {!isBuiltinNamespace(namespace) && (skill.canManageLifecycle || isPromotionAdmin)
+          && (Boolean(promotionState?.targetSkillId) || Boolean(revocationHistory?.length)) && (
           <Card className="p-5 space-y-3">
             <div className="flex items-center gap-2">
-              <ArrowUpCircle className="w-4 h-4 text-muted-foreground" />
+              <Globe className="w-4 h-4 text-muted-foreground" />
               <span className="text-sm font-semibold font-heading text-foreground">{t('skillDetail.promotionSectionTitle')}</span>
             </div>
             {isLoadingPromotionState && <p className="text-sm text-muted-foreground"><LoadingIndicator label={t('skillDetail.promotionStateLoading')} /></p>}
@@ -1619,28 +1564,6 @@ export function SkillDetailPage() {
                     ? t('skillDetail.promotionGlobalCurrent', { version: promotionState.targetCurrentVersion ?? t('skillDetail.promotionNoGlobalVersion') })
                     : t('skillDetail.promotionNoGlobalSkill')}
                 </p>
-                {publishedVersions.length > 0 && (
-                  <>
-                    <label htmlFor="promotion-source-version" className="block text-sm font-medium text-foreground">{t('skillDetail.promotionSourceVersion')}</label>
-                    <Select value={String(promotionVersion?.id ?? '')} onValueChange={setPromotionVersionId}>
-                      <SelectTrigger data-analytics-id="skill.promotion.version.interact" id="promotion-source-version" aria-label={t('skillDetail.promotionSourceVersion')}>
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {publishedVersions.map((version) => (
-                          <SelectItem data-analytics-id="skill.promotion.version" key={version.id} value={String(version.id)}>v{version.version}</SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </>
-                )}
-                {promotionState.pendingPromotionId ? (
-                  <p className="text-sm text-muted-foreground">{t('skillDetail.promotionPending')}</p>
-                ) : promotionVersion ? (
-                  <Button data-analytics-id={promotionState.requestKind === 'UPDATE' ? 'skill.promotion.update.request' : 'skill.promotion.create.request'} variant="outline" onClick={() => setPromotionConfirmOpen(true)} disabled={!(skill.canSubmitPromotion || isPromotionAdmin) || Boolean(pendingRevocation) || submitPromotionMutation.isPending || !promotionVersion}>
-                    {submitPromotionMutation.isPending ? t('skillDetail.processing') : t(promotionState.requestKind === 'UPDATE' ? 'skillDetail.submitGlobalUpdate' : 'skillDetail.promoteToGlobal')}
-                  </Button>
-                ) : null}
                 {promotionState.targetSkillId && (
                   <div className="space-y-2 border-t border-border/60 pt-3">
                     <p className="text-sm text-muted-foreground">{t('skillDetail.revocationDescription')}</p>
@@ -1746,24 +1669,6 @@ export function SkillDetailPage() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
-
-      <ConfirmDialog confirmAnalyticsId={promotionState?.requestKind === 'UPDATE' ? 'skill.promotion.update.confirm' : 'skill.promotion.create.confirm'} cancelAnalyticsId={promotionState?.requestKind === 'UPDATE' ? 'skill.promotion.update.cancel' : 'skill.promotion.create.cancel'}
-        open={promotionConfirmOpen}
-        onOpenChange={setPromotionConfirmOpen}
-        title={t(promotionState?.requestKind === 'UPDATE' ? 'skillDetail.globalUpdateConfirmTitle' : 'skillDetail.promotionConfirmTitle')}
-        description={promotionState?.requestKind === 'UPDATE'
-          ? t('skillDetail.globalUpdateConfirmDescription', {
-            skill: skill.displayName,
-            source: promotionVersion?.version ?? '',
-            target: promotionState.targetCurrentVersion ?? t('skillDetail.promotionNoGlobalVersion'),
-          })
-          : t('skillDetail.promotionConfirmDescription', {
-            skill: skill.displayName,
-            version: promotionVersion?.version ?? '',
-          })}
-        confirmText={t(promotionState?.requestKind === 'UPDATE' ? 'skillDetail.submitGlobalUpdate' : 'skillDetail.promoteToGlobal')}
-        onConfirm={handleSubmitPromotion}
-      />
 
       <Dialog open={revocationMode !== null} onOpenChange={(open) => { if (!open) setRevocationMode(null) }}>
         <DialogContent closeAnalyticsId={revocationMode === 'direct' ? 'skill.revocation.direct.cancel' : 'skill.revocation.request.cancel'} aria-label={t('skillDetail.revocationConfirmTitle')}>

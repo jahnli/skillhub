@@ -4,7 +4,6 @@ import com.iflytek.skillhub.domain.namespace.Namespace;
 import com.iflytek.skillhub.domain.namespace.NamespaceRepository;
 import com.iflytek.skillhub.domain.namespace.NamespaceStatus;
 import com.iflytek.skillhub.domain.namespace.NamespaceType;
-import com.iflytek.skillhub.domain.review.PromotionRequestRepository;
 import com.iflytek.skillhub.domain.review.PromotionRevocationRequestRepository;
 import com.iflytek.skillhub.domain.review.ReviewTaskRepository;
 import com.iflytek.skillhub.domain.review.ReviewTaskStatus;
@@ -17,24 +16,22 @@ import java.util.ArrayList;
 import java.util.List;
 import org.springframework.stereotype.Component;
 
-/** Checks the whole promotion chain before changing any owner. The caller holds the source lock. */
+/** Checks the source and any linked global copies before changing any owner. The caller holds the source lock. */
 @Component
 public class PersonalSkillTransferPolicy {
     private final SkillRepository skills;
     private final NamespaceRepository namespaces;
     private final SkillVersionRepository versions;
     private final ReviewTaskRepository reviews;
-    private final PromotionRequestRepository promotions;
     private final PromotionRevocationRequestRepository revocations;
 
     public PersonalSkillTransferPolicy(SkillRepository skills, NamespaceRepository namespaces,
             SkillVersionRepository versions, ReviewTaskRepository reviews,
-            PromotionRequestRepository promotions, PromotionRevocationRequestRepository revocations) {
+            PromotionRevocationRequestRepository revocations) {
         this.skills = skills;
         this.namespaces = namespaces;
         this.versions = versions;
         this.reviews = reviews;
-        this.promotions = promotions;
         this.revocations = revocations;
     }
 
@@ -58,7 +55,6 @@ public class PersonalSkillTransferPolicy {
                     || !reviews.findBySkillIdAndStatus(id, ReviewTaskStatus.PENDING).isEmpty()
                     || !versions.findBySkillIdAndStatus(id, SkillVersionStatus.SCANNING).isEmpty()
                     || !versions.findBySkillIdAndStatus(id, SkillVersionStatus.PENDING_REVIEW).isEmpty()
-                    || promotions.findBySourceSkillIdAndStatus(id, ReviewTaskStatus.PENDING).isPresent()
                     || revocations.existsByTargetSkillIdAndStatus(id, ReviewTaskStatus.PENDING)) {
                 throw new DomainConflictException("error.skill.transfer.pending", target.namespaceSlug(), skill.getSlug());
             }

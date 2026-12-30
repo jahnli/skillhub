@@ -16810,6 +16810,7 @@ export interface components {
             kinds?: ("TRANSFER" | "VOLUNTARY" | "RECOVERY" | "GOVERNANCE")[];
             /** Format: int64 */
             pendingRequestId?: number;
+            hasLinkedGlobalCopy?: boolean;
         };
         ApiResponseListSkillFileResponse: {
             /** Format: int32 */

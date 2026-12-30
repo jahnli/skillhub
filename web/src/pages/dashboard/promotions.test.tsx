@@ -1,13 +1,9 @@
 /** @vitest-environment jsdom */
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { promotionApi } from '@/api/client'
-import type { PagedResponse, PromotionStatus, PromotionTask } from '@/api/types'
+import type { PromotionStatus, PromotionTask } from '@/api/types'
 
 const mocks = vi.hoisted(() => ({
-  approveMutate: vi.fn(),
-  rejectMutate: vi.fn(),
   approveRevocation: vi.fn(),
   rejectRevocation: vi.fn(),
   pendingRevocations: vi.fn(),
@@ -15,7 +11,6 @@ const mocks = vi.hoisted(() => ({
   usePromotionList: vi.fn(),
   paginationProps: [] as Array<{ page: number; totalPages: number; onPageChange: (page: number) => void }>,
   translations: {
-    'promotions.approve': 'Approve',
     'promotions.approveRevocation': 'Approve revocation',
     'promotions.colReviewComment': 'Review Comment',
     'promotions.colReviewedAt': 'Reviewed At',
@@ -24,17 +19,11 @@ const mocks = vi.hoisted(() => ({
     'promotions.colSubmitter': 'Submitter',
     'promotions.colVersion': 'Version',
     'promotions.commentPlaceholder': 'Review comment (optional)',
-    'promotions.downloadCountTag': '{{value}} downloads',
     'promotions.empty': 'No promotion requests',
     'promotions.emptyValue': '-',
-    'promotions.fileCountTag': '{{count}} files',
     'promotions.kindInitial': 'Initial promotion',
     'promotions.kindUpdate': 'Update global skill',
-    'promotions.targetVersionTag': 'Current global v{{version}}',
-    'promotions.updateReviewHint': 'Approval adds a version to the existing global skill.',
     'promotions.historyTableLabel': 'Promotion history',
-    'promotions.packageSizeTag': '{{size}}',
-    'promotions.reject': 'Reject',
     'promotions.rejectRevocation': 'Reject revocation',
     'promotions.revocationConfirmTitle': 'Confirm revocation approval',
     'promotions.revocationConfirmDescription': 'Approval deletes @semi/{{slug}}.',
@@ -44,15 +33,13 @@ const mocks = vi.hoisted(() => ({
     'promotions.revocationStatus.APPROVED': 'Revoked',
     'promotions.sortReviewedTimeAsc': 'Sort by reviewed time ascending',
     'promotions.sortReviewedTimeDesc': 'Sort by reviewed time descending',
-    'promotions.starCountTag': '{{value}} stars',
     'promotions.submitterTag': 'Submitter {{user}}',
-    'promotions.subtitle': 'Review promotion requests',
+    'promotions.subtitle': 'Review revocations and view promotion history',
     'promotions.tabApproved': 'Approved',
-    'promotions.tabPending': 'Pending',
     'promotions.tabRevocations': 'Revocations to review',
     'promotions.tabRevocationHistory': 'Revocation history',
     'promotions.tabRejected': 'Rejected',
-    'promotions.title': 'Promotion Review',
+    'promotions.title': 'Global copies',
     'promotions.versionTag': 'v{{version}}',
   } as Record<string, string>,
 }))
@@ -75,9 +62,7 @@ vi.mock('react-i18next', async () => {
 })
 
 vi.mock('@/features/promotion/use-promotion-list', () => ({
-  useApprovePromotion: () => ({ mutate: mocks.approveMutate, isPending: false }),
   usePromotionList: (params: unknown) => mocks.usePromotionList(params),
-  useRejectPromotion: () => ({ mutate: mocks.rejectMutate, isPending: false }),
 }))
 
 vi.mock('@/features/promotion/use-promotion-revocations', () => ({
@@ -139,8 +124,6 @@ function createPromotion(overrides: Partial<PromotionTask> = {}): PromotionTask 
 }
 
 function installPromotionListMock(overrides: {
-  pending?: PromotionTask[]
-  pendingTotal?: number
   approvedDesc?: PromotionTask[]
   approvedTotal?: number
   approvedAsc?: PromotionTask[]
@@ -148,7 +131,6 @@ function installPromotionListMock(overrides: {
   rejectedTotal?: number
   rejectedAsc?: PromotionTask[]
 } = {}) {
-  const pending = overrides.pending ?? [createPromotion()]
   const approvedDesc = overrides.approvedDesc ?? [
     createPromotion({
       id: 2,
@@ -216,10 +198,7 @@ function installPromotionListMock(overrides: {
         isLoading: false,
       }
     }
-    return {
-      data: { items: pending, total: overrides.pendingTotal ?? pending.length, page, size },
-      isFetchedAfterMount: true,
-    }
+    throw new Error('Only promotion history may be queried')
   })
 }
 
@@ -234,100 +213,11 @@ describe('PromotionsPage', () => {
 
   afterEach(() => cleanup())
 
-  describe('pending queue refresh', () => {
-    let client: QueryClient
-    const page = (items: PromotionTask[]) => ({ items, total: items.length, page: 0, size: 20 })
-    const enter = () => render(<QueryClientProvider client={client}><PromotionsPage /></QueryClientProvider>)
-
-    beforeEach(async () => {
-      const { usePromotionList } = await vi.importActual<typeof import('@/features/promotion/use-promotion-list')>('@/features/promotion/use-promotion-list')
-      mocks.usePromotionList.mockImplementation(usePromotionList)
-      client = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: 30_000 } } })
-    })
-
-    afterEach(() => {
-      client.clear()
-      vi.restoreAllMocks()
-    })
-
-    it.each([
-      { cached: [], label: 'No promotion requests' },
-      { cached: [createPromotion()], label: 'Knowledge Helper' },
-    ])('hides the cached result "$label" until re-entry fetch completes', async ({ cached, label }) => {
-      let resolve!: (data: PagedResponse<PromotionTask>) => void
-      const list = vi.spyOn(promotionApi, 'list')
-        .mockResolvedValueOnce(page(cached))
-        .mockImplementationOnce(() => new Promise((done) => { resolve = done }))
-      const first = enter()
-      await screen.findByText(label)
-      first.unmount()
-
-      enter()
-      expect(list).toHaveBeenCalledTimes(2)
-      expect(screen.queryByText(label)).toBeNull()
-      expect(screen.getByRole('status')).toBeTruthy()
-      resolve(page([createPromotion({ id: 9, sourceSkillDisplayName: 'New request' })]))
-      expect(await screen.findByText('New request')).toBeTruthy()
-    })
-
-    it('refreshes pending requests on tab return while reusing fresh history', async () => {
-      const list = vi.spyOn(promotionApi, 'list')
-        .mockResolvedValueOnce(page([]))
-        .mockResolvedValueOnce(page([createPromotion({ status: 'APPROVED', sourceSkillDisplayName: 'Approved request' })]))
-        .mockResolvedValueOnce(page([createPromotion()]))
-      enter()
-      await screen.findByText('No promotion requests')
-      fireEvent.click(screen.getByRole('tab', { name: 'Approved' }))
-      await screen.findByText('Approved request')
-      fireEvent.click(screen.getByRole('tab', { name: 'Pending' }))
-      await screen.findByText('Knowledge Helper')
-      fireEvent.click(screen.getByRole('tab', { name: 'Approved' }))
-      expect(screen.getByText('Approved request')).toBeTruthy()
-      expect(list.mock.calls.map(([params]) => params.status)).toEqual(['PENDING', 'APPROVED', 'PENDING'])
-    })
-
-    it('keeps old actions hidden on a failed tab refresh and allows retry', async () => {
-      vi.spyOn(promotionApi, 'list')
-        .mockResolvedValueOnce(page([createPromotion()]))
-        .mockRejectedValueOnce(new Error('Request failed'))
-        .mockResolvedValueOnce(page([]))
-      enter()
-      await screen.findByText('Knowledge Helper')
-      fireEvent.click(screen.getByRole('tab', { name: 'Revocations to review' }))
-      fireEvent.click(screen.getByRole('tab', { name: 'Pending' }))
-      expect((await screen.findByRole('alert')).textContent).toContain('promotions.pendingLoadError')
-      expect(screen.queryByText('Knowledge Helper')).toBeNull()
-      expect(screen.queryByText('No promotion requests')).toBeNull()
-      fireEvent.click(screen.getByRole('button', { name: 'reviewCenter.retry' }))
-      expect(await screen.findByText('No promotion requests')).toBeTruthy()
-    })
-
-    it('cancels an unfinished request and starts a new one on immediate re-entry', async () => {
-      const list = vi.spyOn(promotionApi, 'list')
-        .mockImplementationOnce(() => new Promise(() => {}))
-        .mockResolvedValueOnce(page([createPromotion()]))
-      const first = enter()
-      first.unmount()
-      enter()
-      expect(list).toHaveBeenCalledTimes(2)
-      expect(list.mock.calls[0]?.[1]?.aborted).toBe(true)
-      expect(await screen.findByText('Knowledge Helper')).toBeTruthy()
-    })
-  })
-
-  it('renders enhanced pending card review context', () => {
+  it('opens revocations without loading a promotion queue', () => {
     render(<PromotionsPage />)
-
-    expect(screen.getByRole('heading', { name: 'Promotion Review' })).toBeTruthy()
-    expect(screen.getByText('Knowledge Helper')).toBeTruthy()
-    expect(screen.getByText('@semi/team-ai/knowledge-helper -> @semi')).toBeTruthy()
-    expect(screen.getByText('Summary for Knowledge Helper')).toBeTruthy()
-    expect(screen.getByText('v1.3.0')).toBeTruthy()
-    expect(screen.getByText('Submitter Owner One')).toBeTruthy()
-    expect(screen.getByText('23 files')).toBeTruthy()
-    expect(screen.getByText('1.8 MB')).toBeTruthy()
-    expect(screen.getByText('18 downloads')).toBeTruthy()
-    expect(screen.getByText('5 stars')).toBeTruthy()
+    expect(mocks.pendingRevocations).toHaveBeenCalled()
+    expect(mocks.usePromotionList).not.toHaveBeenCalled()
+    expect(screen.queryByRole('tab', { name: 'Pending' })).toBeNull()
   })
 
   it('reviews a revocation only after a destructive confirmation', async () => {
@@ -375,33 +265,9 @@ describe('PromotionsPage', () => {
     await waitFor(() => expect(mocks.rejectRevocation).toHaveBeenCalledWith({ id: 7, comment: 'Keep the global version' }))
   })
 
-  it('shows the source and current global versions for an update request', () => {
-    installPromotionListMock({ pending: [createPromotion({ requestKind: 'UPDATE', sourceVersion: '1.1', targetCurrentVersion: '1.3', targetSkillId: 202 })] })
+  it('paginates approved history', () => {
+    installPromotionListMock({ approvedTotal: 21 })
     render(<PromotionsPage />)
-
-    expect(screen.getByText('Update global skill')).toBeTruthy()
-    expect(screen.getByText('v1.1')).toBeTruthy()
-    expect(screen.getByText('Current global v1.3')).toBeTruthy()
-    expect(screen.getByText('Approval adds a version to the existing global skill.')).toBeTruthy()
-  })
-
-  it('paginates pending and history queues independently', () => {
-    installPromotionListMock({ pendingTotal: 21, approvedTotal: 21 })
-    render(<PromotionsPage />)
-
-    expect(mocks.usePromotionList).toHaveBeenCalledWith({
-      status: 'PENDING',
-      page: 0,
-      size: 20,
-    })
-    fireEvent.click(screen.getByRole('button', { name: 'pagination:0/2' }))
-    expect(mocks.usePromotionList).toHaveBeenCalledWith({
-      status: 'PENDING',
-      page: 1,
-      size: 20,
-    })
-    expect(screen.getByRole('button', { name: 'pagination:1/2' })).toBeTruthy()
-
     fireEvent.click(screen.getByRole('tab', { name: 'Approved' }))
     expect(mocks.usePromotionList).toHaveBeenCalledWith({
       status: 'APPROVED',
@@ -410,35 +276,8 @@ describe('PromotionsPage', () => {
       sortBy: 'reviewedAt',
       sortDirection: 'DESC',
     })
-    expect(screen.getByRole('button', { name: 'pagination:0/2' })).toBeTruthy()
-  })
-
-  it('returns to the last valid page when a mutation empties the current page', async () => {
-    const pending = createPromotion()
-    mocks.usePromotionList.mockImplementation((params: { status?: PromotionStatus; page?: number } = {}) => {
-      const page = params.page ?? 0
-      return {
-        data: {
-          items: params.status === 'PENDING' && page === 0 ? [pending] : [],
-          total: params.status === 'PENDING' ? 20 : 0,
-          page,
-          size: 20,
-        },
-        isFetchedAfterMount: true,
-      }
-    })
-    render(<PromotionsPage />)
-
-    mocks.paginationProps[0]?.onPageChange(1)
-
-    await waitFor(() => {
-      expect(mocks.usePromotionList).toHaveBeenLastCalledWith({
-        status: 'PENDING',
-        page: 0,
-        size: 20,
-      })
-    })
-    expect(screen.getByText('Knowledge Helper')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'pagination:0/2' }))
+    expect(screen.getByRole('button', { name: 'pagination:1/2' })).toBeTruthy()
   })
 
   it('renders approved history as a sortable table', () => {
