@@ -3931,7 +3931,7 @@
         "attentionDescription": "차단되거나 변경된 계획을 계속하려면 입력이 필요합니다",
         "attentionEmpty": "현재 확인이 필요한 작업이 없습니다.",
         "progress": "자동 처리 중",
-        "progressDescription": "구성 스킬 처리와 검토가 진행 중일 때는 별도 조치가 필요하지 않습니다",
+        "progressDescription": "구성 스킬을 처리하는 동안 별도 조치가 필요하지 않습니다",
         "progressEmpty": "현재 진행 중인 작업이 없습니다.",
         "recent": "완료됨",
         "recentDescription": "초안이 생성되었거나 작업이 중지되었습니다. 필요할 때 기록을 여세요",
@@ -3949,7 +3949,7 @@
       },
       "taskHint": {
         "RUNNING": "구성 스킬 게시 중",
-        "WAITING_FOR_MEMBERS": "구성 스킬 검토 대기 중",
+        "WAITING_FOR_MEMBERS": "구성 스킬 게시 완료 대기 중",
         "BLOCKED_RETRYABLE": "미완료 구성 스킬을 열어 재시도",
         "REPREVIEW_REQUIRED": "최신 변경 사항을 미리 보고 확인",
         "SUITE_DRAFT_CREATED": "편집을 계속하거나 바로 게시",
@@ -4002,7 +4002,7 @@
         "preview": "변경 사항 확인",
         "previewDescription": "업로드와 구성 변경 사항이 확정되었습니다",
         "members": "구성 스킬 게시",
-        "membersDescription": "스킬 버전을 생성하거나 재사용하고 검토 대기",
+        "membersDescription": "스킬 버전을 생성하거나 재사용하고 각 네임스페이스의 규칙에 따라 스캔 및 게시",
         "draft": "스킬 모음 초안 생성",
         "draftDescription": "모든 구성 스킬이 준비된 후에만 실행"
       },

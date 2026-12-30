@@ -3952,7 +3952,7 @@
         "attentionDescription": "Blocked or changed plans need your input before they can continue",
         "attentionEmpty": "No tasks currently need attention.",
         "progress": "Processing automatically",
-        "progressDescription": "No action needed while member Skills and reviews continue",
+        "progressDescription": "Member Skills are being processed. No action is needed.",
         "progressEmpty": "No tasks are currently in progress.",
         "recent": "Finished",
         "recentDescription": "Drafts created or tasks stopped; open a record when needed",
@@ -3970,7 +3970,7 @@
       },
       "taskHint": {
         "RUNNING": "Publishing member Skills",
-        "WAITING_FOR_MEMBERS": "Waiting for member reviews",
+        "WAITING_FOR_MEMBERS": "Waiting for member Skills to be published",
         "BLOCKED_RETRYABLE": "Open and retry unfinished members",
         "REPREVIEW_REQUIRED": "Preview and confirm the latest diff",
         "SUITE_DRAFT_CREATED": "Continue editing or publish directly",
@@ -4023,7 +4023,7 @@
         "preview": "Confirm changes",
         "previewDescription": "The upload and member changes are locked",
         "members": "Publish members",
-        "membersDescription": "Create or reuse Skill versions and wait for review",
+        "membersDescription": "Create or reuse Skill versions and follow each namespace’s scanning and publication rules",
         "draft": "Create Suite draft",
         "draftDescription": "Runs only after every member is ready"
       },

@@ -51,7 +51,7 @@
 - 审核通过转为 `PUBLISHED`，审核拒绝转为 `REJECTED`；扫描与可分发条件仍需分别检查。
 - 撤回审核将 `PENDING_REVIEW` 版本变为 `UPLOADED`，删除关联待审任务。
 - `SUPER_ADMIN` 会话保留私有直发能力。Token 不因管理员身份直接发布私有候选。所有下载仍须满足分发条件。
-- GitHub 同步要求扫描器启用，创建 `GITHUB_SYNC` 审核任务后进入 `SCANNING`，扫描完成后回到 `PENDING_REVIEW`。默认人工审核。仅显式受信仓库的合格更新可按生命周期规则由系统批准。Bundle、内置初始化和历史版本重新发布各自保留原流程。
+- GitHub 同步要求扫描器启用，创建 `GITHUB_SYNC` 审核任务后进入 `SCANNING`，扫描完成后回到 `PENDING_REVIEW`。默认人工审核。仅显式受信仓库的合格更新可按生命周期规则由系统批准。内置初始化和历史版本重新发布各自保留原流程。
 - 普通重传遇到旧 `PENDING_REVIEW` 版本时，先撤回旧审核并将其改为 `UPLOADED`，再按新请求的可见性及直发条件创建版本。
 
 #### Skill 套件发布
@@ -59,6 +59,8 @@
 创建套件或导入 Bundle 仍会生成草稿。公开和空间内可见的草稿通过原 `POST /suites/{suiteId}/versions/{versionId}/submit` 提交，私有草稿通过 `/publish` 确认。两个入口都支持 `/api/web` 和 `/api/v1` 前缀。服务端检查命名空间可写性、管理权限、草稿状态、简介、概述和成员版本可用性。通过后直接将套件版本设为 `PUBLISHED`，更新发布时间、最新版本指针、名称和简介，并记录 `PUBLISH_SKILL_SUITE_VERSION`。发布不创建套件审核任务，也不发送待审通知。
 
 存量 `PENDING_REVIEW` 套件保留原审核和撤回流程。撤回或拒绝后重新打开的草稿再次提交时直接发布，既有拒绝记录仍可查询。Bundle 中各成员 Skill 的扫描、审核和发布流程独立执行。
+
+Bundle 新建 Skill 或更新版本时，逐个检查该 Skill 的目标空间。团队成员向自己有发布权限的 `TEAM` 空间提交允许的 `PUBLIC` 或 `NAMESPACE_ONLY` 版本，当前扫描安全且权限复核通过后自动发布，无需人工审核。提交人同时属于 `semi` 不影响判定。目标为 `semi` 的成员沿用全局空间规则。引用或复用已有版本不触发新的发布。详见[按来源发布](./14-skill-lifecycle.md#41-按来源发布)。
 
 ### 1.2 生命周期读模型
 

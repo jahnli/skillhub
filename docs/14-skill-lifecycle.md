@@ -103,10 +103,12 @@ Status: contract reference with documented implementation exception
 | CLI 或兼容接口的普通 `PRIVATE` 候选 | 无需扫描，直接 `UPLOADED` | 不创建审核任务，原始指针例外见 3.1 |
 | `SUPER_ADMIN` 会话普通上传 `PRIVATE` | 无需扫描，直接 `PUBLISHED` | 不创建审核任务，更新发布指针 |
 | GitHub 同步 | 要求扫描器启用，初始 `PENDING_REVIEW`，触发扫描进入 `SCANNING`，扫描完成后回到 `PENDING_REVIEW` | 创建来源为 `GITHUB_SYNC` 的待审任务，默认人工审核，批准前不更新发布指针 |
-| Bundle 成员和历史版本重新发布 | 共享版本要求扫描器启用，通常先扫描再待审。私有候选按扫描配置进入 `SCANNING` 或 `UPLOADED` | 共享版本创建审核任务，Bundle 保留特权直发例外 |
+| 团队成员通过 Bundle 在自己的 `TEAM` 空间新增或更新 `PUBLIC` / `NAMESPACE_ONLY` Skill | 要求扫描器启用，`SCANNING` 期间保留原发布指针。当前轮为 `SAFE` 且权限复核通过后自动发布 | 记录系统决定。自动处理期间不进入人工待审列表，不发待审通知。失去资格时转人工处理 |
+| 其他 Bundle 成员和历史版本重新发布 | 共享版本要求扫描器启用，通常先扫描再待审。私有候选按扫描配置进入 `SCANNING` 或 `UPLOADED` | 共享版本创建审核任务，Bundle 保留原特权直发例外 |
 | 内置初始化 | 共享版本要求扫描器启用，系统账号直接发布并扫描 | 不创建审核任务，更新发布指针 |
 
 - `semi` 直接上传使用技能审核中心，由 `SKILL_ADMIN` 或 `SUPER_ADMIN` 审核，仅 `SUPER_ADMIN` 可显式自审。管理员上传也须提交审核。直接上传没有团队来源关联，拒绝或撤回不替换原发布版。
+- Bundle 按每个 Skill 的目标空间判断。仅为提交时具备有效成员身份、符合空间上传范围且具备提交能力的共享版本记录 `team_bundle_auto_publication`，Token 须有 `skill:submit`。无需历史版本重新发布授权。扫描完成时复核账号、空间、当前成员角色、Skill 维护权限、归属和可见范围。风险结果、扫描终态失败或资格失效均不自动发布，按原流程回退并只通知一次。V185 为旧任务默认设置 `false`，不追溯批准。
 - Web 发布表单及 `/api/web/skills/{namespace}/publish`（含 `/api/v1/skills/{namespace}/publish` 别名）仅允许 `SUPER_ADMIN` 提交 `PRIVATE`。
 - 扫描执行失败可进入 `SCAN_FAILED`。扫描完成不代表无风险，风险发现、警告确认和审核门槛是独立检查；过期扫描结果不能完成新一轮扫描。
 - `submit-review` 接受 `UPLOADED`（兼容历史 `DRAFT`），设为 `PENDING_REVIEW` 并创建审核任务，保存请求的目标可见性。

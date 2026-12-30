@@ -46,6 +46,8 @@ public class JpaReviewProgressQueryRepository implements ReviewProgressQueryRepo
                        ) AS attempt_count
                 FROM review_task task
                 WHERE task.submitted_by = :userId
+                  AND NOT (task.status = 'PENDING' AND task.team_bundle_auto_publication
+                           AND NOT task.auto_publication_cancelled)
             ), latest AS (
                 SELECT *
                 FROM ranked

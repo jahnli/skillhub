@@ -53,15 +53,24 @@ public interface ReviewTaskJpaRepository extends JpaRepository<ReviewTask, Long>
         return findByNamespaceIdAndOriginTypeAndStatus(namespaceId, ReviewOriginType.USER, status, pageable);
     }
 
+    String VISIBLE_REVIEW = """
+            SELECT t FROM ReviewTask t WHERE t.status = :status
+            AND NOT (t.status = com.iflytek.skillhub.domain.review.ReviewTaskStatus.PENDING
+                     AND t.teamBundleAutoPublication = true AND t.autoPublicationCancelled = false)
+            """;
+
     @Override
+    @Query(VISIBLE_REVIEW + " AND t.originType = :originType")
     Page<ReviewTask> findByOriginTypeAndStatus(ReviewOriginType originType, ReviewTaskStatus status,
                                                Pageable pageable);
 
     @Override
+    @Query(VISIBLE_REVIEW + " AND t.originType = :originType AND t.namespaceId = :namespaceId")
     Page<ReviewTask> findByNamespaceIdAndOriginTypeAndStatus(Long namespaceId,
                                                               ReviewOriginType originType,
                                                               ReviewTaskStatus status, Pageable pageable);
 
+    @Query(VISIBLE_REVIEW + " AND t.submittedBy = :submittedBy")
     Page<ReviewTask> findBySubmittedByAndStatus(String submittedBy, ReviewTaskStatus status, Pageable pageable);
 
     @Override

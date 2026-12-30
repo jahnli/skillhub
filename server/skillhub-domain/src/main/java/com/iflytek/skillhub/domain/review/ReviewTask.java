@@ -83,6 +83,9 @@ public class ReviewTask {
     @Column(name = "auto_publication_grant_id")
     private UUID autoPublicationGrantId;
 
+    @Column(name = "team_bundle_auto_publication", nullable = false)
+    private boolean teamBundleAutoPublication;
+
     /** Ownership revision seen when the application was submitted; null for legacy rows. */
     @Column(name = "ownership_revision")
     private Integer ownershipRevision;
@@ -246,6 +249,14 @@ public class ReviewTask {
 
     public UUID getAutoPublicationGrantId() { return autoPublicationGrantId; }
 
+    /** A team Bundle relies on current membership, independently of any rerelease grant. */
+    public void captureTeamBundleAutoPublication() {
+        this.teamBundleAutoPublication = true;
+        this.submissionMaySubmit = true;
+    }
+
+    public boolean isTeamBundleAutoPublication() { return teamBundleAutoPublication; }
+
     public Integer getOwnershipRevision() { return ownershipRevision; }
 
     /** Records the ownership revision this application was submitted against. */
@@ -260,7 +271,8 @@ public class ReviewTask {
 
     /** Whether this task still carries uncancelled automatic eligibility from submission. */
     public boolean hasActiveAutoPublicationEligibility() {
-        return autoPublicationGrantId != null && submissionMaySubmit && !autoPublicationCancelled;
+        return (teamBundleAutoPublication || autoPublicationGrantId != null)
+                && submissionMaySubmit && !autoPublicationCancelled;
     }
 
     public ReviewDecisionMethod getDecisionMethod() { return decisionMethod; }

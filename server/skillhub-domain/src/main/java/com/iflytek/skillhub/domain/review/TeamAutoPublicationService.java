@@ -3,7 +3,9 @@ package com.iflytek.skillhub.domain.review;
 import com.iflytek.skillhub.domain.audit.AuditDetail;
 import com.iflytek.skillhub.domain.audit.AuditLogService;
 import com.iflytek.skillhub.domain.namespace.Namespace;
+import com.iflytek.skillhub.domain.namespace.NamespaceAccessService;
 import com.iflytek.skillhub.domain.namespace.NamespaceRepository;
+import com.iflytek.skillhub.domain.namespace.NamespaceRole;
 import com.iflytek.skillhub.domain.security.ScannerType;
 import com.iflytek.skillhub.domain.security.SecurityAudit;
 import com.iflytek.skillhub.domain.security.SecurityAuditRepository;
@@ -42,6 +44,7 @@ public class TeamAutoPublicationService {
 
     private final ReviewTaskRepository reviewTaskRepository;
     private final NamespaceRepository namespaceRepository;
+    private final NamespaceAccessService namespaceAccess;
     private final SkillRepository skillRepository;
     private final SkillVersionRepository skillVersionRepository;
     private final SecurityAuditRepository securityAuditRepository;
@@ -54,6 +57,7 @@ public class TeamAutoPublicationService {
 
     public TeamAutoPublicationService(ReviewTaskRepository reviewTaskRepository,
                                       NamespaceRepository namespaceRepository,
+                                      NamespaceAccessService namespaceAccess,
                                       SkillRepository skillRepository,
                                       SkillVersionRepository skillVersionRepository,
                                       SecurityAuditRepository securityAuditRepository,
@@ -65,6 +69,7 @@ public class TeamAutoPublicationService {
                                       EntityManager entityManager) {
         this.reviewTaskRepository = reviewTaskRepository;
         this.namespaceRepository = namespaceRepository;
+        this.namespaceAccess = namespaceAccess;
         this.skillRepository = skillRepository;
         this.skillVersionRepository = skillVersionRepository;
         this.securityAuditRepository = securityAuditRepository;
@@ -78,7 +83,7 @@ public class TeamAutoPublicationService {
 
     /**
      * Serializes scan completion with grant changes and lifecycle operations for eligible work.
-     * The grant snapshot is immutable once written, so an unlocked read decides whether to lock.
+     * The submission snapshot is immutable once written, so an unlocked read decides whether to lock.
      */
     public void lockForScanCompletion(Long versionId, SecurityAudit audit) {
         Optional<ReviewTask> candidate = eligiblePendingTask(versionId);
@@ -119,7 +124,6 @@ public class TeamAutoPublicationService {
             fallBack(task, "OWNERSHIP_CHANGED", scanTaskId);
             return;
         }
-        UUID grantId = task.getAutoPublicationGrantId();
         if (!reviewService.approveAutomatically(task, skill, version, scanTaskId)) {
             return;
         }
@@ -130,7 +134,8 @@ public class TeamAutoPublicationService {
                         .put("skillId", task.getSkillId())
                         .put("skillVersionId", versionId)
                         .put("scanTaskId", scanTaskId)
-                        .put("grantId", grantId.toString())
+                        .put("grantId", task.getAutoPublicationGrantId())
+                        .put("source", task.isTeamBundleAutoPublication() ? "BUNDLE" : null)
                         .put("decisionMethod", ReviewDecisionMethod.SYSTEM_AUTOMATIC.name())
                         .build());
         log.info("Team-only automatic publication approved [reviewTaskId={}, versionId={}, scanTaskId={}]",
@@ -144,10 +149,9 @@ public class TeamAutoPublicationService {
     }
 
     private Optional<ReviewTask> eligiblePendingTask(Long versionId) {
-        // Team-only automatic publication covers ordinary member submissions exclusively. GitHub-sync
-        // tasks carry their own per-binding grant and are handled by the sync auto-publication engine.
+        // GitHub sync has its own approval engine and repository grant.
         return reviewTaskRepository.findBySkillVersionIdAndStatus(versionId, ReviewTaskStatus.PENDING)
-                .filter(task -> task.getAutoPublicationGrantId() != null)
+                .filter(task -> task.isTeamBundleAutoPublication() || task.getAutoPublicationGrantId() != null)
                 .filter(task -> task.getOriginType() == ReviewOriginType.USER)
                 .filter(task -> task.getGithubSyncIngestionId() == null);
     }
@@ -168,9 +172,11 @@ public class TeamAutoPublicationService {
         if (!policy.isActiveTeam(namespace)) {
             return Optional.of("NAMESPACE_NOT_ACTIVE_TEAM");
         }
-        Optional<UUID> currentGrant = policy.activeGrant(task.getNamespaceId(), task.getSubmittedBy());
-        if (currentGrant.isEmpty() || !currentGrant.get().equals(task.getAutoPublicationGrantId())) {
-            return Optional.of("GRANT_NOT_CURRENT");
+        if (!task.isTeamBundleAutoPublication()) {
+            Optional<UUID> currentGrant = policy.activeGrant(task.getNamespaceId(), task.getSubmittedBy());
+            if (currentGrant.isEmpty() || !currentGrant.get().equals(task.getAutoPublicationGrantId())) {
+                return Optional.of("GRANT_NOT_CURRENT");
+            }
         }
         if (userAccountRepository.findById(task.getSubmittedBy()).filter(UserAccount::isActive).isEmpty()) {
             return Optional.of("ACCOUNT_INACTIVE");
@@ -180,7 +186,14 @@ public class TeamAutoPublicationService {
                 || skill.getStatus() != SkillStatus.ACTIVE
                 || skill.isHidden()
                 || skill.isGithubSyncManaged()
-                || skill.getVisibility() != SkillVisibility.NAMESPACE_ONLY
+                || !Objects.equals(skill.getNamespaceId(), task.getNamespaceId())) {
+            return Optional.of("SKILL_NOT_ELIGIBLE");
+        }
+        if (task.isTeamBundleAutoPublication()) {
+            if (!canPublishBundleMember(task, namespace, skill)) {
+                return Optional.of("BUNDLE_MEMBER_NOT_ELIGIBLE");
+            }
+        } else if (skill.getVisibility() != SkillVisibility.NAMESPACE_ONLY
                 || !task.getSubmittedBy().equals(skill.getOwnerId())) {
             return Optional.of("SKILL_NOT_ELIGIBLE");
         }
@@ -192,7 +205,7 @@ public class TeamAutoPublicationService {
         if (version == null
                 || !Objects.equals(version.getSkillId(), skill.getId())
                 || version.getStatus() != SkillVersionStatus.PENDING_REVIEW
-                || version.getRequestedVisibility() != SkillVisibility.NAMESPACE_ONLY
+                || version.getRequestedVisibility() != skill.getVisibility()
                 || version.getGithubSyncIngestionId() != null) {
             return Optional.of("VERSION_NOT_ELIGIBLE");
         }
@@ -206,6 +219,24 @@ public class TeamAutoPublicationService {
             return Optional.of("NAME_CONFLICT");
         }
         return Optional.empty();
+    }
+
+    /** Recheck the same member/manager authority used to create or update the bundled Skill. */
+    private boolean canPublishBundleMember(ReviewTask task, Namespace namespace, Skill skill) {
+        SkillVisibility visibility = skill.getVisibility();
+        if ((visibility != SkillVisibility.NAMESPACE_ONLY && visibility != SkillVisibility.PUBLIC)
+                || !namespace.allowsUploadVisibility(visibility)) {
+            return false;
+        }
+        String actor = task.getSubmittedBy();
+        NamespaceRole role = namespaceAccess.findRole(namespace.getId(), actor).orElse(null);
+        if (role == null) {
+            return false;
+        }
+        if (skill.isNamespaceOwned()) {
+            return actor.equals(skill.getMaintainerId());
+        }
+        return actor.equals(skill.getOwnerId()) || role == NamespaceRole.ADMIN || role == NamespaceRole.OWNER;
     }
 
     /**
@@ -258,7 +289,8 @@ public class TeamAutoPublicationService {
                         .put("submittedBy", task.getSubmittedBy())
                         .put("skillVersionId", task.getSkillVersionId())
                         .put("scanTaskId", scanTaskId)
-                        .put("grantId", task.getAutoPublicationGrantId().toString())
+                        .put("grantId", task.getAutoPublicationGrantId())
+                        .put("source", task.isTeamBundleAutoPublication() ? "BUNDLE" : null)
                         .put("reason", reason)
                         .build());
         log.info("Team-only automatic publication fell back to normal review [reviewTaskId={}, reason={}]",

@@ -2,6 +2,7 @@ package com.iflytek.skillhub.domain.review;
 
 import com.iflytek.skillhub.domain.audit.AuditLogService;
 import com.iflytek.skillhub.domain.namespace.Namespace;
+import com.iflytek.skillhub.domain.namespace.NamespaceAccessService;
 import com.iflytek.skillhub.domain.namespace.NamespaceMember;
 import com.iflytek.skillhub.domain.namespace.NamespaceMemberRepository;
 import com.iflytek.skillhub.domain.namespace.NamespaceRepository;
@@ -55,6 +56,7 @@ class TeamAutoPublicationServiceTest {
 
     @Mock private ReviewTaskRepository tasks;
     @Mock private NamespaceRepository namespaces;
+    @Mock private NamespaceAccessService access;
     @Mock private NamespaceMemberRepository members;
     @Mock private SkillRepository skills;
     @Mock private SkillVersionRepository versions;
@@ -76,7 +78,7 @@ class TeamAutoPublicationServiceTest {
 
     @BeforeEach
     void setUp() throws Exception {
-        service = new TeamAutoPublicationService(tasks, namespaces, skills, versions, audits, users,
+        service = new TeamAutoPublicationService(tasks, namespaces, access, skills, versions, audits, users,
                 new TeamAutoPublicationPolicy(members), handoff, reviewService, auditLogService, entityManager);
         namespace = new Namespace("team", "Team", "owner");
         setId(namespace, NAMESPACE_ID);
@@ -108,6 +110,43 @@ class TeamAutoPublicationServiceTest {
         when(audits.findLatestActiveByVersionIdAndScannerType(VERSION_ID, ScannerType.SKILL_SCANNER))
                 .thenReturn(Optional.of(audit));
         when(reviewService.approveAutomatically(task, skill, version, SCAN)).thenReturn(true);
+    }
+
+    private void submitTeamBundle() throws Exception {
+        member.revokeTeamAutoPublication();
+        task = new ReviewTask(VERSION_ID, SKILL_ID, NAMESPACE_ID, "1.0.0", MEMBER);
+        setId(task, TASK_ID);
+        task.captureTeamBundleAutoPublication();
+        task.captureOwnershipRevision(skill.getOwnershipRevision());
+        when(tasks.findBySkillVersionIdAndStatus(VERSION_ID, ReviewTaskStatus.PENDING)).thenReturn(Optional.of(task));
+        when(tasks.findBySkillIdAndStatus(SKILL_ID, ReviewTaskStatus.PENDING)).thenReturn(List.of(task));
+        when(access.findRole(NAMESPACE_ID, MEMBER)).thenReturn(Optional.of(NamespaceRole.MEMBER));
+        when(reviewService.approveAutomatically(task, skill, version, SCAN)).thenReturn(true);
+    }
+
+    @Test
+    void teamBundleRechecksMembershipAndScopeAfterScanning() throws Exception {
+        submitTeamBundle();
+        when(access.findRole(NAMESPACE_ID, MEMBER)).thenReturn(Optional.empty());
+        service.onCurrentScanCompleted(VERSION_ID, SCAN, SecurityVerdict.SAFE);
+        when(access.findRole(NAMESPACE_ID, MEMBER)).thenReturn(Optional.of(NamespaceRole.MEMBER));
+        skill.setVisibility(SkillVisibility.PUBLIC);
+        service.onCurrentScanCompleted(VERSION_ID, SCAN, SecurityVerdict.SAFE);
+        version.setRequestedVisibility(SkillVisibility.PUBLIC);
+        namespace.setType(com.iflytek.skillhub.domain.namespace.NamespaceType.GLOBAL);
+        service.onCurrentScanCompleted(VERSION_ID, SCAN, SecurityVerdict.SAFE);
+
+        verify(handoff, org.mockito.Mockito.times(3)).handOff(task);
+        verify(reviewService, never()).approveAutomatically(any(), any(), any(), any());
+    }
+
+    @Test
+    void teamBundleNeverPublishesAfterFailedOrCancelledScan() throws Exception {
+        submitTeamBundle();
+        service.onCurrentScanFailed(VERSION_ID, SCAN);
+        task.cancelAutoPublication();
+        service.onCurrentScanCompleted(VERSION_ID, SCAN, SecurityVerdict.SAFE);
+        verify(reviewService, never()).approveAutomatically(any(), any(), any(), any());
     }
 
     @Test

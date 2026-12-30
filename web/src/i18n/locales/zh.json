@@ -3941,7 +3941,7 @@
         "attentionDescription": "阻塞或计划已变化，需要你操作后才能继续",
         "attentionEmpty": "当前没有需要处理的任务。",
         "progress": "系统处理中",
-        "progressDescription": "无需操作，系统会继续处理成员 Skill 和审核",
+        "progressDescription": "系统正在处理成员 Skill，暂时无需操作",
         "progressEmpty": "当前没有进行中的任务。",
         "recent": "已结束",
         "recentDescription": "草稿已创建或任务已停止，可按需查看记录",
@@ -3959,7 +3959,7 @@
       },
       "taskHint": {
         "RUNNING": "系统正在发布成员",
-        "WAITING_FOR_MEMBERS": "等待成员审核完成",
+        "WAITING_FOR_MEMBERS": "等待成员 Skill 发布完成",
         "BLOCKED_RETRYABLE": "打开后重试未完成成员",
         "REPREVIEW_REQUIRED": "重新预览并确认差异",
         "SUITE_DRAFT_CREATED": "可继续编辑或直接发布",
@@ -4012,7 +4012,7 @@
         "preview": "确认差异",
         "previewDescription": "已锁定本次上传与成员变更",
         "members": "推进成员发布",
-        "membersDescription": "创建或复用 Skill 版本并等待审核",
+        "membersDescription": "创建或复用 Skill 版本，按各自空间的规则完成扫描和发布",
         "draft": "创建套件草稿",
         "draftDescription": "仅在所有成员就绪后执行"
       },
