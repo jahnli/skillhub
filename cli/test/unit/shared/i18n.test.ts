@@ -24,6 +24,19 @@ test('human errors localize messages and hints while JSON retains canonical data
   expect(error.message).toBe('registry unreachable')
 })
 
+test('installation safety diagnostics localize known reasons while preserving paths and JSON', () => {
+  setLanguageOverride('zh')
+  const path = 'C:\\work\\{0} $&'
+  const error = new CliError('unsafe installation target at ' + path + ': target is a symbolic link', 4, {
+    path, next: 'move or back up the existing directory; only an AI Asset-owned regular directory can be replaced'
+  })
+  expect(renderError(error, false)).toContain('安装目标 ' + path + ' 是符号链接，无法安全替换')
+  expect(renderError(error, false)).toContain('仅可替换 AI Asset 管理的普通目录')
+  expect(JSON.parse(renderError(error, true))).toEqual({ ok: false, message: error.message, exitCode: 4, details: error.details })
+  expect(translateDiagnostic('unsafe local installation slug: path segment is a reserved Windows device name'))
+    .toBe('安装目录名不能使用 Windows 保留设备名')
+})
+
 test('English output translates the existing Chinese credential hint', () => {
   const url = 'https://example.test/registry'
   expect(translateDiagnostic(`尚未配置此注册中心的登录凭证。请运行 \`npx @semi-ai/asset@latest login --registry ${url}\` 登录后重试。若仍提示无权访问，请检查当前账号对此技能或命名空间的访问权限。`, 'en'))

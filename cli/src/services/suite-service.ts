@@ -1,5 +1,5 @@
 import { formatSkillCoordinate } from '../shared/skill-name-parser'
-import { mkdtemp, rename, rm } from 'node:fs/promises'
+import { lstat, mkdtemp, rename, rm } from 'node:fs/promises'
 import { createHash, randomUUID } from 'node:crypto'
 import { dirname, join, resolve } from 'node:path'
 import { tmpdir } from 'node:os'
@@ -16,7 +16,7 @@ import {
 } from '../stores/inventory-store'
 import { CliError } from '../shared/errors'
 import { EXIT } from '../shared/constants'
-import { installSkill } from './install-service'
+import { assertSafeReplaceableTarget, installSkill } from './install-service'
 import { pathExists, userStateDir } from '../platform/paths'
 import { snapshotSkillDirectory } from './skill-fingerprint'
 import { acquireSkillTargetLock, ensurePrivateLockDir } from './skill-target-lock'
@@ -251,7 +251,7 @@ async function installSuiteTransaction(
         lockedInventory, options.registry, plan, options.targets, options.force, allowVersionReplacement)
       for (const item of prepared) {
         item.reuse = await isReusable(lockedInventory, options.registry, item.member, item.installDir)
-        item.replace = await pathExists(item.installDir) && !item.reuse
+        item.replace = !item.reuse && await assertSafeSuiteTarget(item.installDir)
       }
       const lockedRetired = await prepareRetiredTargets(
         lockedInventory, lockedPreviousSuite, plan, stageToken)
@@ -263,7 +263,8 @@ async function installSuiteTransaction(
           await rm(item.stagedDir, { recursive: true, force: true })
           continue
         }
-        if (item.replace) {
+        if (await assertSafeSuiteTarget(item.installDir)) {
+          item.replace = true
           item.backupDir = `${item.installDir}.skillhub-suite-backup-${stageToken}`
           await renameOperation(item.installDir, item.backupDir)
         }
@@ -271,7 +272,7 @@ async function installSuiteTransaction(
         item.committed = true
       }
       for (const item of retired) {
-        if (await pathExists(item.target.installDir)) {
+        if (await assertSafeSuiteTarget(item.target.installDir)) {
           await renameOperation(item.target.installDir, item.backupDir)
           item.moved = true
           if ((await snapshotSkillDirectory(item.backupDir)).fingerprint !== item.fingerprint) {
@@ -449,10 +450,12 @@ async function removeSuiteTransaction(options: SuiteRemoveOptions): Promise<Suit
       } else if ((await snapshotSkillDirectory(candidate.target.installDir)).fingerprint !== candidate.fingerprint) {
         preserved.push({ dir: candidate.target.installDir, reason: 'modified' })
       } else {
+        await assertSafeReplaceableTarget(candidate.target.installDir)
         removable.push({ ...candidate, item: current, target })
       }
     }
     for (const candidate of removable) {
+      await assertSafeReplaceableTarget(candidate.target.installDir)
       await rename(candidate.target.installDir, candidate.backupDir)
       moved.push(candidate)
       if ((await snapshotSkillDirectory(candidate.backupDir)).fingerprint !== candidate.fingerprint) {
@@ -625,6 +628,18 @@ function assertNoTargetCollisions(plan: SuiteInstallPlan): void {
   }
 }
 
+/** Guard a live Suite target; missing targets are allowed, unsafe existing trees are not. */
+async function assertSafeSuiteTarget(targetPath: string): Promise<boolean> {
+  try {
+    await lstat(targetPath)
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === 'ENOENT') return false
+    throw error
+  }
+  await assertSafeReplaceableTarget(targetPath)
+  return true
+}
+
 async function preflightExistingTargets(
   inventory: Inventory,
   registry: string,
@@ -636,9 +651,10 @@ async function preflightExistingTargets(
   for (const member of plan.members) {
     for (const target of targets) {
       const installDir = join(resolve(target.rootDir), member.slug)
+      const exists = await assertSafeSuiteTarget(installDir)
       const owner = inventory.items.find(item =>
         item.targets.some(existing => resolve(existing.installDir) === installDir))
-      if (!owner && await pathExists(installDir)) {
+      if (!owner && exists) {
         throw new CliError(`unmanaged directory already exists at ${installDir}`, EXIT.validation, {
           path: installDir,
           next: 'move the directory or import it with `ai-asset doctor` before installing the Suite'
@@ -657,7 +673,7 @@ async function preflightExistingTargets(
           next: 'enable the installation explicitly before adding Suite ownership'
         })
       }
-      if (owner && ownerTarget && !force && await pathExists(installDir)
+      if (owner && ownerTarget && !force && exists
         && (await snapshotSkillDirectory(installDir)).fingerprint !== ownerTarget.fingerprint) {
         throw new CliError(`local changes detected at ${installDir}`, EXIT.validation, {
           path: installDir,

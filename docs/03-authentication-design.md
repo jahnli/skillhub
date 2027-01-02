@@ -470,11 +470,13 @@ API Token 仍保留，但定位从“CLI 唯一认证方式”调整为“平台
 - 校验：从 `Authorization: Bearer <token>` 提取 → 哈希比对 → 加载关联用户 → 检查用户状态
 - 失败闭合与身份优先级：共享认证过滤器只识别 Bearer scheme。有效 Bearer 覆盖已加载的 Web Session 身份；Bearer 为空、格式错误、未知、过期、已吊销、用户缺失或用户禁用时立即返回 401，即使存在有效 Session 也不得回退。缺少 `Authorization` 头或使用 Basic/其他非 Bearer scheme 时保留有效 Session；若无 Session，公共读接口按匿名访问，`whoami` 返回 401
 - 技能能力：`skill:read`、`skill:submit`、`skill:publish-private`、`skill:manage`、`skill:delete`；
+  通知与审核中心能力：`notification:read`、`notification:manage`、`review:read`、`review:decide`；
   凭据管理另需 `token:manage`，不授予技能能力。
-- Web 创建个人 Token 时只需名称和有效期，不再选择权限。省略 scopes 时默认签发
-  `skill:read`、`skill:publish`、`skill:delete`、`namespace:manage`，包含成员读取能力。
-  默认权限用于 DSH 技能与团队管理，操作仍受账号身份、空间角色和资源状态约束；
-  不默认授予 `token:manage`，API 调用者仍可显式申请更小的 scopes。
+- Web 创建个人 Token 支持服务端默认、只读下载、候选提交、私有发布、完整权限和自定义能力预设。
+  省略 `scopes` 时默认签发 `skill:read`、`skill:publish`、`skill:delete`、`namespace:manage`，
+  包含成员读取能力。完整权限预设通过兼容性的 `skill:publish` 展开 Suite 写入能力，
+  同时包含删除、Token 管理、通知和审核能力。自定义模式只提交用户明确勾选的可发行 scope。
+  所有操作仍受账号身份、空间角色和资源状态约束。
 - CLI Device Flow 与浏览器回跳登录只签发 `skill:read + skill:submit`。
 - 拒绝原因：保留数字 `code`、本地化 `msg` 和 `requestId`，Token 错误另返回稳定
   `errorCode` 与字符串数组 `errorArgs`，不要解析翻译文案来判断能力。
@@ -492,10 +494,18 @@ Token 有效权限 = 账号／空间权限 ∩ Token 有效能力 ∩ 资源状�
 | `skill:publish-private` | 显式确认 PRIVATE 候选发布 |
 | `skill:manage` | 可见范围、归档、yank、撤回审核、标签、扫描重试等技能管理 |
 | `skill:delete` | 删除技能／版本；与标签删除、取消订阅的能力不同 |
+| `notification:read` | 读取当前账号的通知列表和未读数量 |
+| `notification:manage` | 标记已读、全部标记已读和删除当前账号的已读通知 |
+| `review:read` | 读取当前账号按业务角色可见的审核队列、详情和审核文件 |
+| `review:decide` | 执行当前账号按业务角色可执行的通过、驳回和批量审核操作 |
 
 read + submit 可以完成 PRIVATE 上传、送审、版本状态查询，但不能确认私有发布、管理或删除。
 上传改变已有技能可见性时还需 manage，在版本写入前拒绝；PRIVATE 重新发版保持 `UPLOADED`。
 Token 调用上传 PRIVATE 不再触发 SUPER_ADMIN 直发，必须显式确认；会话保留原直发行为。
+
+通知与审核 scope 只控制 API Token 的接口能力上限，不能替代账号平台角色、命名空间成员角色或审核资源级判定。
+审核队列的读取使用 `review:read`，提交审核仍使用 `skill:submit`，撤回审核使用 `skill:manage`。
+设备码和浏览器 CLI 登录固定签发 `skill:read + skill:submit`，不会默认包含通知或审核能力。
 
 保留存量 Token 的既有技能授权；迁移仅剔除旧签发器可写入但未授权的
 `namespace:read` / `namespace:manage` 占位值，不给旧 Token 自动增权。
@@ -509,7 +519,9 @@ Suite／Bundle 原要求 publish 的路由保持旧授权，Suite 删除仍需 d
 越权返回 403 `error.apiToken.scope.escalation`，不会吊销同名旧 Token。
 会话可请求合法能力组合；设备码不接受自定义 scope。
 
-省略 `scopes` 使用上述 DSH 默认权限，响应 `deprecatedDefault=false`；显式空数组不授予能力。
+省略 `scopes` 使用上述 DSH 默认权限，响应 `scopeProfile=default` 和 `deprecatedDefault=false`；
+显式空数组不授予能力。创建、列表和续期响应中的 `scopeProfile` 按实际签发的 scope 集合匹配预设，
+匹配前不展开兼容别名。自定义选择与预设完全相同时也会返回对应预设名，其他组合返回 `custom`。
 历史 Token 保持原授权，默认策略只影响新签发或明确轮换的 Token。
 
 `GET /api/cli/v1/auth/whoami` 返回排序后的 `capabilities`、`legacyCompat`、`expiresAt`；
@@ -555,9 +567,9 @@ Bundle 在创建操作时持久化发起方式和能力快照；恢复与重试�
 | 操作 | 所需权限 | 判定逻辑 |
 |------|---------|---------|
 | 发布技能包 | 账号发布权限，Token 另需 `skill:submit` | 普通用户须为目标空间成员。`semi` 的共享版本须经平台审核，`SUPER_ADMIN` Token 上传私有版本仍需确认 |
-| 提交已有版本进入审核 | `review:submit` | owner 本人，或 namespace `ADMIN` / `OWNER`，或 `SKILL_ADMIN` / `SUPER_ADMIN` |
+| 提交已有版本进入审核 | `review:submit` | 通过写入校验的责任人、空间管理员或平台技能管理员，Token 另需 `skill:submit` |
 | 管理技能（归档/版本管理） | `skill:manage` | namespace ADMIN 以上，或 owner 本人 |
-| 提升到全局 | `skill:promote` | namespace ADMIN 以上，或 owner 本人 |
+| 提升到全局 | `skill:promote` | 通过来源写入校验的责任人、空间管理员或平台技能管理员，见[提升流程](./05-business-flows.md#2-团队技能提升到全局空间派生发布) |
 | 审核技能发布 | `review:approve` | namespace `ADMIN` / `OWNER`，或 `SKILL_ADMIN` / `SUPER_ADMIN`；提交人本人仅 `SUPER_ADMIN` 可审核自己的 review task |
 | 审核提升申请 | `promotion:approve` | 持有 SKILL_ADMIN / SUPER_ADMIN |
 | 隐藏/恢复技能 | `skill:manage` | 仅 `SUPER_ADMIN` |
@@ -566,10 +578,9 @@ Bundle 在创建操作时持久化发起方式和能力快照；恢复与重试�
 | 审批用户准入 | `user:approve` | 持有 USER_ADMIN / SUPER_ADMIN |
 | 查看审计日志 | `audit:read` | 持有 AUDITOR / SUPER_ADMIN |
 
-权限主轴说明：
-- namespace role 是权限主轴，namespace ADMIN 对空间内所有 skill 有完整管理权，不受 owner 限制
-- `owner_id` 语义为"主要维护人"，owner 作为 MEMBER 时仅可管理自己创建的 skill
-- 企业场景人员流动频繁，owner 离职后 namespace ADMIN 仍能完整管理所有技能
+空间治理与内容维护分别检查。个人所有的 Skill 由 `owner_id` 标识所有者，空间所有的 Skill
+由 `maintainer_id` 标识当前维护人。团队责任人离开团队后不能继续凭原身份维护。
+空间管理员保留治理权限，但给空间所有的 Skill 提审或申请提升时，单凭空间角色无法通过来源写入校验。
 
 ### 6.1 审核与提升 API 路径适用范围
 
@@ -581,7 +592,8 @@ Bundle 在创建操作时持久化发起方式和能力快照；恢复与重试�
 | `PUT /api/v1/admin/users/{id}/roles` | 用户角色管理 | USER_ADMIN / SUPER_ADMIN |
 | `POST /api/v1/admin/users/{id}/approve` | 用户准入审批 | USER_ADMIN / SUPER_ADMIN |
 
-当前实现中，审核与提升都走统一 portal API；是否允许操作由服务层根据 namespace role 与 platform role 联合判定，而不是靠分叉路由表达。
+服务层结合空间角色、平台角色和任务状态判断审核权限。API Token 调用统一审核入口通过或驳回任务还需
+`review:decide`，该能力不适用于提升审核。
 
 ## 7. Session 设计
 
@@ -757,7 +769,7 @@ window.location.href = '/oauth2/authorization/github'
 | 接口 | 所需权限 | 判定来源 |
 |------|---------|---------|
 | `POST /api/v1/skills/{ns}/{slug}/star` | 已登录 | Session/Token |
-| `POST /api/v1/reviews` | owner 本人，或 namespace `ADMIN` / `OWNER`，或 `SKILL_ADMIN` / `SUPER_ADMIN` | `skill.owner_id` / `namespace_member.role` / platform roles |
+| `POST /api/v1/reviews` | 通过写入校验的责任人、空间管理员或 `SKILL_ADMIN` / `SUPER_ADMIN`，Token 另需 `skill:submit` | 个人所有者或空间所有 Skill 的在籍维护人、空间角色及平台角色 |
 | `POST .../versions/{ver}/withdraw-review` | 提交人本人 | `review_task.submitted_by` |
 | `PUT /api/v1/skills/{ns}/{slug}/tags/{tag}` | namespace ADMIN 以上 或 owner | `namespace_member.role` 或 `skill.owner_id` |
 | `POST /api/v1/skills/{ns}/{slug}/archive` | namespace ADMIN 以上 或 owner | `namespace_member.role` 或 `skill.owner_id` |
@@ -795,7 +807,7 @@ Spring Security 先加载 Web Session 身份，共享 API token 过滤器随后�
 |------|-------------------|---------|
 | `POST /api/v1/namespaces/{slug}/members` | 该空间 ADMIN 以上 | `namespace_member.role` |
 | `DELETE /api/v1/namespaces/{slug}/members/{userId}` | 该空间 ADMIN 以上 | `namespace_member.role` |
-| `POST /api/v1/promotions` | 该空间 ADMIN 以上 或 owner | `namespace_member.role` 或 `skill.owner_id` |
+| `POST /api/v1/promotions` | 通过来源写入校验的责任人、空间管理员或 `SKILL_ADMIN` / `SUPER_ADMIN` | 来源 Skill 的归属、在籍维护人、空间和平台角色。API Token 不支持此路由 |
 
 ### 10.6 Compatibility API（Bearer Token 认证）
 

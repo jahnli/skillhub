@@ -12892,6 +12892,7 @@ export interface components {
             expiresAt?: string;
             lastUsedAt?: string;
             capabilities?: string[];
+            scopeProfile?: string;
             legacyCompat?: boolean;
         };
         EntitlementMappingUpdateRequest: {
@@ -14613,6 +14614,7 @@ export interface components {
             createdAt?: string;
             expiresAt?: string;
             capabilities?: string[];
+            scopeProfile?: string;
             legacyCompat?: boolean;
             deprecatedDefault?: boolean;
         };

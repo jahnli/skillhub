@@ -82,8 +82,18 @@ Token 与会话共享资源／治理权限检查，但账号或空间角色不�
 | 删除技能或内容版本 | `skill:delete` |
 | `PUT/DELETE .../subscription`、我的空间及角色 | `skill:read` |
 | `/api/v1/tokens` 创建／列表、吊销和续期 | `token:manage` |
+| `GET /api/{v1,web}/notifications`、`GET .../unread-count` | `notification:read` |
+| `PUT /api/{v1,web}/notifications/*/read`、`PUT .../read-all`、`DELETE .../*` | `notification:manage` |
+| `GET /api/{v1,web}/reviews` 及审核详情、文件、同步资料读取接口 | `review:read` |
+| `POST /api/{v1,web}/reviews/*/approve`、`reject`、`batch-preview`、`batch-decide` | `review:decide` |
+| `POST /api/{v1,web}/reviews` 提交审核任务 | `skill:submit` |
+| `POST /api/{v1,web}/reviews/*/withdraw` | `skill:manage` |
 | 原要求 publish 的 Suite／Bundle 路由（含 Suite 标签和 Bundle operation GET） | 兼容 publish 展开 |
 | Suite 删除 | `skill:delete`，不改变既有授权 |
+
+专用的 `/api/{v1,web}/suites/reviews/*/approve` 和 `reject` 只接受网页登录会话。
+统一审核入口 `/api/{v1,web}/reviews/*` 也能处理存量套件待审任务。使用 Token 时，单项通过或驳回需
+`review:decide`，撤回需 `skill:manage`，并须满足套件本身的权限和状态要求。批量审核不接受套件任务。
 
 普通技能读取保留旧路由授权，不统一新增 read 要求，资源可见性仍生效。
 read + submit 可上传 PRIVATE 候选、送审和查询状态；确认／管理／删除返回 403，状态不变。
@@ -456,7 +466,8 @@ Token 写入需 `skill:manage`，仍需维护权限。扩大范围走统一审�
 能力在兼容别名展开后比较，创建／轮换／续期都不能越过调用 Token 的能力或到期时间。
 省略 scopes 默认签发 read + publish + delete + namespace:manage（隐含 namespace:read），
 响应 `deprecatedDefault=false`；不默认授予 token:manage，操作仍受账号与空间角色约束。
-显式空数组不授予能力。创建／列表响应提供 `capabilities` 和 `legacyCompat`。
+显式空数组不授予能力。创建、列表和续期响应提供 `capabilities`、`legacyCompat` 和 `scopeProfile`。
+`scopeProfile` 按实际签发的 scope 集合匹配，取值为 `default`、`readonly`、`candidate`、`private`、`full` 或 `custom`。
 
 `GET /api/cli/v1/auth/whoami` 返回当前身份和 `capabilities`（排序数组，session 为 null）、
 `legacyCompat`、`expiresAt`，不需要 token:manage，也不返回其他 Token。
@@ -585,7 +596,7 @@ Admin API 按最小权限拆分，不再统一要求 SUPER_ADMIN：
 | POST | `/api/v1/reviews/{id}/approve` | 空间管理员审核通过 |
 | POST | `/api/v1/reviews/{id}/reject` | 空间管理员审核拒绝 |
 | POST | `/api/v1/promotions` | 首次提升或再次提交已发布团队版本；后者自动关联原全局技能，均需平台审核 |
-| POST | `/api/v1/promotion-revocations` | 来源 owner 或 namespace 管理员申请撤销提升 |
+| POST | `/api/v1/promotion-revocations` | 申请撤销提升。来源为空间所有的 Skill 时，在籍维护人可申请，权限与副本校验见[提升流程](./05-business-flows.md#2-团队技能提升到全局空间派生发布) |
 
 成员列表在通过空间访问检查后，随每个已关联账号返回头像资料卡 `card`。其中 `platformRoles` 是平台角色，成员的空间角色仍在 `role` 字段。两页共用封面、公司、部门路径及任职资料的字段映射。探亲地仅向用户管理员和超级管理员返回，入职日期、手机号、出生日期和民族仅向超级管理员返回。账号缺失时省略 `card`。
 
