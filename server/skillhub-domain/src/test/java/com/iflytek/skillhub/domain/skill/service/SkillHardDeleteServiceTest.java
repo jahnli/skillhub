@@ -6,7 +6,6 @@ import com.iflytek.skillhub.domain.report.SkillReportRepository;
 import com.iflytek.skillhub.domain.review.PromotionRequestRepository;
 import com.iflytek.skillhub.domain.review.ReviewTaskRepository;
 import com.iflytek.skillhub.domain.security.SecurityScanService;
-import com.iflytek.skillhub.domain.shared.exception.DomainBadRequestException;
 import com.iflytek.skillhub.domain.skill.Skill;
 import com.iflytek.skillhub.domain.skill.SkillFile;
 import com.iflytek.skillhub.domain.skill.SkillFileRepository;
@@ -38,7 +37,6 @@ import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @ExtendWith(MockitoExtension.class)
 class SkillHardDeleteServiceTest {
@@ -131,7 +129,7 @@ class SkillHardDeleteServiceTest {
         inOrder.verify(skillRepository).flush();
         inOrder.verify(skillVersionRepository).deleteBySkillId(7L);
         verify(reviewTaskRepository).deleteBySkillId(7L);
-        verify(promotionRequestRepository).deleteBySourceSkillIdOrTargetSkillId(7L, 7L);
+        verify(promotionRequestRepository).deleteBySourceSkillId(7L);
         verify(skillTagRepository).deleteBySkillId(7L);
         verify(skillStarRepository).deleteBySkillId(7L);
         verify(skillReviewRepository).deleteBySkillId(7L);
@@ -220,7 +218,7 @@ class SkillHardDeleteServiceTest {
     }
 
     @Test
-    void revokedTargetKeepsSharedSourceObjectAndPromotionHistory() {
+    void hardDeleteKeepsSharedSourceObjectAndDetachesTarget() {
         Skill target = new Skill(9L, "demo-skill", "owner-1", SkillVisibility.PUBLIC);
         setField(target, "id", 7L);
         SkillVersion version = new SkillVersion(7L, "1.0.0", "owner-1");
@@ -233,27 +231,26 @@ class SkillHardDeleteServiceTest {
         given(skillFileRepository.existsByStorageKeyAndVersionIdNotIn(eq("source/shared/SKILL.md"), eq(List.of(22L))))
                 .willReturn(true);
 
-        service.hardDeleteRevokedPromotionTarget(target, "semi", "admin-1", null, null);
+        service.hardDeleteSkill(target, "semi", "admin-1", null, null);
 
         verify(objectStorageService).deleteObjects(argThat(keys ->
                 !keys.contains("source/shared/SKILL.md")
                         && keys.contains("target/unique/README.md")
                         && keys.contains("packages/7/22/bundle.zip")));
-        verify(promotionRequestRepository, never()).deleteBySourceSkillIdOrTargetSkillId(7L, 7L);
-        verify(auditLogService).record(eq("admin-1"), eq("REVOKE_PROMOTION_TARGET"),
+        verify(promotionRequestRepository).detachDeletedTarget(7L);
+        verify(auditLogService).record(eq("admin-1"), eq("DELETE_SKILL_HARD"),
                 eq("SKILL"), eq(7L), eq(null), eq(null), eq(null),
                 eq("{\"namespaceId\":9,\"slug\":\"demo-skill\"}"));
     }
 
     @Test
-    void ordinaryHardDeleteCannotBypassRevocationReviewForDerivedTarget() {
+    void ordinaryHardDeleteAllowsHistoricalTarget() {
         Skill target = new Skill(9L, "demo-skill", "owner-1", SkillVisibility.PUBLIC);
         setField(target, "id", 7L);
         target.setSourceSkillId(3L);
 
-        assertThatThrownBy(() -> service.hardDeleteSkill(target, "semi", "owner-1", null, null))
-                .isInstanceOf(DomainBadRequestException.class);
-        verify(skillRepository, never()).delete(target);
+        service.hardDeleteSkill(target, "semi", "owner-1", null, null);
+        verify(skillRepository).delete(target);
     }
 
     private void setField(Object target, String fieldName, Object value) {

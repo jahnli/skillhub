@@ -23,9 +23,9 @@
 新调用链必须保留所需语义。匿名下载等场景应遵循原契约，不能自行伪造用户身份。
 找不到原记录或业务文档与实现不一致时报告缺口，不能宣称已有覆盖，也不借规范整理擅自新增业务政策。
 
-具体参考：[PromotionPortalAppServiceTest](../../../server/skillhub-app/src/test/java/com/iflytek/skillhub/service/PromotionPortalAppServiceTest.java)
-的 `approvePromotion_recordsSelfReviewAuditDetailForSuperAdminSelfApproval`：除了调用成功，
-还验证 `PROMOTION_APPROVE`、`PROMOTION_REQUEST`、目标 ID、操作者与 `selfReview` 明细。
+可参考 [PromotionApprovalFlowIntegrationTest](../../../server/skillhub-app/src/test/java/com/iflytek/skillhub/controller/portal/PromotionApprovalFlowIntegrationTest.java)
+中的 `retirementClosesOnlyPendingPromotionsAndAuditsEachOnce`。该测试验证一次性迁移逐条写入 `PROMOTION_REJECT`，
+核对目标类型、申请 ID、系统处理原因及空操作者，并检查重复执行时不会追加相同审计。
 [AuditLogService](../../../server/skillhub-domain/src/main/java/com/iflytek/skillhub/domain/audit/AuditLogService.java)
 及其 [测试](../../../server/skillhub-domain/src/test/java/com/iflytek/skillhub/domain/audit/AuditLogServiceTest.java)
 是公共记录入口，不要在各服务自行拼接另一套审计持久化方式。

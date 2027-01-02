@@ -55,7 +55,7 @@ export function NotificationsPage() {
   const [activeCategory, setActiveCategory] = useState<Category>('ALL')
 
   const categoryParam = activeCategory === 'ALL' ? undefined : activeCategory
-  const { data, isLoading } = useNotificationList(user?.userId, page, PAGE_SIZE, categoryParam)
+  const { data, isPending, isError } = useNotificationList(user?.userId, page, PAGE_SIZE, categoryParam)
   const markAllRead = useMarkAllRead(user?.userId)
   const markRead = useMarkRead(user?.userId)
   const deleteRead = useDeleteReadNotification(user?.userId)
@@ -117,12 +117,15 @@ export function NotificationsPage() {
       </div>
 
       {/* Content */}
-      {isLoading ? (
-        <div className="space-y-3">
+      {isPending ? (
+        <div role="status" className="space-y-3">
+          <span className="sr-only">{t('common.loading')}</span>
           {Array.from({ length: 5 }).map((_, i) => (
             <div key={i} className="h-16 animate-shimmer rounded-xl" />
           ))}
         </div>
+      ) : isError && notifications.length === 0 ? (
+        <Card role="alert" className="p-12 text-center text-destructive">{t('notification.loadFailed')}</Card>
       ) : notifications.length === 0 ? (
         <Card className="p-12 text-center text-muted-foreground">{t('notification.empty')}</Card>
       ) : (

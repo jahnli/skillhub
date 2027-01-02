@@ -52,7 +52,7 @@ class MySkillManagementPostgresTest {
     Namespace team;
     Namespace global;
     @BeforeEach void setup() {
-        query = new JpaMySkillQueryRepository(mock(NamespaceRepository.class), mock(PromotionRequestRepository.class),
+        query = new JpaMySkillQueryRepository(mock(NamespaceRepository.class),
                 mock(SkillLifecycleProjectionService.class), null, skill -> true);
         access = NamespaceAccessTestSupport.manual(members);
         ReflectionTestUtils.setField(query, "entityManager", entities);
@@ -83,7 +83,7 @@ class MySkillManagementPostgresTest {
     }
     java.util.Map<Long, com.iflytek.skillhub.dto.SkillSummaryResponse.ManagementState> states(
             List<Skill> skills, String userId) {
-        return query.getManagementStates(skills, userId, roles(userId));
+        return query.getManagementStates(skills, userId);
     }
     @Test
     void personalUploadListRequiresMembershipAndCountsOnlyTheAuthorsSkillsInThisNamespace() {
@@ -146,9 +146,8 @@ class MySkillManagementPostgresTest {
         entities.flush();
         var statistics = entities.getEntityManagerFactory().unwrap(SessionFactory.class).getStatistics();
         statistics.setStatisticsEnabled(true);
-        var accessible = roles("owner");
         long before = statistics.getPrepareStatementCount();
-        var states = query.getManagementStates(List.of(first, second), "owner", accessible);
+        var states = query.getManagementStates(List.of(first, second), "owner");
         assertThat(statistics.getPrepareStatementCount() - before).isEqualTo(1);
         assertThat(states.keySet()).containsExactlyInAnyOrder(first.getId(), second.getId());
         assertThat(states.get(first.getId()).requestedVisibility()).isEqualTo("PUBLIC");
@@ -166,7 +165,7 @@ class MySkillManagementPostgresTest {
         assertThat(states(List.of(first), "owner")
                 .get(first.getId()).reviewTaskId()).isNull();
     }
-    @Test void actualSourceIdentityDrivesLinksAndNeverSameSlugOrForeignOwner() {
+    @Test void globalManagementStateDoesNotDependOnFormerSourceOwner() {
         Skill source = skill(team, "original");
         Skill unrelated = skill(team, "same-name");
         Skill copy = skill(global, "same-name");
@@ -174,17 +173,10 @@ class MySkillManagementPostgresTest {
         copy.setSourceSkillId(source.getId());
         entities.flush();
         var states = states(List.of(source, copy, unrelated), "owner");
-        assertThat(states.get(source.getId()).promotionRole()).isEqualTo("TEAM_SOURCE");
-        assertThat(states.get(source.getId()).relatedNamespace()).isEqualTo(global.getSlug());
-        assertThat(states.get(copy.getId()).promotionRole()).isEqualTo("GLOBAL_COPY");
-        assertThat(states.get(copy.getId()).relatedSlug()).isEqualTo(source.getSlug());
-        assertThat(states.get(unrelated.getId()).promotionRole()).isNull();
+        assertThat(states.get(copy.getId())).isEqualTo(states.get(unrelated.getId()));
         ReflectionTestUtils.setField(source, "ownerId", "other");
         entities.flush();
-        var hidden = states(List.of(copy), "owner").get(copy.getId());
-        assertThat(hidden.promotionRole()).isEqualTo("GLOBAL_COPY");
-        assertThat(hidden.relatedNamespace()).isNull();
-        assertThat(hidden.relatedSlug()).isNull();
+        assertThat(states(List.of(copy), "owner").get(copy.getId())).isEqualTo(states.get(copy.getId()));
     }
     @Test void pendingFilterPagesAndCountsScopeAndContentOnceAndRespectsOwnership() {
         entities.persist(new NamespaceMember(team.getId(), "owner", NamespaceRole.OWNER));
@@ -321,7 +313,7 @@ class MySkillManagementPostgresTest {
         assertThat(query.findPendingSkills("owner", null, team.getId(), accessible, page).getContent())
                 .extracting(Skill::getId)
                 .containsExactly(pending.getId());
-        assertThat(query.getManagementStates(List.of(published), "owner", accessible))
+        assertThat(query.getManagementStates(List.of(published), "owner"))
                 .containsKey(published.getId());
     }
     Skill published(Skill skill) {
@@ -366,48 +358,8 @@ class MySkillManagementPostgresTest {
         var mapper = new com.fasterxml.jackson.databind.ObjectMapper();
         assertThat(mapper.readTree(mapper.writeValueAsString(summary)).has("managementState")).isFalse();
         var managed = summary.withManagementState(new com.iflytek.skillhub.dto.SkillSummaryResponse.ManagementState(
-                "PUBLIC", 42L, null, null, null));
+                "PUBLIC", 42L, false));
         assertThat(mapper.readTree(mapper.writeValueAsString(managed)).path("managementState")
                 .path("requestedVisibility").asText()).isEqualTo("PUBLIC");
-    }
-    @Test void privateGlobalCopyKeepsSourceRelationshipAndNamespaceOnlyCopyRequiresMembership() {
-        Skill source = skill(team, "source-to-global");
-        Skill copy = skill(global, "global-copy");
-        copy.setVisibility(SkillVisibility.PRIVATE);
-        copy.setSourceSkillId(source.getId());
-        entities.flush();
-        var privateState = states(List.of(source), "owner").get(source.getId());
-        assertThat(privateState.promotionRole()).isEqualTo("TEAM_SOURCE");
-        assertThat(privateState.relatedNamespace()).isEqualTo(global.getSlug());
-        assertThat(privateState.relatedSlug()).isEqualTo(copy.getSlug());
-        copy.setVisibility(SkillVisibility.NAMESPACE_ONLY);
-        entities.flush();
-        var restricted = states(List.of(source), "owner").get(source.getId());
-        assertThat(restricted.promotionRole()).isEqualTo("TEAM_SOURCE");
-        assertThat(restricted.relatedNamespace()).isNull();
-        assertThat(restricted.relatedSlug()).isNull();
-        entities.persist(new NamespaceMember(global.getId(), "owner", NamespaceRole.MEMBER));
-        entities.flush();
-        var memberState = states(List.of(source), "owner").get(source.getId());
-        assertThat(memberState.promotionRole()).isEqualTo("TEAM_SOURCE");
-        assertThat(memberState.relatedSlug()).isEqualTo(copy.getSlug());
-        copy.setHidden(true);
-        entities.flush();
-        assertThat(states(List.of(source), "owner").get(source.getId()).relatedSlug()).isNull();
-    }
-    @Test void namespaceOnlySourceRequiresMembershipAndArchivedSourceNeverLeaksCoordinates() {
-        Skill source = skill(team, "scoped-source");
-        Skill copy = skill(global, "scoped-copy");
-        copy.setVisibility(SkillVisibility.PUBLIC);
-        copy.setSourceSkillId(source.getId());
-        source.setVisibility(SkillVisibility.NAMESPACE_ONLY);
-        entities.flush();
-        assertThat(states(List.of(copy), "owner").get(copy.getId()).relatedSlug()).isNull();
-        entities.persist(new NamespaceMember(team.getId(), "owner", NamespaceRole.MEMBER));
-        entities.flush();
-        assertThat(states(List.of(copy), "owner").get(copy.getId()).relatedSlug()).isEqualTo(source.getSlug());
-        team.setStatus(NamespaceStatus.ARCHIVED);
-        entities.flush();
-        assertThat(states(List.of(copy), "owner").get(copy.getId()).relatedNamespace()).isNull();
     }
 }

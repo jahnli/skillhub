@@ -157,15 +157,17 @@ else
   echo "PASS: authenticated with the local mock administrator"
 fi
 
-cat > "$WORK_DIR/SKILL.md" <<EOF
+publish_member_version() {
+  local member_version="$1" PUBLISH_RESPONSE SKILL_DETAIL
+  cat > "$WORK_DIR/SKILL.md" <<EOF
 ---
 name: $SKILL_NAME
 description: Temporary member for the Skill Suite smoke test
-version: 1.0.0
+version: $member_version
 ---
 # Suite smoke member
 EOF
-python3 - "$WORK_DIR" <<'PY'
+  python3 - "$WORK_DIR" <<'PY'
 from pathlib import Path
 import sys
 import zipfile
@@ -175,36 +177,41 @@ with zipfile.ZipFile(root / "member.zip", "w", zipfile.ZIP_DEFLATED) as archive:
     archive.write(root / "SKILL.md", "SKILL.md")
 PY
 
-PUBLISH_RESPONSE="$(curl -sS -b "$COOKIE_FILE" -c "$COOKIE_FILE" \
-  "${AUTH_HEADERS[@]}" -H "X-XSRF-TOKEN: $CSRF_TOKEN" \
-  -F "file=@$WORK_DIR/member.zip;type=application/zip" -F "visibility=PUBLIC" \
-  "$BASE_URL/api/web/skills/semi/publish")"
-assert_code "publish the temporary member Skill" "$PUBLISH_RESPONSE" 0
-SKILL_ID="$(json_field "$PUBLISH_RESPONSE" data.skillId)"
-SKILL_SLUG="$(json_field "$PUBLISH_RESPONSE" data.slug)"
+  PUBLISH_RESPONSE="$(curl -sS -b "$COOKIE_FILE" -c "$COOKIE_FILE" \
+    "${AUTH_HEADERS[@]}" -H "X-XSRF-TOKEN: $CSRF_TOKEN" \
+    -F "file=@$WORK_DIR/member.zip;type=application/zip" -F "visibility=PUBLIC" \
+    "$BASE_URL/api/web/skills/semi/publish")"
+  assert_code "publish member Skill $member_version" "$PUBLISH_RESPONSE" 0
+  SKILL_ID="$(json_field "$PUBLISH_RESPONSE" data.skillId)"
+  SKILL_SLUG="$(json_field "$PUBLISH_RESPONSE" data.slug)"
 
-SKILL_DETAIL=""
-for _ in $(seq 1 60); do
-  SKILL_DETAIL="$(curl -sS -b "$COOKIE_FILE" -c "$COOKIE_FILE" \
-    "${AUTH_HEADERS[@]}" "$BASE_URL/api/web/skills/semi/$SKILL_SLUG")"
-  SKILL_VERSION_ID="$(JSON_INPUT="$SKILL_DETAIL" python3 - <<'PY'
+  local member_version_id=""
+  for _ in $(seq 1 60); do
+    SKILL_DETAIL="$(curl -sS -b "$COOKIE_FILE" -c "$COOKIE_FILE" \
+      "${AUTH_HEADERS[@]}" "$BASE_URL/api/web/skills/semi/$SKILL_SLUG")"
+    member_version_id="$(JSON_INPUT="$SKILL_DETAIL" python3 - "$member_version" <<'PY'
 import json
 import os
+import sys
 
 data = json.loads(os.environ["JSON_INPUT"]).get("data") or {}
 versions = [data.get("headlineVersion") or {}, data.get("ownerPreviewVersion") or {}]
-match = next((item for item in versions if item.get("version") == "1.0.0" and item.get("status") == "PUBLISHED"), {})
+match = next((item for item in versions if item.get("version") == sys.argv[1] and item.get("status") == "PUBLISHED"), {})
 print(match.get("id", ""))
 PY
 )"
-  [[ -n "$SKILL_VERSION_ID" ]] && break
-  sleep 1
-done
-if [[ -z "$SKILL_VERSION_ID" ]]; then
-  echo "FAIL: member Skill did not become PUBLISHED within 60 seconds"
-  exit 1
-fi
-echo "PASS: member Skill is published and downloadable"
+    [[ -n "$member_version_id" ]] && break
+    sleep 1
+  done
+  if [[ -z "$member_version_id" ]]; then
+    echo "FAIL: member Skill did not become PUBLISHED within 60 seconds"
+    exit 1
+  fi
+  echo "PASS: member Skill $member_version is published"
+  SKILL_VERSION_ID="$member_version_id"
+}
+
+publish_member_version 1.0.0
 
 SUITE_PAYLOAD="$(python3 - "$SUITE_SLUG" "$SKILL_SLUG" "$SKILL_VERSION_ID" <<'PY'
 import json
@@ -377,10 +384,18 @@ assert_code "restore the archived member Skill" "$UNARCHIVE_RESPONSE" 0
 assert_suite_availability "load the Suite after its archived member is restored" true
 assert_install_plan_available "restored archived member allows a new install plan" "unarchived-$TOKEN"
 
-YANK_RESPONSE="$(curl -sS -b "$COOKIE_FILE" -c "$COOKIE_FILE" \
-  "${AUTH_HEADERS[@]}" -H "X-XSRF-TOKEN: $CSRF_TOKEN" \
-  -H "Content-Type: application/json" -X POST \
-  "$BASE_URL/api/v1/admin/skills/versions/$SKILL_VERSION_ID/yank" -d '{"reason":"suite smoke"}')"
+yank_member_version() {
+  curl -sS -b "$COOKIE_FILE" -c "$COOKIE_FILE" \
+    "${AUTH_HEADERS[@]}" -H "X-XSRF-TOKEN: $CSRF_TOKEN" \
+    -H "Content-Type: application/json" -X POST \
+    "$BASE_URL/api/v1/admin/skills/versions/$1/yank" -d '{"reason":"suite smoke"}'
+}
+
+PINNED_VERSION_ID="$SKILL_VERSION_ID"
+assert_code "reject yanking the last published member version" "$(yank_member_version "$PINNED_VERSION_ID")" 400
+assert_suite_availability "the Suite remains available after a rejected yank" true
+publish_member_version 1.0.1
+YANK_RESPONSE="$(yank_member_version "$PINNED_VERSION_ID")"
 assert_code "yank the exact member version" "$YANK_RESPONSE" 0
 assert_suite_availability "load the Suite after its exact member version is yanked" false VERSION_UNAVAILABLE
 assert_install_plan_rejected "yanked member blocks a new install plan" "yanked-$TOKEN"

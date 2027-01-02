@@ -534,11 +534,11 @@ class SkillHandoverConcurrencyPostgresTest {
     }
 
     @Test
-    void personalTransferPreservesTheSourceAndCopyAndCanBeTransferredBack() throws Exception {
+    void concurrentTransferOnlyChangesSelectedSkill() throws Exception {
         Fixture base = fixtureWithoutRequest("transfer");
         Skill copy = promotedCopy(base);
         Long publishedId = reload(base.skillId()).getLatestVersionId();
-        assertThat(handover.eligibleKinds(copy.getId(), base.ownerId())).isEmpty();
+        assertThat(handover.eligibleKinds(copy.getId(), base.ownerId())).contains(SkillHandoverKind.TRANSFER);
         assertThat(handover.eligibleKinds(base.skillId(), base.ownerId())).containsExactly(SkillHandoverKind.TRANSFER);
         CountDownLatch start = new CountDownLatch(1);
         java.util.concurrent.Callable<Boolean> transfer = () -> {
@@ -558,36 +558,38 @@ class SkillHandoverConcurrencyPostgresTest {
                     .containsExactlyInAnyOrder(true, false);
         }
         assertThat(requests.findByToUserId(base.recipientId(), Pageable.unpaged())).isEmpty();
-        for (Long id : List.of(base.skillId(), copy.getId())) {
-            Skill after = reload(id);
-            assertThat(after.getOwnershipType()).isEqualTo(SkillOwnershipType.USER);
-            assertThat(after.getOwnerId()).isEqualTo(base.recipientId());
-            assertThat(after.getMaintainerId()).isNull();
-            assertThat(after.getOwnershipRevision()).isEqualTo(1);
-            assertThat(responsibility.isResponsible(after, base.ownerId())).isFalse();
-            assertThat(responsibility.isResponsible(after, base.recipientId())).isTrue();
-        }
+        Skill after = reload(base.skillId());
+        assertThat(after.getOwnershipType()).isEqualTo(SkillOwnershipType.USER);
+        assertThat(after.getOwnerId()).isEqualTo(base.recipientId());
+        assertThat(after.getMaintainerId()).isNull();
+        assertThat(after.getOwnershipRevision()).isEqualTo(1);
+        assertThat(responsibility.isResponsible(after, base.ownerId())).isFalse();
+        assertThat(responsibility.isResponsible(after, base.recipientId())).isTrue();
         assertThat(reload(base.skillId()).getLatestVersionId()).isEqualTo(publishedId);
         assertThat(reload(copy.getId()).getSourceSkillId()).isEqualTo(base.skillId());
-        assertThat(audits.search(base.ownerId(), "SKILL_OWNERSHIP_TRANSFERRED", Pageable.unpaged()).getTotalElements()).isEqualTo(2);
-        handover.transfer(base.skillId(), base.ownerId(), base.recipientId(), null);
         assertThat(reload(copy.getId()).getOwnerId()).isEqualTo(base.ownerId());
-        assertThat(reload(base.skillId()).getOwnershipRevision()).isEqualTo(2);
+        assertThat(reload(copy.getId()).getOwnershipRevision()).isZero();
+        assertThat(audits.search(base.ownerId(), "SKILL_OWNERSHIP_TRANSFERRED", Pageable.unpaged()).getTotalElements()).isEqualTo(1);
+        handover.transfer(base.skillId(), base.ownerId(), base.recipientId(), null);
+        handover.transfer(copy.getId(), base.recipientId(), base.ownerId(), null);
+        assertThat(reload(copy.getId()).getOwnerId()).isEqualTo(base.recipientId());
+        assertThat(reload(base.skillId()).getOwnerId()).isEqualTo(base.ownerId());
     }
 
     @Test
-    void archivedSameNameInGlobalBlocksTransferWithoutChangingEitherOwner() {
+    void archivedSameNameInGlobalOnlyBlocksGlobalTransfer() {
         Fixture base = fixtureWithoutRequest("duplicate");
         Skill copy = promotedCopy(base);
         Skill conflict = new Skill(copy.getNamespaceId(), copy.getSlug(), base.recipientId(), SkillVisibility.PRIVATE);
         conflict.setStatus(SkillStatus.ARCHIVED);
         skills.saveAndFlush(conflict);
+        transfer(base);
         var error = org.junit.jupiter.api.Assertions.assertThrows(DomainConflictException.class,
-                () -> transfer(base));
+                () -> handover.transfer(copy.getId(), base.recipientId(), base.ownerId(), null));
         assertThat(error.messageCode()).isEqualTo("error.skill.transfer.sameSlug");
         assertThat(error.messageArgs()).containsExactly("global", "text-stats");
         assertThat(handover.pendingForSkill(base.skillId())).isEmpty();
-        assertThat(reload(base.skillId()).getOwnerId()).isEqualTo(base.ownerId());
+        assertThat(reload(base.skillId()).getOwnerId()).isEqualTo(base.recipientId());
         assertThat(reload(copy.getId()).getOwnerId()).isEqualTo(base.ownerId());
     }
 

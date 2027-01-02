@@ -1,7 +1,6 @@
 package com.iflytek.skillhub.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.when;
@@ -11,8 +10,6 @@ import com.iflytek.skillhub.domain.governance.GovernanceNotificationService;
 import com.iflytek.skillhub.domain.report.SkillReport;
 import com.iflytek.skillhub.domain.report.SkillReportRepository;
 import com.iflytek.skillhub.domain.report.SkillReportStatus;
-import com.iflytek.skillhub.domain.review.PromotionRequest;
-import com.iflytek.skillhub.domain.review.PromotionRequestRepository;
 import com.iflytek.skillhub.domain.review.ReviewTask;
 import com.iflytek.skillhub.domain.review.ReviewTaskRepository;
 import com.iflytek.skillhub.domain.review.ReviewTaskStatus;
@@ -40,9 +37,6 @@ class GovernanceWorkbenchAppServiceTest {
     private ReviewTaskRepository reviewTaskRepository;
 
     @Mock
-    private PromotionRequestRepository promotionRequestRepository;
-
-    @Mock
     private SkillReportRepository skillReportRepository;
 
     @Mock
@@ -60,7 +54,6 @@ class GovernanceWorkbenchAppServiceTest {
     void setUp() {
         service = new GovernanceWorkbenchAppService(
                 reviewTaskRepository,
-                promotionRequestRepository,
                 skillReportRepository,
                 governanceQueryRepository,
                 adminAuditLogAppService,
@@ -72,8 +65,6 @@ class GovernanceWorkbenchAppServiceTest {
     void summary_returnsAllPendingCountsForPlatformGovernor() {
         when(reviewTaskRepository.findByStatus(ReviewTaskStatus.PENDING, PageRequest.of(0, 100)))
                 .thenReturn(new PageImpl<>(List.of(createReviewTask(1L, 11L, 101L, "owner"))));
-        when(promotionRequestRepository.findByStatus(ReviewTaskStatus.PENDING, PageRequest.of(0, 100)))
-                .thenReturn(new PageImpl<>(List.of(createPromotionRequest(2L, 101L, 12L, "owner"))));
         when(skillReportRepository.findByStatus(SkillReportStatus.PENDING, PageRequest.of(0, 100)))
                 .thenReturn(new PageImpl<>(List.of(createReport(3L, 101L, 11L, "reporter"))));
         when(governanceNotificationService.countUnreadNotifications("admin")).thenReturn(4L);
@@ -81,7 +72,7 @@ class GovernanceWorkbenchAppServiceTest {
         GovernanceSummaryResponse response = service.getSummary("admin", Map.of(), Set.of("SKILL_ADMIN"));
 
         assertThat(response.pendingReviews()).isEqualTo(1);
-        assertThat(response.pendingPromotions()).isEqualTo(1);
+        assertThat(response.pendingPromotions()).isZero();
         assertThat(response.pendingReports()).isEqualTo(1);
         assertThat(response.unreadNotifications()).isEqualTo(4);
     }
@@ -105,15 +96,12 @@ class GovernanceWorkbenchAppServiceTest {
     }
 
     @Test
-    void listInbox_combinesReviewPromotionAndReportItems() {
+    void listInbox_combinesReviewAndReportItems() {
         ReviewTask reviewTask = createReviewTask(1L, 11L, 101L, "owner");
-        PromotionRequest promotionRequest = createPromotionRequest(2L, 101L, 12L, "owner");
         SkillReport report = createReport(3L, 101L, 11L, "reporter");
 
         when(reviewTaskRepository.findByStatus(ReviewTaskStatus.PENDING, PageRequest.of(0, 20)))
                 .thenReturn(new PageImpl<>(List.of(reviewTask)));
-        when(promotionRequestRepository.findByStatus(ReviewTaskStatus.PENDING, PageRequest.of(0, 20)))
-                .thenReturn(new PageImpl<>(List.of(promotionRequest)));
         when(skillReportRepository.findByStatus(SkillReportStatus.PENDING, PageRequest.of(0, 20)))
                 .thenReturn(new PageImpl<>(List.of(report)));
         when(governanceQueryRepository.getReviewInboxItems(List.of(reviewTask)))
@@ -122,16 +110,6 @@ class GovernanceWorkbenchAppServiceTest {
                         1L,
                         "team-a/skill-a@1.0.0",
                         "Pending review",
-                        "2026-03-16T02:00:00Z",
-                        "team-a",
-                        "skill-a"
-                )));
-        when(governanceQueryRepository.getPromotionInboxItems(List.of(promotionRequest)))
-                .thenReturn(List.of(new GovernanceInboxItemResponse(
-                        "PROMOTION",
-                        2L,
-                        "team-a/skill-a@1.0.0",
-                        "Promote to @semi",
                         "2026-03-16T02:00:00Z",
                         "team-a",
                         "skill-a"
@@ -149,8 +127,8 @@ class GovernanceWorkbenchAppServiceTest {
 
         PageResponse<?> response = service.listInbox("admin", Map.of(), Set.of("SKILL_ADMIN"), null, 0, 20);
 
-        assertThat(response.total()).isEqualTo(3);
-        assertThat(response.items()).hasSize(3);
+        assertThat(response.total()).isEqualTo(2);
+        assertThat(response.items()).hasSize(2);
     }
 
     @Test
@@ -289,13 +267,6 @@ class GovernanceWorkbenchAppServiceTest {
         ReviewTask task = new ReviewTask(skillVersionId, namespaceId, submittedBy);
         setField(task, "id", id);
         return task;
-    }
-
-    private PromotionRequest createPromotionRequest(Long id, Long sourceVersionId, Long targetNamespaceId, String submittedBy) {
-        PromotionRequest request = new PromotionRequest(sourceVersionId, sourceVersionId, targetNamespaceId, submittedBy);
-        setField(request, "id", id);
-        setField(request, "sourceSkillId", sourceVersionId);
-        return request;
     }
 
     private SkillReport createReport(Long id, Long skillId, Long namespaceId, String reporterId) {

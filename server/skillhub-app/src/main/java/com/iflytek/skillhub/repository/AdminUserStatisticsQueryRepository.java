@@ -56,10 +56,6 @@ public class AdminUserStatisticsQueryRepository {
                 SELECT r.submittedBy, COUNT(r) FROM ReviewTask r
                 WHERE r.submittedBy IN :userIds AND r.status = :pending GROUP BY r.submittedBy
                 """, userIds, Map.of("pending", ReviewTaskStatus.PENDING));
-        var promotions = counts("""
-                SELECT p.submittedBy, COUNT(p) FROM PromotionRequest p
-                WHERE p.submittedBy IN :userIds AND p.status = :pending GROUP BY p.submittedBy
-                """, userIds, Map.of("pending", ReviewTaskStatus.PENDING));
 
         Map<String, Long> recentVersions = new LinkedHashMap<>();
         Map<String, Instant> lastPublished = new LinkedHashMap<>();
@@ -84,7 +80,7 @@ public class AdminUserStatisticsQueryRepository {
                     downloads.getOrDefault(userId, 0L), lastPublished.get(userId),
                     stars.getOrDefault(userId, 0L), subscriptions.getOrDefault(userId, 0L),
                     recentVersions.getOrDefault(userId, 0L), suites.getOrDefault(userId, 0L),
-                    reviews.getOrDefault(userId, 0L) + promotions.getOrDefault(userId, 0L)));
+                    reviews.getOrDefault(userId, 0L)));
         }
         return result;
     }

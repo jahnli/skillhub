@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { AlertTriangle } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { skillLifecycleApi } from '@/api/client'
+import { isBuiltinNamespace } from '@/shared/lib/builtin-namespace'
 import { formatSkillCoordinate } from '@/shared/lib/skill-coordinate'
 import { toast } from '@/shared/lib/toast'
 import { Button } from '@/shared/ui/button'
@@ -38,7 +39,7 @@ export function SkillNamespaceMoveDialog({ skillId, namespace, slug, onMoved }: 
       await onMoved(destination)
     },
   })
-  const options = targets.data ?? []
+  const options = (targets.data ?? []).filter(option => !isBuiltinNamespace(option.slug) && option.slug !== namespace)
   return <Dialog open={open} onOpenChange={(next) => {
     if (move.isPending) return
     if (next) { setTarget(''); move.reset() }

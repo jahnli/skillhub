@@ -35,6 +35,7 @@ import com.iflytek.skillhub.domain.skill.SkillVersionRepository;
 import com.iflytek.skillhub.domain.skill.SkillVersionStatus;
 import com.iflytek.skillhub.domain.skill.SkillVisibility;
 import com.iflytek.skillhub.domain.skill.metadata.SkillMetadataParser;
+import com.iflytek.skillhub.domain.skill.metadata.SkillPublicationVersion;
 import com.iflytek.skillhub.domain.skill.service.SkillGovernanceService;
 import com.iflytek.skillhub.domain.skill.service.SkillPublishService;
 import com.iflytek.skillhub.domain.skill.service.SkillStorageDeletionCompensationService;
@@ -55,7 +56,9 @@ import com.iflytek.skillhub.storage.ObjectStorageService;
 import com.iflytek.skillhub.support.PostgresTestImage;
 import java.io.ByteArrayInputStream;
 import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
 import java.time.Clock;
+import java.util.HexFormat;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -76,6 +79,7 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
 import org.springframework.context.event.EventListener;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.DynamicPropertyRegistry;
@@ -113,6 +117,7 @@ import static org.mockito.Mockito.when;
         ReviewPermissionChecker.class, SecurityScanService.class, TeamAutoPublicationPolicy.class,
         TeamAutoPublicationService.class, ReviewAutoPublicationHandoff.class, NamespaceMemberService.class,
         NamespaceService.class, NamespaceAccessPolicy.class, AuditLogService.class,
+        JpaReviewQueueQueryRepository.class, JpaReviewProgressQueryRepository.class,
         TeamAutoPublicationPostgresTest.Configuration.class})
 @Transactional(propagation = Propagation.NOT_SUPPORTED)
 class TeamAutoPublicationPostgresTest {
@@ -200,6 +205,9 @@ class TeamAutoPublicationPostgresTest {
     @Autowired private SkillVersionJpaRepository versionRows;
     @Autowired private SkillVersionRepository versions;
     @Autowired private ReviewTaskRepository reviews;
+    @Autowired private ReviewQueueQueryRepository queue;
+    @Autowired private ReviewProgressQueryRepository progress;
+    @Autowired private Clock clock;
     @Autowired private SecurityAuditJpaRepository audits;
     @Autowired private AuditLogJpaRepository auditLogs;
     @Autowired private PlatformTransactionManager transactions;
@@ -279,6 +287,75 @@ class TeamAutoPublicationPostgresTest {
         assertThat(audits.findLatestActiveByVersionIdAndScannerType(versionId, ScannerType.SKILL_SCANNER)).isEmpty();
         assertThat(recorder.count(SkillPublishedEvent.class)).isEqualTo(1);
         assertThat(recorder.count(ReviewSubmittedEvent.class)).isZero();
+    }
+
+    @ParameterizedTest
+    @CsvSource({"NAMESPACE_ONLY", "PUBLIC"})
+    void teamBundlePublishesNewSkillAndUpdateOnlyAfterSafeScan(SkillVisibility visibility) throws Exception {
+        Submitted first = submitBundle(null, visibility);
+        assertThat(version(first.versionId()).getStatus()).isEqualTo(SkillVersionStatus.SCANNING);
+        assertThat(skills.findById(first.skillId()).orElseThrow().getLatestVersionId()).isNull();
+        assertThat(reviews.findById(first.reviewId()).orElseThrow().getAutoPublicationGrantId()).isNull();
+        assertReviewerQueueSize(0);
+        complete(first, SecurityVerdict.SAFE);
+        complete(first, SecurityVerdict.SAFE);
+        assertThat(version(first.versionId()).getStatus()).isEqualTo(SkillVersionStatus.PUBLISHED);
+        assertThat(reviews.findById(first.reviewId()).orElseThrow().getDecisionMethod())
+                .isEqualTo(ReviewDecisionMethod.SYSTEM_AUTOMATIC);
+
+        Submitted update = submitBundle(first, visibility);
+        assertThat(skills.findById(first.skillId()).orElseThrow().getLatestVersionId()).isEqualTo(first.versionId());
+        complete(update, SecurityVerdict.SAFE);
+        assertThat(skills.findById(first.skillId()).orElseThrow().getLatestVersionId()).isEqualTo(update.versionId());
+        assertThat(recorder.count(SkillPublishedEvent.class)).isEqualTo(2);
+        assertThat(recorder.count(ReviewSubmittedEvent.class)).isZero();
+        assertReviewerQueueSize(0);
+    }
+
+    @Test
+    void memberRemovedBeforeBundleScanCompletesCannotAutoPublish() throws Exception {
+        Submitted first = submitBundle(null, SkillVisibility.PUBLIC);
+        memberService.removeMember(namespaceId, publisher, owner);
+        complete(first, SecurityVerdict.SAFE);
+        assertHandedOffWithoutPublication(first);
+        assertReviewerQueueSize(1);
+    }
+
+    @Test
+    void unsafeTeamBundleAppearsInReviewerQueueExactlyOnce() throws Exception {
+        Submitted first = submitBundle(null, SkillVisibility.NAMESPACE_ONLY);
+        assertReviewerQueueSize(0);
+        complete(first, SecurityVerdict.SUSPICIOUS);
+        complete(first, SecurityVerdict.SAFE);
+        assertHandedOffWithoutPublication(first);
+        assertReviewerQueueSize(1);
+    }
+
+    private void assertReviewerQueueSize(int expected) {
+        var page = PageRequest.of(0, 10);
+        var filter = new ReviewQueueQueryRepository.Filter("PENDING", namespaceId, "", null, null);
+        assertThat(queue.list(filter, true, Set.of(), page).getTotalElements()).isEqualTo(expected);
+        assertThat(reviews.findByNamespaceIdAndStatus(namespaceId, ReviewTaskStatus.PENDING, page)
+                .getTotalElements()).isEqualTo(expected);
+        assertThat(reviews.findBySubmittedByAndStatus(publisher, ReviewTaskStatus.PENDING, page)
+                .getTotalElements()).isEqualTo(expected);
+        assertThat(progress.findMyProgress(publisher, null, ReviewTaskStatus.PENDING, "", 0, 10).total())
+                .isEqualTo(expected);
+    }
+
+    private Submitted submitBundle(Submitted previous, SkillVisibility visibility) throws Exception {
+        List<String> history = previous == null ? List.of() : List.of(version(previous.versionId()).getVersion());
+        String next = SkillPublicationVersion.next(null, history, clock.instant());
+        var files = entries(skillMd(next));
+        String hash = HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(files.getFirst().content()));
+        var result = publishing.publishBundleMemberFromEntries(slug, previous == null ? null : previous.skillId(),
+                "auto-sample", next, files, Map.of("SKILL.md", hash), publisher, visibility,
+                Map.of(namespaceId, NamespaceRole.MEMBER), Set.of(), true);
+        Long versionId = result.version().getId();
+        ReviewTask task = reviews.findBySkillVersionIdAndStatus(versionId, ReviewTaskStatus.PENDING).orElseThrow();
+        SecurityAudit audit = audits.findLatestActiveByVersionIdAndScannerType(versionId, ScannerType.SKILL_SCANNER)
+                .orElseThrow();
+        return new Submitted(result.skillId(), versionId, task.getId(), audit.getTaskId());
     }
 
     @Test

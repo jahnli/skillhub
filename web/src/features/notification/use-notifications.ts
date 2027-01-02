@@ -1,13 +1,14 @@
-import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient, type QueryClient, type QueryFunctionContext } from '@tanstack/react-query'
 import { notificationApi } from '@/api/client'
-import type { NotificationItem, PagedResponse } from '@/api/types'
+import type { NotificationItem, NotificationUnreadCount, PagedResponse } from '@/api/types'
 import { decrementUnreadCount, resetUnreadCount } from './notification-unread-cache'
 import { getNotificationQueryKeyScope } from './notification-session'
 
+const notificationListScope = (userId?: string | null) => [...getNotificationQueryKeyScope(userId), 'list'] as const
+
 export const NOTIFICATION_QUERY_KEYS = {
   list: (userId?: string | null, page?: number, size?: number, category?: string) => [
-    ...getNotificationQueryKeyScope(userId),
-    'list',
+    ...notificationListScope(userId),
     page,
     size,
     ...(category ? [category] : []),
@@ -24,7 +25,7 @@ function updateCachedLists(
   update: (page: NotificationPage) => NotificationPage,
 ) {
   queryClient.setQueriesData<NotificationPage>(
-    { queryKey: [...getNotificationQueryKeyScope(userId), 'list'] },
+    { queryKey: notificationListScope(userId) },
     (current) => current ? update(current) : current,
   )
 }
@@ -79,7 +80,7 @@ export function getNotificationListQueryOptions(
 ) {
   return {
     queryKey: NOTIFICATION_QUERY_KEYS.list(userId, page, size, category),
-    queryFn: () => notificationApi.list({ page, size, category }),
+    queryFn: ({ signal }: QueryFunctionContext) => notificationApi.list({ page, size, category }, signal),
     enabled: !!userId,
     staleTime: 0,
     refetchInterval: NOTIFICATION_POLL_INTERVAL_MS,
@@ -87,10 +88,34 @@ export function getNotificationListQueryOptions(
   }
 }
 
+function refreshNotificationLists(client: QueryClient, userId: string | null | undefined, unreadCount: number) {
+  const queryKey = notificationListScope(userId)
+  for (const query of client.getQueryCache().findAll({ queryKey })) {
+    // Invalidation alone reuses an in-flight first fetch that may predate the badge.
+    const pendingFirstFetch = query.state.data === undefined && query.state.fetchStatus === 'fetching'
+    // A positive badge rules out an empty unfiltered first page, even on reopen.
+    const staleEmptyPage = unreadCount > 0
+      && query.queryKey[queryKey.length] === 0
+      && query.queryKey.length === NOTIFICATION_QUERY_KEYS.list(userId).length
+      && client.getQueryData<NotificationPage>(query.queryKey)?.items.length === 0
+    if (pendingFirstFetch || staleEmptyPage) query.reset()
+  }
+  void client.invalidateQueries({ queryKey, refetchType: 'active' })
+}
+
 export function getUnreadCountQueryOptions(userId?: string | null) {
   return {
     queryKey: NOTIFICATION_QUERY_KEYS.unreadCount(userId),
-    queryFn: () => notificationApi.getUnreadCount(),
+    queryFn: ({ client, queryKey, signal }: QueryFunctionContext) => {
+      const request = notificationApi.getUnreadCount(signal)
+      // Let React Query handle the original request, including retries and errors.
+      void request.then((unread) => {
+        const previous = client.getQueryData<NotificationUnreadCount>(queryKey)
+        if (signal.aborted || unread.count === (previous?.count ?? 0)) return
+        refreshNotificationLists(client, userId, unread.count)
+      }, () => {})
+      return request
+    },
     enabled: !!userId,
     staleTime: 0,
     refetchInterval: NOTIFICATION_POLL_INTERVAL_MS,

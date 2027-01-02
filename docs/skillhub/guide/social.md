@@ -11,7 +11,7 @@
 | 收藏 | 当前账号与技能的收藏关系 | 在“我的收藏”重新定位技能 | 不安装技能，也不自动订阅更新。 |
 | 文字评价 | 当前账号对技能的文字反馈 | 记录使用反馈 | 文字评价不是发布审核意见。 |
 | 订阅 | 当前账号与技能的更新订阅关系 | 接收符合投递条件的版本事件 | 收藏状态不代表已订阅。 |
-| 通知 | 发送给当前账号的事件记录 | 跟踪发布、审核、提升或举报 | 已读不代表关联业务已处理。 |
+| 通知 | 发送给当前账号的事件记录 | 跟踪发布、审核或举报 | 已读不代表关联业务已处理。 |
 
 权限依据：[收藏入口](https://github.com/iflytek/skillhub/blob/main/server/skillhub-app/src/main/java/com/iflytek/skillhub/service/SkillSocialAppService.java)、[文字评价规则](https://github.com/iflytek/skillhub/blob/main/server/skillhub-app/src/main/java/com/iflytek/skillhub/service/SkillReviewAppService.java)。
 
@@ -50,7 +50,7 @@ semi-intl 资料卡；已登录且有权查看 Skill 时显示已有的公司、
 | --- | --- | --- | --- |
 | 发布（PUBLISH） | 技能发布、订阅技能新版本或撤回已发布版本 | 满足事件条件的发布者、有效订阅者 | 订阅投递重新检查账号、命名空间与资源访问条件，并排除相应操作者。 |
 | 审核（REVIEW） | 技能或个人资料提审，以及技能审核批准、拒绝 | 相应审核接收人或申请提交者 | 个人资料与技能审核不使用相同审核权限。 |
-| 提升（PROMOTION） | 提升申请及批准、拒绝 | 平台技能审核接收人或申请提交者 | 通知不自动建立全局技能访问权。 |
+| 历史提升（PROMOTION） | 旧版提升申请及处理结果 | 平台技能审核接收人或申请提交者 | 仅保留历史通知，已移除提升通知偏好。 |
 | 举报（REPORT） | 举报提交与处理完成 | 平台技能审核接收人或举报人 | 历史记录不保证目标技能仍可查看。 |
 
 上述为本页涉及的分类与代表事件，具体触发/接收条件以[事件监听器](https://github.com/iflytek/skillhub/blob/main/server/skillhub-app/src/main/java/com/iflytek/skillhub/listener/NotificationEventListener.java)及[订阅接收条件](https://github.com/iflytek/skillhub/blob/main/server/skillhub-domain/src/main/java/com/iflytek/skillhub/domain/social/SubscriptionRecipientEligibility.java)为准。接收人列表会在相应事件内去重，但通知服务不提供所有事件严格一次投递的全局保证。

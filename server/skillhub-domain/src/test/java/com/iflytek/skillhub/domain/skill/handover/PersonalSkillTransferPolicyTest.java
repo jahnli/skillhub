@@ -1,11 +1,6 @@
 package com.iflytek.skillhub.domain.skill.handover;
 
 import com.iflytek.skillhub.domain.namespace.Namespace;
-import com.iflytek.skillhub.domain.namespace.NamespaceRepository;
-import com.iflytek.skillhub.domain.namespace.NamespaceType;
-import com.iflytek.skillhub.domain.review.PromotionRequest;
-import com.iflytek.skillhub.domain.review.PromotionRequestRepository;
-import com.iflytek.skillhub.domain.review.PromotionRevocationRequestRepository;
 import com.iflytek.skillhub.domain.review.ReviewTask;
 import com.iflytek.skillhub.domain.review.ReviewTaskRepository;
 import com.iflytek.skillhub.domain.review.ReviewTaskStatus;
@@ -24,12 +19,9 @@ import static org.mockito.Mockito.when;
 
 class PersonalSkillTransferPolicyTest {
     private final SkillRepository skills = mock(SkillRepository.class);
-    private final NamespaceRepository namespaces = mock(NamespaceRepository.class);
     private final ReviewTaskRepository reviews = mock(ReviewTaskRepository.class);
-    private final PromotionRequestRepository promotions = mock(PromotionRequestRepository.class);
-    private final PromotionRevocationRequestRepository revocations = mock(PromotionRevocationRequestRepository.class);
-    private final PersonalSkillTransferPolicy policy = new PersonalSkillTransferPolicy(skills, namespaces,
-            mock(SkillVersionRepository.class), reviews, promotions, revocations);
+    private final PersonalSkillTransferPolicy policy = new PersonalSkillTransferPolicy(skills,
+            mock(SkillVersionRepository.class), reviews);
     private final Namespace team = new Namespace("team", "Team", "alice");
     private final Skill source = asset(1L, 10L);
 
@@ -46,24 +38,9 @@ class PersonalSkillTransferPolicyTest {
     }
 
     @Test
-    void pendingPromotionBlocksTransfer() {
-        when(promotions.findBySourceSkillIdAndStatus(1L, ReviewTaskStatus.PENDING))
-                .thenReturn(Optional.of(mock(PromotionRequest.class)));
-        assertBlocked("error.skill.transfer.pending");
-    }
-
-    @Test
-    void pendingRevocationOnGlobalCopyBlocksTheSource() {
-        linkCopy();
-        when(revocations.existsByTargetSkillIdAndStatus(2L, ReviewTaskStatus.PENDING)).thenReturn(true);
-        assertBlocked("error.skill.transfer.pending");
-    }
-
-    @Test
-    void cannotTransferACopyOwnedBySomeoneElse() {
-        Skill copy = linkCopy();
-        when(copy.getOwnerId()).thenReturn("other");
-        assertBlocked("error.skill.transfer.copy");
+    void historicalSourceDoesNotBlockTransfer() {
+        when(source.getSourceSkillId()).thenReturn(2L);
+        policy.validate(source, team, "bob");
     }
 
     @Test
@@ -74,17 +51,8 @@ class PersonalSkillTransferPolicyTest {
 
     private void assertBlocked(String code) {
         DomainConflictException error = assertThrows(DomainConflictException.class,
-                () -> policy.lockAndValidate(source, team, "bob"));
+                () -> policy.validate(source, team, "bob"));
         assertEquals(code, error.messageCode());
-    }
-
-    private Skill linkCopy() {
-        Namespace global = new Namespace("global", "Global", "alice");
-        global.setType(NamespaceType.GLOBAL);
-        Skill copy = asset(2L, 20L);
-        when(skills.findLockedBySourceSkillId(1L)).thenReturn(List.of(copy));
-        when(namespaces.findById(20L)).thenReturn(Optional.of(global));
-        return copy;
     }
 
     private static Skill asset(long id, long namespaceId) {

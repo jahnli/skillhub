@@ -47,11 +47,11 @@
 发布来源由后端调用入口确定，不读取客户端声明的员工身份或包的原始出处。
 
 - 普通 `PRIVATE` 上传创建 `UPLOADED` 版本，不创建审核任务；保存私有版本不等于公开发布。
-- 普通 `PUBLIC` / `NAMESPACE_ONLY` 上传在 `GLOBAL` 创建待审版本并同步记录 `REVIEW_SUBMIT`，在其他空间直接发布。Token 须有 `skill:submit`，变更现有可见性还需 `skill:manage`。`semi` 直接上传和团队提升的审批权限一致，分别使用版本审核任务和提升申请。
+- 普通 `PUBLIC` / `NAMESPACE_ONLY` 上传在 `GLOBAL` 创建待审版本并同步记录 `REVIEW_SUBMIT`，在其他空间直接发布。Token 须有 `skill:submit`，变更现有可见性还需 `skill:manage`。直接上传到 `semi` 使用普通版本审核。
 - 审核通过转为 `PUBLISHED`，审核拒绝转为 `REJECTED`；扫描与可分发条件仍需分别检查。
 - 撤回审核将 `PENDING_REVIEW` 版本变为 `UPLOADED`，删除关联待审任务。
 - `SUPER_ADMIN` 会话保留私有直发能力。Token 不因管理员身份直接发布私有候选。所有下载仍须满足分发条件。
-- GitHub 同步要求扫描器启用，创建 `GITHUB_SYNC` 审核任务后进入 `SCANNING`，扫描完成后回到 `PENDING_REVIEW`。默认人工审核。仅显式受信仓库的合格更新可按生命周期规则由系统批准。Bundle、内置初始化和历史版本重新发布各自保留原流程。
+- GitHub 同步要求扫描器启用，创建 `GITHUB_SYNC` 审核任务后进入 `SCANNING`，扫描完成后回到 `PENDING_REVIEW`。默认人工审核。仅显式受信仓库的合格更新可按生命周期规则由系统批准。内置初始化和历史版本重新发布各自保留原流程。
 - 普通重传遇到旧 `PENDING_REVIEW` 版本时，先撤回旧审核并将其改为 `UPLOADED`，再按新请求的可见性及直发条件创建版本。
 
 #### Skill 套件发布
@@ -59,6 +59,8 @@
 创建套件或导入 Bundle 仍会生成草稿。公开和空间内可见的草稿通过原 `POST /suites/{suiteId}/versions/{versionId}/submit` 提交，私有草稿通过 `/publish` 确认。两个入口都支持 `/api/web` 和 `/api/v1` 前缀。服务端检查命名空间可写性、管理权限、草稿状态、简介、概述和成员版本可用性。通过后直接将套件版本设为 `PUBLISHED`，更新发布时间、最新版本指针、名称和简介，并记录 `PUBLISH_SKILL_SUITE_VERSION`。发布不创建套件审核任务，也不发送待审通知。
 
 存量 `PENDING_REVIEW` 套件保留原审核和撤回流程。撤回或拒绝后重新打开的草稿再次提交时直接发布，既有拒绝记录仍可查询。Bundle 中各成员 Skill 的扫描、审核和发布流程独立执行。
+
+Bundle 新建 Skill 或更新版本时，逐个检查该 Skill 的目标空间。团队成员向自己有发布权限的 `TEAM` 空间提交允许的 `PUBLIC` 或 `NAMESPACE_ONLY` 版本，当前扫描安全且权限复核通过后自动发布，无需人工审核。提交人同时属于 `semi` 不影响判定。目标为 `semi` 的成员沿用全局空间规则。引用或复用已有版本不触发新的发布。详见[按来源发布](./14-skill-lifecycle.md#41-按来源发布)。
 
 ### 1.2 生命周期读模型
 
@@ -73,7 +75,7 @@
 
 - 公开入口以已发布版本为分发候选；`publishedVersion` 不替代各入口的授权与就绪校验
 - owner 进入详情页时，如果没有可用 `publishedVersion`，才允许 `headlineVersion = ownerPreviewVersion`
-- 推广、安装及公开分发不能使用未发布预览版本；具体候选版本与下载就绪条件见[生命周期文档](./14-skill-lifecycle.md)
+- 安装及公开分发不能使用未发布预览版本；具体候选版本与下载就绪条件见[生命周期文档](./14-skill-lifecycle.md)
 - `hidden` 是独立治理覆盖层，不属于 skill 生命周期状态机
 
 ### 1.3 读取与操作边界
@@ -89,7 +91,7 @@
 | 审核详情与审核包 | 独立审核权限入口；审核绑定下载不计入公开下载量，不能套用普通详情或普通下载的权限结论 |
 | 治理与提审 | 提审、撤回审核、归档、隐藏、yank 与删除是不同动作；平台角色是否穿透需按实际入口判断，不能从一个入口推广到所有读取路径 |
 
-`YANKED` 可保留在管理版本列表中，但不允许常规下载。yank 命中当前指针时，重算其余已发布版本；不存在时置空。
+`YANKED` 可保留在管理版本列表中，但不允许常规下载。所有入口（含平台管理）均禁止撤回同一 Skill 的最后一个 `PUBLISHED` 版本。撤回当前指针指向的版本后，指针回退至其余已发布版本中最新的一个。
 
 ### 对象存储写入策略
 
@@ -132,53 +134,15 @@ Parts:
 }
 ```
 
-## 2 团队技能提升到全局空间（派生发布）
+## 2 全局直接发布与提升历史
 
-不直接修改原 skill 的 `namespace_id`，而是在全局空间创建新的 skill，保留来源追溯。原团队 skill 继续存在，安装坐标 `@semi/team/skill` 不受影响。
+团队命名空间的 Skill 不再受理首次提升（`INITIAL`）或向已有全局副本推送更新（`UPDATE`）。所有角色均受此限制。直接上传到 `semi` 仍按普通全局发布流程审核。
 
-提交提升、更新和撤销申请时，个人所有的 Skill 由仍在团队的所有者或团队管理员发起。空间所有的 Skill 由仍在团队的指定维护人发起，单凭空间管理员角色不能代替维护人通过来源写入校验。`SKILL_ADMIN` 和 `SUPER_ADMIN` 仍可按平台权限发起申请。
-
-```
-团队空间技能（已发布）
-    │
-    ▼
-① 有权发起申请的用户选择来源版本并提交“提升到全局”申请
-    │
-    ▼
-② 创建 promotion_request (source_skill_id, source_version_id, target_namespace_id, status=PENDING)
-    │
-    ▼
-③ 平台管理员审核
-   ├── 通过 →
-   │   ① 在全局空间创建新 skill（source_skill_id = 原 skill ID）
-   │   ② 复制 source_version_id 对应版本的文件和元数据到新 skill（严格使用申请时指定的版本，不取最新）
-   │   ③ 新 skill.visibility = PUBLIC
-   │   ④ promotion_request.target_skill_id = 新 skill ID，status → APPROVED
-   │   ⑤ 搜索索引写入新 skill，同步写入审计日志
-   │   （提升关系唯一事实来源是 promotion_request，UI 查询"是否已提升"通过该表判定）
-   │
-   └── 拒绝 → 记录原因，原技能不受影响
-```
-
-后续版本更新：
-- 首次提升空间所有的 Skill 时，全局副本也归空间所有，不单独指定维护人。来源转为空间所有后，已有副本保留原所有者记录。查询、更新和撤销按已批准的首次提升记录核对来源和目标 ID、目标空间、来源关联及标识，副本上的历史所有者不影响这条关联。
-- 个人所有的来源与副本仍须属于同一用户。个人之间直接转让时，系统在同一事务内转让来源及关联副本。
-- 原团队 skill 可继续独立迭代
-- 两者版本不自动同步。符合上述条件的申请人可选择已发布版本，再次提交平台提升审核。审核通过后在原全局 skill 上新增版本，不覆盖原有版本
-- 首次或再次提升通过时，全局 skill 的展示名和摘要优先取所选来源版本的 `parsedMetadataJson`（`displayName` / `description`）；该字段为空时回退到审核时来源 skill 的展示信息。非空元数据解析失败会抛错，不会静默回退
-- 申请和审批时均检查目标身份、来源版本状态及全局同号冲突。全局独立上传可以同时待审；不同号版本分别发布，后通过者成为 latest，同号后通过的申请失败
-- 版本号不比较数值高低；例如全局当前 v1.3、团队提交尚未占用的 v1.1，确认提示后仍可提交，审批通过后 v1.1 成为 latest，v1.3 保留在历史
-
-撤销提升：
-- 符合上述条件的申请人提交撤销申请，由平台管理员审核。平台管理员也可直接执行并留审计
-- 撤销的是关联的整条全局派生 skill，不移动原团队 skill。通过后公众无法访问全局详情、搜索结果和下载，旧全局坐标释放；后台保留提升、撤销及操作审计
-- 共用的对象存储文件继续供团队原技能使用。全局独立发布形成的版本也随该全局 skill 删除；已下载到客户端的文件无法收回
-- 重新提升须重新申请、审核并通过同名冲突检查；原地址可能已被其他技能占用
-
-提升流程当前严格绑定已发布版本：
-
-- promotion request 的 `source_version_id` 必须属于来源 skill 且状态为 `PUBLISHED`；可以选择历史已发布版本，不要求等于 projection 的 `publishedVersion.id`
-- 不允许直接提升 `ownerPreviewVersion`
+- 旧版提交、通过和拒绝接口对已认证的有效请求返回 403。技能详情和“我的技能”的 `canSubmitPromotion` 固定为 `false`。
+- V184 将升级时仍为 `PENDING` 的提升申请标记为 `REJECTED`，记录系统原因、处理时间和逐条审计。原有批准、拒绝记录及撤销申请保持原状。
+- 平台技能管理员和超级管理员可在“提升历史”查看已处理的提升和撤销记录。旧撤销申请、直接撤销、审批和来源状态接口均返回 403。旧待审队列为空，存量撤销记录不改写。
+- 历史上通过提升创建的全局 Skill 按自身所有者或维护人管理。更新、交接、转让、权限判定和删除只影响所选 Skill。团队 Skill 仍只能在团队空间之间迁移。
+- 永久删除沿用普通权限、生命周期检查和删除审计。仍被其他版本引用的文件保留。历史记录的外键处理见[技能生命周期](14-skill-lifecycle.md)。
 
 ## 3 下载流程
 
@@ -265,13 +229,12 @@ Parts:
 |------|---------|--------|
 | `SkillPublishedEvent` | 审核通过或直发等产生已发布版本的路径 | 搜索索引写入 |
 | `ReviewSubmittedEvent` | 技能进入人工审核 | `semi` 的普通共享上传在提交事务内记录送审审计，提交后通知平台技能管理员和超级管理员 |
-| `SkillVersionYankedEvent` | 已发布版本撤回 | 提交后异步重建该 skill 的搜索文档；无剩余发布版本不代表物理移除索引行，见[索引写入时机](./04-search-architecture.md#4-索引写入时机) |
+| `SkillVersionYankedEvent` | 已发布版本撤回 | 提交后异步重建该 skill 的搜索文档；见[索引写入时机](./04-search-architecture.md#4-索引写入时机) |
 | `SkillStatusChangedEvent` | 归档 / 取消归档 | 归档移除搜索文档，取消归档重建；hide/unhide 不走此事件 |
 | `SkillDownloadedEvent` | 已发布版本下载结果构建成功并完成同步计数后 | 当前未发现生产消费者；下载计数由下载服务同步完成 |
 | `SkillStarredEvent` | 收藏/取消 | 收藏计数 |
 | `SkillSuiteReviewCompletedEvent` | 存量套件审核任务获批或被拒绝 | 向原提交人通知审核结果 |
 | `ReviewCompletedEvent` | 审核完成 | 预留给后续通知能力（当前可不消费） |
-| `SkillPublishedEvent`（提升路径） | 首次提升或提升更新审核通过 | 重建目标全局 skill 的搜索文档；不是独立的 `SkillPromotedEvent` |
 
 一期用 Spring ApplicationEvent + `@Async` 实现，后续可替换为消息队列。
 

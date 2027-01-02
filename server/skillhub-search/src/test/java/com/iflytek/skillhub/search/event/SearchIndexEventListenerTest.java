@@ -1,5 +1,6 @@
 package com.iflytek.skillhub.search.event;
 
+import com.iflytek.skillhub.domain.event.SkillNamespaceChangedEvent;
 import com.iflytek.skillhub.domain.event.SkillResponsibilityChangedEvent;
 import com.iflytek.skillhub.domain.event.SkillPublishedEvent;
 import com.iflytek.skillhub.domain.event.SkillVersionYankedEvent;
@@ -50,15 +51,23 @@ class SearchIndexEventListenerTest {
 
     @Test
     void yankedVersionShouldRebuildOnlyAfterCommit() {
-        assertYankTransactionOutcome(TransactionSynchronization.STATUS_COMMITTED);
+        assertTransactionOutcome(new SkillVersionYankedEvent(42L, 100L, "owner-1", true),
+                TransactionSynchronization.STATUS_COMMITTED);
     }
 
     @Test
     void rolledBackYankShouldNotRebuildSearchDocument() {
-        assertYankTransactionOutcome(TransactionSynchronization.STATUS_ROLLED_BACK);
+        assertTransactionOutcome(new SkillVersionYankedEvent(42L, 100L, "owner-1", true),
+                TransactionSynchronization.STATUS_ROLLED_BACK);
     }
 
-    private void assertYankTransactionOutcome(int completionStatus) {
+    @Test
+    void namespaceMoveRebuildsSearchOnlyAfterCommit() {
+        assertTransactionOutcome(new SkillNamespaceChangedEvent(42L), TransactionSynchronization.STATUS_COMMITTED);
+        assertTransactionOutcome(new SkillNamespaceChangedEvent(42L), TransactionSynchronization.STATUS_ROLLED_BACK);
+    }
+
+    private void assertTransactionOutcome(Object event, int completionStatus) {
         SearchRebuildService rebuildService = mock(SearchRebuildService.class);
         try (AnnotationConfigApplicationContext context = new AnnotationConfigApplicationContext()) {
             context.registerBean(TransactionalEventListenerFactory.class);
@@ -68,7 +77,7 @@ class SearchIndexEventListenerTest {
             TransactionSynchronizationManager.setActualTransactionActive(true);
             TransactionSynchronizationManager.initSynchronization();
             try {
-                context.publishEvent(new SkillVersionYankedEvent(42L, 100L, "owner-1", true));
+                context.publishEvent(event);
                 verifyNoInteractions(rebuildService);
                 TransactionSynchronizationUtils.triggerAfterCompletion(completionStatus);
                 if (completionStatus == TransactionSynchronization.STATUS_COMMITTED) {

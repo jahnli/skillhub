@@ -97,9 +97,9 @@ public class SkillHandoverController extends BaseApiController {
     public ApiResponse<SkillHandoverCapabilities> capabilities(@PathVariable Long skillId,
                                                                @AuthenticationPrincipal PlatformPrincipal principal) {
         assertAvailable(principal);
+        var kinds = handoverService.eligibleKinds(skillId, principal.userId());
         return ok("response.success.read", new SkillHandoverCapabilities(
-                handoverService.eligibleKinds(skillId, principal.userId()),
-                handoverService.pendingForSkill(skillId).map(SkillHandoverRequest::getId).orElse(null)));
+                kinds, handoverService.pendingForSkill(skillId).map(SkillHandoverRequest::getId).orElse(null)));
     }
 
     /** The pending request for one Skill, when the viewer takes part in it (REQ-HO-02). */

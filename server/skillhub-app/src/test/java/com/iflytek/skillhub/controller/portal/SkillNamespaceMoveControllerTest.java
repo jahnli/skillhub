@@ -10,6 +10,8 @@ import java.util.List;
 import java.util.Set;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -24,7 +26,7 @@ import static org.springframework.security.test.web.servlet.request.SecurityMock
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
-@SpringBootTest
+@SpringBootTest(properties = {"skillhub.builtin-skills.enabled=false", "skillhub.bootstrap.admin.enabled=false"})
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
 @Transactional
@@ -32,11 +34,9 @@ class SkillNamespaceMoveControllerTest {
     @org.springframework.test.context.DynamicPropertySource
     static void isolatedPostgres(org.springframework.test.context.DynamicPropertyRegistry properties) {
         String image = com.iflytek.skillhub.support.PostgresTestImage.name();
-        String jdbc = System.getProperty("skillhub.test.move.jdbc",
-                "jdbc:tc:postgresql:" + image.substring(image.lastIndexOf(':') + 1) + ":///move_test");
+        String jdbc = "jdbc:tc:postgresql:" + image.substring(image.lastIndexOf(':') + 1) + ":///move_test";
         properties.add("spring.datasource.url", () -> jdbc);
-        properties.add("spring.datasource.driver-class-name", () -> jdbc.startsWith("jdbc:tc:")
-                ? "org.testcontainers.jdbc.ContainerDatabaseDriver" : "org.postgresql.Driver");
+        properties.add("spring.datasource.driver-class-name", () -> "org.testcontainers.jdbc.ContainerDatabaseDriver");
         properties.add("spring.jpa.database-platform", () -> "org.hibernate.dialect.PostgreSQLDialect");
         properties.add("spring.flyway.enabled", () -> true);
         properties.add("spring.jpa.hibernate.ddl-auto", () -> "validate");
@@ -48,7 +48,6 @@ class SkillNamespaceMoveControllerTest {
     @Autowired SkillRepository skills;
     @Autowired SkillVersionRepository versions;
     @Autowired com.iflytek.skillhub.domain.review.ReviewTaskRepository reviews;
-    @Autowired com.iflytek.skillhub.domain.skill.service.SkillNamespaceMoveService moves;
     @Autowired SkillStarRepository stars;
     @Autowired EntityManager em;
     @Autowired JdbcTemplate jdbc;
@@ -63,6 +62,7 @@ class SkillNamespaceMoveControllerTest {
             jdbc.update("INSERT INTO user_account(id, display_name) VALUES (?, ?) ON CONFLICT (id) DO NOTHING",
                     actor, actor);
         }
+        jdbc.update("INSERT INTO user_role_binding (user_id, role_id) SELECT 'platform-admin', id FROM role WHERE code = 'SUPER_ADMIN'");
         source = namespaces.save(new Namespace("move-source", "Source", "owner"));
         target = namespaces.save(new Namespace("move-target", "Destination", "owner"));
         members.save(new NamespaceMember(source.getId(), "owner", NamespaceRole.MEMBER));
@@ -88,8 +88,8 @@ class SkillNamespaceMoveControllerTest {
         assertThat(moved.getVisibility()).isEqualTo(SkillVisibility.NAMESPACE_ONLY);
         assertThat(moved.getLatestVersionId()).isEqualTo(version.getId());
         assertThat(versions.findBySkillId(moved.getId())).extracting(SkillVersion::getVersion).containsExactly("1.2.3");
-        assertThat(reviews.skillMovedSinceReview(source.getId(), null, version.getId())).isTrue();
-        assertThat(reviews.skillMovedSinceReview(target.getId(), moved.getId(), version.getId())).isFalse();
+        assertThat(reviews.isSkillOutsideReviewNamespace(source.getId(), null, version.getId())).isTrue();
+        assertThat(reviews.isSkillOutsideReviewNamespace(target.getId(), moved.getId(), version.getId())).isFalse();
         assertThat(stars.findBySkillIdAndUserId(moved.getId(), "reader")).isPresent();
         assertThat(skills.findByNamespaceIdAndSlug(source.getId(), "demo")).isEmpty();
         assertThat(jdbc.queryForObject("select count(*) from audit_log where action = 'SKILL_NAMESPACE_CHANGED' and target_id = ?", Long.class, moved.getId())).isOne();
@@ -109,11 +109,46 @@ class SkillNamespaceMoveControllerTest {
     }
 
     @Test
-    void onlyPlatformAdminCanMoveIntoGlobalSpace() throws Exception {
-        target.setType(NamespaceType.GLOBAL);
-        move("owner").andExpect(status().isForbidden());
-        assertThat(moves.move(skill.getId(), source.getSlug(), target.getSlug(), "platform-admin", true)
-                .getNamespaceId()).isEqualTo(target.getId());
+    void platformAdminCanMoveBetweenTeamsWithoutManagingThem() throws Exception {
+        move("platform-admin").andExpect(status().isOk());
+        assertThat(skill.getNamespaceId()).isEqualTo(target.getId());
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"owner", "platform-admin"})
+    void excludesGlobalDestinationAndRejectsDirectMove(String actor) throws Exception {
+        mvc.perform(get(path + "/targets").with(authentication(login(actor))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data").value(org.hamcrest.Matchers.hasSize(1)))
+                .andExpect(jsonPath("$.data[0].slug").value(target.getSlug()));
+        move(actor, source.getSlug(), BuiltinNamespaces.GLOBAL).andExpect(status().isForbidden());
+        assertNoMove();
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"owner", "platform-admin"})
+    void globalSourceCannotListTargetsOrMoveToTeam(String actor) throws Exception {
+        source = namespaces.findBySlug(BuiltinNamespaces.GLOBAL).orElseThrow();
+        skill = skills.save(new Skill(source.getId(), "global-demo", "owner", SkillVisibility.PUBLIC));
+        path = "/api/web/skill-namespace-moves/" + skill.getId();
+        mvc.perform(get(path + "/targets").with(authentication(login(actor))))
+                .andExpect(status().isForbidden());
+        move(actor).andExpect(status().isForbidden());
+        assertNoMove();
+    }
+
+    @Test
+    void rejectsSameNamespace() throws Exception {
+        move("platform-admin", source.getSlug(), source.getSlug()).andExpect(status().isConflict());
+        assertNoMove();
+    }
+
+    private void assertNoMove() {
+        em.flush();
+        em.clear();
+        assertThat(skills.findById(skill.getId()).orElseThrow().getNamespaceId()).isEqualTo(source.getId());
+        assertThat(jdbc.queryForObject("select count(*) from audit_log where action = 'SKILL_NAMESPACE_CHANGED' and target_id = ?",
+                Long.class, skill.getId())).isZero();
     }
 
     @Test
@@ -133,8 +168,14 @@ class SkillNamespaceMoveControllerTest {
     }
 
     private ResultActions move(String actor) throws Exception {
+        return move(actor, source.getSlug(), target.getSlug());
+    }
+
+    private ResultActions move(String actor, String from, String to) throws Exception {
         return mvc.perform(post(path).with(authentication(login(actor))).with(csrf()).contentType("application/json")
-                .content("{\"source\":\"move-source\",\"target\":\"move-target\"}"));
+                .content("""
+                        {"source":"%s","target":"%s"}
+                        """.formatted(from, to)));
     }
 
     private UsernamePasswordAuthenticationToken login(String actor) {

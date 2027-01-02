@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const api = vi.hoisted(() => ({ contact: vi.fn(), preferences: vi.fn(), requestCode: vi.fn(), verify: vi.fn(), updatePreferences: vi.fn() }))
 const session = vi.hoisted(() => ({ userId: 'owner-a' }))
-vi.mock('./notification-email-api', () => ({ notificationEmailApi: api, EMAIL_CATEGORIES: ['PUBLISH', 'REVIEW', 'PROMOTION', 'REPORT'] }))
+vi.mock('./notification-email-api', () => ({ notificationEmailApi: api, EMAIL_CATEGORIES: ['PUBLISH', 'REVIEW', 'REPORT'] }))
 vi.mock('@/features/auth/use-auth', () => ({ useAuth: () => ({ user: { userId: session.userId } }) }))
 vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key: string) => key, i18n: { language: 'en' } }) }))
 vi.mock('@tanstack/react-router', () => ({ Link: ({ children }: { children: React.ReactNode }) => <span>{children}</span> }))

@@ -93,28 +93,25 @@ public class SkillHandoverService {
     @Transactional
     public void transfer(Long skillId, String toUserId, String initiatorId, String reason) {
         Prepared prepared = prepare(skillId, SkillHandoverKind.TRANSFER, toUserId, initiatorId, reason);
-        Skill source = prepared.skill();
-        var targets = transfers.lockAndValidate(source, prepared.namespace(), toUserId);
+        Skill current = prepared.skill();
+        transfers.validate(current, prepared.namespace(), toUserId);
         Instant now = Instant.now(clock);
-        for (var target : targets) {
-            Skill current = target.skill();
-            Snapshot before = Snapshot.of(current);
-            current.transferOwnership(toUserId);
-            try {
-                skillRepository.save(current);
-                skillRepository.flush();
-            } catch (DataIntegrityViolationException ex) {
-                if (String.valueOf(ex.getMostSpecificCause().getMessage()).contains("skill_namespace_id_slug_owner_id_key")) {
-                    throw target.conflict();
-                }
-                throw ex;
+        Snapshot before = Snapshot.of(current);
+        current.transferOwnership(toUserId);
+        try {
+            skillRepository.save(current);
+            skillRepository.flush();
+        } catch (DataIntegrityViolationException ex) {
+            if (String.valueOf(ex.getMostSpecificCause().getMessage()).contains("skill_namespace_id_slug_owner_id_key")) {
+                throw PersonalSkillTransferPolicy.nameConflict(current, prepared.namespace());
             }
-            auditConversion(initiatorId, null, reason, before, current);
-            eventPublisher.publishEvent(new SkillResponsibilityChangedEvent(current.getId(),
-                    current.getNamespaceId(), toUserId, null, now));
+            throw ex;
         }
-        eventPublisher.publishEvent(new SkillOwnershipTransferredEvent(source.getId(), source.getSlug(),
-                toUserId, source.getOwnershipRevision(), now));
+        auditConversion(initiatorId, null, reason, before, current);
+        eventPublisher.publishEvent(new SkillResponsibilityChangedEvent(current.getId(),
+                current.getNamespaceId(), toUserId, null, now));
+        eventPublisher.publishEvent(new SkillOwnershipTransferredEvent(current.getId(), current.getSlug(),
+                toUserId, current.getOwnershipRevision(), now));
     }
 
     private Prepared prepare(Long skillId, SkillHandoverKind kind, String toUserId, String initiatorId, String reason) {
@@ -378,9 +375,6 @@ public class SkillHandoverService {
     private void assertHandoverAllowed(Skill skill) {
         if (skill.isGithubSyncManaged()) {
             throw new DomainForbiddenException("error.skill.handover.githubSyncManaged");
-        }
-        if (skill.getSourceSkillId() != null) {
-            throw new DomainForbiddenException("error.skill.handover.globalCopy");
         }
         responsibilityResolver.responsibleUser(skill).ifPresent(userId -> userAccountRepository.findById(userId)
                 .filter(UserAccount::isSystemAccount)

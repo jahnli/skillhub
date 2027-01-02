@@ -94,17 +94,6 @@ public class JpaGovernanceQueryRepository implements GovernanceQueryRepository {
     }
 
     @Override
-    public GovernanceInboxItemResponse getPromotionInboxItem(PromotionRequest request) {
-        return getPromotionInboxItems(List.of(request)).get(0);
-    }
-
-    @Override
-    public List<GovernanceInboxItemResponse> getPromotionInboxItems(List<PromotionRequest> requests) {
-        PromotionReadBundle bundle = loadPromotionBundle(requests);
-        return requests.stream().map(request -> toPromotionInboxItem(request, bundle)).toList();
-    }
-
-    @Override
     public GovernanceInboxItemResponse getReportInboxItem(SkillReport report) {
         return getReportInboxItems(List.of(report)).get(0);
     }
@@ -167,23 +156,14 @@ public class JpaGovernanceQueryRepository implements GovernanceQueryRepository {
 
     private PromotionReadBundle loadPromotionBundle(List<PromotionRequest> requests) {
         List<Long> sourceSkillIds = distinct(requests.stream().map(PromotionRequest::getSourceSkillId).toList());
-        List<Long> targetSkillIds = distinct(requests.stream().map(PromotionRequest::getTargetSkillId)
-                .filter(Objects::nonNull).toList());
-        List<Long> allSkillIds = distinct(java.util.stream.Stream.concat(
-                sourceSkillIds.stream(), targetSkillIds.stream()).toList());
-        Map<Long, Skill> skillsById = allSkillIds.isEmpty()
+        Map<Long, Skill> skillsById = sourceSkillIds.isEmpty()
                 ? Map.of()
-                : skillRepository.findByIdIn(allSkillIds).stream()
+                : skillRepository.findByIdIn(sourceSkillIds).stream()
                 .collect(Collectors.toMap(Skill::getId, Function.identity()));
         List<Long> sourceVersionIds = distinct(requests.stream().map(PromotionRequest::getSourceVersionId).toList());
-        List<Long> latestVersionIds = distinct(targetSkillIds.stream()
-                .map(skillsById::get).filter(Objects::nonNull)
-                .map(Skill::getLatestVersionId).filter(Objects::nonNull).toList());
-        List<Long> allVersionIds = distinct(java.util.stream.Stream.concat(
-                sourceVersionIds.stream(), latestVersionIds.stream()).toList());
-        Map<Long, SkillVersion> versionsById = allVersionIds.isEmpty()
+        Map<Long, SkillVersion> versionsById = sourceVersionIds.isEmpty()
                 ? Map.of()
-                : skillVersionRepository.findByIdIn(allVersionIds).stream()
+                : skillVersionRepository.findByIdIn(sourceVersionIds).stream()
                 .collect(Collectors.toMap(SkillVersion::getId, Function.identity()));
         Set<Long> namespaceIds = new LinkedHashSet<>(distinct(requests.stream().map(PromotionRequest::getTargetNamespaceId).toList()));
         namespaceIds.addAll(skillsById.values().stream().map(Skill::getNamespaceId).toList());
@@ -293,18 +273,9 @@ public class JpaGovernanceQueryRepository implements GovernanceQueryRepository {
                 request.getSubmittedAt(),
                 request.getReviewedAt(),
                 request.getRequestKind().name(),
-                targetCurrentVersion(request, bundle),
+                null,
                 request.getTargetVersionId()
         );
-    }
-
-    private String targetCurrentVersion(PromotionRequest request, PromotionReadBundle bundle) {
-        Skill target = bundle.skillsById().get(request.getTargetSkillId());
-        if (target == null || target.getLatestVersionId() == null) {
-            return null;
-        }
-        SkillVersion version = bundle.versionsById().get(target.getLatestVersionId());
-        return version != null ? version.getVersion() : null;
     }
 
     private GovernanceInboxItemResponse toReviewInboxItem(ReviewTask task, ReviewReadBundle bundle) {
@@ -335,26 +306,6 @@ public class JpaGovernanceQueryRepository implements GovernanceQueryRepository {
                 "Pending review",
                 task.getSubmittedAt() != null ? task.getSubmittedAt().toString() : null,
                 namespaceSlug,
-                skillSlug
-        );
-    }
-
-    private GovernanceInboxItemResponse toPromotionInboxItem(PromotionRequest request, PromotionReadBundle bundle) {
-        Skill skill = bundle.skillsById().get(request.getSourceSkillId());
-        SkillVersion version = bundle.versionsById().get(request.getSourceVersionId());
-        Namespace sourceNamespace = skill != null ? bundle.namespacesById().get(skill.getNamespaceId()) : null;
-        Namespace targetNamespace = bundle.namespacesById().get(request.getTargetNamespaceId());
-        String sourceSlug = sourceNamespace != null ? sourceNamespace.getSlug() : null;
-        String skillSlug = skill != null ? skill.getSlug() : null;
-        String targetSlug = targetNamespace != null ? targetNamespace.getSlug() : null;
-        String versionName = version != null ? version.getVersion() : null;
-        return new GovernanceInboxItemResponse(
-                "PROMOTION",
-                request.getId(),
-                join(sourceSlug, skillSlug, versionName),
-                targetSlug != null ? "Promote to @" + targetSlug : "Pending promotion",
-                request.getSubmittedAt() != null ? request.getSubmittedAt().toString() : null,
-                sourceSlug,
                 skillSlug
         );
     }

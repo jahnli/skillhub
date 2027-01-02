@@ -2,13 +2,13 @@ package com.iflytek.skillhub.controller.portal;
 
 import com.iflytek.skillhub.controller.BaseApiController;
 import com.iflytek.skillhub.domain.namespace.NamespaceRole;
+import com.iflytek.skillhub.domain.shared.exception.DomainForbiddenException;
 import com.iflytek.skillhub.dto.ApiResponse;
 import com.iflytek.skillhub.dto.ApiResponseFactory;
 import com.iflytek.skillhub.dto.PageResponse;
 import com.iflytek.skillhub.dto.PromotionActionRequest;
 import com.iflytek.skillhub.dto.PromotionRequestDto;
 import com.iflytek.skillhub.dto.PromotionResponseDto;
-import com.iflytek.skillhub.service.AuditRequestContext;
 import com.iflytek.skillhub.service.GovernanceWorkflowAppService;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -23,10 +23,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-/**
- * Promotion workflow endpoints that expose submission, review, and query
- * operations for cross-namespace promotion requests.
- */
+/** Historical promotion queries and compatibility endpoints for retired writes. */
 @RestController
 @RequestMapping({"/api/v1/promotions", "/api/web/promotions"})
 public class PromotionController extends BaseApiController {
@@ -39,21 +36,13 @@ public class PromotionController extends BaseApiController {
         this.governanceWorkflowAppService = governanceWorkflowAppService;
     }
 
+    // Keep the legacy write routes for clients that still display promotion actions.
     @PostMapping
     public ApiResponse<PromotionResponseDto> submitPromotion(@RequestBody PromotionRequestDto request,
                                                              @RequestAttribute("userId") String userId,
                                                              @RequestAttribute(value = "userNsRoles", required = false) Map<Long, NamespaceRole> userNsRoles,
                                                              HttpServletRequest httpRequest) {
-        return ok(
-                "response.success.created",
-                governanceWorkflowAppService.submitPromotion(
-                        request.sourceSkillId(),
-                        request.sourceVersionId(),
-                        request.targetNamespaceId(),
-                        userId,
-                        userNsRoles,
-                        AuditRequestContext.from(httpRequest))
-        );
+        throw new DomainForbiddenException("promotion.retired");
     }
 
     @PostMapping("/{id}/approve")
@@ -61,11 +50,7 @@ public class PromotionController extends BaseApiController {
                                                               @RequestBody(required = false) PromotionActionRequest request,
                                                               @RequestAttribute("userId") String userId,
                                                               HttpServletRequest httpRequest) {
-        String comment = request != null ? request.comment() : null;
-        return ok(
-                "response.success.updated",
-                governanceWorkflowAppService.approvePromotion(id, comment, userId, AuditRequestContext.from(httpRequest))
-        );
+        throw new DomainForbiddenException("promotion.retired");
     }
 
     @PostMapping("/{id}/reject")
@@ -73,11 +58,7 @@ public class PromotionController extends BaseApiController {
                                                              @RequestBody(required = false) PromotionActionRequest request,
                                                              @RequestAttribute("userId") String userId,
                                                              HttpServletRequest httpRequest) {
-        String comment = request != null ? request.comment() : null;
-        return ok(
-                "response.success.updated",
-                governanceWorkflowAppService.rejectPromotion(id, comment, userId, AuditRequestContext.from(httpRequest))
-        );
+        throw new DomainForbiddenException("promotion.retired");
     }
 
     @GetMapping
@@ -114,7 +95,6 @@ public class PromotionController extends BaseApiController {
             @PathVariable Long sourceSkillId,
             @RequestAttribute("userId") String userId,
             @RequestAttribute(value = "userNsRoles", required = false) Map<Long, NamespaceRole> userNsRoles) {
-        return ok("response.success.read", governanceWorkflowAppService.getPromotionSourceState(
-                sourceSkillId, userId, userNsRoles));
+        throw new DomainForbiddenException("promotion.retired");
     }
 }

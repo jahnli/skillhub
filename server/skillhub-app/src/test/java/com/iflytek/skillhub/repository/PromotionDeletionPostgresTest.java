@@ -7,10 +7,8 @@ import com.iflytek.skillhub.domain.namespace.Namespace;
 import com.iflytek.skillhub.domain.namespace.NamespaceType;
 import com.iflytek.skillhub.domain.review.PromotionRequest;
 import com.iflytek.skillhub.domain.review.PromotionRequestKind;
-import com.iflytek.skillhub.domain.review.PromotionRevocationService;
 import com.iflytek.skillhub.domain.review.ReviewTaskStatus;
 import com.iflytek.skillhub.domain.security.SecurityScanService;
-import com.iflytek.skillhub.domain.shared.exception.DomainBadRequestException;
 import com.iflytek.skillhub.domain.skill.Skill;
 import com.iflytek.skillhub.domain.skill.SkillVersion;
 import com.iflytek.skillhub.domain.skill.SkillVersionStatus;
@@ -20,14 +18,11 @@ import com.iflytek.skillhub.domain.skill.service.SkillStorageDeletionCompensatio
 import com.iflytek.skillhub.domain.user.UserAccount;
 import com.iflytek.skillhub.infra.jpa.NamespaceJpaRepository;
 import com.iflytek.skillhub.infra.jpa.PromotionRequestJpaRepository;
-import com.iflytek.skillhub.infra.jpa.PromotionRevocationHistoryJpaRepository;
 import com.iflytek.skillhub.infra.jpa.SkillJpaRepository;
 import com.iflytek.skillhub.infra.jpa.SkillVersionJpaRepository;
 import com.iflytek.skillhub.infra.jpa.UserAccountJpaRepository;
 import com.iflytek.skillhub.storage.ObjectStorageService;
 import java.time.Clock;
-import java.util.Map;
-import java.util.Set;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -50,7 +45,6 @@ import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /** Exercises the deletion boundary with real foreign keys, commits and retained audit history. */
 @DataJpaTest(showSql = false)
@@ -59,7 +53,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 @Testcontainers
 @Import({com.iflytek.skillhub.domain.namespace.NamespaceAccessService.class,
         com.iflytek.skillhub.infra.jpa.JdbcNamespaceEntitlementRepository.class,
-        com.iflytek.skillhub.domain.skill.SkillOwnerAccessPolicy.class, PromotionRevocationService.class, PromotionRevocationHistoryJpaRepository.class,
+        com.iflytek.skillhub.domain.skill.SkillOwnerAccessPolicy.class,
         SkillHardDeleteService.class, AuditLogService.class, PromotionDeletionPostgresTest.Config.class})
 @Transactional(propagation = Propagation.NOT_SUPPORTED)
 class PromotionDeletionPostgresTest {
@@ -89,7 +83,6 @@ class PromotionDeletionPostgresTest {
     @Autowired private com.iflytek.skillhub.infra.jpa.NamespaceMemberJpaRepository members;
     @Autowired private SkillVersionJpaRepository versions;
     @Autowired private PromotionRequestJpaRepository promotions;
-    @Autowired private PromotionRevocationService revocations;
     @Autowired private SkillHardDeleteService deletion;
     @Autowired private PlatformTransactionManager transactions;
     @Autowired private JdbcTemplate jdbc;
@@ -98,26 +91,11 @@ class PromotionDeletionPostgresTest {
     @MockitoBean private SecurityScanService scanning;
 
     @Test
-    void rejectedUpdateDoesNotRemoveThePublishedPromotion() {
+    void deletingHistoricalTargetPreservesSourceAndSnapshots() {
         Graph graph = fixture(ReviewTaskStatus.REJECTED);
-        assertDeletionBlocked(graph.source(), graph.teamSlug(), graph.owner());
-        assertDeletionBlocked(graph.target(), "semi", graph.owner());
-        assertThat(promotions.findActiveInitialBySourceSkillId(graph.source().getId())).isPresent();
-        assertThat(skills.existsById(graph.target().getId())).isTrue();
-        assertThat(jdbc.queryForObject("SELECT count(*) FROM audit_log WHERE action = 'DELETE_SKILL_HARD' AND target_id IN (?, ?)",
-                Integer.class, graph.source().getId(), graph.target().getId())).isZero();
-    }
-
-    @Test
-    void onlyApprovedRevocationRemovesGlobalAndAllowsSourceDeletionWithAuditRetained() {
-        Graph graph = fixture(ReviewTaskStatus.PENDING);
-        var request = revocations.submit(graph.source().getId(), graph.owner(), Map.of(), Set.of(), "Remove global listing");
-        assertDeletionBlocked(graph.source(), graph.teamSlug(), graph.owner());
-        assertDeletionBlocked(graph.target(), "semi", graph.owner());
-        revocations.approve(request.getId(), graph.reviewer(), Set.of("SUPER_ADMIN"), "Approved", null, null);
+        deletion.hardDeleteSkill(graph.target(), "semi", graph.owner(), null, null);
         assertThat(skills.existsById(graph.target().getId())).isFalse();
         assertThat(skills.existsById(graph.source().getId())).isTrue();
-        assertThat(promotions.findActiveInitialBySourceSkillId(graph.source().getId())).isEmpty();
         assertThat(jdbc.queryForList("SELECT target_skill_id FROM promotion_request WHERE source_skill_id = ?",
                 Long.class, graph.source().getId())).containsOnlyNulls();
         assertThat(jdbc.queryForObject("SELECT status FROM promotion_request WHERE id = ?",
@@ -126,19 +104,18 @@ class PromotionDeletionPostgresTest {
                 Long.class, graph.initialId())).isEqualTo(graph.target().getId());
         assertThat(jdbc.queryForObject("SELECT count(*) FROM skill_version WHERE skill_id = ?",
                 Integer.class, graph.source().getId())).isEqualTo(2);
-        deletion.hardDeleteSkill(graph.source(), graph.teamSlug(), graph.owner(), null, null);
-        assertThat(skills.existsById(graph.source().getId())).isFalse();
-        assertThat(jdbc.queryForObject("SELECT status FROM promotion_revocation_request WHERE id = ?",
-                String.class, request.getId())).isEqualTo("APPROVED");
-        assertThat(jdbc.queryForObject("SELECT count(*) FROM audit_log WHERE action = 'REVOKE_PROMOTION_TARGET' AND target_id = ?",
-                Integer.class, graph.target().getId())).isEqualTo(1);
         assertThat(jdbc.queryForObject("SELECT count(*) FROM audit_log WHERE action = 'DELETE_SKILL_HARD' AND target_id = ?",
-                Integer.class, graph.source().getId())).isEqualTo(1);
+                Integer.class, graph.target().getId())).isEqualTo(1);
     }
 
-    private void assertDeletionBlocked(Skill skill, String namespace, String actor) {
-        assertThatThrownBy(() -> deletion.hardDeleteSkill(skill, namespace, actor, null, null))
-                .isInstanceOf(DomainBadRequestException.class).hasMessageContaining("promotion.revocation.required");
+    @Test
+    void deletingSourceLeavesGlobalSkillIntact() {
+        Graph graph = fixture(ReviewTaskStatus.REJECTED);
+        deletion.hardDeleteSkill(graph.source(), graph.teamSlug(), graph.owner(), null, null);
+        assertThat(skills.existsById(graph.source().getId())).isFalse();
+        assertThat(skills.existsById(graph.target().getId())).isTrue();
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM audit_log WHERE action = 'DELETE_SKILL_HARD' AND target_id = ?",
+                Integer.class, graph.source().getId())).isEqualTo(1);
     }
 
     private Graph fixture(ReviewTaskStatus updateStatus) {

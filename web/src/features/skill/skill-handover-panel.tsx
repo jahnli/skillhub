@@ -48,6 +48,7 @@ export function SkillHandoverPanel({
     return null
   }
   const kinds = capabilities.data?.kinds ?? []
+  const transfer = kinds.includes('TRANSFER')
   const request = pending.data ?? null
   // Nothing to show until the server has answered, so the card never flashes an empty state.
   if (!capabilities.isSuccess && !request) {
@@ -125,10 +126,12 @@ export function SkillHandoverPanel({
         </div>
       ) : (
         <>
-          <p className="text-sm text-muted-foreground">{t(kinds.includes('TRANSFER') ? 'handover.transfer.hint' : 'handover.detailHint')}</p>
+          <p className="text-sm text-muted-foreground">
+            {t(transfer ? 'handover.transfer.hint' : 'handover.detailHint')}
+          </p>
           <div className="flex flex-wrap gap-2">
             <Button size="sm" variant="outline" data-analytics-id="skill.handover.open" onClick={() => setDialogOpen(true)}>
-              {t(kinds.includes('TRANSFER') ? 'handover.kind.TRANSFER' : 'handover.title')}
+              {t(transfer ? 'handover.kind.TRANSFER' : 'handover.title')}
             </Button>
           </div>
         </>

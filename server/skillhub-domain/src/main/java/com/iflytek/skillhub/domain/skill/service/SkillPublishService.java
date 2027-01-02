@@ -737,11 +737,15 @@ public class SkillPublishService {
 
         // 2. GitHub sync uses its system publisher. Rerelease already checked lifecycle permissions.
         boolean rerelease = source == PublicationSource.RERELEASE;
-        if (!isSuperAdmin && source != PublicationSource.GITHUB_SYNC && !rerelease) {
-            if (!namespaceAccessService.isMember(namespace.getId(), publisherId)) {
-                throw new DomainBadRequestException(
-                        "error.skill.publish.publisher.notMember", namespaceSlug);
-            }
+        boolean requiresMembership = !isSuperAdmin && source != PublicationSource.GITHUB_SYNC && !rerelease;
+        // A Bundle may target several namespaces. Check membership for each packaged Skill.
+        boolean teamBundle = source == PublicationSource.BUNDLE && namespace.getType() == NamespaceType.TEAM
+                && isSharedVisibility(visibility);
+        boolean member = (requiresMembership || teamBundle)
+                && namespaceAccessService.isMember(namespace.getId(), publisherId);
+        if (requiresMembership && !member) {
+            throw new DomainBadRequestException(
+                    "error.skill.publish.publisher.notMember", namespaceSlug);
         }
 
         boolean directUpload = source == PublicationSource.UPLOAD;
@@ -1057,10 +1061,11 @@ public class SkillPublishService {
         if (syncTarget != null) {
             version.setGithubSyncIngestionId(syncTarget.ingestionId());
         }
-        // GLOBAL requires an explicit review decision even when the uploader can self-review.
+        // Team members wait for the current SAFE scan even when their session can publish directly.
+        boolean teamMemberBundle = teamBundle && member;
         boolean autoPublish = sharedUpload
                 ? namespace.getType() != NamespaceType.GLOBAL
-                : tokenCapabilities == null && isSuperAdmin;
+                : tokenCapabilities == null && isSuperAdmin && !teamMemberBundle;
         if (autoPublish) {
             version.setStatus(SkillVersionStatus.PUBLISHED);
             version.setPublishedAt(currentTime());
@@ -1214,11 +1219,13 @@ public class SkillPublishService {
                             namespace.getId(), version.getVersion(), publisherId,
                             syncTarget.ingestionId());
             reviewTask.captureOwnershipRevision(skill.getOwnershipRevision());
-            // Team grants apply only to rereleases. GitHub sync uses a separate repository grant.
+            // Only rereleases and GitHub sync need a grant. Preserve the original token ceiling.
             boolean maySubmit = tokenCapabilities == null
                     || tokenCapabilities.contains(SkillTokenCapabilityPolicy.SUBMIT);
             Optional<UUID> autoPublicationGrant = Optional.empty();
-            if (syncTarget != null && githubSyncAutoPublicationPolicy != null) {
+            if (teamMemberBundle && maySubmit && namespace.allowsUploadVisibility(visibility)) {
+                reviewTask.captureTeamBundleAutoPublication();
+            } else if (syncTarget != null && githubSyncAutoPublicationPolicy != null) {
                 UUID githubGrant = githubSyncAutoPublicationPolicy.grantForSubmission(
                         syncTarget.sourceId(), skill, newSkill, visibility);
                 autoPublicationGrant = Optional.ofNullable(githubGrant);
@@ -1229,7 +1236,7 @@ public class SkillPublishService {
             autoPublicationGrant.ifPresent(grantId -> reviewTask.captureAutoPublicationEligibility(grantId, maySubmit));
             ReviewTask savedReviewTask = reviewTaskRepository.save(reviewTask);
             // Eligible tasks announce themselves to reviewers only if they fall back to normal review.
-            if (autoPublicationGrant.isEmpty()) {
+            if (autoPublicationGrant.isEmpty() && !reviewTask.isTeamBundleAutoPublication()) {
                 eventPublisher.publishEvent(new ReviewSubmittedEvent(
                         savedReviewTask.getId(),
                         skill.getId(),

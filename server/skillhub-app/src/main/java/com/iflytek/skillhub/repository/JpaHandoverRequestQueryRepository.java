@@ -7,7 +7,6 @@ import com.iflytek.skillhub.domain.namespace.NamespaceRepository;
 import com.iflytek.skillhub.domain.namespace.NamespaceRole;
 import com.iflytek.skillhub.domain.skill.Skill;
 import com.iflytek.skillhub.domain.skill.SkillRepository;
-import com.iflytek.skillhub.domain.skill.SkillStatus;
 import com.iflytek.skillhub.domain.skill.handover.SkillHandoverRequest;
 import com.iflytek.skillhub.domain.skill.handover.SkillHandoverStatus;
 import com.iflytek.skillhub.domain.user.UserAccount;
@@ -26,7 +25,7 @@ import java.util.stream.Stream;
 
 /**
  * Builds the participant-facing view of handover requests without per-row queries: Skills,
- * namespaces, participants and active global copies are loaded in batches (REQ-HO-02).
+ * namespaces and participants are loaded in batches (REQ-HO-02).
  */
 @Repository
 public class JpaHandoverRequestQueryRepository implements HandoverRequestQueryRepository {
@@ -62,16 +61,6 @@ public class JpaHandoverRequestQueryRepository implements HandoverRequestQueryRe
                         .flatMap(request -> Stream.of(request.getInitiatedBy(), request.getToUserId()))
                         .distinct().toList())
                 .stream().collect(Collectors.toMap(UserAccount::getId, Function.identity()));
-        Map<Long, Skill> globalCopies = skillRepository.findBySourceSkillIdIn(
-                        skills.values().stream().map(Skill::getId).toList())
-                .stream()
-                .filter(copy -> copy.getStatus() == SkillStatus.ACTIVE && !copy.isHidden())
-                .collect(Collectors.toMap(Skill::getSourceSkillId, Function.identity(), (first, second) -> first));
-        Map<Long, Namespace> copyNamespaces = globalCopies.isEmpty()
-                ? Map.of()
-                : namespaceRepository.findByIdIn(globalCopies.values().stream()
-                        .map(Skill::getNamespaceId).distinct().toList())
-                .stream().collect(Collectors.toMap(Namespace::getId, Function.identity()));
 
         Map<Long, NamespaceRole> viewerRoles = memberRepository.findByUserId(viewerId).stream()
                 .collect(Collectors.toMap(NamespaceMember::getNamespaceId, NamespaceMember::getRole,
@@ -79,8 +68,7 @@ public class JpaHandoverRequestQueryRepository implements HandoverRequestQueryRe
 
         Instant now = Instant.now();
         List<HandoverRequestItemResponse> items = rows.stream()
-                .map(request -> toItem(request, viewerId, now, skills, namespaces, users, globalCopies,
-                        copyNamespaces, viewerRoles))
+                .map(request -> toItem(request, viewerId, now, skills, namespaces, users, viewerRoles))
                 .toList();
         return new PageImpl<>(items, requests.getPageable(), requests.getTotalElements());
     }
@@ -104,15 +92,11 @@ public class JpaHandoverRequestQueryRepository implements HandoverRequestQueryRe
                                                Map<Long, Skill> skills,
                                                Map<Long, Namespace> namespaces,
                                                Map<String, UserAccount> users,
-                                               Map<Long, Skill> globalCopies,
-                                               Map<Long, Namespace> copyNamespaces,
                                                Map<Long, NamespaceRole> viewerRoles) {
         Skill skill = skills.get(request.getSkillId());
         Namespace namespace = namespaces.get(request.getNamespaceId());
         UserAccount initiator = users.get(request.getInitiatedBy());
         UserAccount recipient = users.get(request.getToUserId());
-        Skill copy = globalCopies.get(request.getSkillId());
-        Namespace copyNamespace = copy == null ? null : copyNamespaces.get(copy.getNamespaceId());
         boolean pending = request.getStatus() == SkillHandoverStatus.PENDING
                 && request.getExpiresAt().isAfter(now);
         boolean governance = request.getKind().isAdministrative()
@@ -136,8 +120,6 @@ public class JpaHandoverRequestQueryRepository implements HandoverRequestQueryRe
                 skill == null || skill.getVisibility() == null ? null : skill.getVisibility().name(),
                 skill == null || skill.getStatus() == null ? null : skill.getStatus().name(),
                 skill != null && skill.isHidden(),
-                copyNamespace == null ? null : copyNamespace.getSlug(),
-                copy == null ? null : copy.getSlug(),
                 pending && viewerId.equals(request.getToUserId()),
                 pending && (viewerId.equals(request.getInitiatedBy()) || governance));
     }

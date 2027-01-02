@@ -125,6 +125,9 @@ public class JpaReviewQueueQueryRepository implements ReviewQueueQueryRepository
             where.append("ns.type = 'TEAM' AND ns.id IN (:managedNamespaceIds)");
             parameters.put("managedNamespaceIds", managedNamespaceIds);
         }
+        // A scanning team Bundle enters the human queue only after a fallback.
+        where.append(" AND NOT (task.status = 'PENDING' AND task.team_bundle_auto_publication"
+                + " AND NOT task.auto_publication_cancelled)");
         if (filter.namespaceId() != null) {
             where.append(" AND task.namespace_id = :namespaceId");
             parameters.put("namespaceId", filter.namespaceId());

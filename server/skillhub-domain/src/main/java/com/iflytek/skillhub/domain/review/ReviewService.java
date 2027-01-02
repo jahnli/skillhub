@@ -331,8 +331,8 @@ public class ReviewService {
     }
 
     /**
-     * Publishes an eligible team-only version as a system decision. The caller holds namespace,
-     * Skill and version locks and has verified the current SAFE scan round and active grant.
+     * Publishes an eligible version as a system decision. The caller holds namespace,
+     * Skill and version locks and has verified the current SAFE scan round and publishing authority.
      * No human reviewer is recorded; the submitter remains only the submitter and publisher.
      *
      * @return false when another transition already settled this task (duplicate or late callback)

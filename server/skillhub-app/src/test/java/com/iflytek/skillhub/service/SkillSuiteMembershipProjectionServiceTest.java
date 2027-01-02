@@ -75,7 +75,7 @@ class SkillSuiteMembershipProjectionServiceTest {
     void labelAndManagementCopiesPreserveTheViewerSpecificFlag() {
         SkillSummaryResponse source = summary(1L).withVisibleSuites(true);
         SkillSummaryResponse copied = source.withLabels(List.of()).withManagementState(
-                new SkillSummaryResponse.ManagementState(null, null, null, null, null, true));
+                new SkillSummaryResponse.ManagementState(null, null, true));
         assertThat(copied.hasVisibleSuites()).isTrue();
         assertThat(copied.managementState().ownerReadOnly()).isTrue();
         assertThat(source.withVisibleSuites(false).hasVisibleSuites()).isFalse();

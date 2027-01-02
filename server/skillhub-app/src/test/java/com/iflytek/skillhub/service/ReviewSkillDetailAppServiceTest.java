@@ -224,6 +224,20 @@ class ReviewSkillDetailAppServiceTest {
     }
 
     @Test
+    void downloadReviewPackage_rejectsSkillOutsideReviewNamespace() {
+        ReviewTask task = createReviewTask(42L, 101L, 20L, "submitter");
+        Namespace namespace = createNamespace(20L, "team-a");
+        given(reviewTaskRepository.findById(42L)).willReturn(Optional.of(task));
+        given(namespaceRepository.findById(20L)).willReturn(Optional.of(namespace));
+        given(rbacService.getUserRoleCodes("reviewer")).willReturn(Set.of());
+        given(reviewService.canViewReview(task, "reviewer", namespace.getType(), Map.of(), Set.of())).willReturn(true);
+        given(reviewTaskRepository.isSkillOutsideReviewNamespace(20L, null, 101L)).willReturn(true);
+
+        assertThatThrownBy(() -> service.downloadReviewPackage(42L, "reviewer", Map.of()))
+                .isInstanceOf(DomainForbiddenException.class);
+    }
+
+    @Test
     void getReviewSkillDetail_rejectsUnauthorizedUser() {
         ReviewTask task = createReviewTask(42L, 101L, 20L, "submitter");
         Namespace namespace = createNamespace(20L, "team-a");

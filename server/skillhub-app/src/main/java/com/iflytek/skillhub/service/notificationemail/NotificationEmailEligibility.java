@@ -37,6 +37,10 @@ public class NotificationEmailEligibility {
 
     public boolean eligible(NotificationEmailItem item) {
         String user = item.recipientId(), type = item.eventType();
+        // Suppress reminders already queued before global promotion was retired.
+        if ("PROMOTION_SUBMITTED".equals(type)) {
+            return false;
+        }
         if (accounts.findById(user).filter(account -> account.isActive()).isEmpty()) {
             return false;
         }
@@ -55,7 +59,7 @@ public class NotificationEmailEligibility {
         if (skill == null) {
             return false;
         }
-        if ("PROMOTION_SUBMITTED".equals(type) || "REPORT_SUBMITTED".equals(type)) {
+        if ("REPORT_SUBMITTED".equals(type)) {
             return recipients.resolvePlatformSkillAdmins().contains(user);
         }
         if ("REVIEW_SUBMITTED".equals(type)) {
@@ -88,7 +92,6 @@ public class NotificationEmailEligibility {
             case "PROFILE_REVIEW_SUBMITTED" -> "/dashboard/reviews?type=profile";
             case "REVIEW_SUBMITTED", "SUITE_REVIEW_SUBMITTED" -> "/dashboard/reviews/" + item.entityId();
             case "SUITE_REVIEW_APPROVED", "SUITE_REVIEW_REJECTED" -> "/dashboard/review-progress";
-            case "PROMOTION_SUBMITTED" -> "/dashboard/promotions";
             case "REPORT_SUBMITTED" -> "/dashboard/reports";
             default -> skillPath(item.skillId());
         };

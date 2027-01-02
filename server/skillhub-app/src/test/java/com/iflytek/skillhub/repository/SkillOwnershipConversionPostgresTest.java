@@ -227,7 +227,7 @@ class SkillOwnershipConversionPostgresTest {
     }
 
     @Test
-    void registrationIsSetBasedAndSkipsGlobalCopies() {
+    void departureOnlyAffectsSkillsInTheSelectedNamespace() {
         Fixture fixture = fixture("copy-excluded");
         Long copyId = inTransaction(() -> {
             Skill copy = Skill.namespaceOwned(fixture.globalNamespaceId(), "copy-of-owned", SkillVisibility.PUBLIC);
@@ -239,7 +239,7 @@ class SkillOwnershipConversionPostgresTest {
         Long eventId = inTransaction(() -> conversions.registerRemoval(
                 fixture.namespaceId(), fixture.leaverId(), fixture.adminId(), "MEMBER_REMOVED"));
 
-        // The copy lives in the global namespace and follows its source, so it gets no item.
+        // Leaving the team does not remove responsibility in another namespace.
         assertThat(items.findByConversionIdOrderByIdAsc(eventId))
                 .extracting(item -> item.getSkillId())
                 .doesNotContain(copyId)

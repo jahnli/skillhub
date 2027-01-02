@@ -5,7 +5,6 @@ import com.iflytek.skillhub.domain.namespace.NamespaceRepository;
 import com.iflytek.skillhub.domain.namespace.NamespaceRole;
 import com.iflytek.skillhub.domain.namespace.NamespaceStatus;
 import com.iflytek.skillhub.domain.namespace.NamespaceType;
-import com.iflytek.skillhub.domain.review.PromotionRequestRepository;
 import com.iflytek.skillhub.domain.review.ReviewTask;
 import com.iflytek.skillhub.domain.review.ReviewTaskRepository;
 import com.iflytek.skillhub.domain.review.ReviewTaskStatus;
@@ -55,8 +54,6 @@ class SkillQueryServiceTest {
     private ObjectStorageService objectStorageService;
     private VisibilityChecker visibilityChecker;
     @Mock
-    private PromotionRequestRepository promotionRequestRepository;
-    @Mock
     private ReviewTaskRepository reviewTaskRepository;
     @Mock
     private UserAccountRepository userAccountRepository;
@@ -77,7 +74,6 @@ class SkillQueryServiceTest {
                 skillTagRepository,
                 objectStorageService,
                 visibilityChecker,
-                promotionRequestRepository,
                 reviewTaskRepository,
                 skillSlugResolutionService,
                 skillLifecycleProjectionService,
@@ -95,7 +91,7 @@ class SkillQueryServiceTest {
                 com.iflytek.skillhub.domain.namespace.NamespaceAccessTestSupport.manual(members));
         return new SkillQueryService(ownerAccess, namespaceRepository, skillRepository, skillVersionRepository,
                 skillFileRepository, skillTagRepository, objectStorageService, new VisibilityChecker(ownerAccess),
-                promotionRequestRepository, reviewTaskRepository, skillSlugResolutionService,
+                reviewTaskRepository, skillSlugResolutionService,
                 skillLifecycleProjectionService, userAccountRepository);
     }
 
@@ -1214,7 +1210,7 @@ class SkillQueryServiceTest {
     }
 
     @Test
-    void testGetSkillDetail_ShouldAllowPromotionForTeamOwnerOnPublishedSkill() throws Exception {
+    void testGetSkillDetail_ShouldDisablePromotionForTeamOwnerOnPublishedSkill() throws Exception {
         String namespaceSlug = "team-ns";
         String skillSlug = "team-skill";
         String userId = "owner-1";
@@ -1234,70 +1230,12 @@ class SkillQueryServiceTest {
         when(namespaceRepository.findBySlug(namespaceSlug)).thenReturn(Optional.of(namespace));
         when(skillRepository.findByNamespaceIdAndSlug(1L, skillSlug)).thenReturn(List.of(skill));
         when(skillVersionRepository.findById(11L)).thenReturn(Optional.of(published));
-        when(promotionRequestRepository.findBySourceSkillIdAndStatus(1L, ReviewTaskStatus.PENDING)).thenReturn(Optional.empty());
 
         SkillQueryService.SkillDetailDTO result = service.getSkillDetail(namespaceSlug, skillSlug, userId, userNsRoles);
 
         assertNotNull(result.publishedVersion());
         assertEquals(11L, result.publishedVersion().id());
-        assertTrue(result.canSubmitPromotion());
-    }
-
-    @Test
-    void testGetSkillDetail_ShouldHidePromotionWhenPendingPromotionExists() throws Exception {
-        String namespaceSlug = "team-ns";
-        String skillSlug = "team-skill";
-        String userId = "owner-1";
-        Map<Long, NamespaceRole> userNsRoles = Map.of();
-
-        Namespace namespace = new Namespace(namespaceSlug, "Team NS", userId);
-        setId(namespace, 1L);
-        Skill skill = new Skill(1L, skillSlug, userId, SkillVisibility.PUBLIC);
-        setId(skill, 1L);
-        skill.setStatus(SkillStatus.ACTIVE);
-        skill.setLatestVersionId(11L);
-
-        SkillVersion published = new SkillVersion(1L, "1.0.0", userId);
-        setId(published, 11L);
-        published.setStatus(SkillVersionStatus.PUBLISHED);
-
-        when(namespaceRepository.findBySlug(namespaceSlug)).thenReturn(Optional.of(namespace));
-        when(skillRepository.findByNamespaceIdAndSlug(1L, skillSlug)).thenReturn(List.of(skill));
-        when(skillVersionRepository.findById(11L)).thenReturn(Optional.of(published));
-        when(promotionRequestRepository.findBySourceSkillIdAndStatus(1L, ReviewTaskStatus.PENDING))
-                .thenReturn(Optional.of(mock(com.iflytek.skillhub.domain.review.PromotionRequest.class)));
-
-        SkillQueryService.SkillDetailDTO result = service.getSkillDetail(namespaceSlug, skillSlug, userId, userNsRoles);
-
         assertFalse(result.canSubmitPromotion());
-    }
-
-    @Test
-    void testGetSkillDetail_ShouldAllowSubmittingAnotherVersionAfterInitialPromotion() throws Exception {
-        String namespaceSlug = "team-ns";
-        String skillSlug = "team-skill";
-        String userId = "owner-1";
-        Map<Long, NamespaceRole> userNsRoles = Map.of();
-
-        Namespace namespace = new Namespace(namespaceSlug, "Team NS", userId);
-        setId(namespace, 1L);
-        Skill skill = new Skill(1L, skillSlug, userId, SkillVisibility.PUBLIC);
-        setId(skill, 1L);
-        skill.setStatus(SkillStatus.ACTIVE);
-        skill.setLatestVersionId(11L);
-
-        SkillVersion published = new SkillVersion(1L, "1.0.0", userId);
-        setId(published, 11L);
-        published.setStatus(SkillVersionStatus.PUBLISHED);
-
-        when(namespaceRepository.findBySlug(namespaceSlug)).thenReturn(Optional.of(namespace));
-        when(skillRepository.findByNamespaceIdAndSlug(1L, skillSlug)).thenReturn(List.of(skill));
-        when(skillVersionRepository.findById(11L)).thenReturn(Optional.of(published));
-        when(promotionRequestRepository.findBySourceSkillIdAndStatus(1L, ReviewTaskStatus.PENDING)).thenReturn(Optional.empty());
-
-        SkillQueryService.SkillDetailDTO result = service.getSkillDetail(namespaceSlug, skillSlug, userId, userNsRoles);
-
-        assertTrue(result.canSubmitPromotion());
     }
 
     @Test

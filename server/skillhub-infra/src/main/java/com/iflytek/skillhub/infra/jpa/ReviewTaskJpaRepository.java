@@ -29,7 +29,7 @@ public interface ReviewTaskJpaRepository extends JpaRepository<ReviewTask, Long>
             select (count(s) > 0) from Skill s where s.namespaceId <> :namespaceId and
             (s.id = :skillId or s.id in (select v.skillId from SkillVersion v where v.id = :versionId))
             """)
-    boolean skillMovedSinceReview(@Param("namespaceId") Long namespaceId, @Param("skillId") Long skillId,
+    boolean isSkillOutsideReviewNamespace(@Param("namespaceId") Long namespaceId, @Param("skillId") Long skillId,
             @Param("versionId") Long versionId);
 
     List<ReviewTask> findByAvatarCandidateIdAndStatus(Long candidateId, ReviewTaskStatus status);
@@ -53,15 +53,24 @@ public interface ReviewTaskJpaRepository extends JpaRepository<ReviewTask, Long>
         return findByNamespaceIdAndOriginTypeAndStatus(namespaceId, ReviewOriginType.USER, status, pageable);
     }
 
+    String VISIBLE_REVIEW = """
+            SELECT t FROM ReviewTask t WHERE t.status = :status
+            AND NOT (t.status = com.iflytek.skillhub.domain.review.ReviewTaskStatus.PENDING
+                     AND t.teamBundleAutoPublication = true AND t.autoPublicationCancelled = false)
+            """;
+
     @Override
+    @Query(VISIBLE_REVIEW + " AND t.originType = :originType")
     Page<ReviewTask> findByOriginTypeAndStatus(ReviewOriginType originType, ReviewTaskStatus status,
                                                Pageable pageable);
 
     @Override
+    @Query(VISIBLE_REVIEW + " AND t.originType = :originType AND t.namespaceId = :namespaceId")
     Page<ReviewTask> findByNamespaceIdAndOriginTypeAndStatus(Long namespaceId,
                                                               ReviewOriginType originType,
                                                               ReviewTaskStatus status, Pageable pageable);
 
+    @Query(VISIBLE_REVIEW + " AND t.submittedBy = :submittedBy")
     Page<ReviewTask> findBySubmittedByAndStatus(String submittedBy, ReviewTaskStatus status, Pageable pageable);
 
     @Override

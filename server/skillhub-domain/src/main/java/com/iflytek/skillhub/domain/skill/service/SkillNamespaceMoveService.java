@@ -22,21 +22,19 @@ public class SkillNamespaceMoveService {
     private final SkillRepository skills;
     private final SkillVersionRepository versions;
     private final ReviewTaskRepository reviews;
-    private final PromotionRequestRepository promotions;
     private final SkillHandoverRequestRepository handovers;
     private final SkillOwnerAccessPolicy ownership;
     private final ApplicationEventPublisher events;
 
     public SkillNamespaceMoveService(NamespaceRepository namespaces, NamespaceMemberRepository members,
             SkillRepository skills, SkillVersionRepository versions, ReviewTaskRepository reviews,
-            PromotionRequestRepository promotions, SkillHandoverRequestRepository handovers,
+            SkillHandoverRequestRepository handovers,
             SkillOwnerAccessPolicy ownership, ApplicationEventPublisher events) {
         this.namespaces = namespaces;
         this.members = members;
         this.skills = skills;
         this.versions = versions;
         this.reviews = reviews;
-        this.promotions = promotions;
         this.handovers = handovers;
         this.ownership = ownership;
         this.events = events;
@@ -91,19 +89,20 @@ public class SkillNamespaceMoveService {
     }
 
     private void checkMovable(Skill skill, Namespace source) {
+        if (source.getType() != NamespaceType.TEAM) {
+            throw new DomainForbiddenException("error.skill.move.teamOnly");
+        }
         Long id = skill.getId();
         if (source.getStatus() != NamespaceStatus.ACTIVE || skill.getStatus() != SkillStatus.ACTIVE || skill.isHidden()) {
             throw new DomainConflictException("error.skill.move.inactive");
         }
-        if (skill.isGithubSyncManaged() || source.getType() == NamespaceType.CATALOG || skill.getSourceSkillId() != null
-                || !skills.findBySourceSkillIdIn(List.of(id)).isEmpty()) {
+        if (skill.isGithubSyncManaged()) {
             throw new DomainConflictException("error.skill.move.managed");
         }
         if (skill.getPendingAvatarId() != null || !reviews.findBySkillIdAndStatus(id, ReviewTaskStatus.PENDING).isEmpty()
                 || !versions.findBySkillIdAndStatus(id, SkillVersionStatus.SCANNING).isEmpty()
                 || !versions.findBySkillIdAndStatus(id, SkillVersionStatus.PENDING_REVIEW).isEmpty()
-                || handovers.findPendingBySkillId(id).filter(request -> request.getKind() != SkillHandoverKind.TRANSFER).isPresent()
-                || promotions.findBySourceSkillIdAndStatus(id, ReviewTaskStatus.PENDING).isPresent()) {
+                || handovers.findPendingBySkillId(id).filter(request -> request.getKind() != SkillHandoverKind.TRANSFER).isPresent()) {
             throw new DomainConflictException("error.skill.move.pending");
         }
     }
@@ -121,9 +120,8 @@ public class SkillNamespaceMoveService {
     }
 
     private boolean accepts(Namespace target, Skill skill, boolean admin, Set<Long> managed, Set<Long> memberships) {
-        if (target.getStatus() != NamespaceStatus.ACTIVE) return false;
-        if (target.getType() == NamespaceType.GLOBAL) return admin && !skill.isNamespaceOwned();
-        return target.getType() == NamespaceType.TEAM && (admin || managed.contains(target.getId()))
+        return target.getType() == NamespaceType.TEAM && target.getStatus() == NamespaceStatus.ACTIVE
+                && (admin || managed.contains(target.getId()))
                 && (memberships.contains(target.getId()) || skill.isNamespaceOwned() && skill.getMaintainerId() == null);
     }
 

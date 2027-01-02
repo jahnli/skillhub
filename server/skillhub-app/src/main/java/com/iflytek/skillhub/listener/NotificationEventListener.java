@@ -218,24 +218,6 @@ public class NotificationEventListener {
 
     @Async("skillhubEventExecutor")
     @TransactionalEventListener
-    public void onPromotionSubmitted(PromotionSubmittedEvent event) {
-        skillRepository.findById(event.skillId()).ifPresent(skill -> {
-            String title = "Promotion submitted for: " + skillDisplayName(skill);
-            Map<String, Object> body = bodyWithSkill(skill);
-            body.put("promotionId", event.promotionId());
-            body.put("submitterId", event.submitterId());
-            versionLabel(event.versionId(), body);
-            String json = toJson(body);
-            List<String> admins = recipientResolver.resolvePlatformSkillAdmins();
-            for (String admin : admins.stream().distinct().toList()) {
-                notificationService.create(admin, NotificationCategory.PROMOTION,
-                        "PROMOTION_SUBMITTED", title, json, "PROMOTION", event.promotionId(), event.eventId(), event.occurredAt());
-            }
-        });
-    }
-
-    @Async("skillhubEventExecutor")
-    @TransactionalEventListener
     public void onPromotionApproved(PromotionApprovedEvent event) {
         skillRepository.findById(event.skillId()).ifPresent(skill -> {
             String title = "Promotion approved: " + skillDisplayName(skill);

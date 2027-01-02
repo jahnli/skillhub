@@ -170,9 +170,7 @@ class JpaGovernanceQueryRepositoryTest {
         UserAccount submitter = new UserAccount("submitter", "Submitter", "submitter@example.com", null);
         UserAccount reviewer = new UserAccount("reviewer", "Reviewer", "reviewer@example.com", null);
 
-        Skill targetSkill = new Skill(12L, "skill-a", "submitter", SkillVisibility.PUBLIC);
-        setField(targetSkill, "id", 301L);
-        given(skillRepository.findByIdIn(List.of(201L, 301L))).willReturn(List.of(skill, targetSkill));
+        given(skillRepository.findByIdIn(List.of(201L))).willReturn(List.of(skill));
         given(skillVersionRepository.findByIdIn(List.of(101L))).willReturn(List.of(version));
         given(namespaceRepository.findByIdIn(List.of(12L, 11L))).willReturn(List.of(targetNamespace, sourceNamespace));
         given(userAccountRepository.findByIdIn(List.of("submitter", "reviewer")))
@@ -245,26 +243,6 @@ class JpaGovernanceQueryRepositoryTest {
         assertThat(responses.get(0).namespace()).isNull();
         assertThat(responses.get(0).skillSlug()).isNull();
         assertThat(responses.get(0).subtitle()).isEqualTo("Pending review");
-    }
-
-    @Test
-    void getPromotionInboxItems_toleratesMissingSourceAndTargetContext() {
-        PromotionRequest request = new PromotionRequest(201L, 101L, 12L, "submitter");
-        setField(request, "id", 5L);
-        setField(request, "submittedAt", Instant.parse("2026-03-20T05:00:00Z"));
-
-        given(skillRepository.findByIdIn(List.of(201L))).willReturn(List.of());
-        given(skillVersionRepository.findByIdIn(List.of(101L))).willReturn(List.of());
-        given(namespaceRepository.findByIdIn(List.of(12L))).willReturn(List.of());
-
-        var responses = repository.getPromotionInboxItems(List.of(request));
-
-        assertThat(responses).hasSize(1);
-        assertThat(responses.get(0).type()).isEqualTo("PROMOTION");
-        assertThat(responses.get(0).title()).isEqualTo("Unknown target");
-        assertThat(responses.get(0).namespace()).isNull();
-        assertThat(responses.get(0).skillSlug()).isNull();
-        assertThat(responses.get(0).subtitle()).isEqualTo("Pending promotion");
     }
 
     private void setField(Object target, String fieldName, Object value) {

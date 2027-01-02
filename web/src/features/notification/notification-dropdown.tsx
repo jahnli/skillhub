@@ -27,7 +27,7 @@ const CATEGORY_ICONS = {
 export function NotificationDropdown({ onClose }: Props) {
   const { t, i18n } = useTranslation()
   const { user } = useAuth()
-  const { data, isLoading } = useNotificationList(user?.userId, 0, 5)
+  const { data, isPending, isError } = useNotificationList(user?.userId, 0, 5)
   const markAllRead = useMarkAllRead(user?.userId)
   const markRead = useMarkRead(user?.userId)
 
@@ -69,10 +69,14 @@ export function NotificationDropdown({ onClose }: Props) {
 
       {/* Body */}
       <ul className="max-h-72 overflow-y-auto divide-y" style={{ borderColor: 'hsl(var(--border))' }}>
-        {isLoading ? (
+        {isPending ? (
           <li className="flex items-center justify-center gap-2 px-4 py-6 text-sm" style={{ color: 'hsl(var(--muted-foreground))' }}>
             <Loader2 className="h-4 w-4 shrink-0 animate-spin motion-reduce:animate-none" aria-hidden="true" />
-            …
+            <span role="status">{t('common.loading')}</span>
+          </li>
+        ) : isError && notifications.length === 0 ? (
+          <li className="px-4 py-6 text-center text-sm text-destructive">
+            <span role="alert">{t('notification.loadFailed')}</span>
           </li>
         ) : notifications.length === 0 ? (
           <li className="flex flex-col items-center gap-2 px-4 py-6 text-center text-sm" style={{ color: 'hsl(var(--muted-foreground))' }}>

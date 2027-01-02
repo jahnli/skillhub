@@ -5,8 +5,6 @@ import com.iflytek.skillhub.domain.namespace.Namespace;
 import com.iflytek.skillhub.domain.namespace.NamespaceRepository;
 import com.iflytek.skillhub.domain.namespace.NamespaceRole;
 import com.iflytek.skillhub.domain.namespace.NamespaceStatus;
-import com.iflytek.skillhub.domain.namespace.NamespaceType;
-import com.iflytek.skillhub.domain.review.PromotionRequestRepository;
 import com.iflytek.skillhub.domain.review.ReviewTaskRepository;
 import com.iflytek.skillhub.domain.review.ReviewTaskStatus;
 import com.iflytek.skillhub.domain.shared.exception.DomainBadRequestException;
@@ -62,7 +60,6 @@ public class SkillQueryService {
     private final SkillTagRepository skillTagRepository;
     private final ObjectStorageService objectStorageService;
     private final VisibilityChecker visibilityChecker;
-    private final PromotionRequestRepository promotionRequestRepository;
     private final ReviewTaskRepository reviewTaskRepository;
     private final SkillSlugResolutionService skillSlugResolutionService;
     private final SkillLifecycleProjectionService skillLifecycleProjectionService;
@@ -77,7 +74,6 @@ public class SkillQueryService {
             SkillTagRepository skillTagRepository,
             ObjectStorageService objectStorageService,
             VisibilityChecker visibilityChecker,
-            PromotionRequestRepository promotionRequestRepository,
             ReviewTaskRepository reviewTaskRepository,
             SkillSlugResolutionService skillSlugResolutionService,
             SkillLifecycleProjectionService skillLifecycleProjectionService,
@@ -90,7 +86,6 @@ public class SkillQueryService {
         this.skillTagRepository = skillTagRepository;
         this.objectStorageService = objectStorageService;
         this.visibilityChecker = visibilityChecker;
-        this.promotionRequestRepository = promotionRequestRepository;
         this.reviewTaskRepository = reviewTaskRepository;
         this.skillSlugResolutionService = skillSlugResolutionService;
         this.skillLifecycleProjectionService = skillLifecycleProjectionService;
@@ -292,7 +287,7 @@ public class SkillQueryService {
                 skill.getUpdatedAt(),
                 canManageRestrictedSkill(skill, currentUserId, userNsRoles)
                         && !ownerAccess.isReadOnly(skill, currentUserId, platformRoles),
-                canSubmitPromotion(namespace, skill, publishedVersion, currentUserId, userNsRoles, platformRoles),
+                false, // canSubmitPromotion is retained for older clients.
                 skill.getStatus() == SkillStatus.ACTIVE
                         && (headlineVersion == null || "PUBLISHED".equals(headlineVersion.status())),
                 currentUserId == null || !Objects.equals(skill.getOwnerId(), currentUserId),
@@ -1158,30 +1153,6 @@ public class SkillQueryService {
         return role == NamespaceRole.ADMIN
                 || role == NamespaceRole.OWNER
                 || visibilityChecker.canReadAsOwner(skill, currentUserId);
-    }
-
-    private boolean canSubmitPromotion(
-            Namespace namespace,
-            Skill skill,
-            SkillLifecycleProjectionService.VersionProjection publishedVersion,
-            String currentUserId,
-            Map<Long, NamespaceRole> userNsRoles,
-            Set<String> platformRoles) {
-        if (namespace.getType() != NamespaceType.TEAM) {
-
-            return false;
-        }
-        if (namespace.getStatus() != NamespaceStatus.ACTIVE || skill.getStatus() != SkillStatus.ACTIVE) {
-            return false;
-        }
-        if (publishedVersion == null || !"PUBLISHED".equals(publishedVersion.status())) {
-            return false;
-        }
-        if (promotionRequestRepository.findBySourceSkillIdAndStatus(skill.getId(), ReviewTaskStatus.PENDING).isPresent()) {
-            return false;
-        }
-        return canManageRestrictedSkill(skill, currentUserId, userNsRoles)
-                && !ownerAccess.isReadOnly(skill, currentUserId, platformRoles);
     }
 
     private boolean isNamespaceMember(Long namespaceId, String currentUserId, Map<Long, NamespaceRole> userNsRoles) {

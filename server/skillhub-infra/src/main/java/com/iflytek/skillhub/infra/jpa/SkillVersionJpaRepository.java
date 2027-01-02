@@ -23,6 +23,11 @@ import org.springframework.stereotype.Repository;
 @Repository
 public interface SkillVersionJpaRepository extends JpaRepository<SkillVersion, Long>, SkillVersionRepository {
 
+    // Keep the entity out of the persistence context until the ordered version locks are held.
+    @Override
+    @Query("SELECT version.skillId FROM SkillVersion version WHERE version.id = :id")
+    Optional<Long> findSkillIdByVersionId(@Param("id") Long id);
+
     @Override
     @Query(value = "SELECT * FROM skill_version WHERE id = :id FOR UPDATE", nativeQuery = true)
     Optional<SkillVersion> findByIdForUpdate(@Param("id") Long id);

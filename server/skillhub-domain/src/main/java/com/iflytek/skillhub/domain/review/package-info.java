@@ -1,5 +1,4 @@
 /**
- * Review and promotion workflows that move skill versions through moderation
- * and cross-namespace publication.
+ * Skill version moderation and historical promotion records.
  */
 package com.iflytek.skillhub.domain.review;

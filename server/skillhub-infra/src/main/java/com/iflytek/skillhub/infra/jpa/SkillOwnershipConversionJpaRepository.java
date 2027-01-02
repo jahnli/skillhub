@@ -32,8 +32,7 @@ public interface SkillOwnershipConversionJpaRepository
     boolean existsUnfinishedByNamespace(@Param("namespaceId") Long namespaceId);
 
     /**
-     * One item per user-owned Skill the removed user owns in the namespace. Global copies follow
-     * their source, so they are excluded here (REQ-OM-05).
+     * One item per user-owned Skill the removed user owns in the namespace.
      */
     @Modifying
     @Query(value = """
@@ -44,7 +43,6 @@ public interface SkillOwnershipConversionJpaRepository
              WHERE s.namespace_id = :namespaceId
                AND s.ownership_type = 'USER'
                AND s.owner_id = :removedUserId
-               AND s.source_skill_id IS NULL
             ON CONFLICT (conversion_id, skill_id, responsibility) DO NOTHING
             """, nativeQuery = true)
     int insertOwnedItems(@Param("conversionId") Long conversionId,
@@ -61,7 +59,6 @@ public interface SkillOwnershipConversionJpaRepository
              WHERE s.namespace_id = :namespaceId
                AND s.ownership_type = 'NAMESPACE'
                AND s.maintainer_id = :removedUserId
-               AND s.source_skill_id IS NULL
             ON CONFLICT (conversion_id, skill_id, responsibility) DO NOTHING
             """, nativeQuery = true)
     int insertMaintainerItems(@Param("conversionId") Long conversionId,

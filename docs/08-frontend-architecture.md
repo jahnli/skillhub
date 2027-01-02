@@ -60,7 +60,7 @@
 | 页面 | 路径 | 所需角色 | 说明 |
 |------|------|---------|------|
 | 审核中心 | `/dashboard/reviews` | SKILL_ADMIN | 全局待审核列表 |
-| 提升审核 | `/dashboard/promotions` | SKILL_ADMIN | 首次提升、再次更新和撤销申请的审核与历史 |
+| 提升历史 | `/dashboard/promotions` | SKILL_ADMIN / SUPER_ADMIN | 已处理的提升和撤销记录，只读 |
 | 技能管理 | `/dashboard/governance` | SKILL_ADMIN | 隐藏/恢复技能、撤回已发布版本 |
 | 用户管理 | `/admin/users` | USER_ADMIN | 用户列表、角色分配、准入审批、封禁/解封 |
 | 审计日志 | `/admin/audit-log` | AUDITOR | 操作日志查询 |
@@ -86,7 +86,7 @@ SUPER_ADMIN 可访问所有管理页面。路由守卫检查用户是否持有�
 约束：
 
 - 详情页根据选中版本展示对应信息；“我的技能”卡片在有不同于已发布版本且非 YANKED 的 `ownerPreviewVersion` 时，优先显示其标题、摘要与状态，点击进入该预览版本。标题/摘要缺省时回退到 skill 展示信息，状态再回退到 `headlineVersion.status` / skill 状态；隐藏筛选或归档/隐藏容器状态优先覆盖版本状态，隐藏筛选下卡片不跳转
-- 默认安装/下载以最新已发布版本为候选；显式版本或自定义标签可指向其他已发布版本。promotion 可选择属于来源 skill 的任一 `PUBLISHED` 版本，不限于 `publishedVersion`；各操作仍须通过对应授权与就绪检查
+- 默认安装/下载以最新已发布版本为候选；显式版本或自定义标签可指向其他已发布版本；各操作仍须通过对应授权与就绪检查
 - `hidden` 是独立治理覆盖层，不属于版本生命周期状态机
 
 ## 4 登录与鉴权

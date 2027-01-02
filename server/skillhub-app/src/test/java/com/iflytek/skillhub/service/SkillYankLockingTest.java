@@ -37,6 +37,8 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.jdbc.test.autoconfigure.AutoConfigureTestDatabase;
 import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
@@ -83,7 +85,7 @@ class SkillYankLockingTest {
     @Test
     @Transactional(propagation = Propagation.NOT_SUPPORTED)
     void secondYankLockSeesTheCommittedYankedStatus() throws Exception {
-        Fixture fixture = persistPublishedVersion();
+        Fixture fixture = persistPublishedVersions();
         CountDownLatch firstLocked = new CountDownLatch(1);
         CountDownLatch secondAboutToLock = new CountDownLatch(1);
         CountDownLatch releaseFirst = new CountDownLatch(1);
@@ -114,10 +116,12 @@ class SkillYankLockingTest {
         }
     }
 
-    @Test
+    @ParameterizedTest
+    @ValueSource(booleans = {true, false})
     @Transactional(propagation = Propagation.NOT_SUPPORTED)
-    void concurrentAdminYanksRecordOneAuditAndOneEvent() throws Exception {
-        Fixture fixture = persistPublishedVersion();
+    void concurrentAdminYanksRecordOneAuditAndOneEvent(boolean sameVersion) throws Exception {
+        Fixture fixture = persistPublishedVersions();
+        Long secondTarget = sameVersion ? fixture.versionId() : fixture.otherVersionId();
         SkillRepository skillRepository = mock(SkillRepository.class);
         AuditLogService auditLogService = mock(AuditLogService.class);
         ApplicationEventPublisher eventPublisher = mock(ApplicationEventPublisher.class);
@@ -150,13 +154,14 @@ class SkillYankLockingTest {
             var second = executor.submit(() -> {
                 secondReady.countDown();
                 return transactions.execute(status ->
-                        service.yankVersion(fixture.versionId(), "admin-two", "127.0.0.1", "JUnit", "broken"));
+                        service.yankVersion(secondTarget, "admin-two", "127.0.0.1", "JUnit", "broken"));
             });
             assertThat(secondReady.await(10, TimeUnit.SECONDS)).isTrue();
             releaseFirst.countDown();
             first.get(10, TimeUnit.SECONDS);
             assertThatThrownBy(() -> second.get(10, TimeUnit.SECONDS))
-                    .hasCauseInstanceOf(DomainBadRequestException.class);
+                    .hasCauseInstanceOf(DomainBadRequestException.class)
+                    .hasRootCauseMessage(sameVersion ? "error.skill.version.notPublished" : "error.skill.version.yank.lastPublished");
         } finally {
             releaseFirst.countDown();
         }
@@ -165,11 +170,13 @@ class SkillYankLockingTest {
                 ((SkillVersionRepository) skillVersionRepository).findById(fixture.versionId())
                         .orElseThrow().getStatus());
         assertThat(finalStatus).isEqualTo(SkillVersionStatus.YANKED);
+        assertThat(skillVersionRepository.countBySkillIdAndStatus(fixture.skillId(), SkillVersionStatus.PUBLISHED))
+                .isEqualTo(1L);
         verify(auditLogService, times(1)).record(any(), any(), any(), any(), any(), any(), any(), any());
         verify(eventPublisher, times(1)).publishEvent(any(SkillVersionYankedEvent.class));
     }
 
-    private Fixture persistPublishedVersion() {
+    private Fixture persistPublishedVersions() {
         TransactionTemplate transaction = new TransactionTemplate(transactionManager);
         return transaction.execute(status -> {
             String suffix = UUID.randomUUID().toString().substring(0, 8);
@@ -184,8 +191,12 @@ class SkillYankLockingTest {
             SkillVersion version = new SkillVersion(skill.getId(), "1.0.0", user.getId());
             version.setStatus(SkillVersionStatus.PUBLISHED);
             entityManager.persist(version);
+            SkillVersion other = new SkillVersion(skill.getId(), "2.0.0", user.getId());
+            other.setStatus(SkillVersionStatus.PUBLISHED);
+            entityManager.persist(other);
+            entityManager.persist(new SkillVersion(skill.getId(), "3.0.0", user.getId()));
             entityManager.flush();
-            return new Fixture(skill.getId(), version.getId());
+            return new Fixture(skill.getId(), version.getId(), other.getId());
         });
     }
 
@@ -200,6 +211,6 @@ class SkillYankLockingTest {
         }
     }
 
-    private record Fixture(Long skillId, Long versionId) {
+    private record Fixture(Long skillId, Long versionId, Long otherVersionId) {
     }
 }

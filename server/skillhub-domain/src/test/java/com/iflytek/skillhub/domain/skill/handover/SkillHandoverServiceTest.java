@@ -530,8 +530,6 @@ class SkillHandoverServiceTest {
 
     @Test
     void ownerTransfersImmediatelyWithoutAnyDecisionOrInvitation() {
-        when(transfers.lockAndValidate(skill, namespace, RECIPIENT))
-                .thenReturn(List.of(new PersonalSkillTransferPolicy.Target(skill, namespace.getSlug())));
         service.transfer(SKILL_ID, RECIPIENT, OWNER, "new owner");
         assertEquals(RECIPIENT, skill.getOwnerId());
         assertEquals(4, skill.getOwnershipRevision());
@@ -562,8 +560,6 @@ class SkillHandoverServiceTest {
         assertTrue(service.pendingForSkill(SKILL_ID).isEmpty());
         assertThrows(DomainBadRequestException.class, () -> service.accept(1L, RECIPIENT));
         assertEquals(OWNER, skill.getOwnerId());
-        when(transfers.lockAndValidate(skill, namespace, RECIPIENT))
-                .thenReturn(List.of(new PersonalSkillTransferPolicy.Target(skill, namespace.getSlug())));
         service.transfer(SKILL_ID, RECIPIENT, OWNER, null);
         assertEquals(SkillHandoverStatus.INVALIDATED, request.getStatus());
         assertEquals(RECIPIENT, skill.getOwnerId());

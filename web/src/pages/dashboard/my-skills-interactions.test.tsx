@@ -22,7 +22,7 @@ let showEmpty = false
 let superAdmin = false
 let search: { filter?: string; q?: string; namespace?: string; page?: number } = {}
 
-function makeSkill(managementState: { ownerReadOnly: boolean; promotionRole?: string; requestedVisibility?: string; relatedNamespace?: string; relatedSlug?: string } = { ownerReadOnly: false }) {
+function makeSkill(managementState: { ownerReadOnly: boolean; promotionRole?: string; requestedVisibility?: string } = { ownerReadOnly: false }) {
   return {
     id: 1, namespace: 'team', slug: 'demo', displayName: 'Demo', summary: 'Summary',
     status: 'ACTIVE', visibility: 'PRIVATE', downloadCount: 3, canSubmitPromotion: false,
@@ -43,7 +43,6 @@ vi.mock('react-i18next', async () => ({
 vi.mock('@/features/auth/use-auth', () => ({ useAuth: () => ({ user: { userId: 'reader', skillHandoverEnabled: true }, hasRole: () => superAdmin }) }))
 vi.mock('@/shared/hooks/use-user-queries', () => ({
   useMySkills: () => ({ data: { items: showEmpty ? [] : [skill], total: showEmpty ? 0 : 1, size: 10 }, isLoading: false }),
-  useSubmitPromotion: () => ({ mutateAsync: vi.fn() }),
 }))
 vi.mock('@/shared/hooks/use-namespace-queries', () => ({ useMyNamespaces: () => ({
   data: [{ id: 4, slug: 'team', displayName: 'Design', type: 'TEAM' }],
@@ -153,21 +152,20 @@ describe('My Skills interactions with real menu and dialog', () => {
   })
 
   it('keeps all management explanations discoverable through a read-only information dialog', async () => {
-    skill = makeSkill({ ownerReadOnly: true, promotionRole: 'GLOBAL_COPY', requestedVisibility: 'PUBLIC' })
+    skill = makeSkill({ ownerReadOnly: true, requestedVisibility: 'PUBLIC' })
     render(<MySkillsPage />)
     const trigger = screen.getByRole('button', { name: 'mySkills.metadataDetailsFor' })
     expect(within(trigger).getByText('mySkills.ownerReadOnly')).toBeTruthy()
-    expect(within(trigger).getByText('+2')).toBeTruthy()
-    expect(screen.queryByText('mySkills.promotionRoles.GLOBAL_COPY')).toBeNull()
+    expect(within(trigger).getByText('+1')).toBeTruthy()
     trigger.focus()
     fireEvent.click(trigger)
     const dialog = await screen.findByRole('dialog', { name: 'mySkills.metadataDetails' })
     expect(within(dialog).getByText('@semi/team/demo')).toBeTruthy()
     expect(within(dialog).getByText('Summary')).toBeTruthy()
-    for (const text of ['mySkills.ownerReadOnly', 'mySkills.promotionRoles.GLOBAL_COPY', 'skillVisibility.pendingList']) {
+    for (const text of ['mySkills.ownerReadOnly', 'skillVisibility.pendingList']) {
       expect(within(dialog).getByText(text).getAttribute('role')).toBe('status')
     }
-    fireEvent.click(within(dialog).getByText('mySkills.promotionRoles.GLOBAL_COPY'))
+    fireEvent.click(within(dialog).getByText('skillVisibility.pendingList'))
     expect(navigate).not.toHaveBeenCalled()
     expect(useVersions).not.toHaveBeenCalled()
     const overlay = document.querySelector<HTMLElement>('[data-state="open"].inset-0')
@@ -241,7 +239,7 @@ describe('My Skills interactions with real menu and dialog', () => {
 
   it('keeps the dialog open and does not raise a second error when deletion fails', async () => {
     skill = { ...makeSkill(), status: 'ARCHIVED' }
-    deleteSkill.mockRejectedValue(new Error('promotion.revocation.required'))
+    deleteSkill.mockRejectedValue(new Error('delete failed'))
     render(<MySkillsPage />)
     await openMenu()
     fireEvent.click(screen.getByRole('menuitem', { name: 'mySkills.deleteSkill' }))
@@ -270,20 +268,20 @@ describe('My Skills interactions with real menu and dialog', () => {
     expect(deleteSkill).not.toHaveBeenCalled()
   })
 
-  it.each(['GLOBAL_COPY', 'TEAM_SOURCE'])('offers transfer only from the source for %s', async (promotionRole) => {
+  it.each(['GLOBAL_COPY', 'TEAM_SOURCE'])('offers transfer despite stale %s metadata', async (promotionRole) => {
     skill = makeSkill({ ownerReadOnly: false, promotionRole })
     render(<MySkillsPage />)
     await openMenu()
     const transfer = screen.queryByRole('menuitem', { name: 'handover.startAction' })
-    expect(Boolean(transfer)).toBe(promotionRole === 'TEAM_SOURCE')
+    expect(transfer).toBeTruthy()
   })
 
-  it('never offers deletion for a global copy or a promoted source skill', async () => {
+  it('offers deletion for archived skills despite stale promotion metadata', async () => {
     for (const promotionRole of ['GLOBAL_COPY', 'TEAM_SOURCE']) {
       skill = { ...makeSkill({ ownerReadOnly: false, promotionRole }), status: 'ARCHIVED' }
       const view = render(<MySkillsPage />)
       await openMenu()
-      expect(screen.queryByRole('menuitem', { name: 'mySkills.deleteSkill' })).toBeNull()
+      expect(screen.getByRole('menuitem', { name: 'mySkills.deleteSkill' })).toBeTruthy()
       view.unmount()
       cleanup()
     }
@@ -412,12 +410,10 @@ describe('My Skills interactions with real menu and dialog', () => {
     ['archive', 'archiveConfirmTitle'],
     ['unarchive', 'unarchiveConfirmTitle'],
     ['withdrawReview', 'withdrawConfirmTitle'],
-    ['promoteToGlobal', 'promotionConfirmTitle'],
     ['restoreHidden', 'restoreHiddenConfirmTitle'],
   ])('restores the more trigger after Escape and Cancel on %s', async (action, title) => {
     if (action === 'unarchive') skill.status = 'ARCHIVED'
     if (action === 'withdrawReview') skill.ownerPreviewVersion = { id: 12, version: '1.2.0', status: 'PENDING_REVIEW' }
-    if (action === 'promoteToGlobal') skill.canSubmitPromotion = true
     if (action === 'restoreHidden') { search = { filter: 'HIDDEN' }; superAdmin = true }
     render(<MySkillsPage />)
     for (const closeViaEscape of [true, false]) {
@@ -466,11 +462,9 @@ describe('My Skills interactions with real menu and dialog', () => {
   })
 
 
-  it.each([
-    ['mySkills.viewDetail', '/space/team/demo'],
-    ['mySkills.viewGlobalCopy', '/space/semi/promoted-copy'],
-  ])('closes the menu before navigating from %s with the original return context', async (action, to) => {
-    skill = makeSkill({ ownerReadOnly: false, promotionRole: 'TEAM_SOURCE', relatedNamespace: 'semi', relatedSlug: 'promoted-copy' })
+  it('closes the menu before navigating to skill details with the original return context', async () => {
+    const action = 'mySkills.viewDetail'
+    const to = '/space/team/demo'
     render(<MySkillsPage />)
     await openMenu()
     navigate.mockImplementation(() => expect(screen.queryByRole('menu')).toBeNull())

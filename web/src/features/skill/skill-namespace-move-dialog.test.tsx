@@ -18,7 +18,11 @@ afterEach(() => {
 
 it('lists only allowed destinations and sends the original namespace keys when moving a skill', async () => {
   Object.defineProperty(HTMLElement.prototype, 'scrollIntoView', { configurable: true, value: vi.fn() })
-  vi.mocked(skillLifecycleApi.namespaceMoveTargets).mockResolvedValue([{ slug: 'eed', displayName: 'Engineering' }])
+  vi.mocked(skillLifecycleApi.namespaceMoveTargets).mockResolvedValue([
+    { slug: 'semi', displayName: 'Global' },
+    { slug: 'hr', displayName: 'HR' },
+    { slug: 'eed', displayName: 'Engineering' },
+  ])
   vi.mocked(skillLifecycleApi.moveNamespace).mockResolvedValue(undefined)
   const onMoved = vi.fn()
   render(

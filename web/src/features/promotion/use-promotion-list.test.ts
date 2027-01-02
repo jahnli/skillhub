@@ -2,27 +2,19 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { PagedResponse, PromotionTask } from '@/api/types'
 
 const mocks = vi.hoisted(() => ({
-  invalidateQueries: vi.fn(),
-  useMutation: vi.fn(),
   useQuery: vi.fn(),
   promotionList: vi.fn(),
   promotionGet: vi.fn(),
-  promotionApprove: vi.fn(),
-  promotionReject: vi.fn(),
 }))
 
 vi.mock('@tanstack/react-query', () => ({
-  useMutation: mocks.useMutation,
   useQuery: (options: unknown) => mocks.useQuery(options),
-  useQueryClient: () => ({ invalidateQueries: mocks.invalidateQueries }),
 }))
 
 vi.mock('@/api/client', () => ({
   promotionApi: {
     list: (...args: unknown[]) => mocks.promotionList(...args),
     get: (...args: unknown[]) => mocks.promotionGet(...args),
-    approve: (...args: unknown[]) => mocks.promotionApprove(...args),
-    reject: (...args: unknown[]) => mocks.promotionReject(...args),
   },
 }))
 
@@ -42,7 +34,7 @@ const promotion = {
   sourceSkillStarCount: 2,
   targetNamespace: 'semi',
   targetSkillId: null,
-  status: 'PENDING',
+  status: 'APPROVED',
   submittedBy: 'owner-1',
   submittedByName: 'Owner One',
   reviewedBy: null,
@@ -57,27 +49,6 @@ describe('usePromotionList', () => {
     vi.clearAllMocks()
     mocks.useQuery.mockImplementation((options: unknown) => options)
     mocks.promotionList.mockResolvedValue({ items: [promotion], total: 1, page: 0, size: 20 })
-  })
-
-  it('defaults to the pending queue without history sort params', async () => {
-    usePromotionList()
-    const options = mocks.useQuery.mock.calls[0]?.[0] as { queryKey: unknown; queryFn: () => Promise<PagedResponse<PromotionTask>> }
-
-    expect(options.queryKey).toEqual(['promotions', {
-      status: 'PENDING',
-      page: 0,
-      size: 20,
-      sortBy: undefined,
-      sortDirection: undefined,
-    }])
-    await expect(options.queryFn()).resolves.toEqual({ items: [promotion], total: 1, page: 0, size: 20 })
-    expect(mocks.promotionList).toHaveBeenCalledWith({
-      status: 'PENDING',
-      page: 0,
-      size: 20,
-      sortBy: undefined,
-      sortDirection: undefined,
-    })
   })
 
   it('passes reviewed-time sort params for history queues', async () => {

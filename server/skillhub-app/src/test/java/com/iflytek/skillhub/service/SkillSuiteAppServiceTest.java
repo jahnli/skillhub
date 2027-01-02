@@ -137,7 +137,7 @@ class SkillSuiteAppServiceTest {
     }
 
     @Test
-    void installPlanFollowsMovedMemberByIdentityAndRetainsHistoricalSnapshot() {
+    void installPlanResolvesCurrentNamespaceAndRetainsHistoricalSnapshot() {
         setField(firstMember, "namespaceSlugSnapshot", "old-team");
         given(queryService.getDetail("semi", "starter", null, "user-1", Map.of(), Set.of())).willReturn(detail(true));
         given(skillQueryService.resolveVersionById(101L, "user-1", Map.of(), Set.of()))
@@ -145,7 +145,7 @@ class SkillSuiteAppServiceTest {
         given(skillQueryService.resolveVersionById(102L, "user-1", Map.of(), Set.of()))
                 .willReturn(resolved(12L, 102L, "second", "2.0.0", "sha256:second"));
         given(installOperationRepository.insertIfAbsent(any(), any(), any(), any(), any())).willReturn(1);
-        var plan = service.createInstallPlan("semi", "starter", null, "user-1", Map.of(), Set.of(), "moved", request);
+        var plan = service.createInstallPlan("semi", "starter", null, "user-1", Map.of(), Set.of(), "historical-snapshot", request);
         assertThat(plan.members().getFirst().namespace()).isEqualTo("semi");
         assertThat(firstMember.getNamespaceSlugSnapshot()).isEqualTo("old-team");
     }

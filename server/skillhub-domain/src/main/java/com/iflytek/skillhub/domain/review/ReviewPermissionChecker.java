@@ -9,7 +9,7 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * Centralizes review and promotion permission checks derived from namespace and platform roles.
+ * Checks review permissions and access to historical promotion records.
  */
 @Component
 public class ReviewPermissionChecker {
@@ -40,8 +40,7 @@ public class ReviewPermissionChecker {
                                       Set<String> platformRoles) {
         if (userId != null) {
             if (skill.isNamespaceOwned()) {
-                // Membership in the source namespace is required; a departed maintainer keeps
-                // no review or promotion rights even though maintainerId remains recorded.
+                // A recorded maintainer must still belong to the namespace to submit a review.
                 if (userId.equals(skill.getMaintainerId())
                         && userNamespaceRoles.containsKey(skill.getNamespaceId())) {
                     return true;
@@ -104,40 +103,10 @@ public class ReviewPermissionChecker {
         return canViewReview(task, userId, namespaceType, userNamespaceRoles, platformRoles);
     }
 
-    public boolean canSubmitPromotion(Skill sourceSkill,
-                                      String userId,
-                                      Map<Long, NamespaceRole> userNamespaceRoles,
-                                      Set<String> platformRoles) {
-        return canSubmitForReview(sourceSkill, userId, userNamespaceRoles, platformRoles);
-    }
-
-    public boolean canSubmitPromotion(Skill sourceSkill,
-                                      String userId,
-                                      Map<Long, NamespaceRole> userNamespaceRoles) {
-        return canSubmitPromotion(sourceSkill, userId, userNamespaceRoles, Set.of());
-    }
-
-    public boolean canReviewPromotion(
-            PromotionRequest request,
-            String userId,
-            Set<String> platformRoles) {
-        if (request.getSubmittedBy().equals(userId)) {
-            return platformRoles.contains("SUPER_ADMIN");
-        }
-        return hasPlatformReviewRole(platformRoles);
-    }
-
     public boolean canViewPromotion(PromotionRequest request,
                                     String userId,
                                     Set<String> platformRoles) {
-        if (request.getSubmittedBy().equals(userId)) {
-            return true;
-        }
-        return canReviewPromotion(request, userId, platformRoles);
-    }
-
-    public boolean canListPendingPromotions(Set<String> platformRoles) {
-        return hasPlatformReviewRole(platformRoles);
+        return request.getSubmittedBy().equals(userId) || hasPlatformReviewRole(platformRoles);
     }
 
     public boolean canReadPromotion(PromotionRequest request,

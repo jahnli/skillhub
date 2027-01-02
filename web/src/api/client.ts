@@ -22,7 +22,6 @@ import type {
   PromotionSortDirection,
   PromotionStatus,
   PromotionTask,
-  PromotionSourceState,
   PromotionRevocation,
   AuditLogItem,
   SkillSummary,
@@ -3086,21 +3085,10 @@ export const reviewApi = {
 }
 
 export const promotionApi = {
-  async getSourceState(sourceSkillId: number): Promise<PromotionSourceState> {
-    return fetchJson<PromotionSourceState>(`${WEB_API_PREFIX}/promotions/source/${sourceSkillId}/state`)
-  },
-
-  async submit(request: { sourceSkillId: number; sourceVersionId: number; targetNamespaceId: number }): Promise<void> {
-    await fetchJson<void>(`${WEB_API_PREFIX}/promotions`, {
-      method: 'POST',
-      headers: getCsrfHeaders({
-        'Content-Type': 'application/json',
-      }),
-      body: JSON.stringify(request),
-    })
-  },
-
-  async list(params: { status?: PromotionStatus; page?: number; size?: number; sortBy?: PromotionSortBy; sortDirection?: PromotionSortDirection }) {
+  async list(
+    params: { status?: PromotionStatus; page?: number; size?: number; sortBy?: PromotionSortBy; sortDirection?: PromotionSortDirection },
+    signal?: AbortSignal,
+  ) {
     const searchParams = new URLSearchParams()
     searchParams.set('status', params.status ?? 'PENDING')
     searchParams.set('page', String(params.page ?? 0))
@@ -3113,69 +3101,16 @@ export const promotionApi = {
     }
     return fetchJson<{ items: PromotionTask[]; total: number; page: number; size: number }>(
       `${WEB_API_PREFIX}/promotions?${searchParams.toString()}`,
+      { signal },
     )
   },
 
   async get(id: number): Promise<PromotionTask> {
     return fetchJson<PromotionTask>(`${WEB_API_PREFIX}/promotions/${id}`)
   },
-
-  async approve(id: number, comment?: string): Promise<void> {
-    await fetchJson<void>(`${WEB_API_PREFIX}/promotions/${id}/approve`, {
-      method: 'POST',
-      headers: getCsrfHeaders({
-        'Content-Type': 'application/json',
-      }),
-      body: JSON.stringify({ comment }),
-    })
-  },
-
-  async reject(id: number, comment?: string): Promise<void> {
-    await fetchJson<void>(`${WEB_API_PREFIX}/promotions/${id}/reject`, {
-      method: 'POST',
-      headers: getCsrfHeaders({
-        'Content-Type': 'application/json',
-      }),
-      body: JSON.stringify({ comment }),
-    })
-  },
 }
 
 export const promotionRevocationApi = {
-  submit(sourceSkillId: number, reason: string): Promise<PromotionRevocation> {
-    return fetchJson<PromotionRevocation>(`${WEB_API_PREFIX}/promotion-revocations`, {
-      method: 'POST',
-      headers: getCsrfHeaders({ 'Content-Type': 'application/json' }),
-      body: JSON.stringify({ sourceSkillId, reason }),
-    })
-  },
-  direct(sourceSkillId: number, reason: string): Promise<PromotionRevocation> {
-    return fetchJson<PromotionRevocation>(`${WEB_API_PREFIX}/promotion-revocations/source/${sourceSkillId}/direct`, {
-      method: 'POST',
-      headers: getCsrfHeaders({ 'Content-Type': 'application/json' }),
-      body: JSON.stringify({ sourceSkillId, reason }),
-    })
-  },
-  approve(id: number, comment: string): Promise<PromotionRevocation> {
-    return fetchJson<PromotionRevocation>(`${WEB_API_PREFIX}/promotion-revocations/${id}/approve`, {
-      method: 'POST',
-      headers: getCsrfHeaders({ 'Content-Type': 'application/json' }),
-      body: JSON.stringify({ comment }),
-    })
-  },
-  reject(id: number, comment: string): Promise<PromotionRevocation> {
-    return fetchJson<PromotionRevocation>(`${WEB_API_PREFIX}/promotion-revocations/${id}/reject`, {
-      method: 'POST',
-      headers: getCsrfHeaders({ 'Content-Type': 'application/json' }),
-      body: JSON.stringify({ comment }),
-    })
-  },
-  pending(): Promise<PromotionRevocation[]> {
-    return fetchJson<PromotionRevocation[]>(`${WEB_API_PREFIX}/promotion-revocations/pending`)
-  },
-  history(sourceSkillId: number): Promise<PromotionRevocation[]> {
-    return fetchJson<PromotionRevocation[]>(`${WEB_API_PREFIX}/promotion-revocations/source/${sourceSkillId}/history`)
-  },
   adminHistory(page: number, size: number): Promise<PagedResponse<PromotionRevocation>> {
     return fetchJson<PagedResponse<PromotionRevocation>>(`${WEB_API_PREFIX}/promotion-revocations/history?page=${page}&size=${size}`)
   },
@@ -3652,18 +3587,19 @@ export const adminApi = {
 }
 
 export const notificationApi = {
-  async list(params: { page?: number; size?: number; category?: string }) {
+  async list(params: { page?: number; size?: number; category?: string }, signal?: AbortSignal) {
     const searchParams = new URLSearchParams()
     if (params.page !== undefined) searchParams.set('page', String(params.page))
     if (params.size !== undefined) searchParams.set('size', String(params.size))
     if (params.category) searchParams.set('category', params.category)
     return fetchJson<{ items: NotificationItem[]; total: number; page: number; size: number }>(
       `${WEB_API_PREFIX}/notifications?${searchParams.toString()}`,
+      { signal },
     )
   },
 
-  async getUnreadCount() {
-    return fetchJson<NotificationUnreadCount>(`${WEB_API_PREFIX}/notifications/unread-count`)
+  async getUnreadCount(signal?: AbortSignal) {
+    return fetchJson<NotificationUnreadCount>(`${WEB_API_PREFIX}/notifications/unread-count`, { signal })
   },
 
   async markRead(id: number) {

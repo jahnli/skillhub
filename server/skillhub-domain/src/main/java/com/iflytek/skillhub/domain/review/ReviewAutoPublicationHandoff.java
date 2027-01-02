@@ -52,7 +52,7 @@ public class ReviewAutoPublicationHandoff {
         List<ReviewTask> pending = reviewTaskRepository.findBySkillIdAndStatus(skillId, ReviewTaskStatus.PENDING);
         int handedOff = 0;
         for (ReviewTask task : pending) {
-            if (task.getAutoPublicationGrantId() != null && !task.isAutoPublicationCancelled()) {
+            if (task.hasActiveAutoPublicationEligibility()) {
                 handOff(task);
                 handedOff++;
             }

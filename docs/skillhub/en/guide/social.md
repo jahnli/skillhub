@@ -11,7 +11,7 @@ Confirm the current account and target Skill on the same registry. Favorites req
 | Favorite | A relationship between the account and Skill | Locate the Skill under My Favorites | Does not install the Skill or subscribe to updates. |
 | Written review | Text from the account | Record usage feedback | A written review is not a publication review decision. |
 | Subscription | An update subscription relationship | Receive eligible version events | A favorite does not imply a subscription. |
-| Notification | An event record addressed to the account | Track publication, review, promotion, or reports | Read status does not mean the associated task is complete. |
+| Notification | An event record addressed to the account | Track publication, review, or reports | Read status does not mean the associated task is complete. |
 
 Sources: [favorite authorization](https://github.com/iflytek/skillhub/blob/main/server/skillhub-app/src/main/java/com/iflytek/skillhub/service/SkillSocialAppService.java) and [written review rules](https://github.com/iflytek/skillhub/blob/main/server/skillhub-app/src/main/java/com/iflytek/skillhub/service/SkillReviewAppService.java).
 
@@ -53,7 +53,7 @@ and liking again creates a new timestamp. Anonymous visitors are prompted to sig
 | --- | --- | --- | --- |
 | Publish (`PUBLISH`) | Skill publication, subscribed version updates, or yanked published versions | Eligible publishers and subscribers | Subscription delivery rechecks account, namespace, and resource access conditions and excludes the corresponding actor. |
 | Review (`REVIEW`) | Skill or profile submission, and Skill approval or rejection | Relevant reviewers or submitters | Profile and Skill review do not share identical authorization. |
-| Promotion (`PROMOTION`) | Promotion submission, approval, or rejection | Platform Skill reviewers or submitters | Notifications do not grant access to a global Skill. |
+| Past promotions (`PROMOTION`) | Previous requests and decisions | Platform Skill reviewers or submitters | Previous notifications remain available. The promotion preference has been removed. |
 | Report (`REPORT`) | Report submission and resolution | Platform Skill reviewers or reporters | The historical target may no longer be visible. |
 
 These are the categories and representative events covered here. Exact triggers and recipients follow the [event listener](https://github.com/iflytek/skillhub/blob/main/server/skillhub-app/src/main/java/com/iflytek/skillhub/listener/NotificationEventListener.java) and [subscription eligibility](https://github.com/iflytek/skillhub/blob/main/server/skillhub-domain/src/main/java/com/iflytek/skillhub/domain/social/SubscriptionRecipientEligibility.java). Relevant event recipient lists are deduplicated, but the notification service does not provide a global exactly-once guarantee for every event.

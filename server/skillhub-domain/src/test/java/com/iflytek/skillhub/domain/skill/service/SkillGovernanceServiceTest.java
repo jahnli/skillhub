@@ -185,12 +185,18 @@ class SkillGovernanceServiceTest {
                 () -> service.archiveSkill(10L, "other", Map.of(1L, NamespaceRole.MEMBER), "127.0.0.1", "JUnit", null));
     }
 
+    private void givenLockedAdminTarget(SkillVersion version) {
+        given(skillVersionRepository.findSkillIdByVersionId(version.getId())).willReturn(Optional.of(version.getSkillId()));
+        given(skillVersionRepository.findBySkillIdForUpdate(version.getSkillId())).willReturn(java.util.List.of(version));
+    }
+
     @Test
     void yankVersion_setsYankedStatus() {
         SkillVersion version = new SkillVersion(2L, "1.0.0", "owner");
         setField(version, "id", 22L);
         version.setStatus(SkillVersionStatus.PUBLISHED);
-        given(skillVersionRepository.findByIdForUpdate(22L)).willReturn(Optional.of(version));
+        givenLockedAdminTarget(version);
+        given(skillVersionRepository.countBySkillIdAndStatus(2L, SkillVersionStatus.PUBLISHED)).willReturn(2L);
         given(skillVersionRepository.save(version)).willReturn(version);
         given(skillRepository.findById(2L)).willReturn(Optional.empty());
 
@@ -199,7 +205,7 @@ class SkillGovernanceServiceTest {
         assertThat(result.getStatus()).isEqualTo(SkillVersionStatus.YANKED);
         assertThat(result.getYankedBy()).isEqualTo("admin");
         assertThat(result.getYankedAt()).isEqualTo(Instant.now(CLOCK));
-        verify(skillVersionRepository).findByIdForUpdate(22L);
+        verify(skillVersionRepository).findBySkillIdForUpdate(2L);
         verify(auditLogService).record("admin", "YANK_SKILL_VERSION", "SKILL_VERSION", 22L, null, "127.0.0.1", "JUnit", "{\"reason\":\"broken\"}");
     }
 
@@ -210,6 +216,7 @@ class SkillGovernanceServiceTest {
         SkillVersion version = new SkillVersion(2L, "1.0.0", "owner");
         setField(version, "id", 22L);
         version.setStatus(SkillVersionStatus.PUBLISHED);
+        given(skillVersionRepository.countBySkillIdAndStatus(2L, SkillVersionStatus.PUBLISHED)).willReturn(2L);
         given(skillVersionRepository.save(version)).willReturn(version);
         given(skillRepository.findById(2L)).willReturn(Optional.of(skill));
 
@@ -232,6 +239,7 @@ class SkillGovernanceServiceTest {
         SkillVersion version = new SkillVersion(2L, "1.0.0", "owner");
         setField(version, "id", 22L);
         version.setStatus(SkillVersionStatus.PUBLISHED);
+        given(skillVersionRepository.countBySkillIdAndStatus(2L, SkillVersionStatus.PUBLISHED)).willReturn(2L);
         given(skillVersionRepository.save(version)).willReturn(version);
         given(skillRepository.findById(2L)).willReturn(Optional.of(skill));
 
@@ -324,7 +332,8 @@ class SkillGovernanceServiceTest {
         skill.setDisplayName("示例技能二");
         skill.setSummary("Published summary from v2");
 
-        given(skillVersionRepository.findByIdForUpdate(22L)).willReturn(Optional.of(yanked));
+        givenLockedAdminTarget(yanked);
+        given(skillVersionRepository.countBySkillIdAndStatus(2L, SkillVersionStatus.PUBLISHED)).willReturn(2L);
         given(skillVersionRepository.save(yanked)).willReturn(yanked);
         given(skillRepository.findById(2L)).willReturn(Optional.of(skill));
         given(skillVersionRepository.findBySkillIdAndStatus(2L, SkillVersionStatus.PUBLISHED)).willReturn(java.util.List.of(fallback));
@@ -350,7 +359,8 @@ class SkillGovernanceServiceTest {
         skill.setLatestVersionId(22L);
         skill.setDisplayName("示例技能二");
         skill.setSummary("Published summary from v2");
-        given(skillVersionRepository.findByIdForUpdate(11L)).willReturn(Optional.of(older));
+        givenLockedAdminTarget(older);
+        given(skillVersionRepository.countBySkillIdAndStatus(2L, SkillVersionStatus.PUBLISHED)).willReturn(2L);
         given(skillVersionRepository.save(older)).willReturn(older);
         given(skillRepository.findById(2L)).willReturn(Optional.of(skill));
 
@@ -362,28 +372,38 @@ class SkillGovernanceServiceTest {
         verify(skillRepository, never()).save(any());
     }
 
-    @Test
-    void yankVersion_keepsHistoricalMetadataWhenNoPublishedVersionRemains() {
+    @ParameterizedTest
+    @ValueSource(strings = {"owner", "namespace-admin", "platform-admin"})
+    void yankVersion_rejectsLastPublishedVersionWithoutSideEffects(String actor) {
         SkillVersion version = new SkillVersion(2L, "1.0.0", "owner");
         setField(version, "id", 11L);
         version.setStatus(SkillVersionStatus.PUBLISHED);
+        version.setDownloadReady(true);
         Skill skill = new Skill(1L, "example-skill", "owner", com.iflytek.skillhub.domain.skill.SkillVisibility.PUBLIC);
         setField(skill, "id", 2L);
         skill.setLatestVersionId(11L);
-        skill.setDisplayName("示例技能");
-        skill.setSummary("Historical summary");
-        given(skillVersionRepository.findByIdForUpdate(11L)).willReturn(Optional.of(version));
-        given(skillVersionRepository.save(version)).willReturn(version);
-        given(skillRepository.findById(2L)).willReturn(Optional.of(skill));
-        given(skillVersionRepository.findBySkillIdAndStatus(2L, SkillVersionStatus.PUBLISHED))
-                .willReturn(java.util.List.of());
-        given(skillRepository.save(skill)).willReturn(skill);
+        given(skillVersionRepository.countBySkillIdAndStatus(2L, SkillVersionStatus.PUBLISHED)).willReturn(1L);
 
-        service.yankVersion(11L, "admin", "127.0.0.1", "JUnit", "broken");
+        DomainBadRequestException error;
+        if (actor.equals("platform-admin")) {
+            givenLockedAdminTarget(version);
+            error = assertThrows(DomainBadRequestException.class,
+                    () -> service.yankVersion(11L, actor, "127.0.0.1", "JUnit", "broken"));
+        } else {
+            Map<Long, NamespaceRole> roles = actor.equals("namespace-admin") ? Map.of(1L, NamespaceRole.ADMIN) : Map.of();
+            error = assertThrows(DomainBadRequestException.class,
+                    () -> service.yankVersion(skill, version, actor, roles, "127.0.0.1", "JUnit", "broken"));
+        }
 
-        assertThat(skill.getLatestVersionId()).isNull();
-        assertThat(skill.getDisplayName()).isEqualTo("示例技能");
-        assertThat(skill.getSummary()).isEqualTo("Historical summary");
+        assertThat(error.messageCode()).isEqualTo("error.skill.version.yank.lastPublished");
+        assertThat(version.getStatus()).isEqualTo(SkillVersionStatus.PUBLISHED);
+        assertThat(version.isDownloadReady()).isTrue();
+        assertThat(version.getYankedAt()).isNull();
+        assertThat(skill.getLatestVersionId()).isEqualTo(11L);
+        verify(skillVersionRepository, never()).save(any());
+        verify(skillRepository, never()).save(any());
+        verify(auditLogService, never()).record(any(), any(), any(), any(), any(), any(), any(), any());
+        verify(eventPublisher, never()).publishEvent(any());
     }
 
     @Test

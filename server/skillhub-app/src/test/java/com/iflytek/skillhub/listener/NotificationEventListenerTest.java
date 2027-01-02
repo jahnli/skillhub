@@ -195,38 +195,6 @@ class NotificationEventListenerTest {
     }
 
     @Test
-    void onPromotionSubmitted_shouldDispatchToPlatformAdmins() throws Exception {
-        Skill skill = mockSkill(1L);
-        when(skillRepository.findById(1L)).thenReturn(Optional.of(skill));
-        mockNamespace();
-        when(objectMapper.writeValueAsString(any())).thenReturn("{}");
-        when(recipientResolver.resolvePlatformSkillAdmins())
-                .thenReturn(List.of("platform-admin-1", "super-admin-1"));
-
-        listener.onPromotionSubmitted(new PromotionSubmittedEvent(200L, 1L, 10L, "submitter-1"));
-
-        verify(notificationService, times(2)).create(anyString(), eq(NotificationCategory.PROMOTION),
-                eq("PROMOTION_SUBMITTED"), anyString(), anyString(), eq("PROMOTION"), eq(200L), anyString(), any(java.time.Instant.class));
-        verify(notificationService).create(eq("platform-admin-1"), any(), any(), any(), any(), any(), any(), anyString(), any(java.time.Instant.class));
-        verify(notificationService).create(eq("super-admin-1"), any(), any(), any(), any(), any(), any(), anyString(), any(java.time.Instant.class));
-    }
-
-    @Test
-    void onPromotionSubmitted_shouldDispatchOncePerUniqueRecipient() throws Exception {
-        Skill skill = mockSkill(1L);
-        when(skillRepository.findById(1L)).thenReturn(Optional.of(skill));
-        mockNamespace();
-        when(objectMapper.writeValueAsString(any())).thenReturn("{}");
-        when(recipientResolver.resolvePlatformSkillAdmins())
-                .thenReturn(List.of("platform-admin-1", "platform-admin-1"));
-
-        listener.onPromotionSubmitted(new PromotionSubmittedEvent(200L, 1L, 10L, "submitter-1"));
-
-        verify(notificationService, times(1)).create(eq("platform-admin-1"), eq(NotificationCategory.PROMOTION),
-                eq("PROMOTION_SUBMITTED"), anyString(), anyString(), eq("PROMOTION"), eq(200L), anyString(), any(java.time.Instant.class));
-    }
-
-    @Test
     void onPromotionApproved_shouldDispatchToSubmitterWhenReviewerIsSubmitter() throws Exception {
         Skill skill = mockSkill(1L);
         when(skillRepository.findById(1L)).thenReturn(Optional.of(skill));

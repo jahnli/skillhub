@@ -91,12 +91,6 @@ public interface SkillJpaRepository extends JpaRepository<Skill, Long>, SkillRep
 
     List<Skill> findBySlug(String slug);
 
-    @Lock(LockModeType.PESSIMISTIC_WRITE)
-    @Query("SELECT s FROM Skill s WHERE s.sourceSkillId = :sourceSkillId ORDER BY s.id")
-    List<Skill> findLockedBySourceSkillId(@Param("sourceSkillId") Long sourceSkillId);
-
-    List<Skill> findBySourceSkillIdIn(List<Long> sourceSkillIds);
-
     @Query("SELECT s FROM Skill s JOIN Namespace n ON s.namespaceId = n.id WHERE n.slug = :namespaceSlug AND s.slug = :slug")
     List<Skill> findByNamespaceSlugAndSlug(@Param("namespaceSlug") String namespaceSlug, @Param("slug") String slug);
 }

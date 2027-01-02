@@ -26,7 +26,7 @@ public interface MySkillQueryRepository {
             Long namespaceId, Set<Long> accessibleNamespaceIds, org.springframework.data.domain.Pageable pageable);
 
     java.util.Map<Long, SkillSummaryResponse.ManagementState> getManagementStates(
-            List<Skill> skills, String ownerId, Set<Long> accessibleNamespaceIds);
+            List<Skill> skills, String ownerId);
 
     List<SkillSummaryResponse> getHiddenSkillSummaries(List<Skill> skills);
 }

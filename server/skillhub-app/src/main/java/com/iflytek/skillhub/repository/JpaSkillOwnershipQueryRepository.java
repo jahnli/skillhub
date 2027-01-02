@@ -71,7 +71,7 @@ public class JpaSkillOwnershipQueryRepository implements SkillOwnershipQueryRepo
     public long countOwnedSkills(Long namespaceId, String userId) {
         return entityManager.createQuery(
                         "select count(s) from Skill s where s.namespaceId = :namespaceId "
-                                + "and s.ownershipType = :type and s.ownerId = :userId and s.sourceSkillId is null",
+                                + "and s.ownershipType = :type and s.ownerId = :userId",
                         Long.class)
                 .setParameter("namespaceId", namespaceId)
                 .setParameter("type", SkillOwnershipType.USER)
@@ -83,7 +83,7 @@ public class JpaSkillOwnershipQueryRepository implements SkillOwnershipQueryRepo
     public long countMaintainedSkills(Long namespaceId, String userId) {
         return entityManager.createQuery(
                         "select count(s) from Skill s where s.namespaceId = :namespaceId "
-                                + "and s.ownershipType = :type and s.maintainerId = :userId and s.sourceSkillId is null",
+                                + "and s.ownershipType = :type and s.maintainerId = :userId",
                         Long.class)
                 .setParameter("namespaceId", namespaceId)
                 .setParameter("type", SkillOwnershipType.NAMESPACE)
@@ -132,7 +132,6 @@ public class JpaSkillOwnershipQueryRepository implements SkillOwnershipQueryRepo
         List<Predicate> predicates = new ArrayList<>();
         predicates.add(builder.equal(root.get("namespaceId"), namespaceId));
         predicates.add(builder.equal(root.get("ownershipType"), SkillOwnershipType.USER));
-        predicates.add(builder.isNull(root.get("sourceSkillId")));
 
         // The owner is no longer a member of this namespace (REQ-DEP-05).
         Subquery<Long> membership = query.subquery(Long.class);
@@ -154,7 +153,6 @@ public class JpaSkillOwnershipQueryRepository implements SkillOwnershipQueryRepo
         predicates.add(builder.equal(root.get("namespaceId"), namespaceId));
         predicates.add(builder.equal(root.get("ownershipType"), SkillOwnershipType.NAMESPACE));
         predicates.add(builder.isNull(root.get("maintainerId")));
-        predicates.add(builder.isNull(root.get("sourceSkillId")));
         addKeyword(builder, root, keyword, predicates);
         return predicates.toArray(Predicate[]::new);
     }

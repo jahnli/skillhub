@@ -25,10 +25,6 @@ public interface GovernanceQueryRepository {
 
     List<GovernanceInboxItemResponse> getReviewInboxItems(List<ReviewTask> tasks);
 
-    GovernanceInboxItemResponse getPromotionInboxItem(PromotionRequest request);
-
-    List<GovernanceInboxItemResponse> getPromotionInboxItems(List<PromotionRequest> requests);
-
     GovernanceInboxItemResponse getReportInboxItem(SkillReport report);
 
     List<GovernanceInboxItemResponse> getReportInboxItems(List<SkillReport> reports);

@@ -7,8 +7,9 @@ import { I18nextProvider } from 'react-i18next'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import zh from '@/i18n/locales/zh.json'
 import { SkillHandoverDialog } from './skill-handover-dialog'
+import { SkillHandoverPanel } from './skill-handover-panel'
 
-const api = vi.hoisted(() => ({ capabilities: vi.fn(), searchRecipients: vi.fn(), start: vi.fn(), transfer: vi.fn() }))
+const api = vi.hoisted(() => ({ capabilities: vi.fn(), forSkill: vi.fn(), searchRecipients: vi.fn(), start: vi.fn(), transfer: vi.fn() }))
 vi.mock('@/api/handover', () => ({ handoverApi: api }))
 vi.mock('@/shared/lib/toast', () => ({ toast: { success: vi.fn() } }))
 
@@ -26,6 +27,22 @@ describe('personal Skill transfer', () => {
   afterEach(() => {
     cleanup()
     vi.resetAllMocks()
+  })
+
+  it('only describes the selected skill when transferring', async () => {
+    api.capabilities.mockResolvedValue({ kinds: ['TRANSFER'] })
+    api.forSkill.mockResolvedValue(null)
+    api.searchRecipients.mockResolvedValue({ items: [] })
+    await mount(<SkillHandoverPanel skillId={17} skillName="demo" enabled />)
+
+    const open = await screen.findByRole('button', { name: '转让个人所有权' })
+    const hint = screen.getByText(/可将技能所有权转让给其他用户/)
+    expect(hint.textContent).not.toContain('提升')
+    expect(hint.textContent?.includes('全局副本')).toBe(false)
+    fireEvent.click(open)
+    const dialog = await screen.findByRole('dialog', { name: '转让个人所有权' })
+    expect(within(dialog).getByText(/你将失去所有者权限/)).toBeTruthy()
+    expect(dialog.textContent?.includes('全局副本')).toBe(false)
   })
 
   it('preserves the selected recipient when the sender dismisses a conflict', async () => {

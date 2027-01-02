@@ -5,8 +5,6 @@ import com.iflytek.skillhub.domain.governance.GovernanceNotificationService;
 import com.iflytek.skillhub.domain.report.SkillReport;
 import com.iflytek.skillhub.domain.report.SkillReportRepository;
 import com.iflytek.skillhub.domain.report.SkillReportStatus;
-import com.iflytek.skillhub.domain.review.PromotionRequest;
-import com.iflytek.skillhub.domain.review.PromotionRequestRepository;
 import com.iflytek.skillhub.domain.review.ReviewTask;
 import com.iflytek.skillhub.domain.review.ReviewTaskRepository;
 import com.iflytek.skillhub.domain.review.ReviewTaskStatus;
@@ -28,7 +26,7 @@ import org.springframework.stereotype.Service;
 /**
  * Application-facing aggregation service for the governance workbench.
  *
- * <p>It joins review, promotion, report, namespace, and audit sources into the
+ * <p>It joins review, report, namespace, and audit sources into the
  * composite read models consumed by governance screens.
  */
 @Service
@@ -53,20 +51,17 @@ public class GovernanceWorkbenchAppService {
     );
 
     private final ReviewTaskRepository reviewTaskRepository;
-    private final PromotionRequestRepository promotionRequestRepository;
     private final SkillReportRepository skillReportRepository;
     private final GovernanceQueryRepository governanceQueryRepository;
     private final AdminAuditLogAppService adminAuditLogAppService;
     private final GovernanceNotificationService governanceNotificationService;
 
     public GovernanceWorkbenchAppService(ReviewTaskRepository reviewTaskRepository,
-                                         PromotionRequestRepository promotionRequestRepository,
                                          SkillReportRepository skillReportRepository,
                                          GovernanceQueryRepository governanceQueryRepository,
                                          AdminAuditLogAppService adminAuditLogAppService,
                                          GovernanceNotificationService governanceNotificationService) {
         this.reviewTaskRepository = reviewTaskRepository;
-        this.promotionRequestRepository = promotionRequestRepository;
         this.skillReportRepository = skillReportRepository;
         this.governanceQueryRepository = governanceQueryRepository;
         this.adminAuditLogAppService = adminAuditLogAppService;
@@ -82,9 +77,7 @@ public class GovernanceWorkbenchAppService {
                                                 Set<String> platformRoles) {
         return new GovernanceSummaryResponse(
                 visiblePendingReviews(namespaceRoles, platformRoles, SUMMARY_PAGE_SIZE).getTotalElements(),
-                hasPlatformGovernanceRole(platformRoles)
-                        ? promotionRequestRepository.findByStatus(ReviewTaskStatus.PENDING, PageRequest.of(0, SUMMARY_PAGE_SIZE)).getTotalElements()
-                        : 0,
+                0, // Legacy pendingPromotions field.
                 hasPlatformGovernanceRole(platformRoles)
                         ? skillReportRepository.findByStatus(SkillReportStatus.PENDING, PageRequest.of(0, SUMMARY_PAGE_SIZE)).getTotalElements()
                         : 0,
@@ -93,7 +86,7 @@ public class GovernanceWorkbenchAppService {
     }
 
     /**
-     * Builds the governance inbox by combining pending reviews, promotions, and
+     * Builds the governance inbox by combining pending reviews and
      * reports that the caller is allowed to see.
      */
     public PageResponse<GovernanceInboxItemResponse> listInbox(String userId,
@@ -110,14 +103,6 @@ public class GovernanceWorkbenchAppService {
             Page<ReviewTask> reviews = visiblePendingReviews(namespaceRoles, platformRoles, fetchSize);
             total += reviews.getTotalElements();
             items.addAll(governanceQueryRepository.getReviewInboxItems(reviews.getContent()));
-        }
-        if (hasPlatformGovernanceRole(platformRoles) && (includeAll || "PROMOTION".equalsIgnoreCase(type))) {
-            Page<PromotionRequest> promotions = promotionRequestRepository.findByStatus(
-                    ReviewTaskStatus.PENDING,
-                    PageRequest.of(0, fetchSize)
-            );
-            total += promotions.getTotalElements();
-            items.addAll(governanceQueryRepository.getPromotionInboxItems(promotions.getContent()));
         }
         if (hasPlatformGovernanceRole(platformRoles) && (includeAll || "REPORT".equalsIgnoreCase(type))) {
             Page<SkillReport> reports = skillReportRepository.findByStatus(

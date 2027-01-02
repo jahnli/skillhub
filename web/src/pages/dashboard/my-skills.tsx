@@ -1,7 +1,7 @@
 import { Tooltip } from '@/shared/ui/tooltip'
 import { formatSkillCoordinate } from '@/shared/lib/skill-coordinate'
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Archive, ArrowUpRight, Copy, Download, Eye, GitCompareArrows, Globe, Info, LockKeyhole, MoreHorizontal, Package, Plus, RotateCcw, Search, Trash2, Undo2, Upload, UserRound, Users } from 'lucide-react'
+import { Archive, Copy, Download, Eye, GitCompareArrows, Globe, Info, LockKeyhole, MoreHorizontal, Package, Plus, RotateCcw, Search, Trash2, Undo2, Upload, UserRound, Users } from 'lucide-react'
 import styles from './my-skills.module.css'
 import { useLocation, useNavigate, useSearch } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
@@ -22,7 +22,7 @@ import { DashboardPageHeader } from '@/shared/components/dashboard-page-header'
 import { Pagination } from '@/shared/components/pagination'
 import { useArchiveSkill, useDeleteSkill, useUnarchiveSkill, useWithdrawSkillReview } from '@/shared/hooks/use-skill-queries'
 import { useMyNamespaces } from '@/shared/hooks/use-namespace-queries'
-import { useMySkills, useSubmitPromotion } from '@/shared/hooks/use-user-queries'
+import { useMySkills } from '@/shared/hooks/use-user-queries'
 import { useMySkillCounts } from '@/features/skill/use-my-skill-counts'
 import { useRestoreHiddenSkill } from '@/features/admin/use-admin-skills'
 import { getHeadlineVersion, getPublishedVersion, getOwnerPreviewVersion, hasPendingOwnerPreview } from '@/shared/lib/skill-lifecycle'
@@ -35,7 +35,6 @@ import { isDeleteSlugConfirmationValid } from '@/features/skill/skill-delete-flo
 import { SkillAvatar } from '@/features/skill/skill-avatar'
 import { SkillAvatarManager } from '@/features/skill/skill-avatar-manager'
 import { SkillHandoverDialog, type HandoverDialogTarget } from '@/features/skill/skill-handover-dialog'
-import { ApiError } from '@/api/client'
 import { getMySkillEmptyStateKey, getMySkillFilters, type MySkillFilter } from './my-skill-filters'
 
 const PAGE_SIZE = 10
@@ -44,22 +43,6 @@ const ALL_NAMESPACES_VALUE = '__all_namespaces__'
 // Let Radix close its menu and remove outside-pointer listeners before route effects run.
 function deferMenuNavigation(action: () => void) {
   setTimeout(action, 0)
-}
-
-/**
- * Dashboard page for skills owned by the current user.
- *
- * It combines lifecycle display, archive and unarchive actions, review withdrawal, and promotion
- * submission into one management surface.
- */
-function getPromotionConflictKey(error: ApiError): 'promotion.duplicate_pending' | 'promotion.already_promoted' | null {
-  if (error.serverMessageKey === 'promotion.duplicate_pending') {
-    return 'promotion.duplicate_pending'
-  }
-  if (error.serverMessageKey === 'promotion.already_promoted') {
-    return 'promotion.already_promoted'
-  }
-  return null
 }
 
 export function MySkillsPage() {
@@ -92,7 +75,6 @@ export function MySkillsPage() {
   const [deleteSlugDialogOpen, setDeleteSlugDialogOpen] = useState(false)
   const [unarchiveTarget, setUnarchiveTarget] = useState<{ namespace: string; slug: string; name: string } | null>(null)
   const [withdrawTarget, setWithdrawTarget] = useState<{ namespace: string; slug: string; name: string; version: string } | null>(null)
-  const [promotionTarget, setPromotionTarget] = useState<{ skillId: number; versionId: number; name: string; version: string } | null>(null)
   const [restoreHiddenTarget, setRestoreHiddenTarget] = useState<{ skillId: number; name: string } | null>(null)
   const [handoverTarget, setHandoverTarget] = useState<HandoverDialogTarget | null>(null)
 
@@ -135,7 +117,6 @@ export function MySkillsPage() {
   const deleteMutation = useDeleteSkill()
   const unarchiveMutation = useUnarchiveSkill()
   const withdrawMutation = useWithdrawSkillReview()
-  const submitPromotionMutation = useSubmitPromotion()
   const restoreHiddenMutation = useRestoreHiddenSkill()
 
   useEffect(() => {
@@ -344,37 +325,6 @@ export function MySkillsPage() {
     }
   }
 
-  const handleSubmitPromotion = async () => {
-    if (!promotionTarget) {
-      return
-    }
-    try {
-      await submitPromotionMutation.mutateAsync({
-        sourceSkillId: promotionTarget.skillId,
-        sourceVersionId: promotionTarget.versionId,
-      })
-      toast.success(
-        t('mySkills.promotionSuccessTitle'),
-        t('mySkills.promotionSuccessDescription', { skill: promotionTarget.name, version: promotionTarget.version }),
-      )
-      setPromotionTarget(null)
-    } catch (error) {
-      if (error instanceof ApiError) {
-        const conflictKey = getPromotionConflictKey(error)
-        if (conflictKey === 'promotion.duplicate_pending') {
-          toast.error(t('mySkills.promotionDuplicateTitle'), t('mySkills.promotionDuplicateDescription'))
-          return
-        }
-        if (conflictKey === 'promotion.already_promoted') {
-          toast.error(t('mySkills.promotionAlreadyPromotedTitle'), t('mySkills.promotionAlreadyPromotedDescription'))
-          return
-        }
-      }
-      toast.error(t('mySkills.promotionErrorTitle'), error instanceof Error ? error.message : '')
-      throw error
-    }
-  }
-
   const handleRestoreHiddenSkill = async () => {
     if (!restoreHiddenTarget) {
       return
@@ -492,8 +442,6 @@ export function MySkillsPage() {
             {skills.map((skill) => {
               const ownerReadOnly = skill.managementState?.ownerReadOnly === true
               const hidden = filter === 'HIDDEN'
-              const relatedNamespace = skill.managementState?.relatedNamespace
-              const relatedSlug = skill.managementState?.relatedSlug
               const headlineVersion = getHeadlineVersion(skill)
               const publishedVersion = getPublishedVersion(skill)
               const ownerPreviewVersion = getOwnerPreviewVersion(skill)
@@ -506,12 +454,7 @@ export function MySkillsPage() {
                 ? skill.status : preview?.status ?? headlineVersion?.status ?? skill.status
               const writable = !hidden && !ownerReadOnly
               const canChangeVisibility = writable && skill.status === 'ACTIVE' && !!publishedVersion
-              // Permanent deletion is offered only where the backend will accept it: the skill is
-              // archived or never published, and it is not part of a global promotion chain.
-              // A global copy and a promoted source are both rejected with
-              // promotion.revocation.required until the revocation is approved.
-              const promotionRole = skill.managementState?.promotionRole
-              const canHardDelete = writable && !promotionRole && (skill.status === 'ARCHIVED' || !publishedVersion)
+              const canHardDelete = writable && (skill.status === 'ARCHIVED' || !publishedVersion)
               const coordinate = formatSkillCoordinate(skill.namespace, skill.slug)
               const visibilityLabel = t(`publish.visibilityOptions.${skill.visibility === 'PRIVATE' ? 'private' : skill.visibility === 'NAMESPACE_ONLY' ? 'namespaceOnly' : 'public'}`)
               const versionLabel = preview && publishedVersion
@@ -519,7 +462,6 @@ export function MySkillsPage() {
                 : headlineVersion ? `v${headlineVersion.version}` : ''
               const managementNotes = [
                 ...(ownerReadOnly ? [t('mySkills.ownerReadOnly')] : []),
-                ...(skill.managementState?.promotionRole ? [t(`mySkills.promotionRoles.${skill.managementState.promotionRole}`)] : []),
                 ...(skill.managementState?.requestedVisibility ? [t('skillVisibility.pendingList', { visibility: t(`skillVisibility.${skill.managementState.requestedVisibility}`) })] : []),
               ]
               const openDetail = () => handleSkillClick(skill.namespace, skill.slug, preview?.version)
@@ -571,7 +513,7 @@ export function MySkillsPage() {
                               </DropdownMenuTrigger>
                             </Tooltip>
                             <DropdownMenuContent align="end" className={styles.moreMenu} onClick={event => event.stopPropagation()}
-                              onCloseAutoFocus={event => { if (compareTarget || visibilityTarget || archiveTarget || deleteTarget || unarchiveTarget || withdrawTarget || promotionTarget || restoreHiddenTarget || handoverTarget) event.preventDefault() }}>
+                              onCloseAutoFocus={event => { if (compareTarget || visibilityTarget || archiveTarget || deleteTarget || unarchiveTarget || withdrawTarget || restoreHiddenTarget || handoverTarget) event.preventDefault() }}>
                               {!hidden && <DropdownMenuItem onSelect={() => deferMenuNavigation(openDetail)}><Eye aria-hidden="true" className="mr-2 h-4 w-4" />{t('mySkills.viewDetail')}</DropdownMenuItem>}
                               <DropdownMenuItem onSelect={async () => {
                                 try { await copyToClipboard(coordinate); toast.success(t('mySkills.coordinateCopied')) }
@@ -585,10 +527,7 @@ export function MySkillsPage() {
                                 onSelect={() => deferMenuNavigation(() => handleUpdateSkill(skill.namespace, skill.slug, displayName, skill.visibility ?? 'PUBLIC', skill.id))}>
                                 <Upload aria-hidden="true" className="mr-2 h-4 w-4" />{t('mySkills.update')}
                               </DropdownMenuItem>}
-                              {skill.managementState?.promotionRole && relatedNamespace && relatedSlug && <DropdownMenuItem data-analytics-id="skill.related.open" onSelect={() => deferMenuNavigation(() => handleSkillClick(relatedNamespace, relatedSlug))}>
-                                <ArrowUpRight aria-hidden="true" className="mr-2 h-4 w-4" />{t(skill.managementState?.promotionRole === 'TEAM_SOURCE' ? 'mySkills.viewGlobalCopy' : 'mySkills.viewTeamSource')}
-                              </DropdownMenuItem>}
-                              {skillHandoverEnabled && !ownerReadOnly && promotionRole !== 'GLOBAL_COPY' && <><DropdownMenuSeparator /><DropdownMenuItem data-analytics-id="skill.handover.open"
+                              {skillHandoverEnabled && !ownerReadOnly && <><DropdownMenuSeparator /><DropdownMenuItem data-analytics-id="skill.handover.open"
                                 onSelect={() => setHandoverTarget({ skillId: skill.id, skillName: displayName })}>
                                 <UserRound aria-hidden="true" className="mr-2 h-4 w-4" />{t('handover.startAction')}
                               </DropdownMenuItem></>}
@@ -598,9 +537,6 @@ export function MySkillsPage() {
                               </DropdownMenuItem></>}
                               {writable && (hasPendingPreview && ownerPreviewVersion ? <DropdownMenuItem data-analytics-id="skill.review.withdraw" onSelect={() => setWithdrawTarget({ namespace: skill.namespace, slug: skill.slug, name: displayName, version: ownerPreviewVersion.version })}>
                                 <Undo2 aria-hidden="true" className="mr-2 h-4 w-4" />{t('mySkills.withdrawReview')}
-                              </DropdownMenuItem> : skill.canSubmitPromotion && publishedVersion ? <DropdownMenuItem data-analytics-id={skill.managementState?.promotionRole === 'TEAM_SOURCE' ? 'skill.promotion.update.request' : 'skill.promotion.create.request'}
-                                onSelect={() => setPromotionTarget({ skillId: skill.id, versionId: publishedVersion.id, name: displayName, version: publishedVersion.version })}>
-                                <Globe aria-hidden="true" className="mr-2 h-4 w-4" />{t(skill.managementState?.promotionRole === 'TEAM_SOURCE' ? 'mySkills.updateGlobalVersion' : 'mySkills.promoteToGlobal')}
                               </DropdownMenuItem> : skill.status === 'ARCHIVED' ? <><DropdownMenuSeparator /><DropdownMenuItem data-analytics-id="skill.unarchive.request" onSelect={() => setUnarchiveTarget({ namespace: skill.namespace, slug: skill.slug, name: displayName })}>
                                 <RotateCcw aria-hidden="true" className="mr-2 h-4 w-4" />{t('mySkills.unarchive')}
                               </DropdownMenuItem></> : publishedVersion ? <><DropdownMenuSeparator /><DropdownMenuItem data-analytics-id="skill.archive.request" className={styles.dangerAction} onSelect={() => setArchiveTarget({ namespace: skill.namespace, slug: skill.slug, name: displayName })}>
@@ -710,22 +646,6 @@ export function MySkillsPage() {
         description={restoreHiddenTarget ? t('mySkills.restoreHiddenConfirmDescription', { skill: restoreHiddenTarget.name }) : ''}
         confirmText={t('mySkills.restoreHidden')}
         onConfirm={handleRestoreHiddenSkill}
-      />
-
-      <ConfirmDialog
-        onCloseAutoFocus={restoreMoreFocus}
-        confirmAnalyticsId={skillPage?.items.find((skill) => skill.id === promotionTarget?.skillId)?.managementState?.promotionRole === 'TEAM_SOURCE' ? 'skill.promotion.update.confirm' : 'skill.promotion.create.confirm'}
-        cancelAnalyticsId={skillPage?.items.find((skill) => skill.id === promotionTarget?.skillId)?.managementState?.promotionRole === 'TEAM_SOURCE' ? 'skill.promotion.update.cancel' : 'skill.promotion.create.cancel'}
-        open={!!promotionTarget}
-        onOpenChange={(open) => {
-          if (!open) {
-            setPromotionTarget(null)
-          }
-        }}
-        title={t('mySkills.promotionConfirmTitle')}
-        description={promotionTarget ? t('mySkills.promotionConfirmDescription', { skill: promotionTarget.name, version: promotionTarget.version }) : ''}
-        confirmText={t('mySkills.submitVersionToGlobal')}
-        onConfirm={handleSubmitPromotion}
       />
 
       <ConfirmDialog onCloseAutoFocus={restoreMoreFocus} confirmAnalyticsId="skill.archive.confirm" cancelAnalyticsId="skill.archive.cancel"

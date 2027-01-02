@@ -10,6 +10,7 @@ import com.iflytek.skillhub.domain.namespace.NamespaceMemberRepository;
 import com.iflytek.skillhub.domain.namespace.NamespaceRepository;
 import com.iflytek.skillhub.domain.namespace.NamespaceRole;
 import com.iflytek.skillhub.domain.namespace.NamespaceStatus;
+import com.iflytek.skillhub.domain.namespace.NamespaceType;
 import com.iflytek.skillhub.domain.security.SecurityScanService;
 import com.iflytek.skillhub.domain.review.ReviewOriginType;
 import com.iflytek.skillhub.domain.review.ReviewTask;
@@ -235,6 +236,22 @@ class SkillPublishServiceTest {
         verifyNoInteractions(skillRepository, skillVersionRepository, namespaceMemberRepository);
     }
 
+    @Test
+    void directGlobalUploadStillCreatesAnOrdinaryReview() throws Exception {
+        var member = new NamespaceMember(1L, "publisher", NamespaceRole.MEMBER);
+        Namespace global = new Namespace("semi", "Global", "owner");
+        global.setType(com.iflytek.skillhub.domain.namespace.NamespaceType.GLOBAL);
+        stubUpload(global, member, null, "1.0.0+20260318");
+
+        var result = service.publishFromEntries(
+                "semi", teamEntries("1.0.0+20260318"), "publisher", SkillVisibility.PUBLIC, Set.of());
+
+        assertEquals(SkillVersionStatus.PENDING_REVIEW, result.version().getStatus());
+        verify(reviewTaskRepository).save(any(ReviewTask.class));
+        verify(eventPublisher).publishEvent(any(ReviewSubmittedEvent.class));
+        verify(eventPublisher, never()).publishEvent(any(SkillPublishedEvent.class));
+    }
+
     @org.junit.jupiter.params.ParameterizedTest
     @org.junit.jupiter.params.provider.ValueSource(booleans = {true, false})
     void teamUploadPublishesImmediatelyWithOrWithoutGrant(boolean granted) throws Exception {
@@ -310,9 +327,12 @@ class SkillPublishServiceTest {
     }
 
     private void stubTeamPublish(NamespaceMember member, Skill existing, String version) throws Exception {
-        Namespace namespace = new Namespace("team", "Team", "owner");
+        stubUpload(new Namespace("team", "Team", "owner"), member, existing, version);
+    }
+
+    private void stubUpload(Namespace namespace, NamespaceMember member, Skill existing, String version) throws Exception {
         setId(namespace, 1L);
-        lenient().when(namespaceRepository.findBySlug("team")).thenReturn(Optional.of(namespace));
+        lenient().when(namespaceRepository.findBySlug(namespace.getSlug())).thenReturn(Optional.of(namespace));
         lenient().when(namespaceMemberRepository.findByNamespaceIdAndUserId(1L, "publisher"))
                 .thenReturn(Optional.of(member));
         lenient().when(skillPackageValidator.validate(anyList())).thenReturn(ValidationResult.pass());
@@ -2011,6 +2031,39 @@ class SkillPublishServiceTest {
         verifyNoInteractions(objectStorageService, eventPublisher);
     }
 
+    @org.junit.jupiter.params.ParameterizedTest
+    @org.junit.jupiter.params.provider.CsvSource({
+            "TEAM, NAMESPACE_ONLY, SESSION, true",
+            "TEAM, PUBLIC, SUBMIT, true",
+            "TEAM, PUBLIC, NO_SUBMIT, false",
+            "GLOBAL, NAMESPACE_ONLY, SESSION, false",
+            "GLOBAL, PUBLIC, SUBMIT, false",
+            "CATALOG, PUBLIC, SESSION, false"
+    })
+    void bundleUsesMemberNamespaceAndOriginalSubmitCapability(NamespaceType type, SkillVisibility visibility,
+                                                              String auth, boolean automatic) throws Exception {
+        stubTeamPublish(new NamespaceMember(1L, "publisher", NamespaceRole.MEMBER), null, "1.0.0");
+        namespaceRepository.findBySlug("team").orElseThrow().setType(type);
+        var entries = teamEntries("1.0.0");
+        Set<String> capabilities = switch (auth) {
+            case "SESSION" -> null;
+            case "SUBMIT" -> Set.of("suite:legacy-write", "skill:submit");
+            default -> Set.of("suite:legacy-write");
+        };
+        var result = service.publishBundleMemberFromEntries("team", null, "sample", "1.0.0+20260318",
+                entries, Map.of("SKILL.md", sha256(entries.getFirst().content())), "publisher",
+                visibility, Map.of(1L, NamespaceRole.MEMBER), Set.of(), true, capabilities);
+
+        assertNull(result.version().getPublishedAt());
+        ReviewTask task = savedReviewTask();
+        assertEquals(automatic, task.isTeamBundleAutoPublication());
+        assertEquals(automatic, task.hasActiveAutoPublicationEligibility());
+        assertNull(task.getAutoPublicationGrantId());
+        verify(securityScanService).triggerScan(result.version().getId(), entries, "publisher");
+        verify(eventPublisher, times(automatic ? 0 : 1)).publishEvent(any(ReviewSubmittedEvent.class));
+        verify(eventPublisher, never()).publishEvent(any(SkillPublishedEvent.class));
+    }
+
     @Test
     void publishBundleMember_existingSkillAsNamespaceAdmin_isBoundAndNonDestructive() throws Exception {
         String actorId = "namespace-admin";
@@ -2045,6 +2098,7 @@ class SkillPublishServiceTest {
         assertEquals(21L, result.skillId());
         assertEquals(31L, result.version().getId());
         assertEquals(SkillVersionStatus.PENDING_REVIEW, result.version().getStatus());
+        assertTrue(savedReviewTask().isTeamBundleAutoPublication());
         verify(reviewTaskRepository, never()).delete(any());
         verify(securityScanService).triggerScan(eq(result.version().getId()), anyList(), anyString());
         ArgumentCaptor<List<SkillFile>> savedFiles = ArgumentCaptor.forClass(List.class);

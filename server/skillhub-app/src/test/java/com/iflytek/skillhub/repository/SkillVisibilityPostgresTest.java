@@ -46,7 +46,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 @Import({com.iflytek.skillhub.domain.namespace.NamespaceAccessService.class,
         com.iflytek.skillhub.infra.jpa.JdbcNamespaceEntitlementRepository.class,
         com.iflytek.skillhub.domain.skill.SkillOwnerAccessPolicy.class, SkillVisibilityService.class, SkillReviewSubmitService.class,
-        JpaSkillRepositoryAdapter.class, PromotionService.class, ReviewPermissionChecker.class, SkillVisibilityPostgresTest.Configuration.class})
+        JpaSkillRepositoryAdapter.class, SkillVisibilityPostgresTest.Configuration.class})
 @Transactional(propagation = Propagation.NOT_SUPPORTED)
 class SkillVisibilityPostgresTest {
     @Container static final PostgreSQLContainer<?> POSTGRES = new PostgreSQLContainer<>(PostgresTestImage.name());
@@ -62,9 +62,6 @@ class SkillVisibilityPostgresTest {
     @TestConfiguration static class Configuration { @Bean Clock clock() { return Clock.systemUTC(); } @Bean com.fasterxml.jackson.databind.ObjectMapper mapper() { return new com.fasterxml.jackson.databind.ObjectMapper(); } }
     @MockitoBean SecurityScanService scanner;
     @MockitoBean com.iflytek.skillhub.domain.governance.GovernanceNotificationService notifications;
-    @org.springframework.test.context.bean.override.mockito.MockitoSpyBean JpaSkillRepositoryAdapter skillAdapter;
-    @Autowired PromotionService promotions;
-    @Autowired PromotionRequestJpaRepository promotionRows;
     @jakarta.persistence.PersistenceContext jakarta.persistence.EntityManager entityManager;
     @Autowired org.springframework.jdbc.core.JdbcTemplate jdbc;
     @Autowired SkillVisibilityService visibility;
@@ -77,6 +74,17 @@ class SkillVisibilityPostgresTest {
     @Autowired SecurityAuditJpaRepository audits;
     @Autowired ReviewTaskJpaRepository reviews;
     @Autowired PlatformTransactionManager transactions;
+
+    @Test
+    void reviewAccessChecksTheNamespaceOfBothSkillAndVersionSubjects() {
+        Fixture subject = fixture();
+        Fixture other = fixture();
+
+        assertThat(reviews.isSkillOutsideReviewNamespace(subject.namespaceId(), subject.skillId(), null)).isFalse();
+        assertThat(reviews.isSkillOutsideReviewNamespace(subject.namespaceId(), null, subject.publishedId())).isFalse();
+        assertThat(reviews.isSkillOutsideReviewNamespace(other.namespaceId(), subject.skillId(), null)).isTrue();
+        assertThat(reviews.isSkillOutsideReviewNamespace(other.namespaceId(), null, subject.publishedId())).isTrue();
+    }
 
     @Test
     void concurrentScopeSubmissionsPersistOnlyOnePendingRequest() throws Exception {
@@ -151,73 +159,6 @@ class SkillVisibilityPostgresTest {
     }
 
     @Test
-    void promotionApprovalRefreshesItsPreloadedTargetAfterScopeNarrowing() throws Exception {
-        Fixture fixture = fixture();
-        PromotionFixture promotion = promotionFixture(fixture);
-        CountDownLatch targetLoaded = new CountDownLatch(1);
-        CountDownLatch scopeCommitted = new CountDownLatch(1);
-        doAnswer(invocation -> {
-            var result = invocation.callRealMethod();
-            if (Thread.currentThread().getName().startsWith("scope-promotion-")) {
-                targetLoaded.countDown();
-                if (!scopeCommitted.await(20, TimeUnit.SECONDS)) { throw new IllegalStateException("scope commit timeout"); }
-            }
-            return result;
-        }).when(skillAdapter).findById(promotion.targetId());
-        try (var pool = Executors.newSingleThreadExecutor(runnable -> new Thread(runnable, "scope-promotion-approval"))) {
-            var approval = pool.submit(() -> promotions.approvePromotion(promotion.requestId(), fixture.owner(), "checked",
-                    Set.of("SUPER_ADMIN"), Set.of()));
-            assertThat(targetLoaded.await(20, TimeUnit.SECONDS)).isTrue();
-            visibility.change(promotion.targetId(), SkillVisibility.PRIVATE, fixture.owner(), Map.of(), Set.of());
-            scopeCommitted.countDown();
-            approval.get(30, TimeUnit.SECONDS);
-        } finally { scopeCommitted.countDown(); reset(skillAdapter); }
-        Skill target = ((SkillRepository) skills).findById(promotion.targetId()).orElseThrow();
-        assertThat(target.getVisibility()).isEqualTo(SkillVisibility.PRIVATE);
-        assertThat(target.getLatestVersionId()).isNotEqualTo(promotion.oldVersionId());
-    }
-
-    @Test
-    void pendingScopeBlocksPromotionApprovalAndRollsBackItsDecision() {
-        Fixture fixture = fixture();
-        PromotionFixture promotion = promotionFixture(fixture);
-        visibility.change(promotion.targetId(), SkillVisibility.PRIVATE, fixture.owner(), Map.of(), Set.of());
-        new TransactionTemplate(transactions).executeWithoutResult(status -> {
-            SecurityAudit audit = new SecurityAudit(promotion.oldVersionId(), ScannerType.SKILL_SCANNER, "target-safe-" + promotion.targetId());
-            audit.setScannedAt(Instant.now()); audit.setIsSafe(true); audits.saveAndFlush(audit);
-        });
-        visibility.change(promotion.targetId(), SkillVisibility.PUBLIC, fixture.owner(), Map.of(), Set.of());
-        assertThatThrownBy(() -> promotions.approvePromotion(promotion.requestId(), fixture.owner(), "checked", Set.of("SUPER_ADMIN"), Set.of()))
-                .hasMessageContaining("error.skill.visibility.pending");
-        Skill target = ((SkillRepository) skills).findById(promotion.targetId()).orElseThrow();
-        assertThat(target.getVisibility()).isEqualTo(SkillVisibility.PRIVATE);
-        assertThat(target.getLatestVersionId()).isEqualTo(promotion.oldVersionId());
-        assertThat(((PromotionRequestRepository) promotionRows).findById(promotion.requestId()).orElseThrow().getStatus()).isEqualTo(ReviewTaskStatus.PENDING);
-    }
-
-    private PromotionFixture promotionFixture(Fixture fixture) {
-        return new TransactionTemplate(transactions).execute(status -> {
-            String suffix = UUID.randomUUID().toString().substring(0, 8);
-            Namespace global = new Namespace("scope-global-" + suffix, "Global", fixture.owner());
-            global.setType(com.iflytek.skillhub.domain.namespace.NamespaceType.GLOBAL);
-            global = namespaces.saveAndFlush(global);
-            Skill target = new Skill(global.getId(), "foo", fixture.owner(), SkillVisibility.PUBLIC);
-            target.setSourceSkillId(fixture.skillId()); target = skills.saveAndFlush(target);
-            SkillVersion old = new SkillVersion(target.getId(), "0.9.0", fixture.owner());
-            old.setStatus(SkillVersionStatus.PUBLISHED); old.setBundleReady(true);
-            old = versions.saveAndFlush(old); target.setLatestVersionId(old.getId()); skills.saveAndFlush(target);
-            PromotionRequest initial = new PromotionRequest(fixture.skillId(), fixture.publishedId(), global.getId(), fixture.owner());
-            initial.setStatus(ReviewTaskStatus.APPROVED); initial.setTargetSkillId(target.getId()); initial.setTargetVersionId(old.getId());
-            promotionRows.saveAndFlush(initial);
-            PromotionRequest update = new PromotionRequest(fixture.skillId(), fixture.publishedId(), global.getId(), fixture.owner());
-            update.setRequestKind(PromotionRequestKind.UPDATE); update.setTargetSkillId(target.getId());
-            update = promotionRows.saveAndFlush(update);
-            return new PromotionFixture(target.getId(), old.getId(), update.getId());
-        });
-    }
-    private record PromotionFixture(Long targetId, Long oldVersionId, Long requestId) {}
-
-    @Test
     void rollbackDoesNotLeaveAnApprovedScopeOrPendingRequest() {
         Fixture fixture = fixture();
         assertThatThrownBy(() -> new TransactionTemplate(transactions).execute(status -> {
@@ -257,8 +198,8 @@ class SkillVisibilityPostgresTest {
             SkillVersion uploaded = new SkillVersion(skill.getId(), "2.0.0", owner);
             uploaded.setStatus(SkillVersionStatus.UPLOADED);
             uploaded = versions.saveAndFlush(uploaded);
-            return new Fixture(skill.getId(), published.getId(), uploaded.getId(), owner);
+            return new Fixture(ns.getId(), skill.getId(), published.getId(), uploaded.getId(), owner);
         });
     }
-    private record Fixture(Long skillId, Long publishedId, Long uploadedId, String owner) {}
+    private record Fixture(Long namespaceId, Long skillId, Long publishedId, Long uploadedId, String owner) {}
 }
